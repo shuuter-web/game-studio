@@ -119,7 +119,9 @@ node tools/check.mjs prototypes/dragon-tide/index.html
 
 **Dragon Tide のヘッドレス再生**（DT-542〜）: `node tools/dt-headless.mjs --seed 4242 --species random --advance-every 1500 --every 1000`
 は時計・タイマーを差し替えてオートプレイを決定的に回し、1000歩ごとに状態の指紋を出す。
-リファクタリング・整理の前後で同じ引数の出力が一致すれば挙動は変わっていない（変更前の版は `git show HEAD:prototypes/dragon-tide/index.html > prototypes/dragon-tide/_base.html` で書き出して `--file` で渡す。画像の相対パスが効くよう同じフォルダに置く。`_base.html` はコミットしない）。
+リファクタリング・整理の前後で同じ引数の出力が一致すれば挙動は変わっていない（変更前の版は `git worktree add --detach <スクラッチの場所>/dt-base HEAD` で別のフォルダにまるごと出し、`--file <スクラッチの場所>/dt-base/prototypes/dragon-tide/index.html` で渡す。終わったら `git worktree remove --force <スクラッチの場所>/dt-base`。DT-639 から index.html が `js/` のファイルも読むので、index.html 1枚だけを写す前のやり方だと今の `js/` を読んでしまい比べにならない）。
+
+**Dragon Tide のファイルの分け方**（DT-639〜）: index.html の中のスクリプトを、今の JavaScript のまま `prototypes/dragon-tide/js/` のファイルに順に移している途中。index.html の `<script src="js/…">` の並びが動く順なので並びを変えない。ES モジュール（import/export）にはしない（file:// で開くと読めず、手元で直接開く遊び方とヘッドレスの道具が動かなくなる）。各ファイルの先頭は `"use strict";`。`tools/check.mjs` は index.html が読む `js/` のファイルも検査し、`js/` を直したときもフックで同じプロトの index.html ごと検査する。移した後も、別のファイルのトップレベルの処理から、後のファイルの関数・定数を読み込み時に呼ばないこと（読む前なので落ちる）
 
 画面は既定で描かずに回す（DT-615・描くより10倍以上速い。描いても同じ指紋になる）。描画の中で状態が変わっていないかを見るときは `--render` を付けて比べる。
 オートプレイの判断（線を引く間・狙い・カード・国選び）は `autoRandom()`（v3.192.0〜。ロジック・見た目とは別の3本目の乱数）を使う。`fxRandom()` を使うと描画の有無で判断がずれ、描かずに回したランが実プレイと違うランになる。

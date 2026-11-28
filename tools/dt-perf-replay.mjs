@@ -95,7 +95,11 @@ try {
     const byId = new Map(prof.nodes.map((nd) => [nd.id, nd]));
     const parentOf = new Map();
     for (const nd of prof.nodes) for (const c of nd.children || []) parentOf.set(c, nd.id);
-    const where = (cf) => `${cf.functionName || "(無名)"} :${cf.lineNumber + 1}`;
+    // DT-639: js/ に分けたファイルの関数はファイル名を添える（index.html の中の関数は今までどおり行だけ）
+    const where = (cf) => {
+      const file = (cf.url || "").split(/[?#]/)[0].split("/").pop();
+      return `${cf.functionName || "(無名)"} ${file && !file.endsWith(".html") ? `js/${file}` : ""}:${cf.lineNumber + 1}`;
+    };
     const hits = new Map();
     for (const id of prof.samples) {
       const nd = byId.get(id); const cf = nd.callFrame;
@@ -110,7 +114,7 @@ try {
       hits.set(key, (hits.get(key) || 0) + 1);
     }
     const total = prof.samples.length;
-    console.log(`\nCPU の使い方（自分の時間の上位・行は index.html の行）`);
+    console.log(`\nCPU の使い方（自分の時間の上位・行は index.html の行。js/ のファイルはファイル名つき）`);
     [...hits.entries()].sort((a, b) => b[1] - a[1]).slice(0, PROFILE_TOP).forEach(([k, n]) =>
       console.log(`${(100 * n / total).toFixed(1).padStart(5)}%  ${(n * dt).toFixed(0).padStart(6)}ms  ${k}`));
   }
