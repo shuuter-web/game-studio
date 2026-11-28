@@ -231,6 +231,26 @@ DESIGNS_V4 = {
                    "bronze (#a07830), dark gunmetal inside the muzzle. Chunky cartoon military style."),
     },
 }
+# DT-659（11/28 Shooter「メカニックな感じよりは神秘的な感じがいい。足りない部分を補い合う存在」）:
+# 避雷針・導線（機械っぽい飾り）をやめ、月の満ち欠けのように「片側だけ欠けた」神秘的な姿にする。右（相方の側）は翼が小さく、
+# 半分に欠けた光の紋（半月の角・背の半円の紋様）を持つ。鏡写しの相方と並ぶと、2匹の紋が向き合って1つの円（満月）になる
+DESIGNS_V5 = {
+    "twin": {
+        "body": ("a TWIN DRAGON with a MYSTICAL, CELESTIAL, spiritual look (absolutely NOT mechanical: no metal, no rods, no wires, no "
+                 "copper, no rivets, no plates, no lightning rod). It is ONE slender graceful dragon with ONE head and ONE neck, drawn "
+                 "deliberately ASYMMETRIC because it is only one HALF of a pair (its partner is its mirror image and they complete "
+                 "each other). Soft golden yellow (#ffe070) scales with pale gold (#e0c040) shading and a pearly cream belly edge. "
+                 "On its RIGHT side ONLY: one elegant CRESCENT-MOON shaped horn curving out sideways to the right from the head, and on "
+                 "the RIGHT half of the back a large pale ivory-white HALF-CIRCLE sacred emblem (a half moon / half of a round mandala "
+                 "seal with fine rune-like dots inside) whose straight edge lies exactly on the spine, so it looks like half of a "
+                 "circle that is MISSING its other half. The LEFT side is plain smooth gold with only one small curved horn and a soft "
+                 "flowing ribbon-like whisker trailing from the head. Clawed legs."),
+        "wing": ("ONE ethereal wing of a celestial twin dragon (NOT mechanical, no metal, no electricity): soft golden yellow "
+                 "(#ffe070) membrane like a thin silk veil between slender graceful finger bones, a few tiny pale ivory-white STAR "
+                 "dots and a thin crescent-moon curve drawn on the membrane like a constellation, a pearly cream leading edge, the "
+                 "trailing edge ends in soft flowing feather-like scallops. Opaque cel-shaded, NO glow halo."),
+    },
+}
 OPAQUE = " The creature is fully OPAQUE inside its outline (no holes, no see-through parts)."
 
 FRAME = {
@@ -250,8 +270,12 @@ PAD_RATIO = 0.18
 def main():
     species, part = sys.argv[1:3]
     v2 = "--v2" in sys.argv   # DT-650: 2回目のデザインを assets/design_candidates/ に書く（ゲームの絵は書き換えない。見せて決まってから入れる）
-    v4_edit = "--v4" in sys.argv and species in EDITS_V4
+    v4_edit = "--v4" in sys.argv and species in EDITS_V4 and "--v5" not in sys.argv
     v4 = "--v4" in sys.argv and species in DESIGNS_V4
+    v5 = "--v5" in sys.argv and species in DESIGNS_V5   # DT-659 3回目（神秘的な姿）
+    if v5:
+        v4 = True   # 下絵と組み方は v4 と同じ（胴は尻尾の無い絵・翼は借りている翼）。描写だけ DESIGNS_V5 を使う
+        DESIGNS_V4[species] = DESIGNS_V5[species]
     v3 = species in DESIGNS_V3
     if v4_edit:
         ref = os.path.join("design_candidates", f"dragon_{species}_{part}.png")   # 見せた絵を直す
@@ -279,7 +303,7 @@ def main():
         prompt = ("Use the input sprite ONLY as a reference for the art style (flat cel-shaded, thick dark ink outline). Draw "
                   + DESIGNS_V4[species][part] + OPAQUE + " " + STYLE)
     elif v4:
-        tail = NO_TAIL if species not in TAILED_IN_BODY else ""
+        tail = NO_TAIL if part == "body" and species not in TAILED_IN_BODY else ""   # 翼の描写に「尻尾なし」は要らない
         prompt = FRAME[part] + DESIGNS_V4[species][part] + tail + OPAQUE + " " + STYLE
     elif v3:
         tail = NO_TAIL if part == "body" and species not in TAILED_IN_BODY else ""
@@ -298,7 +322,7 @@ def main():
     # 胴は高さ 320、翼は幅 320（砲塔は高さ 200。胴に重ねる大きさは見本ページで決める）（ほかの竜種の絵と同じ決まり。DRAGON_PART_SPRITES の bodyDrawH・wingDrawW はこの寸法が前提）
     k = (200 / out.height) if part == "turret" else 320 / (out.height if part == "body" else out.width)
     out = out.resize((max(1, round(out.width * k)), max(1, round(out.height * k))), Image.LANCZOS)
-    dest_dir = os.path.join(ASSETS, "design_candidates") if v2 or v3 or v4 or v4_edit else ASSETS
+    dest_dir = os.path.join(ASSETS, "design_candidates") if v2 or v3 or v4 or v4_edit or v5 else ASSETS
     os.makedirs(dest_dir, exist_ok=True)
     dest = os.path.join(dest_dir, f"dragon_{species}_{part}.png")
     out.save(dest, optimize=True)
