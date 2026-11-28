@@ -23,7 +23,10 @@ from sprite_meta import body_meta, wing_meta  # noqa: E402
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 GAME = os.path.join(ROOT, "prototypes", "dragon-tide")
 CAND = os.path.join(GAME, "assets", "design_candidates")
-SRC = open(os.path.join(GAME, "index.html"), encoding="utf-8").read()
+_INDEX = open(os.path.join(GAME, "index.html"), encoding="utf-8").read()
+# DT-639: SPECIES_DEFS などは index.html から js/ に分けたので、index.html が <script src> で読む js/ のファイルもつなげて読む
+SRC = _INDEX + "".join(open(os.path.join(GAME, f), encoding="utf-8").read()
+                       for f in re.findall(r'<script src="(js/[^"]+)"', _INDEX))
 
 # index.html の定数（描き方を合わせるため。変わったら読み直す）
 BODY_DRAW_H, WING_DRAW_W = 27, 25

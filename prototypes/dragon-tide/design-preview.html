@@ -66,18 +66,20 @@ code{font-size:12px}
     wingDrawW: 30,
   },
 </pre></details></section>
-<section id="twin"><h2>双子竜（twin）— 左右非対称にした版（11/28 DT-659 手直し）</h2><p class="d">Shooter「相方がいる仕様なので1人で双子になってはダメ。左右非対称のデザインに。翼も片方は小さく」のとおり、頭2つをやめ、<strong>頭1つの竜を左右非対称</strong>にした：右側（相方の側）にだけ、横へ突き出す金の避雷針の角と肩の避雷針・銅の導線の板・背を走る稲妻の筋。左側はふつうの金の鱗と小さな角だけ。<strong>翼は右（相方の側）を小さく</strong>（左の 0.6 倍）。ゲームでは2列の片方の竜を鏡写しにして、避雷針と小さい翼の側どうしが向き合うようにする（右端の「相方と並んだ姿」）</p><div class="row">
+<section id="twin"><h2>双子竜（twin）— 神秘的な姿にした版（11/29 DT-659 3回目）</h2><p class="d">Shooter「メカニックな感じよりは神秘的な感じがいい。足りない部分を補い合う存在」のとおり、前の版の避雷針の角・銅の導線の板・稲妻の筋（機械っぽい飾り）をやめ、<strong>月の満ち欠けのように片側だけが欠けた竜</strong>にした：右側（相方の側）にだけ半月の形の角と、背の右半分に<strong>半分に欠けた光の紋</strong>（背骨で切れた半円の紋様）。左側はなめらかな金の鱗に小さな角と、頭から流れる帯のようなひげ。翼は絹のような膜に月と星の模様、後ろの縁は羽根のように柔らかく。<strong>右（相方の側）の翼は小さく</strong>（左の 0.6 倍）。ゲームでは2列の片方の竜を鏡写しにして、欠けた紋と小さい翼の側どうしが向き合い、<strong>2匹で1つの円（満月）</strong>になるように見せる（「相方と並んだ姿」）</p><div class="row">
 <figure><img src="assets/design_candidates/preview_twin_now.png" alt=""><figcaption>いま（借りている絵：燕竜（金に色寄せ））</figcaption></figure>
 <figure><img src="assets/design_candidates/preview_twin_new.png" alt=""><figcaption>新しいデザイン（1匹）</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_twin_pair.png" alt=""><figcaption>相方と並んだ姿（右は鏡写し）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_twin_pair.png" alt=""><figcaption>相方と並んだ姿（右は鏡写し。欠けた紋どうしが向き合う）</figcaption></figure>
 <figure class="tiny"><div><img src="assets/design_candidates/preview_twin_now.png" alt=""><img src="assets/design_candidates/preview_twin_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_twin_v4.png" alt=""><figcaption>くらべ：前の版（11/28 避雷針・導線。メカニックだったもの）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_twin_pair_v4.png" alt=""><figcaption>くらべ：前の版の並んだ姿</figcaption></figure></div>
 <div class="parts"><img src="assets/design_candidates/dragon_twin_body.png" alt=""><img src="assets/design_candidates/dragon_twin_wing.png" alt=""></div>
 <details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  twin: {
     body: &quot;assets/dragon_twin_body.png&quot;,
     wing: &quot;assets/dragon_twin_wing.png&quot;,
-    bodyPivot:  { cx: 101.9, cy: 170.3, w: 209, h: 320 },
-    shoulder:   { left: { x: 15.4, y: 162 }, right: { x: 176.6, y: 162 } },   // 幅最大の行で実測
-    wingAnchor: { x: 319, y: 59.0 },
+    bodyPivot:  { cx: 97.7, cy: 168.7, w: 194, h: 320 },
+    shoulder:   { left: { x: 15.4, y: 162 }, right: { x: 177.6, y: 162 } },   // 幅最大の行で実測
+    wingAnchor: { x: 319, y: 52.9 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
