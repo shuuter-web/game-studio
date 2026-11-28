@@ -18,7 +18,7 @@
 ゲームロジック・描画・操作は既存のHTML／JavaScript／Canvas 2Dを共通利用する。各OSのアプリにHTMLとアセットを同梱し、その端末内のブラウザ実行環境で動かす。
 
 ```text
-prototypes/dragon-tide/index.html + assets/
+prototypes/dragon-tide/index.html + js/ + assets/
                     |
            共通Webビルド dist/web/
                     |
@@ -75,7 +75,8 @@ Windowsの保存領域引き継ぎと旧形式fixtureの読込は検査済み。
 
 配布基盤を統合した後は、ゲームの更新と同じコミットから各OS版を生成する。
 
-1. `prototypes/dragon-tide/index.html` と `assets/` を更新し、`GAME_VERSION` を進める。
+1. `prototypes/dragon-tide/index.html` と `js/`・`assets/` を更新し、`GAME_VERSION` を進める。
+   （DT-639 からゲームのスクリプトを `js/` に分けている。配布基盤を統合するとき、`build-web.mjs` が `js/` も `dist/web/` に写すよう直す）
 2. `release/dragon-tide/` で `npm run release:next` を実行し、配布番号 `buildNumber` を進める。
 3. `npm run check` で構文・資産・保存形式・配布番号の整合を検査する。
 4. 変更をコミットし、`dragon-tide-vX.Y.Z-build.N` タグを付けてpushする。

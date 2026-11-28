@@ -24,7 +24,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
  * <script> の中身を BOM なし UTF-8 で書き出して `node --check` にかける。
  * PowerShell の Out-File は UTF-16 になり文字化けで誤判定するため、必ず Node 側で書く。
  */
-function checkSyntax({ scripts, fileLabel }, fail) {
+function checkSyntax({ scripts }, fail) {
   scripts.forEach((script, index) => {
     const temp = path.join(os.tmpdir(), `dtcheck-${process.pid}-${index}.js`);
     fs.writeFileSync(temp, script.code, { encoding: "utf8" });
@@ -35,7 +35,7 @@ function checkSyntax({ scripts, fileLabel }, fail) {
       const raw = String(error.stderr || error.message);
       const shifted = raw.replace(
         new RegExp(`${temp.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}:(\\d+)`, "g"),
-        (_, lineNo) => `${fileLabel}:${Number(lineNo) + script.startLine - 1}`,
+        (_, lineNo) => `${script.fileLabel}:${Number(lineNo) + script.startLine - 1}`,
       );
       fail(`構文エラー\n${shifted.trim()}`);
     } finally {
@@ -49,11 +49,13 @@ function checkSyntax({ scripts, fileLabel }, fail) {
  * 直接呼ぶと乱数列がシードから外れ、リプレイ・回帰テスト・ヘッドレス実行が壊れるため。
  * 例外的に使う行には `// allow-math-random` を付ける。
  */
-function checkDeterministicRandom({ text, lines, fileLabel }, fail) {
-  if (!text.includes("makeRandomGenerator")) return;   // RNG未導入のプロトは対象外
+function checkDeterministicRandom({ pageText, lines, fileLabel }, fail) {
+  if (!pageText.includes("makeRandomGenerator")) return;   // RNG未導入のプロトは対象外（DT-639: 乱数を js/ に分けたのでページ全体で見る）
   const offenders = [];
   lines.forEach((line, index) => {
-    if (line.includes("Math.random") && !line.includes("allow-math-random")) {
+    // 説明だけの行（// や * で始まる注釈）は数えない（DT-639 で js/ のファイルも見るようにしたら、注釈で名前を挙げた行を拾ったため）
+    const isCommentOnly = /^\s*(\/\/|\*|\/\*)/.test(line);
+    if (line.includes("Math.random") && !line.includes("allow-math-random") && !isCommentOnly) {
       offenders.push(`${fileLabel}:${index + 1}: ${line.trim().slice(0, 90)}`);
     }
   });
@@ -114,11 +116,12 @@ function checkConflictMarkers({ lines, fileLabel }, fail) {
  * 既存の `let hitMover = false;` に隠されて竜の弾が敵に当たるたびにフレームが止まった実績あり）。
  * 宣言だけで呼んでいないもの（sp・atk などの使い回しの短い名前）は害がないので拾わない。
  */
-function checkShadowedFunctionCall({ scripts, fileLabel }, fail) {
+function checkShadowedFunctionCall({ scripts, pageTopLevel }, fail) {
   const hits = [];
   for (const script of scripts) {
     const code = script.code;
-    const topLevel = new Set([...code.matchAll(/^function (\w+)/gm)].map((m) => m[1]));
+    // DT-639: ページを js/ に分けたので、ほかのファイルのトップレベルの関数も隠されうる（ページ全体の名前で見る）
+    const topLevel = pageTopLevel;
     const starts = [...code.matchAll(/^function \w+/gm)].map((m) => m.index);
     for (const decl of code.matchAll(/\b(?:let|const|var)\s+(\w+)\s*=/g)) {
       const name = decl[1];
@@ -134,7 +137,7 @@ function checkShadowedFunctionCall({ scripts, fileLabel }, fail) {
       const after = code.slice(decl.index + decl[0].length, i);
       if (new RegExp(`(?<![\\w.])${name}\\s*\\(`).test(after)) {
         const line = code.slice(0, decl.index).split("\n").length + script.startLine - 1;
-        hits.push(`${fileLabel}:${line}: 局所変数 ${name} が関数 ${name}() を隠したまま呼んでいる`);
+        hits.push(`${script.fileLabel}:${line}: 局所変数 ${name} が関数 ${name}() を隠したまま呼んでいる`);
       }
     }
   }
@@ -148,31 +151,59 @@ const CHECKS = [checkSyntax, checkConflictMarkers, checkDeterministicRandom, che
 // 実行
 // -----------------------------------------------------------------
 
-function extractScripts(text) {
+function extractScripts(text, fileLabel) {
   const scripts = [];
   for (const match of text.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
     scripts.push({
       code: match[1],
       startLine: text.slice(0, match.index).split("\n").length,   // <script> タグの行
+      fileLabel,
     });
   }
   return scripts;
 }
 
-function checkFile(file) {
-  const absolute = path.resolve(REPO_ROOT, file);
+/**
+ * DT-639: index.html が <script src="..."> で読む手元の JavaScript（js/ に分けたもの）。
+ * 外のURL（http: 等）は検査しない。読む順に並べる（順が動く順なので）。
+ */
+function localScriptSources(text, dir) {
+  const files = [];
+  for (const match of text.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/g)) {
+    const src = match[1];
+    if (/^[a-z]+:|^\/\//i.test(src)) continue;
+    files.push(path.resolve(dir, src.split(/[?#]/)[0]));
+  }
+  return files;
+}
+
+function readUnit(absolute, kind) {
   const fileLabel = path.relative(REPO_ROOT, absolute).replace(/\\/g, "/");
   const text = fs.readFileSync(absolute, "utf8");
-  const context = {
-    text,
-    lines: text.split("\n"),
-    scripts: extractScripts(text),
-    dir: path.dirname(absolute),
-    fileLabel,
-  };
-  const failures = [];
-  for (const check of CHECKS) check(context, (message) => failures.push(message));
-  return { fileLabel, failures };
+  const scripts = kind === "html" ? extractScripts(text, fileLabel) : [{ code: text, startLine: 1, fileLabel }];
+  return { text, lines: text.split("\n"), scripts, dir: path.dirname(absolute), fileLabel };
+}
+
+/** ページ（index.html）1枚と、そこから読む js/ のファイルをまとめて検査する。結果はファイルごと */
+function checkPage(file) {
+  const absolute = path.resolve(REPO_ROOT, file);
+  const page = readUnit(absolute, "html");
+  const units = [page];
+  const missing = [];
+  for (const src of localScriptSources(page.text, page.dir)) {
+    if (fs.existsSync(src)) units.push(readUnit(src, "js"));
+    else missing.push(path.relative(REPO_ROOT, src).replace(/\\/g, "/"));
+  }
+  const pageText = units.map((u) => u.text).join("\n");
+  const pageTopLevel = new Set(units.flatMap((u) => u.scripts.flatMap((sc) => [...sc.code.matchAll(/^function (\w+)/gm)].map((m) => m[1]))));
+  const results = units.map((unit) => {
+    const context = { ...unit, pageText, pageTopLevel };
+    const failures = [];
+    for (const check of CHECKS) check(context, (message) => failures.push(message));
+    return { fileLabel: unit.fileLabel, failures };
+  });
+  if (missing.length > 0) results[0].failures.push(`<script src> のファイルが無い: ${missing.join(", ")}`);
+  return results;
 }
 
 function targetsFromArgs(args) {
@@ -193,7 +224,11 @@ async function targetsFromHook() {
   const edited = payload?.tool_input?.file_path;
   if (!edited) return [];
   const rel = path.relative(REPO_ROOT, path.resolve(edited)).replace(/\\/g, "/");
-  return (rel.startsWith("prototypes/") && rel.endsWith(".html")) ? [rel] : [];
+  if (rel.startsWith("prototypes/") && rel.endsWith(".html")) return [rel];
+  // DT-639: js/ に分けたファイルを直したら、それを読むページ（同じプロトの index.html）を検査する
+  const jsMatch = rel.match(/^(prototypes\/[^/]+)\/js\/.+\.js$/);
+  if (jsMatch && fs.existsSync(path.join(REPO_ROOT, jsMatch[1], "index.html"))) return [`${jsMatch[1]}/index.html`];
+  return [];
 }
 
 const args = process.argv.slice(2);
@@ -203,8 +238,9 @@ const targets = isHook ? await targetsFromHook() : targetsFromArgs(args);
 if (targets.length === 0) process.exit(0);
 
 let failed = 0;
-for (const target of targets) {
-  const { fileLabel, failures } = checkFile(target);
+let checkedFiles = 0;
+for (const { fileLabel, failures } of targets.flatMap(checkPage)) {
+  checkedFiles++;
   if (failures.length === 0) {
     if (!isHook) console.log(`OK   ${fileLabel}`);
   } else {
@@ -219,4 +255,4 @@ if (failed > 0) {
   // hook では exit 2 が Claude へのブロッキング・フィードバックになる
   process.exit(isHook ? 2 : 1);
 }
-if (!isHook) console.log(`\ncheck 通過: ${targets.length} ファイル`);
+if (!isHook) console.log(`\ncheck 通過: ${checkedFiles} ファイル`);

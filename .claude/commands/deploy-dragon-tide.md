@@ -29,7 +29,7 @@ git branch --show-current   # 現在ブランチを必ず確認（master とは�
 git status --short
 ```
 
-**意図したファイルだけ** を `git add`（index.html、追加した assets/ 等）。ユーザーの作業中ファイル（ideas/ 等）を巻き込まない。コミットメッセージは Conventional Commits + バージョン入り:
+**意図したファイルだけ** を `git add`（index.html、直した・足した `js/` のファイル（DT-639〜）、追加した assets/ 等）。ユーザーの作業中ファイル（ideas/ 等）を巻き込まない。コミットメッセージは Conventional Commits + バージョン入り:
 `feat: Dragon Tide vX.Y.Z — <変更内容>`（末尾に Co-Authored-By）。
 
 ## 5. master への反映
