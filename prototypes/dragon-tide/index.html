@@ -1496,7 +1496,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 // -----------------------------------------------------------------
 // バージョン定数（ここだけ更新すれば画面に反映される）
 // -----------------------------------------------------------------
-const GAME_VERSION = "v3.263.1";
+const GAME_VERSION = "v3.263.2";
 document.getElementById("hud-version").textContent = GAME_VERSION;
 
 // -----------------------------------------------------------------
@@ -51085,6 +51085,9 @@ function setupStageForResume(tier, fallenPacked) {
   // (2) 壊した建物を当てる。**城壁を張り直した後**に当てること
   //     （張り直しで settlements の並びが変わるため）。
   const applied = applyFallenBits(fallenPacked);
+  // 案帳 DT-667: 町の陥落の集計（townStats）は buildContinent の中で「全部建っている」状態で作られている。
+  // 壊した建物を当てた後に取り直さないと、陥落していた町がミニマップで赤い目印に戻り、残った建物も撃ってくる
+  if (applied) recomputeTownRoles();
   markAllAsteroidsDirty();   // v1.5.0
 
   // (3) 索引と見た目を作り直す
