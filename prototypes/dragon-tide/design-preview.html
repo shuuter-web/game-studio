@@ -21,17 +21,17 @@ code{font-size:12px}
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
 <nav><a href="#ball">塊竜</a> <a href="#mole">土竜</a> <a href="#magnet">磁竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
-<section id="ball"><h2>塊竜（ball）</h2><p class="d">センザンコウ・ダンゴムシのように丸まる竜：背の大きな帯の鎧5枚・体に巻き付けた尻尾で、ほぼ円い形（玉の表面に小さく付いても読める大きな面。尻尾はゲームが描かないので絵の中）。翼は帯の鎧を縁に並べた丸く短い翼</p><div class="row">
-<figure><img src="assets/design_candidates/preview_ball_now.png" alt=""><figcaption>いま（借りている絵：火竜（橙に色寄せ））</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_ball_new.png" alt=""><figcaption>新しいデザイン</figcaption></figure>
+<section id="ball"><h2>塊竜（ball）— スカラベにした版（11/29 DT-656 手直し）</h2><p class="d">Shooter「アルマジロやダンゴムシではなくスカラベイメージに」「まずは基本のデザインだけでやり直し」のとおり、丸まる竜（帯の鎧・巻き付けた尻尾）をやめ、<strong>聖なる甲虫スカラベの竜</strong>にした：頭の前に扇形でぎざぎざの縁の<strong>頭の盾</strong>と短い角1本、その後ろに丸い<strong>胸の盾</strong>、背中は真ん中の1本の線で合わさる<strong>つやのある2枚の翅の鞘</strong>。脚は左右3本ずつで、前脚は掘るための幅広いぎざぎざの脚。尻尾は無し（塊竜はゲームが尻尾を描かない竜種なので、絵にも描かない）。翼は甲虫が鞘の下から広げる<strong>薄い翅</strong>（脈の入った膜）にして、胸の盾と鞘の継ぎ目から出す。色は基本の竜なので<strong>琥珀がかった橙の1系統だけ</strong>（カラフルにするのは2回目の進化だけ・宝石は埋め込まずカットごとに色を変える、はこのデザインが決まってから作る）。外形はほぼ楕円で面が大きいので、玉の表面に小さく付いても読める</p><div class="row">
+<figure><img src="assets/design_candidates/preview_ball_now.png" alt=""><figcaption>いま（ゲームの絵：丸まる竜。v3.262.0）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_ball_new.png" alt=""><figcaption>新しいデザイン（スカラベ）</figcaption></figure>
 <figure class="tiny"><div><img src="assets/design_candidates/preview_ball_now.png" alt=""><img src="assets/design_candidates/preview_ball_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
 <div class="parts"><img src="assets/design_candidates/dragon_ball_body.png" alt=""><img src="assets/design_candidates/dragon_ball_wing.png" alt=""></div>
 <details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  ball: {
     body: &quot;assets/dragon_ball_body.png&quot;,
     wing: &quot;assets/dragon_ball_wing.png&quot;,
-    bodyPivot:  { cx: 120.7, cy: 180.1, w: 236, h: 320 },
-    shoulder:   { left: { x: 18.5, y: 142 }, right: { x: 212.5, y: 142 } },   // 幅最大の行で実測
-    wingAnchor: { x: 319, y: 83.2 },
+    bodyPivot:  { cx: 135.8, cy: 159.2, w: 273, h: 320 },
+    shoulder:   { left: { x: 58, y: 126 }, right: { x: 214, y: 126 } },   // 手で測った（胸の盾と翅の鞘の継ぎ目のくびれ。自動の値は鞘のいちばん広い所に付く）
+    wingAnchor: { x: 319, y: 21.5 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },

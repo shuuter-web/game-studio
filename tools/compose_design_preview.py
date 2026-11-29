@@ -45,7 +45,11 @@ def species_def(species):
 
 
 def alias_parts(species):
-    key = re.search(r"\b" + species + r': "([a-z_]+)"', SRC[SRC.index("const DRAGON_PARTS_ALIAS"):]).group(1)
+    # DT-656 手直し: 専用の絵がもうゲームに入っている竜種（借りていない）は、いまの専用の絵を「いま」として描く
+    alias_block = SRC[SRC.index("const DRAGON_PARTS_ALIAS"):]
+    alias_block = alias_block[:alias_block.index("\n};")]
+    found = re.search(r"\b" + species + r': "([a-z_]+)"', alias_block)
+    key = found.group(1) if found else species
     blk = SRC[SRC.index("const DRAGON_PART_SPRITES"):]
     m = re.search(r"\n  " + key + r": \{(.*?)\n  \},", blk, re.S).group(1)
     num = lambda pat: [float(v) for v in re.search(pat, m).groups()]
@@ -65,6 +69,7 @@ def alias_parts(species):
 SHOULDER_FIX = {
     "mole": (45, 157, 140),    # 掘る前足（y 70〜115 で幅 190）の後ろ、胴の横
     "whale": (40, 172, 125),   # 前脚の鰭（y 145〜200 で幅 210）の前、胴の横
+    "ball": (58, 214, 126),    # DT-656 手直し（スカラベ）: 胸の盾（前胸）と翅の鞘（上翅）の継ぎ目のくびれ。翅は鞘の前の下から出る
     "twin": (34, 67, 148),     # DT-659 4回目（華奢な姿）: 上55%でいちばん広いのは三日月の角なので、首の付け根の後ろ・前脚の前の胸の横
 }
 
