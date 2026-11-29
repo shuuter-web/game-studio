@@ -20,7 +20,7 @@ node tools/check.mjs prototypes/dragon-tide/index.html
 
 ## 3. GAME_VERSION のバンプ（毎回必須）
 
-`index.html` 内の `const GAME_VERSION = "vX.Y.Z";` を1つ上げる（機能追加=minor、調整/修正=patch）。画面左下に表示され、ユーザーが最新版か判別に使う。**忘れやすいので必ずこのタイミングで確認する。**
+`node tools/dt-set-version.mjs vX.Y.Z` で1つ上げる（機能追加=minor、調整/修正=patch。`index.html` の `GAME_VERSION` と、js/ を読む `<script src>` の `?v=` をまとめて書き換える。手で `GAME_VERSION` だけ直すと check.mjs が止める）。画面左下に表示され、ユーザーが最新版か判別に使う。**忘れやすいので必ずこのタイミングで確認する。**
 
 ## 4. コミット（対象ファイルのみ）
 

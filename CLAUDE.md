@@ -121,7 +121,10 @@ node tools/check.mjs prototypes/dragon-tide/index.html
 は時計・タイマーを差し替えてオートプレイを決定的に回し、1000歩ごとに状態の指紋を出す。
 リファクタリング・整理の前後で同じ引数の出力が一致すれば挙動は変わっていない（変更前の版は `git worktree add --detach <スクラッチの場所>/dt-base HEAD` で別のフォルダにまるごと出し、`--file <スクラッチの場所>/dt-base/prototypes/dragon-tide/index.html` で渡す。終わったら `git worktree remove --force <スクラッチの場所>/dt-base`。DT-639 から index.html が `js/` のファイルも読むので、index.html 1枚だけを写す前のやり方だと今の `js/` を読んでしまい比べにならない）。
 
-**Dragon Tide のファイルの分け方**（DT-639〜）: ゲームの本体は、今の JavaScript のまま `prototypes/dragon-tide/js/` の約40のファイルに分けてある（v3.263.6 で分け終えた。index.html に残るのは HTML・CSS と、バージョン定数・デバッグの一括スイッチの小さなスクリプトだけ）。直すときは `js/` のファイルを直す。index.html の `<script src="js/…">` の並びが動く順なので並びを変えない。ES モジュール（import/export）にはしない（file:// で開くと読めず、手元で直接開く遊び方とヘッドレスの道具が動かなくなる）。各ファイルの先頭は `"use strict";`。`tools/check.mjs` は index.html が読む `js/` のファイルも検査し、`js/` を直したときもフックで同じプロトの index.html ごと検査する。移した後も、別のファイルのトップレベルの処理から、後のファイルの関数・定数を読み込み時に呼ばないこと（読む前なので落ちる。読み込み時に呼ぶ関数は、呼ぶファイルより前のファイルか同じファイルに置く）
+**Dragon Tide のファイルの分け方**（DT-639〜）: ゲームの本体は、今の JavaScript のまま `prototypes/dragon-tide/js/` の約40のファイルに分けてある（v3.263.6 で分け終えた。index.html に残るのは HTML・CSS と、バージョン定数・デバッグの一括スイッチの小さなスクリプトだけ）。直すときは `js/` のファイルを直す。index.html の `<script src="js/…">` の並びが動く順なので並びを変えない。ES モジュール（import/export）にはしない（file:// で開くと読めず、手元で直接開く遊び方とヘッドレスの道具が動かなくなる）。各ファイルの先頭は `"use strict";`。`tools/check.mjs` は index.html が読む `js/` のファイルも検査し、`js/` を直したときもフックで同じプロトの index.html ごと検査する。移した後も、別のファイルのトップレベルの処理から、後のファイルの関数・定数を読み込み時に呼ばないこと（読む前なので落ちる。読み込み時に呼ぶ関数は、呼ぶファイルより前のファイルか同じファイルに置く）。
+どのファイルに何があるかは各ファイルの4行目（頭の説明の1行）に書いてある（`head -4 prototypes/dragon-tide/js/*.js` で一覧になる）。
+**版を上げるときは `node tools/dt-set-version.mjs vX.Y.Z`**（DT-639 手直し）：`GAME_VERSION` と `<script src="js/…?v=…">` の `?v=` をまとめて書き換える。公開先（GitHub Pages）はファイルごとに数分キャッシュするので、版ごとに URL を変えないと更新の直後に新しい index.html と古い js/ が混ざって起動で落ちることがある。2つがずれていると `tools/check.mjs` が止める。
+`tools/check.mjs` は、別々のファイルのトップレベルに同じ名前（function・const・let・class）を置いていないかも見る（let・const が重なると後のファイルが丸ごと読まれず、function が重なると黙って上書きされる。ファイルごとの構文検査ではすり抜けるため）
 
 画面は既定で描かずに回す（DT-615・描くより10倍以上速い。描いても同じ指紋になる）。描画の中で状態が変わっていないかを見るときは `--render` を付けて比べる。
 オートプレイの判断（線を引く間・狙い・カード・国選び）は `autoRandom()`（v3.192.0〜。ロジック・見た目とは別の3本目の乱数）を使う。`fxRandom()` を使うと描画の有無で判断がずれ、描かずに回したランが実プレイと違うランになる。

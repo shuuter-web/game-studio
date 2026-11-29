@@ -148,6 +148,127 @@ const CHECKS = [checkSyntax, checkConflictMarkers, checkDeterministicRandom, che
                 checkShadowedFunctionCall];
 
 // -----------------------------------------------------------------
+// ページ全体の検査（DT-639 手直し）。index.html と、そこから読む js/ のファイルをまとめて見る。
+// 引数は { units }（読む順。先頭が index.html）。見つけたものは index.html の結果に載せる
+// -----------------------------------------------------------------
+
+/**
+ * 別々のファイルのトップレベルに同じ名前を宣言していないか。
+ * ふつうの script どうしは同じ大域を共有するので、let・const・class が重なると後のファイルが
+ * 読み込み時に「already been declared」で丸ごと読まれず、function が重なると後のファイルの関数が
+ * 黙って前のを上書きする。1枚のファイルだった頃は node --check が拾えたが、ファイルごとの
+ * 構文検査ではすり抜けるため。トップレベルの宣言は行頭から書く決まりなので、行頭だけを見る。
+ */
+function checkDuplicateTopLevel({ units }, fail) {
+  const seen = new Map();
+  const hits = [];
+  for (const unit of units) {
+    for (const script of unit.scripts) {
+      for (const { name, offset } of topLevelDeclarations(script.code)) {
+        const line = script.code.slice(0, offset).split("\n").length + script.startLine - 1;
+        const where = `${script.fileLabel}:${line}`;
+        if (!seen.has(name)) seen.set(name, where);
+        else if (!seen.get(name).startsWith(`${script.fileLabel}:`)) hits.push(`${name}: ${seen.get(name)} と ${where}`);
+      }
+    }
+  }
+  if (hits.length > 0) fail(`別のファイルのトップレベルに同じ名前（後のファイルが読めない・関数が黙って上書きされる）\n${hits.join("\n")}`);
+}
+
+/**
+ * 波括弧の深さ0（トップレベル）で、行頭に書いた function・const・let・var・class の名前と位置。
+ * 文字列・コメント・テンプレート・正規表現の中の括弧は数えない（外のパーサーを入れないための軽い字句読み。
+ * 手元の Windows でもフックで動くように依存を増やさない）。WORLD_MAP のような即時関数の中は深さ1なので拾わない
+ */
+function topLevelDeclarations(code) {
+  const found = [];
+  const templateDepths = [];   // テンプレートの ${ を開いたときの深さ（} で戻る先）
+  let depth = 0;
+  let lastSignificant = "";    // 正規表現か割り算かを見分けるための、直前の記号・語
+  let index = 0;
+  const declaration = /(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/y;
+  const readTemplate = () => {   // index は ` か } の次。テンプレートの終わりか ${ まで進む
+    while (index < code.length) {
+      const ch = code[index];
+      if (ch === "\\") { index += 2; continue; }
+      if (ch === "`") { index++; return; }
+      if (ch === "$" && code[index + 1] === "{") { index += 2; templateDepths.push(depth); depth++; return; }
+      index++;
+    }
+  };
+  while (index < code.length) {
+    const ch = code[index];
+    if (depth === 0 && (index === 0 || code[index - 1] === "\n")) {
+      declaration.lastIndex = index;
+      const match = declaration.exec(code);
+      if (match) found.push({ name: match[1], offset: index });
+    }
+    if (ch === "/" && code[index + 1] === "/") { const end = code.indexOf("\n", index); index = end < 0 ? code.length : end; continue; }
+    if (ch === "/" && code[index + 1] === "*") { const end = code.indexOf("*/", index + 2); index = end < 0 ? code.length : end + 2; continue; }
+    if (ch === "'" || ch === '"') {
+      index++;
+      while (index < code.length && code[index] !== ch && code[index] !== "\n") index += code[index] === "\\" ? 2 : 1;
+      index++; lastSignificant = "x"; continue;
+    }
+    if (ch === "`") { index++; readTemplate(); lastSignificant = "x"; continue; }
+    if (ch === "/" && (lastSignificant === "" || /[(,=:[!&|?{};+\-*%<>~^]$/.test(lastSignificant) || /^(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await)$/.test(lastSignificant))) {
+      index++;
+      let inClass = false;
+      while (index < code.length && code[index] !== "\n") {
+        const c = code[index];
+        if (c === "\\") { index += 2; continue; }
+        if (c === "[") inClass = true; else if (c === "]") inClass = false;
+        else if (c === "/" && !inClass) break;
+        index++;
+      }
+      index++;
+      while (/[a-z]/i.test(code[index] || "")) index++;
+      lastSignificant = "x"; continue;
+    }
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      if (templateDepths.length > 0 && templateDepths[templateDepths.length - 1] === depth - 1) {
+        templateDepths.pop(); depth--; index++; readTemplate(); lastSignificant = "x"; continue;
+      }
+      depth--;
+    }
+    if (/[A-Za-z_$0-9]/.test(ch)) {
+      const word = /[\w$]+/y; word.lastIndex = index; const m = word.exec(code);
+      lastSignificant = m[0]; index += m[0].length; continue;
+    }
+    if (!/\s/.test(ch)) lastSignificant = ch;
+    index++;
+  }
+  return found;
+}
+
+/**
+ * js/ のファイルを読む <script src> に、GAME_VERSION と同じ ?v= が付いているか。
+ * 公開先（GitHub Pages）はファイルごとに数分キャッシュするので、付けないと更新の直後に
+ * 新しい index.html と古い js/（またはその逆）が混ざって起動で落ちることがある。版ごとに URL を変えて混ざらないようにする。
+ * 版を上げるときは node tools/dt-set-version.mjs vX.Y.Z で GAME_VERSION と ?v= をまとめて書き換える。
+ */
+function checkScriptVersionQuery({ units }, fail) {
+  const page = units[0];
+  const version = page.text.match(/const GAME_VERSION\s*=\s*"([^"]+)"/)?.[1];
+  if (!version) return;
+  // ?v= を使い始めたページだけを見る（ほかのプロト＝voxel-puzzle などは js を分けても版で読み替えていない）
+  if (!/<script\b[^>]*\bsrc=["'][^"']*\?v=/.test(page.text)) return;
+  const wrong = [];
+  for (const match of page.text.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/g)) {
+    const src = match[1];
+    if (/^[a-z]+:|^\/\//i.test(src)) continue;
+    if (!src.endsWith(`?v=${version}`)) wrong.push(src);
+  }
+  if (wrong.length > 0) {
+    fail(`<script src> の ?v= が GAME_VERSION（${version}）と違う ${wrong.length} 件（例: ${wrong[0]}）。` +
+      `node tools/dt-set-version.mjs ${version} で合わせる`);
+  }
+}
+
+const PAGE_CHECKS = [checkDuplicateTopLevel, checkScriptVersionQuery];
+
+// -----------------------------------------------------------------
 // 実行
 // -----------------------------------------------------------------
 
@@ -203,6 +324,7 @@ function checkPage(file) {
     for (const check of CHECKS) check(context, (message) => failures.push(message));
     return { fileLabel: unit.fileLabel, failures };
   });
+  for (const check of PAGE_CHECKS) check({ units }, (message) => results[0].failures.push(message));
   if (missing.length > 0) results[0].failures.push(`<script src> のファイルが無い: ${missing.join(", ")}`);
   return results;
 }
