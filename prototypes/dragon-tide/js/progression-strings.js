@@ -392,6 +392,16 @@ const STRINGS = {
   reportCopyFailed: "写せませんでした。下の文を長押しでコピーしてください",
   reportOpenFailed: "案帳を開けませんでした（ポップアップを許可してください）",
   reportNone: "なし",
+  // 案帳 DT-672: 落ちたときの記録。crashEndKinds は報告の文（案帳で読む日本語）の値なので英語にしない
+  crashEndKinds: {
+    "error": "エラーが出ていた",
+    "killed-playing": "プレイ中に突然終わった（ページを離れた印なし＝タブが落ちた・読み直された疑い。メモリ不足など）",
+    "killed-hidden": "裏に回したまま終わった（ブラウザかOSが裏のタブを閉じた）",
+    "closed": "ページを閉じた・読み直した",
+    "title": "タイトル画面で終わった",
+  },
+  crashNoticeKilled: (clock) => `⚠ 前回はプレイ中${clock ? `（ステージ ${clock}）` : ""}に突然終わりました（ブラウザがタブを閉じた可能性。メモリ不足など）。📝の報告に詳しい記録が入ります`,
+  crashNoticeError: (clock) => `⚠ 前回${clock ? `はプレイ中（ステージ ${clock}）に` : ""}エラーが出ていました。📝の報告にエラーの記録が入ります`,
   autoplayResume: "▶ オートプレイに戻る",
   autoplayReport: "📝 報告する",                              // v3.164.0（案帳 DT-599）: UIを隠したオートプレイでも報告の窓を開く入口
   autoplayStop: "■ タイトルへ戻る",
@@ -695,6 +705,8 @@ const STRINGS_EN = {
   openOptions: "Options",
   continueRun: (stageNum) => `Continue　STAGE ${stageNum}/8`,
   continueNote: "Resume from the stage you left",
+  crashNoticeKilled: (clock) => `⚠ Last time the game stopped suddenly during play${clock ? ` (stage ${clock})` : ""} (the browser may have closed the tab, e.g. low memory). 📝 reports include the details`,
+  crashNoticeError: (clock) => `⚠ Last time an error occurred${clock ? ` during play (stage ${clock})` : ""}. 📝 reports include the error log`,
   langOptionDesc: "Tap to switch 日本語 ⇄ English. Text not yet translated stays in Japanese.",
   optionsTitle: "Options",
   optionsHint: "Settings are saved on this device. You can change them mid-run.",

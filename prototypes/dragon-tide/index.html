@@ -886,6 +886,7 @@
 
   /* v3.33.0: つづきからの下の一言（何が起きるか） */
   .title-note { font-size: 11px; line-height: 1.4; color: rgba(255,255,255,0.6); max-width: 280px; text-align: center; margin: -4px auto 6px; }
+  .title-note.title-crash-note { color: #ffc070; margin: 0 auto; }   /* 案帳 DT-672: 前回落ちたときの知らせ */
   /* v0.19: タイトルメニュー（2回目以降のラン。はじめる／つづきから） */
   #title-menu {
     display: none;
@@ -1514,6 +1515,7 @@ const DEBUG_FEATURES_ENABLED = DEBUG_FEATURES_ALLOWED && !new URLSearchParams(lo
 
 </script>
 <!-- DT-639: ゲームの本体は js/ のファイルに分けてある（竜潮 / Dragon Tide — Stage Edition v3）。読む順が動く順なので並びを変えない -->
+<script src="js/crash-log.js?v=v3.263.7"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
 <script src="js/random.js?v=v3.263.7"></script>
 <script src="js/world-seed.js?v=v3.263.7"></script>
 <script src="js/debug-panel.js?v=v3.263.7"></script>

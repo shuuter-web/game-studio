@@ -2641,6 +2641,14 @@ function refreshTitleMenu() {
   if (first) { titleMenuEl.style.display = "none"; return; }
   titleMenuEl.style.display = "flex";
 
+  // 案帳 DT-672: 前回プレイ中に落ちた（タブが落ちた・エラー）ときの知らせ。詳しくは 📝 の報告の文に入る
+  const crashNotice = crashLogTitleNotice();
+  if (crashNotice) {
+    const noticeEl = document.createElement("div");
+    noticeEl.className = "title-note title-crash-note";
+    noticeEl.textContent = crashNotice;
+    titleMenuEl.appendChild(noticeEl);
+  }
   const save = loadRunSave();
   if (save) {
     const cont = document.createElement("button");

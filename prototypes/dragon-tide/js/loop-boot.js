@@ -121,6 +121,7 @@ function buildReportStatusLines() {
     lines.push(`町ごとの指紋: ${mapTownFingerprint}`);
   }
   lines.push(`画面: ${window.innerWidth}×${window.innerHeight}`);
+  lines.push(...crashLogReportLines());   // 案帳 DT-672: 前回の終わり方・エラー・メモリ
   return lines;
 }
 
@@ -437,6 +438,7 @@ function tick() {
   if (!onTitle) drawMinimap();   // 隠れている地図は描かない
   updateHUD();
   tickFps(now);
+  crashLogTick(now);   // 案帳 DT-672: 落ちたときに分かるよう、場面が変わったときと数秒ごとに生存記録を書く（読むだけ・乱数を引かない）
 }
 
 document.addEventListener("visibilitychange", () => {
