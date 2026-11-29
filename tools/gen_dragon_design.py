@@ -294,6 +294,63 @@ DESIGNS_V7 = {
                  "dark leading-edge vein, slightly rounded tip, smooth trailing edge. Simple, no armour bands, no gems."),
     },
 }
+# 11/29 の3竜種の手直し（--v8。組み方は v3 のまま＝構図の見本は SOURCE_V8、描写は DESIGNS_V8）:
+#   塊竜 DT-656「完全にスカラベではなく、いい感じにドラゴン要素を入れて、幸運と富を呼ぶ感じに輝かしく」「スカラベのアクセサリーを参考に。
+#     翼は鳥の翼っぽくするのがセオリー」→ 竜の頭と角・爪のある脚を持つスカラベの甲羅の竜。金の1系統で輝かしく、頭の上に太陽の円盤。
+#     翼はエジプトの有翼スカラベの装身具のような、羽根を並べた鷹の翼（構図の見本は隼竜の翼）。尻尾は無し（noTail）
+#   磁竜 DT-658「磁力ではなくサイコキネシス。色はピンク系、ミュウの雰囲気（色合いと幼体っぽさだけ。デザインは似せない）」
+#     → 頭の大きい丸い幼い竜（猫の耳・猫の顔・先の膨らんだ尻尾などは描かない）。尻尾はゲームが描く
+#   双子竜 DT-659「首がぐねぐねは変」「長い髭は無し」「翼が大きい側とツノが大きい側は同じ側に」「背中の半円の模様は不用」
+#     → まっすぐな首のふつうの竜の体つきで細身。三日月の長い角は絵の左（大きい翼の側。右の翼が 0.6 倍のまま）。
+#     構図の見本を細身でも首のふつうな火竜の胴に（燕竜の胴だと首が長くうねった）。翼は前の版（DESIGNS_V6）のまま
+SOURCE_V8 = {"ball": ("heavy", "falcon"), "magnet": ("crimson", "fire"), "twin": ("fire", "swallow")}
+DESIGNS_V8 = {
+    "ball": {
+        "body": ("a radiant golden SCARAB DRAGON, a lucky treasure-like creature inspired by ancient Egyptian winged-scarab jewellery, "
+                 "that is clearly a DRAGON and not just a beetle: a real DRAGON HEAD at the front (a short strong reptile snout, "
+                 "small fierce eyes, two curved swept-back dragon HORNS) holding a big round polished SUN DISC between its horns "
+                 "above the head, then a broad rounded scarab PRONOTUM shield behind the head, and the rest of the body is a big "
+                 "domed scarab shell of two glossy WING CASES meeting in a straight line down the middle, with a few engraved "
+                 "jewellery-like grooves and a small row of short dragon spines along the seam. Four short sturdy DRAGON LEGS with "
+                 "sharp claws stick out at the sides (not thin insect legs). NO tail (the shell is round at the back). Colour: "
+                 "shining polished GOLD (#f2c04a) with bright pale-gold highlights and deep warm bronze-amber (#a8642a) seams and "
+                 "outline, like a precious gold amulet; a big bright specular shine on each wing case and on the sun disc. "
+                 "Wealthy, lucky, glorious. Big simple shapes that stay readable when tiny. NO separate gems, NO other colours."),
+        "wing": ("ONE outstretched FEATHERED BIRD WING like the falcon wings of an ancient Egyptian winged-scarab amulet: rows of "
+                 "neat long overlapping FEATHERS, short rounded covert feathers near the root and long straight flight feathers "
+                 "fanning out to the tip, the tip slightly raised, polished shining GOLD (#f2c04a) feathers with bright pale-gold "
+                 "highlights and deep bronze-amber (#a8642a) feather lines and outline, like a gold jewellery wing. NO membrane, NO "
+                 "bones, NO gems, NO other colours."),
+    },
+    "magnet": {
+        "body": ("a BABY PSYCHIC DRAGON hatchling seen from DIRECTLY ABOVE like the other dragon sprites: we look down on its "
+                 "BACK (not its belly, not its face from the front), lying flat and flying forward with the head pointing to the top. "
+                 "A cute, young, playful little dragon with a BIG ROUND HEAD (about a third of the whole length; we see the top of "
+                 "the head with the eyes at its front sides), two big shining eyes, a short small rounded dragon snout, two tiny soft rounded horn nubs and "
+                 "a pair of small soft fin-like frills at the back of the head, a small plump rounded body, four tiny short stubby "
+                 "legs tucked close, a row of tiny soft rounded spines along the back. Smooth soft pastel PINK (#f4a6c8) skin, "
+                 "lighter cream-pink (#ffd6e8) muzzle and paws, rose pink (#d0709c) shading, and a small glowing violet-pink "
+                 "round mark on the top of the head (its psychic power). Clearly a DRAGON (reptile snout, horn nubs, little spines), "
+                 "NOT a cat: no cat ears, no feline face, no whiskers, no tail."),
+        "wing": ("ONE small cute rounded baby-dragon wing: a short soft pastel PINK (#f4a6c8) membrane between three short "
+                 "rounded finger bones in lighter cream-pink (#ffd6e8), softly scalloped round trailing edge, rose pink (#d0709c) "
+                 "shading, a few tiny violet-pink sparkle dots. Small, round and soft, not sharp."),
+    },
+    "twin": {
+        "body": ("a SLENDER, GRACEFUL TWIN DRAGON with NORMAL dragon proportions: a clearly visible medium-length STRAIGHT NECK "
+                 "(about as long as the head) that runs straight forward in line with the spine (NOT wavy, NOT S-curved, NOT "
+                 "serpentine, NOT extra long), a refined head with a fine pointed muzzle, a NARROW slim chest and waist (clearly "
+                 "narrower than the input body, light and elegant, not stocky), four slim legs with small claws held close to the body. "
+                 "Mystical and elegant (NOT mechanical: no metal, no rods, no wires, no plates). Soft golden yellow (#ffe070) fine "
+                 "scales with pale gold (#e0c040) shading and a pearly cream belly edge, a simple row of small scales down the "
+                 "spine. ONE dragon with ONE head, deliberately ASYMMETRIC: on the LEFT side of the IMAGE ONLY (the viewer's "
+                 "left) ONE big elegant ivory CRESCENT-MOON shaped horn: it grows from the left side of the head, arcs "
+                 "OUT to the LEFT in a wide curve like a bow, and its tip curls FORWARD so it points to the TOP of the image "
+                 "(toward where the snout points), standing clearly apart from the neck (NOT lying back along the neck); on the right side "
+                 "only one TINY short stub horn (much smaller than the crescent horn). NO whiskers, NO ribbons, NO back emblem, NO half circle, NO markings on "
+                 "the back."),
+    },
+}
 OPAQUE = " The creature is fully OPAQUE inside its outline (no holes, no see-through parts)."
 
 FRAME = {
@@ -319,6 +376,9 @@ def main():
     v6 = "--v6" in sys.argv and species in DESIGNS_V6   # DT-659 4回目（華奢な姿。首が長く細身）
     if "--v7" in sys.argv and species in DESIGNS_V7:   # DT-656 手直し（スカラベの姿）。組み方は v3 のまま、描写だけ替える
         DESIGNS_V3[species] = DESIGNS_V7[species]
+    if "--v8" in sys.argv and part in DESIGNS_V8.get(species, {}):   # 11/29 の3竜種の手直し（DT-656・658・659）。組み方は v3
+        DESIGNS_V3[species] = DESIGNS_V8[species]
+        SOURCE_V3[species] = SOURCE_V8[species]
     if v6:
         v5 = True
         DESIGNS_V5[species] = DESIGNS_V6[species]
