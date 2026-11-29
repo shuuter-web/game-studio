@@ -1496,7 +1496,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 // -----------------------------------------------------------------
 // バージョン定数（ここだけ更新すれば画面に反映される）
 // -----------------------------------------------------------------
-const GAME_VERSION = "v3.263.4";
+const GAME_VERSION = "v3.263.5";
 document.getElementById("hud-version").textContent = GAME_VERSION;
 
 // -----------------------------------------------------------------
@@ -57845,13 +57845,35 @@ function captureBoardOnlyShot() {
 function captureUiShot() {
   const w = window.innerWidth, h = window.innerHeight;
   const scale = Math.min(window.devicePixelRatio || 1, REPORT_SHOT_MAX_SIDE / Math.max(w, h));
+  // v3.263.5（DT-669・Shooter「報告のスクショにゲーム画面が映らなくなった」）: 盤面（#stage の canvas）は html2canvas に写させず、
+  // 先にこちらで drawImage で描き、その上に html2canvas の UI だけの絵（背景は透明）を重ねる。
+  // html2canvas は canvas を getImageData で丸ごと写すため、スマホで canvas の多い終盤（建物が多い地域など）に写しが失敗すると、
+  // 例外を飲み込んで盤面が空のまま UI だけの絵になっていた（絵は取れるので盤面だけの絵への切り替えも働かなかった）
   return loadReportUiLib()
-    .then((html2canvas) => html2canvas(document.body, {
-      backgroundColor: "#000000", logging: false, useCORS: true, scale,
-      x: window.scrollX, y: window.scrollY, width: w, height: h, windowWidth: w, windowHeight: h,
-      ignoreElements: (el) => el.id === "report-panel" || el.id === "report-btn" || el.id === "autoplay-pause",   // v3.164.0（DT-599）: 一時停止の窓も入れない
-    }))
-    .then((shot) => new Promise((resolve) => shot.toBlob((blob) => resolve(blob), "image/png")));
+    .then((html2canvas) => {
+      // 盤面の絵は html2canvas の待ちの前に取る（待っている間に盤面が変わらないように）
+      const out = document.createElement("canvas");
+      out.width = Math.max(1, Math.round(w * scale));
+      out.height = Math.max(1, Math.round(h * scale));
+      const outCtx = out.getContext("2d");
+      outCtx.fillStyle = "#000000";
+      outCtx.fillRect(0, 0, out.width, out.height);
+      outCtx.drawImage(canvas, 0, 0, out.width, out.height);
+      return html2canvas(document.body, {
+        backgroundColor: null, logging: false, useCORS: true, scale,
+        x: window.scrollX, y: window.scrollY, width: w, height: h, windowWidth: w, windowHeight: h,
+        ignoreElements: (el) => el === canvas || el.id === "report-panel" || el.id === "report-btn" || el.id === "autoplay-pause",   // v3.164.0（DT-599）: 一時停止の窓も入れない
+        // 写しの html・body の地の色を消す（消さないと盤面の上を地の色で塗りつぶす）
+        onclone: (clonedDoc) => { clonedDoc.documentElement.style.background = "transparent"; clonedDoc.body.style.background = "transparent"; },
+      }).then((uiLayer) => {
+        outCtx.drawImage(uiLayer, 0, 0, out.width, out.height);
+        // 盤面が読めない（file:// で開いて canvas が汚れた等）ときは、これまでどおり UI だけの絵にする
+        return new Promise((resolve) => {
+          try { out.toBlob((blob) => resolve(blob), "image/png"); }
+          catch (error) { uiLayer.toBlob((blob) => resolve(blob), "image/png"); }
+        });
+      });
+    });
 }
 function captureReportShot() {
   const board = captureBoardOnlyShot();   // 先に盤面だけの絵も取っておく（UI 込みが失敗したときの代わり）
