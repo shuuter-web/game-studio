@@ -251,6 +251,30 @@ DESIGNS_V5 = {
                  "trailing edge ends in soft flowing feather-like scallops. Opaque cel-shaded, NO glow halo."),
     },
 }
+# DT-659（11/29 Shooter「竜のデザイン自体も華奢な方向が良い。首が長めで細身。イメージはエルフや妖精」）:
+# 神秘的な片側だけ欠けた月の紋はそのまま、体そのものを華奢にする。構図の見本は細身の燕竜の胴（v5 は太めの紅竜の胴だった）
+DESIGNS_V6 = {
+    "twin": {
+        "body": ("a TWIN DRAGON that looks like an ELF or a FAIRY among dragons: DELICATE, SLENDER and graceful, with a LONG THIN "
+                 "elegant NECK (clearly longer than a normal dragon's neck, gently curved), a small refined narrow head with a fine "
+                 "pointed muzzle and long slender pointed ELF-EAR-like frills, a NARROW slim chest and waist (much thinner than the "
+                 "input body), and four long thin delicate legs with small dainty claws held close to the body. MYSTICAL and "
+                 "celestial (absolutely NOT mechanical: no metal, no rods, no wires, no plates, no rivets), NOT bulky, NOT muscular. "
+                 "Soft golden yellow (#ffe070) fine scales with pale gold (#e0c040) shading and a pearly cream belly edge. It is ONE "
+                 "dragon with ONE head, drawn deliberately ASYMMETRIC because it is only one HALF of a pair (its partner is its mirror "
+                 "image and they complete each other): on the RIGHT side of the IMAGE ONLY (the viewer's right, the SAME side as the "
+                 "emblem) one thin elegant CRESCENT-MOON shaped horn curving out to the right from the head, and on the RIGHT half of the back a pale ivory-white HALF-CIRCLE sacred emblem (half "
+                 "of a round moon mandala with fine rune-like dots) whose straight edge lies exactly on the spine, so it looks like "
+                 "half of a circle MISSING its other half. The LEFT side of the image is plain smooth gold with one small thin "
+                 "swept-back horn and a long fine flowing ribbon-like whisker trailing from the head. Both the crescent horn and the "
+                 "half emblem are on the image's RIGHT side; nothing moon-shaped on the left."),
+        "wing": ("ONE delicate FAIRY-LIKE wing of a celestial twin dragon (NOT mechanical, no metal): very slender thin graceful finger "
+                 "bones, a soft golden yellow (#ffe070) membrane like a thin silk veil or a DRAGONFLY / BUTTERFLY wing with fine pale "
+                 "vein lines, a few tiny ivory-white STAR dots and a thin crescent-moon curve on the membrane, a pearly cream leading "
+                 "edge, long elegant pointed tips, the trailing edge in soft flowing scallops. Lighter and narrower than the input wing. "
+                 "Opaque cel-shaded, NO glow halo."),
+    },
+}
 OPAQUE = " The creature is fully OPAQUE inside its outline (no holes, no see-through parts)."
 
 FRAME = {
@@ -273,6 +297,11 @@ def main():
     v4_edit = "--v4" in sys.argv and species in EDITS_V4 and "--v5" not in sys.argv
     v4 = "--v4" in sys.argv and species in DESIGNS_V4
     v5 = "--v5" in sys.argv and species in DESIGNS_V5   # DT-659 3回目（神秘的な姿）
+    v6 = "--v6" in sys.argv and species in DESIGNS_V6   # DT-659 4回目（華奢な姿。首が長く細身）
+    if v6:
+        v5 = True
+        DESIGNS_V5[species] = DESIGNS_V6[species]
+        SOURCE_V3[species] = ("swallow", "swallow")   # 細身の燕竜の胴を構図の見本に
     if v5:
         v4 = True   # 下絵と組み方は v4 と同じ（胴は尻尾の無い絵・翼は借りている翼）。描写だけ DESIGNS_V5 を使う
         DESIGNS_V4[species] = DESIGNS_V5[species]
