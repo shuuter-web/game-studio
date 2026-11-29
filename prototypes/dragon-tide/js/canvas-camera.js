@@ -1,0 +1,282 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide のCanvas の準備・静的レイヤー（地面と建物のタイル）・カメラ（案帳 DT-639 で index.html から分けた）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+// -----------------------------------------------------------------
+// Canvas セットアップ
+// -----------------------------------------------------------------
+const canvas = document.getElementById("stage");
+// desynchronized:true は低レイテンシ描画パスを使うが、毎フレーム全画面を
+// 再描画する本作ではダブルバッファを経由せず未完成フレームが表示され、
+// 動的要素が点滅して見える。安定した合成のため無効化する。
+const ctx = canvas.getContext("2d", { alpha: false });
+
+const minimapCanvas = document.getElementById("minimap");
+const minimapCtx = minimapCanvas.getContext("2d");
+
+// -----------------------------------------------------------------
+// 静的レイヤー（地面 / 建物）— タイル化オフスクリーンキャンバス
+// -----------------------------------------------------------------
+// v0.49: ワールド全面のキャンバス2枚をやめ、LAYER_TILE 角のタイルに分割して
+// 「見えている範囲だけ」保持する方式に変えた。
+//
+// 経緯: 4800×3600 の全面キャンバスは 17.3Mpx × RGBA ≒ 69MB で、2枚で約138MB。
+// iOS Safari の canvas 面積上限（約16.7Mpx）を既に超えかけている。大陸化で
+// 面積を4倍にすると2枚で約553MB になりモバイルで確実に落ちるため、
+// ワールドを広げる前提としてここをタイル化する。
+//
+// 各タイルの ctx には translate(-tileX, -tileY) を掛けてあるので、
+// 既存の「ワールド座標で描く」描画関数をそのまま呼べる。タイルの外に出た分は
+// キャンバス境界で自動的にクリップされる。
+//
+// v0.11.3 からの「地面と建物を別キャンバスに分ける」方針は維持している。
+// 建物破壊時の部分クリアが道路・畑・川を巻き込んで消す不具合の根本対策のため、
+// ここを1枚に戻してはいけない。
+const LAYER_TILE         = 1200;   // WORLD_W/H の約数にしておくと端に無駄が出ない
+const LAYER_PAINT_MARGIN = 300;    // 可視範囲をこれだけ広げた範囲まで先に焼く
+const LAYER_KEEP_MARGIN  = 1500;   // これを超えて離れたタイルは破棄してメモリを返す
+
+
+let groundTiledLayer   = null;
+let buildingTiledLayer = null;
+
+/**
+ * タイル化レイヤーを作る。
+ * @param {string}   name  デバッグ表示用の名前
+ * @param {Function} paint (tileCtx, bounds) を受け取り、その範囲を描く関数。
+ *                         bounds は {x0,y0,x1,y1}（ワールド座標）。
+ */
+function makeTiledLayer(name, paint) {
+  return {
+    name,
+    paint,
+    cols:  Math.ceil(WORLD_W / LAYER_TILE),
+    rows:  Math.ceil(WORLD_H / LAYER_TILE),
+    tiles: new Map(),   // key = row * cols + col → { canvas, ctx, col, row, x, y }
+  };
+}
+
+function createBuildingLayer() {
+  groundTiledLayer   = makeTiledLayer("ground",   paintGroundTile);
+  buildingTiledLayer = makeTiledLayer("building", paintBuildingTile);
+}
+
+/** 円（中心＋半径）がタイル範囲に掛かるか。bounds 未指定なら常に true（全面描画用）。 */
+function layerBoundsHitCircle(bounds, wx, wy, radius) {
+  if (!bounds) return true;
+  return wx + radius >= bounds.x0 && wx - radius <= bounds.x1 &&
+         wy + radius >= bounds.y0 && wy - radius <= bounds.y1;
+}
+
+/** 現在の可視ワールド矩形を margin ぶん広げて返す。 */
+function viewWorldRect(margin) {
+  const halfW = viewW * 0.5 / cam.scale;
+  const halfH = viewH * 0.5 / cam.scale;
+  return {
+    x0: cam.x - halfW - margin, y0: cam.y - halfH - margin,
+    x1: cam.x + halfW + margin, y1: cam.y + halfH + margin,
+  };
+}
+
+/** 指定タイルを用意する（無ければ生成して焼く）。 */
+function acquireLayerTile(layer, col, row) {
+  const key = row * layer.cols + col;
+  const cached = layer.tiles.get(key);
+  if (cached) return cached;
+
+  const tileCanvas = document.createElement("canvas");
+  tileCanvas.width  = LAYER_TILE;
+  tileCanvas.height = LAYER_TILE;
+  const tileCtx = tileCanvas.getContext("2d");
+
+  const x = col * LAYER_TILE;
+  const y = row * LAYER_TILE;
+  // ワールド座標のまま描けるように原点をタイル左上へずらす
+  tileCtx.setTransform(1, 0, 0, 1, -x, -y);
+
+  const tile = { canvas: tileCanvas, ctx: tileCtx, col, row, x, y };
+  layer.tiles.set(key, tile);
+  layer.paint(tileCtx, { x0: x, y0: y, x1: x + LAYER_TILE, y1: y + LAYER_TILE });
+  return tile;
+}
+
+/** 矩形に掛かるタイルの範囲（列・行のインデックス）を返す。 */
+function layerTileRange(layer, x0, y0, x1, y1) {
+  return {
+    c0: Math.max(0, Math.min(layer.cols - 1, Math.floor(x0 / LAYER_TILE))),
+    c1: Math.max(0, Math.min(layer.cols - 1, Math.floor(x1 / LAYER_TILE))),
+    r0: Math.max(0, Math.min(layer.rows - 1, Math.floor(y0 / LAYER_TILE))),
+    r1: Math.max(0, Math.min(layer.rows - 1, Math.floor(y1 / LAYER_TILE))),
+  };
+}
+
+/** 矩形に掛かる「既に生成済みの」タイルだけを走査する（部分クリア・部分再描画用）。 */
+function forEachLayerTileOverlapping(layer, x0, y0, x1, y1, fn) {
+  if (!layer) return;
+  const r = layerTileRange(layer, x0, y0, x1, y1);
+  for (let row = r.r0; row <= r.r1; row++) {
+    for (let col = r.c0; col <= r.c1; col++) {
+      // 未生成のタイルは触らない。後で焼かれるときに最新状態で描かれる。
+      const tile = layer.tiles.get(row * layer.cols + col);
+      if (tile) fn(tile);
+    }
+  }
+}
+
+/** レイヤー全体を無効化する（次の描画で可視範囲から焼き直される）。 */
+function invalidateTiledLayer(layer) {
+  if (!layer) return;
+  for (const tile of layer.tiles.values()) {
+    // width=0 でバックストアを即座に解放する（Map から消すだけでは GC 任せになる）
+    tile.canvas.width  = 0;
+    tile.canvas.height = 0;
+  }
+  layer.tiles.clear();
+}
+
+/**
+ * 生成済みのタイルを「キャンバスを使い回したまま」焼き直す。
+ *
+ * invalidateTiledLayer との違いは、キャンバスを捨てないこと。時代遷移のように
+ * 「同じ場所を別の見た目で描き直す」ときは、捨てて作り直すと 1200×1200 の
+ * キャンバス確保がタイル枚数ぶん走り、遷移の瞬間に数十msのヒッチになる。
+ * 大陸そのものが変わる（＝可視範囲も変わる）ときは invalidate 側を使う。
+ */
+function repaintTiledLayer(layer) {
+  if (!layer) return;
+  for (const tile of layer.tiles.values()) {
+    layer.paint(tile.ctx, {
+      x0: tile.x, y0: tile.y,
+      x1: tile.x + LAYER_TILE, y1: tile.y + LAYER_TILE,
+    });
+  }
+}
+
+/** 可視範囲のタイルを用意し、遠く離れたタイルを破棄する。描画の直前に呼ぶ。 */
+function updateTiledLayer(layer) {
+  if (!layer) return;
+
+  const paintRect = viewWorldRect(LAYER_PAINT_MARGIN);
+  const range = layerTileRange(layer, paintRect.x0, paintRect.y0, paintRect.x1, paintRect.y1);
+  for (let row = range.r0; row <= range.r1; row++) {
+    for (let col = range.c0; col <= range.c1; col++) acquireLayerTile(layer, col, row);
+  }
+
+  const keepRect = viewWorldRect(LAYER_KEEP_MARGIN);
+  for (const [key, tile] of layer.tiles) {
+    if (tile.x + LAYER_TILE < keepRect.x0 || tile.x > keepRect.x1 ||
+        tile.y + LAYER_TILE < keepRect.y0 || tile.y > keepRect.y1) {
+      tile.canvas.width  = 0;
+      tile.canvas.height = 0;
+      layer.tiles.delete(key);
+    }
+  }
+}
+
+/**
+ * タイルをメインキャンバスへ転送する。
+ *
+ * 転送先はスクリーン座標で整数に丸める。ワールド変換のまま drawImage すると
+ * 隣り合うタイルの境界が非整数ピクセルに落ち、リサンプルの取りこぼしで
+ * 継ぎ目が1本の線として見えてしまう。左右の端を同じ丸め方で求めれば
+ * 隣接タイルは必ず同じ整数境界を共有し、隙間も二重描画も出ない。
+ */
+function drawTiledLayer(targetCtx, layer) {
+  if (!layer) return;
+  const m = targetCtx.getTransform();   // 回転は掛けていないので a/d/e/f だけ見ればよい
+  const view = viewWorldRect(0);
+
+  targetCtx.save();
+  targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const tile of layer.tiles.values()) {
+    if (tile.x + LAYER_TILE < view.x0 || tile.x > view.x1 ||
+        tile.y + LAYER_TILE < view.y0 || tile.y > view.y1) continue;
+    const sx0 = Math.round(m.a * tile.x + m.e);
+    const sy0 = Math.round(m.d * tile.y + m.f);
+    const sx1 = Math.round(m.a * (tile.x + LAYER_TILE) + m.e);
+    const sy1 = Math.round(m.d * (tile.y + LAYER_TILE) + m.f);
+    targetCtx.drawImage(tile.canvas, sx0, sy0, sx1 - sx0, sy1 - sy0);
+  }
+  targetCtx.restore();
+}
+
+let viewW = 0, viewH = 0, dpr = 1;
+let bottomUIHeight = 0;
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewW = window.innerWidth;
+  viewH = window.innerHeight;
+  // 隊形ボタンを撤廃したため UI 領域は 0 — 画面全体が線描画エリア
+  bottomUIHeight = 0;
+  canvas.width  = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
+  canvas.style.width  = viewW + "px";
+  canvas.style.height = viewH + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", resize);
+resize();
+
+// -----------------------------------------------------------------
+// カメラ（ワールド座標系でのカメラ中心＋ズームスケール）
+// -----------------------------------------------------------------
+// ドラゴンの見た目が良くなった（胴体・翼分離）ことで、開始直後はズームインして
+// 竜をアップで見せ、卵を回収して群れが増えるほどカメラが引いていく、という
+// 「塊魂」的な規模のエスカレーション演出を復活させる。
+// BOIDS_INITIAL(10匹)で最もズームイン、群れ上限（effFlockCap）で最大ズームアウト。
+const CAM_SCALE_MIN_COUNT = 1.15; // BOIDS_INITIAL 時のスケール（アップ）
+const CAM_SCALE_MAX_COUNT = 0.6;  // 群れ上限時のスケール（従来の最大引き量）
+const cam = { x: 400, y: WORLD_H / 2, scale: CAM_SCALE_MIN_COUNT };
+
+// 有効個体数から目標ズームスケールを算出する。
+// BOIDS_INITIAL〜effFlockCap() の範囲で線形補間し、範囲外はクランプする。
+// v0.6: 上限は「大繁殖」カードで動的に増えるため effFlockCap() を参照する。
+function calcTargetCamScale(aliveCount) {
+  const t = (aliveCount - BOIDS_INITIAL) / (effFlockCap() - BOIDS_INITIAL);
+  const tc = Math.max(0, Math.min(1, t));
+  return CAM_SCALE_MIN_COUNT + (CAM_SCALE_MAX_COUNT - CAM_SCALE_MIN_COUNT) * tc;
+}
+
+function worldToScreen(wx, wy) {
+  return {
+    x: (wx - cam.x) * cam.scale + viewW * 0.5,
+    y: (wy - cam.y) * cam.scale + viewH * 0.5,
+  };
+}
+
+function screenToWorld(sx, sy) {
+  return {
+    x: (sx - viewW * 0.5) / cam.scale + cam.x,
+    y: (sy - viewH * 0.5) / cam.scale + cam.y,
+  };
+}
+
+// v3.178.0（案帳 DT-074）: カメラが群れの真ん中へ寄る割合は「1歩（fixedStepMs）あたり8%」を基準に、経過時間から決める。
+// それまでは1回の呼び出しごとに8%だったので、ループの回る回数が少ない（fps の低い）端末ほど追従が遅れていた
+const CAMERA_FOLLOW_PER_STEP = 0.08;
+function updateCamera(dt, followDt = dt) {
+  const centroid = wispActive() && wisp ? wispCameraTarget() : calcFriendlyCentroid();   // v3.36.0: 鬼火は列の前のほうを追う
+  // 追従は実時間で決める（スローモー・ヒットストップ中も今までどおり寄る）。基準の1歩ちょうどなら今までと同じ8%
+  const followSteps = followDt * 1000 / BASE_CFG.fixedStepMs;
+  const lerpFactor = followSteps === 1 ? CAMERA_FOLLOW_PER_STEP : 1 - Math.pow(1 - CAMERA_FOLLOW_PER_STEP, followSteps);
+  cam.x += (centroid.x - cam.x) * lerpFactor;
+  cam.y += (centroid.y - cam.y) * lerpFactor;
+
+  // ズームスケール: 有効ワールド表示範囲をスケールで除した値でクランプする
+  // scale が小さいほど広い範囲が見えるため、境界余白はスケールを考慮する
+  const halfW = viewW * 0.5 / cam.scale;
+  const halfH = viewH * 0.5 / cam.scale;
+  cam.x = Math.max(halfW, Math.min(WORLD_W - halfW, cam.x));
+  cam.y = Math.max(halfH, Math.min(WORLD_H - halfH, cam.y));
+
+  // 群れ生存数に応じてスケールをなめらかに変化させる（lerpで追従）
+  const aliveCount = countAliveBoids();
+  const targetScale = calcTargetCamScale(aliveCount) * (flockWeapon === "arc" ? TWIN_CAM_SCALE : 1);   // v3.32.0
+  cam.scale += (targetScale - cam.scale) * Math.min(1, dt * 1.5);
+}
