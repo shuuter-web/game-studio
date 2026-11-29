@@ -191,7 +191,8 @@ function checkPage(file) {
   const units = [page];
   const missing = [];
   for (const src of localScriptSources(page.text, page.dir)) {
-    if (fs.existsSync(src)) units.push(readUnit(src, "js"));
+    // js/ のファイルの中の "assets/…" は、ブラウザではファイルの場所ではなくページ（index.html）の場所から読むので、dir をページに合わせる
+    if (fs.existsSync(src)) units.push({ ...readUnit(src, "js"), dir: page.dir });
     else missing.push(path.relative(REPO_ROOT, src).replace(/\\/g, "/"));
   }
   const pageText = units.map((u) => u.text).join("\n");
