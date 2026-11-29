@@ -154,6 +154,7 @@ v3.216.0 で **隼竜・燕竜・蜂竜** を足して8竜種、v3.235.0 で **�
   彗星竜の後頭部の瑠璃の尾・屍竜の鬼火は、外へ広げると開いた翼の前の縁にかかったので、後ろ向き・短めに収めた。
 - **11/28**（案帳 DT-656〜664）借りている絵のままだった9竜種（塊竜・土竜・磁竜・双子竜・鬼火・鉄鎖竜・鯨竜・砲撃竜・光線竜）の本デザイン（胴・翼）を作り、見本ページ `design-preview.html`（`#ball` など竜種ごとの見出し）に「いま」と並べた。**ゲームにはまだ入れていない**（Shooter「新デザインのものは宝石にする前に一度見せて下さい」）。
 - **11/29**（案帳 DT-659 3回目）双子竜は Shooter「メカニックな感じよりは神秘的な感じがいい。足りない部分を補い合う存在」で、避雷針・導線をやめ、片側（相方の側）だけに半月の角と背で切れた半円の光の紋を持つ姿に作り直した（`gen_dragon_design.py twin body|wing --v4 --v5`。描写は `DESIGNS_V5`）。鏡写しの相方と並ぶと2匹の紋で1つの円になる見せ方。右の翼は 0.6 倍のまま。
+- **11/29**（案帳 DT-659 4回目）Shooter「竜のデザイン自体も華奢な方向が良い。首が長めで細身。イメージはエルフや妖精」で、月の紋はそのままに体を華奢に作り直した（`gen_dragon_design.py twin body|wing --v4 --v6`。描写は `DESIGNS_V6`、構図の見本は細身の燕竜の胴）。肩は三日月の角が幅最大の行になるので `compose_design_preview.py` の `SHOULDER_FIX` に手で測った胸の横（34, 67, y148）を入れた。
   絵は `assets/design_candidates/dragon_<id>_{body,wing}.png`（`python3 tools/gen_dragon_design.py <id> <body|wing>`。描写は中の `DESIGNS_V3`、構図の見本は `SOURCE_V3`）、並べた絵は `python3 tools/compose_design_preview.py <id>…`（ゲームと同じ組み方・尻尾つき）。
   胴の絵は尻尾なし（塊竜・鬼火は noTail なので尻尾を絵の中に）。全部アルファの中央値 255。寸法は見本ページの「寸法」に `sprite_meta.py` の値を載せた（土竜・鯨竜は自動の肩が前脚の所に付くので手で測った値。`compose_design_preview.py` の `SHOULDER_FIX`）。
   OK が出たら `assets/` へ移し、`DRAGON_PART_SPRITES` に足して `DRAGON_PARTS_ALIAS` の行と `spriteTint` を消す。
