@@ -21,17 +21,18 @@ code{font-size:12px}
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
 <nav><a href="#ball">塊竜</a> <a href="#mole">土竜</a> <a href="#magnet">磁竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
-<section id="ball"><h2>塊竜（ball）— スカラベにした版（11/29 DT-656 手直し）</h2><p class="d">Shooter「アルマジロやダンゴムシではなくスカラベイメージに」「まずは基本のデザインだけでやり直し」のとおり、丸まる竜（帯の鎧・巻き付けた尻尾）をやめ、<strong>聖なる甲虫スカラベの竜</strong>にした：頭の前に扇形でぎざぎざの縁の<strong>頭の盾</strong>と短い角1本、その後ろに丸い<strong>胸の盾</strong>、背中は真ん中の1本の線で合わさる<strong>つやのある2枚の翅の鞘</strong>。脚は左右3本ずつで、前脚は掘るための幅広いぎざぎざの脚。尻尾は無し（塊竜はゲームが尻尾を描かない竜種なので、絵にも描かない）。翼は甲虫が鞘の下から広げる<strong>薄い翅</strong>（脈の入った膜）にして、胸の盾と鞘の継ぎ目から出す。色は基本の竜なので<strong>琥珀がかった橙の1系統だけ</strong>（カラフルにするのは2回目の進化だけ・宝石は埋め込まずカットごとに色を変える、はこのデザインが決まってから作る）。外形はほぼ楕円で面が大きいので、玉の表面に小さく付いても読める</p><div class="row">
+<section id="ball"><h2>塊竜（ball）— 金のスカラベの竜にした版（11/29 DT-656 2回目の手直し）</h2><p class="d">Shooter「完全にスカラベではなく、いい感じにドラゴン要素を入れて、幸運と富を呼ぶ感じに輝かしく」「スカラベのアクセサリーを参考に。翼は鳥の翼っぽくするのがセオリー」のとおり、<strong>エジプトの有翼スカラベの護符</strong>のような竜にした：前は<strong>竜の頭</strong>（短く強い鼻面・鋭い目・後ろへ反る2本の角）で、角の間に<strong>丸い太陽の円盤</strong>を掲げる（スカラベが太陽を運ぶ言い伝えから。幸運の印）。その後ろに丸い胸の盾、体はつやのある<strong>2枚の翅の鞘の丸い甲羅</strong>（継ぎ目に小さな竜の棘の列・装身具の彫りのような筋）。脚は虫の細い脚ではなく<strong>爪のある竜の脚4本</strong>。尻尾は無し（ゲームが尻尾を描かない竜種）。翼は護符の<strong>鷹の翼</strong>：根元に短い覆い羽、先へ長い風切り羽を扇に並べた<strong>羽根の翼</strong>（構図の見本は隼竜の翼）。色は<strong>磨いた金の1系統</strong>（明るい照り返し・深い琥珀の筋と輪郭）で、富と幸運の輝き。宝石は埋め込まない（進化でカットの宝石にするとき、甲羅の面・羽根の1枚ずつが切子の面になる形を考えています。カラフルは2回目の進化だけ）。外形は甲羅の楕円と左右に大きく張る翼で、小さくても読める</p><div class="row">
 <figure><img src="assets/design_candidates/preview_ball_now.png" alt=""><figcaption>いま（ゲームの絵：丸まる竜。v3.262.0）</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_ball_new.png" alt=""><figcaption>新しいデザイン（スカラベ）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_ball_new.png" alt=""><figcaption>新しいデザイン（金のスカラベの竜）</figcaption></figure>
 <figure class="tiny"><div><img src="assets/design_candidates/preview_ball_now.png" alt=""><img src="assets/design_candidates/preview_ball_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_ball_v7.png" alt=""><figcaption>くらべ：前の版（11/29 スカラベそのもの。琥珀の橙・甲虫の薄い翅）</figcaption></figure></div>
 <div class="parts"><img src="assets/design_candidates/dragon_ball_body.png" alt=""><img src="assets/design_candidates/dragon_ball_wing.png" alt=""></div>
 <details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  ball: {
     body: &quot;assets/dragon_ball_body.png&quot;,
     wing: &quot;assets/dragon_ball_wing.png&quot;,
-    bodyPivot:  { cx: 135.8, cy: 159.2, w: 273, h: 320 },
-    shoulder:   { left: { x: 58, y: 126 }, right: { x: 214, y: 126 } },   // 手で測った（胸の盾と翅の鞘の継ぎ目のくびれ。自動の値は鞘のいちばん広い所に付く）
-    wingAnchor: { x: 319, y: 21.5 },
+    bodyPivot:  { cx: 98.1, cy: 181.6, w: 197, h: 320 },
+    shoulder:   { left: { x: 48, y: 112 }, right: { x: 149, y: 112 } },   // 手で測った（胸の盾と翅の鞘の継ぎ目の横。自動の値は前脚の所に付く）
+    wingAnchor: { x: 319, y: 32.7 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
@@ -51,36 +52,39 @@ code{font-size:12px}
     wingDrawW: 30,
   },
 </pre></details></section>
-<section id="magnet"><h2>磁竜（magnet）— 電磁石にした版（11/28 DT-658 手直し）</h2><p class="d">Shooter「U字磁石ではなく電磁石のイメージで」のとおり、U字磁石の角・赤と銀の極をやめ、<strong>体が電磁石</strong>の竜にした：首・胸・腰に太い銅線のコイルを巻き、背骨に沿って鉄心（ボルトのような鉄の芯）が突き出し、角も銅線を巻いた短い鉄心。コイルの間に青白い火花。翼の骨は銅線を巻いた鉄の棒で、骨の先に火花</p><div class="row">
+<section id="magnet"><h2>磁竜（magnet）— サイコキネシスの幼い竜にした版（11/29 DT-658 手直し）</h2><p class="d">Shooter「磁力ではなくサイコキネシスをコンセプトに。色はピンク系、ミュウの雰囲気（色合いと幼体っぽさだけ。デザインは似せない）」のとおり、電磁石をやめ、<strong>念力を使う幼い竜</strong>にした：体の3分の1ほどある<strong>大きな丸い頭</strong>・大きな目・短く丸い竜の鼻面・小さな丸い角の芽2つと後頭部の小さなひれ、ふっくらした小さな体・短い手足・背に小さな丸い棘の列。色は<strong>淡いピンク</strong>（鼻面と手足は桃がかったクリーム・影はローズ）で、頭の上に<strong>念力の印の小さな紫がかった光の点</strong>。似せないために、猫の耳・猫の顔・ひげ・先の膨らんだ尻尾は描いていない（はっきり竜：爬虫類の鼻面・角の芽・背の棘）。翼は丸く小さい幼い竜の膜の翼（ピンクの膜・クリーム色の短い骨・丸い波の縁・小さな光の点）。尻尾はゲームが描く細い1本（見本ではピンクにした。ゲームに入れるときに尻尾の色もピンクにする）。念力の光の輪などの効果は、ゲームの描き方で足す方がきれいなので絵には入れていない</p><div class="row">
 <figure><img src="assets/design_candidates/preview_magnet_now.png" alt=""><figcaption>いま（借りている絵：影竜（紫に色寄せ））</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_magnet_new.png" alt=""><figcaption>新しいデザイン（電磁石）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_magnet_new.png" alt=""><figcaption>新しいデザイン（サイコキネシスの幼い竜）</figcaption></figure>
 <figure class="tiny"><div><img src="assets/design_candidates/preview_magnet_now.png" alt=""><img src="assets/design_candidates/preview_magnet_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_magnet_v4.png" alt=""><figcaption>くらべ：前の版（11/28 電磁石）</figcaption></figure></div>
 <div class="parts"><img src="assets/design_candidates/dragon_magnet_body.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing.png" alt=""></div>
 <details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  magnet: {
     body: &quot;assets/dragon_magnet_body.png&quot;,
     wing: &quot;assets/dragon_magnet_wing.png&quot;,
-    bodyPivot:  { cx: 62.3, cy: 169.7, w: 126, h: 320 },
-    shoulder:   { left: { x: 14.2, y: 154 }, right: { x: 110.8, y: 154 } },   // 幅最大の行で実測
-    wingAnchor: { x: 319, y: 62.2 },
+    bodyPivot:  { cx: 99.6, cy: 162.3, w: 200, h: 320 },
+    shoulder:   { left: { x: 42, y: 150 }, right: { x: 158, y: 150 } },   // 手で測った（大きな頭のすぐ後ろの背の横。自動の値は前脚の所に付く）
+    wingAnchor: { x: 319, y: 70.7 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
 </pre></details></section>
-<section id="twin"><h2>双子竜（twin）— 華奢な姿にした版（11/29 DT-659 4回目）</h2><p class="d">Shooter「竜のデザイン自体も華奢な方向が良い。首が長めで細身。イメージはエルフや妖精」のとおり、前の版（神秘的な姿・月の紋）の飾りはそのままに、<strong>体そのものを華奢に</strong>した：<strong>長く細い首</strong>・小さく細い顔・細い胸と腰・細い手足と小さな爪（構図の見本を太めの紅竜の胴から細身の燕竜の胴に替えた）。右側（相方の側）にだけ細い三日月の角と、背の右半分に<strong>半分に欠けた光の紋</strong>。左側は小さな角と頭から流れる細いひげだけ。翼も<strong>細い骨に、とんぼや蝶のような筋の入った薄い膜</strong>にして、先を長くとがらせた。<strong>右（相方の側）の翼は小さく</strong>（左の 0.6 倍）。ゲームでは2列の片方の竜を鏡写しにして、欠けた紋と小さい翼の側どうしが向き合い、<strong>2匹で1つの円（満月）</strong>になるように見せる（「相方と並んだ姿」）</p><div class="row">
+<section id="twin"><h2>双子竜（twin）— まっすぐな首にした版（11/29 DT-659 5回目）</h2><p class="d">Shooter「首がぐねぐねしているのは変」「長い髭は無し」「翼が大きい側とツノが大きい側は同じ側に」「背中の半円の模様は不用」のとおり直した：<strong>首はまっすぐ</strong>（背骨と一直線・長さはふつう）で、体つきは<strong>ふつうの竜の割合のまま細身</strong>（構図の見本を首の長い燕竜の胴から、細身でも首のふつうな火竜の胴に替えた）。<strong>長い髭と背の半円の紋はなくした</strong>。三日月の長い角は<strong>左（大きい翼の側）</strong>に移し、右には小さな角だけ。小さい翼は前の版と同じ右（相方の側。左の 0.6 倍）のままにして、<strong>角を翼に合わせて動かした</strong>（翼の大きさを左右で変える組み方はそのままで済み、角は胴の絵を描き直すだけで済むため）。鏡写しの相方と並ぶと、<strong>長い角と大きい翼が外側</strong>、小さい翼どうしが内側で向き合い、2匹で左右対称の1つの形になる。翼は前の版のまま（細い骨に薄い膜・月と星の小さな模様）</p><div class="row">
 <figure><img src="assets/design_candidates/preview_twin_now.png" alt=""><figcaption>いま（借りている絵：燕竜（金に色寄せ））</figcaption></figure>
 <figure><img src="assets/design_candidates/preview_twin_new.png" alt=""><figcaption>新しいデザイン（1匹）</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_twin_pair.png" alt=""><figcaption>相方と並んだ姿（右は鏡写し。欠けた紋どうしが向き合う）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_twin_pair.png" alt=""><figcaption>相方と並んだ姿（右は鏡写し。長い角と大きい翼が外側、小さい翼どうしが内側で向き合う）</figcaption></figure>
 <figure class="tiny"><div><img src="assets/design_candidates/preview_twin_now.png" alt=""><img src="assets/design_candidates/preview_twin_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
-<div class="row"><figure><img src="assets/design_candidates/preview_twin_v5.png" alt=""><figcaption>くらべ：前の版（11/29 神秘的な姿。体は太め）</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_twin_pair_v5.png" alt=""><figcaption>くらべ：前の版の並んだ姿</figcaption></figure></div>
-<div class="row"><figure><img src="assets/design_candidates/preview_twin_v4.png" alt=""><figcaption>くらべ：その前の版（11/28 避雷針・導線。メカニックだったもの）</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_twin_pair_v4.png" alt=""><figcaption>くらべ：その前の版の並んだ姿</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_twin_v6.png" alt=""><figcaption>くらべ：前の版（11/29 華奢な姿。首が長くうねる・髭・背の半円の紋・角は小さい翼の側）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_twin_pair_v6.png" alt=""><figcaption>くらべ：前の版の並んだ姿</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_twin_v5.png" alt=""><figcaption>くらべ：その前の版（11/29 神秘的な姿。体は太め）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_twin_pair_v5.png" alt=""><figcaption>くらべ：その前の版の並んだ姿</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_twin_v4.png" alt=""><figcaption>くらべ：最初の非対称の版（11/28 避雷針・導線。メカニックだったもの）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_twin_pair_v4.png" alt=""><figcaption>くらべ：最初の非対称の版の並んだ姿</figcaption></figure></div>
 <div class="parts"><img src="assets/design_candidates/dragon_twin_body.png" alt=""><img src="assets/design_candidates/dragon_twin_wing.png" alt=""></div>
 <details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  twin: {
     body: &quot;assets/dragon_twin_body.png&quot;,
     wing: &quot;assets/dragon_twin_wing.png&quot;,
-    bodyPivot:  { cx: 49.6, cy: 181.2, w: 113, h: 320 },
-    shoulder:   { left: { x: 34, y: 148 }, right: { x: 67, y: 148 } },   // 手で測った胸の横（上55%でいちばん広い行は三日月の角なので使わない）
+    bodyPivot:  { cx: 76.9, cy: 162.1, w: 145, h: 320 },
+    shoulder:   { left: { x: 52, y: 128 }, right: { x: 112, y: 128 } },   // 手で測った胸の横（首の付け根の後ろ・前脚の前。自動の値は前脚の所に付く）
     wingAnchor: { x: 319, y: 53.9 },
     bodyDrawH: 27,
     wingDrawW: 30,

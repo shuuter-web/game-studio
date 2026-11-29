@@ -25,8 +25,9 @@ GAME = os.path.join(ROOT, "prototypes", "dragon-tide")
 CAND = os.path.join(GAME, "assets", "design_candidates")
 _INDEX = open(os.path.join(GAME, "index.html"), encoding="utf-8").read()
 # DT-639: SPECIES_DEFS などは index.html から js/ に分けたので、index.html が <script src> で読む js/ のファイルもつなげて読む
+# （v3.263.7 から src に版の ?v= が付くので、? の前までをファイル名にする）
 SRC = _INDEX + "".join(open(os.path.join(GAME, f), encoding="utf-8").read()
-                       for f in re.findall(r'<script src="(js/[^"]+)"', _INDEX))
+                       for f in re.findall(r'<script src="(js/[^"?]+)', _INDEX))
 
 # index.html の定数（描き方を合わせるため。変わったら読み直す）
 BODY_DRAW_H, WING_DRAW_W = 27, 25
@@ -69,8 +70,10 @@ def alias_parts(species):
 SHOULDER_FIX = {
     "mole": (45, 157, 140),    # 掘る前足（y 70〜115 で幅 190）の後ろ、胴の横
     "whale": (40, 172, 125),   # 前脚の鰭（y 145〜200 で幅 210）の前、胴の横
-    "ball": (58, 214, 126),    # DT-656 手直し（スカラベ）: 胸の盾（前胸）と翅の鞘（上翅）の継ぎ目のくびれ。翅は鞘の前の下から出る
-    "twin": (34, 67, 148),     # DT-659 4回目（華奢な姿）: 上55%でいちばん広いのは三日月の角なので、首の付け根の後ろ・前脚の前の胸の横
+    # 11/29 の手直し（gen_dragon_design.py --v8）。前の版の値は git の履歴（DT-656 スカラベ 58,214,126・DT-659 4回目 34,67,148）
+    "ball": (48, 149, 112),    # DT-656 2回目の手直し（金のスカラベの竜）: 胸の盾と翅の鞘の継ぎ目の横。自動の値は前脚の所に付く
+    "magnet": (42, 158, 150),  # DT-658（サイコキネシスの幼い竜）: 大きな頭のすぐ後ろの背の横。自動の値は前脚の所に付く
+    "twin": (52, 112, 128),    # DT-659 5回目（まっすぐな首）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は前脚の所に付く
 }
 
 # DT-663（11/28 Shooter「ずんぐりデカい体に砲塔が乗るかたちで。砲塔はパーツ分けして回転できるように」）: 砲塔は別の絵を胴の台座に重ねる。
@@ -92,7 +95,13 @@ def new_parts(species):
                 wingDrawW=WING_DRAW_W, bodyDrawH=BODY_DRAW_H, meta=(b, wg))
 
 
-def tail_color(species):
+# 新しいデザインで色が変わる竜種の尻尾の色（ゲームの DRAGON_ELEMENT_COLORS は入れるときに合わせる。見本の「新」だけに使う）
+NEW_TAIL_COLOR = {"magnet": (244, 166, 200, 255)}   # DT-658: 紫からピンク（#f4a6c8）へ
+
+
+def tail_color(species, new=False):
+    if new and species in NEW_TAIL_COLOR:
+        return NEW_TAIL_COLOR[species]
     blk = SRC[SRC.index("const DRAGON_ELEMENT_COLORS"):]
     r, g, b = re.search(r"\n  " + species + r':\s*\{ body: "rgba\((\d+), (\d+), (\d+)', blk).groups()
     return (int(r), int(g), int(b), 255)
@@ -125,7 +134,7 @@ def compose(parts, species, tint, no_tail, turret_deg=None):
     if not no_tail:   # 尻尾（codexDragonCanvas と同じ：胴の後ろ10から5節・少ししならせる・根元2.2で先へ細く）
         d = ImageDraw.Draw(tail)
         x, y, a = 0.0, TAIL_START, math.pi / 2
-        col = tail_color(species)
+        col = tail_color(species, bool(parts.get("new")))
         for i in range(TAIL_SEGS):
             a += TAIL_CURL
             nx, ny = x + math.cos(a) * TAIL_SEG_LEN, y + math.sin(a) * TAIL_SEG_LEN
