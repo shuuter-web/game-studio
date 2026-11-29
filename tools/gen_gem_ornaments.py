@@ -1544,90 +1544,166 @@ def whale_wing(src):
 
 
 # 光線竜（11/28 Shooter「全身を宝石化するのではなく、水晶の部分が増えて光る方向で。メカっぽさは残す」）：
-# 1回目の進化（*_sparkle）は紺の装甲のまま水晶の所を増やした絵。2回目はさらに、後頭部・両肩・腰から外へ突き出す水晶の柱と、
-# 翼の前の縁から突き出す水晶の列、尾の先の水晶の柱の房。どれも水色に光り、まわりに水色のにじみ
-RAY_PAD_ROOT = dict(left=44, top=0, right=44, bottom=60)
-RAY_PAD_TIP = dict(left=44, top=0, right=44, bottom=0)
-RAY_WING_PAD = dict(left=0, top=30, right=0, bottom=0)
+# v3.261.0 は 1回目の進化（*_sparkle）＝紺の装甲のまま水晶の所を増やした絵、2回目＝さらに外へ突き出す水晶の柱・翼の前の縁の水晶の列・尾の先の水晶の房。
+# DT-664 手直し（11/29 Shooter「1進化の変化が目立たなさそうなので今の2進化を1進化に。その上で背中の水晶はもっと大粒に。
+# 2進化では色の違う水晶を追加して下さい。細かい水晶はカットしてもいい」）:
+#   1回目の進化（ray_crystal）＝前の2回目の進化の形。背骨の上の細かい水晶の房（生成の絵の小さな房）を、大粒の水晶の房3つで覆い、
+#                               外へ突き出す水晶の柱も太く。尾の先の水晶の房（`tip`）もこの段から
+#   2回目の進化（ray_jewel）  ＝1回目に、色の違う赤紫（マゼンタ）の水晶を足す：首の上の大きな結晶の冠・両肩と腰の柱の間・背の房の真ん中・
+#                               翼の前の縁・尾の先の房の真ん中。まわりのにじみも赤紫
+# きらめきは水晶の所だけ（glowSrc。水色と赤紫を拾う）
+RAY_MAGENTA = dict(light=(255, 226, 250), base=(238, 82, 214), dark=(128, 18, 132), line=(48, 4, 56))
+RAY_GLOW2 = (246, 110, 230)
+RAY_PAD_ROOT = dict(left=56, top=0, right=56, bottom=70)
+RAY_PAD_TIP = dict(left=56, top=0, right=56, bottom=0)
+RAY_WING_PAD = dict(left=0, top=36, right=0, bottom=0)
 RAY_CX = 65
-RAY_CLUSTERS = (   # （左の付け根 x, y, [(向き°, 長さ, 太さ), ...]）。右は左右対称
-    (46, 92, ((-150, 46, 13), (-168, 34, 11))),                    # 後頭部から後ろ・外へ
-    (22, 150, ((-62, 40, 14), (-90, 52, 16), (-116, 38, 13))),     # 肩
-    (26, 226, ((-104, 40, 13), (-132, 34, 12))),                   # 腰
+RAY_CLUSTERS = (   # 外へ突き出す水色の柱（左の付け根 x, y, [(向き°, 長さ, 太さ), ...]）。右は左右対称。v3.261.0 より太く
+    (46, 92, ((-150, 50, 19), (-170, 38, 15))),                    # 後頭部から後ろ・外へ
+    (22, 150, ((-60, 44, 20), (-92, 58, 24), (-120, 42, 19))),     # 肩
+    (26, 226, ((-104, 46, 20), (-134, 38, 17))),                   # 腰
 )
+RAY_SPINE = ((156, 1.2), (226, 1.0))   # 背骨の上の大粒の水晶の房（根元の高さ, 大きさ）。生成の絵の細かい房（y 160・205・250）を覆う。間は装甲を見せる
+RAY_SPINE_CLUSTER = ((180, 58, 30), (142, 42, 22), (218, 42, 22))   # 房の後ろへ寝た水晶（向き°, 長さ, 太さ）。180＝真後ろ
+RAY_SPINE_CAP = 15                      # 房の根元に立つ水晶を真上から見た六角の半径（2回目の進化では赤紫）
+# 2回目の進化で足す赤紫の水晶
+RAY_CROWN = (65, 94, ((140, 50, 20), (220, 50, 20), (180, 46, 26)))   # 首の上の結晶の冠（付け根 x, y, [(向き°, 長さ, 太さ)]）
+RAY_MAGENTA_PILLARS = ((22, 150, -76, 52, 20), (26, 226, -120, 44, 18))   # 肩・腰の柱の間（左の付け根 x, y, 向き°, 長さ, 太さ）
 RAY_TAIL_Y = 306
 RAY_WING_SHARDS = (60, 110, 160, 210, 260)   # 翼の前の縁の水晶の x（翼の絵の画素。根元は右の端）
+RAY_WING_MAGENTA = (85, 185)                 # 2回目の進化で翼の前の縁に足す赤紫の水晶の x
 
 
-def ray_crystal_tuft(canvas, x, y, scale=1.0):
-    """尾の先の水晶の柱の房（下へ3本）"""
-    for ang, length, width in ((180, 44, 15), (154, 32, 12), (206, 32, 12)):
-        a = math.radians(ang)
-        poly, dark, ridge = crystal(x, y + 4 * scale, length * scale, width * scale, a)
-        canvas.shape([poly], RAY_CRYSTAL, axis=(math.sin(a), -math.cos(a)), outline=3.0, ridge=ridge, facet=dark)
+def ray_shard(canvas, x, y, length, width, ang_deg, pal):
+    a = math.radians(ang_deg)
+    poly, dark, ridge = crystal(x, y, length, width, a)
+    canvas.shape([poly], pal, axis=(math.sin(a), -math.cos(a)), outline=3.4, ridge=ridge, facet=dark)
 
 
-def ray_body(src, tail="root"):
+def ray_crystal_tuft(canvas, x, y, scale=1.0, magenta=None):
+    """尾の先の水晶の柱の房（下へ3本）。magenta のときは真ん中を赤紫の大きな水晶に"""
+    for ang, length, width in ((146, 38, 16), (214, 38, 16), (180, 50, 19)):
+        pal = magenta if (magenta and ang == 180) else RAY_CRYSTAL
+        k = 1.15 if pal is magenta else 1.0
+        ray_shard(canvas, x, y + 4 * scale, length * scale * k, width * scale * k, ang, pal)
+
+
+def ray_layers(src, tier, tail="root"):
+    """光線竜の胴の飾り（tier 1＝水色だけ・2＝赤紫を足す）。返り値は（下に描く層, 上に乗る層）の Canvas の組"""
     p = RAY_PAD_ROOT if tail == "root" else RAY_PAD_TIP
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
-    back = Canvas(*sprite.size)
+    back, front, back2, front2 = (Canvas(*sprite.size) for _ in range(4))
     cx = p["left"] + RAY_CX
     for lx, ly, shards in RAY_CLUSTERS:
         for sd in (-1, 1):
-            x = cx + sd * (RAY_CX - lx)
             for ang, length, width in shards:
-                a = math.radians(ang * -sd)
-                poly, dark, ridge = crystal(x, ly, length + 10, width, a)
-                back.shape([poly], RAY_CRYSTAL, axis=(math.sin(a), -math.cos(a)), outline=3.0, ridge=ridge, facet=dark)
+                ray_shard(back, cx + sd * (RAY_CX - lx), ly, length + 10, width, ang * -sd, RAY_CRYSTAL)
+    if tier >= 2:
+        for lx, ly, ang, length, width in RAY_MAGENTA_PILLARS:
+            for sd in (-1, 1):
+                ray_shard(back2, cx + sd * (RAY_CX - lx), ly, length + 10, width, ang * -sd, RAY_MAGENTA)
+    for y, k in RAY_SPINE:   # 背骨の上に乗る大粒の房（細かい房を覆う）
+        for ang, length, width in RAY_SPINE_CLUSTER:
+            ray_shard(front, cx, y, length * k, width * k, ang, RAY_CRYSTAL)
+        r = RAY_SPINE_CAP * k   # 根元に真上へ立つ水晶（六角）。寝た水晶の根元を隠す
+        hexa = [(cx + r * math.cos(math.radians(30 + 60 * i)), y + r * math.sin(math.radians(30 + 60 * i))) for i in range(6)]
+        pal = RAY_MAGENTA if tier >= 2 else RAY_CRYSTAL
+        (front2 if tier >= 2 else front).shape([hexa], pal, axis=(-0.5, 1.0), outline=3.4,
+                                               facet=[(cx, y), hexa[0], hexa[1], hexa[2]],
+                                               ridge=[(cx, y), hexa[3]])
+    if tier >= 2:
+        x, y, shards = RAY_CROWN
+        for ang, length, width in shards:
+            ray_shard(front2, p["left"] + x, y, length, width, ang, RAY_MAGENTA)
     if tail == "root":
-        ray_crystal_tuft(back, cx, RAY_TAIL_Y)
-    bk = back.finish()
-    out = glow_under(Image.new("RGBA", sprite.size, (0, 0, 0, 0)), np.array(bk)[:, :, 3] > THRESH, RAY_GLOW, 5, 0.6)
-    out.alpha_composite(bk)
+        ray_crystal_tuft(back if tier < 2 else back2, cx, RAY_TAIL_Y, magenta=RAY_MAGENTA if tier >= 2 else None)
+    return sprite, back, front, back2, front2
+
+
+def ray_compose(sprite, back, front, back2, front2, radius=5):
+    """水晶の下に水色（赤紫の水晶は赤紫）のにじみを敷いて重ねる"""
+    layers = [l.finish() for l in (back, front, back2, front2)]
+    out = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
+    for lay, col in zip(layers, (RAY_GLOW, RAY_GLOW, RAY_GLOW2, RAY_GLOW2)):
+        out = glow_under(out, np.array(lay)[:, :, 3] > THRESH, col, radius, 0.6)
+    out.alpha_composite(layers[0])
+    out.alpha_composite(layers[2])
     out.alpha_composite(sprite)
+    out.alpha_composite(layers[1])
+    out.alpha_composite(layers[3])
     return out
+
+
+def ray_body(src, tail="root", tier=2):
+    return ray_compose(*ray_layers(src, tier, tail))
 
 
 def ray_glow_mask(img):
     """光線竜のきらめきを水晶の所だけに出すための形（index.html の GEM_SPARKLE_MASK の glowSrc）。
-    水色に光る所（水晶・光の筋）を拾って少し太らせ、縁をぼかした白の絵。紺の装甲（機械）と水晶のまわりのにじみ（半透明）は光らせない"""
+    水色に光る所（水晶・光の筋）と赤紫の水晶を拾って少し太らせ、縁をぼかした白の絵。紺の装甲（機械）と水晶のまわりのにじみ（半透明）は光らせない"""
     a = np.array(img).astype(np.float32)
     r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
     cyan = (al > 200) & (g > 140) & (b > 150) & ((g + b) / 2 - r > 55)
-    m = Image.fromarray((cyan * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
+    magenta = (al > 200) & (r > 150) & (b > 130) & (r - g > 70)
+    m = Image.fromarray(((cyan | magenta) * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
     out = Image.new("RGBA", img.size, (255, 255, 255, 0))
     out.putalpha(m)
     return out
 
 
-def ray_tailtip():
-    c = Canvas(80, 64)
-    ray_crystal_tuft(c, 40, 0)
+def ray_tailtip(tier=1):
+    c = Canvas(90, 76)
+    ray_crystal_tuft(c, 45, 0, magenta=RAY_MAGENTA if tier >= 2 else None)
     img = c.finish()
-    out = glow_under(Image.new("RGBA", img.size, (0, 0, 0, 0)), np.array(img)[:, :, 3] > THRESH, RAY_GLOW, 4, 0.6)
+    col = RAY_GLOW2 if tier >= 2 else RAY_GLOW
+    out = glow_under(Image.new("RGBA", img.size, (0, 0, 0, 0)), np.array(img)[:, :, 3] > THRESH, col, 4, 0.6)
     out.alpha_composite(img)
-    return out, (40, 4)
+    return out, (45, 4)
 
 
-def ray_wing(src):
+def ray_wing(src, tier=2):
     p = RAY_WING_PAD
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
     a = body_alpha(sprite)
-    back = Canvas(*sprite.size)
-    for i, x in enumerate(RAY_WING_SHARDS):
+    back, back2 = Canvas(*sprite.size), Canvas(*sprite.size)
+
+    def leading_edge(x):
         cols = np.nonzero(a[:, x])[0]
-        if not len(cols):
-            continue
-        y = float(cols.min()) + 8
-        ang = math.radians(-12 if i % 2 else 8)
-        poly, dark, ridge = crystal(x, y, 34 + (i % 2) * 8, 13, ang)
-        back.shape([poly], RAY_CRYSTAL, axis=(math.sin(ang), -math.cos(ang)), outline=3.0, ridge=ridge, facet=dark)
-    bk = back.finish()
+        return float(cols.min()) + 8 if len(cols) else None
+
+    for i, x in enumerate(RAY_WING_SHARDS):
+        y = leading_edge(x)
+        if y is not None:
+            ray_shard(back, x, y, 38 + (i % 2) * 10, 17, -12 if i % 2 else 8, RAY_CRYSTAL)
+    if tier >= 2:
+        for x in RAY_WING_MAGENTA:
+            y = leading_edge(x)
+            if y is not None:
+                ray_shard(back2, x, y, 50, 20, -4, RAY_MAGENTA)
+    bk, bk2 = back.finish(), back2.finish()
     out = glow_under(Image.new("RGBA", sprite.size, (0, 0, 0, 0)), np.array(bk)[:, :, 3] > THRESH, RAY_GLOW, 4, 0.55)
+    out = glow_under(out, np.array(bk2)[:, :, 3] > THRESH, RAY_GLOW2, 4, 0.55)
     out.alpha_composite(bk)
+    out.alpha_composite(bk2)
     out.alpha_composite(sprite)
     return out
 
+
+def ray_set():
+    """光線竜の1回目（ray_crystal）・2回目（ray_jewel）の進化の絵をまとめて書き出す（下絵は生成の絵 *_sparkle）"""
+    sb = Image.open(os.path.join(ASSETS, "dragon_ray_sparkle_body.png")).convert("RGBA")
+    sw = Image.open(os.path.join(ASSETS, "dragon_ray_sparkle_wing.png")).convert("RGBA")
+    for tier, name in ((1, "crystal"), (2, "jewel")):
+        wing = ray_wing(sw, tier)
+        wing.save(os.path.join(ASSETS, f"dragon_ray_{name}_wing.png"), optimize=True)
+        for tail, suffix in (("root", ""), ("tip", "t")):
+            body = ray_body(sb, tail, tier)
+            body.save(os.path.join(ASSETS, f"dragon_ray_{name}{suffix}_body.png"), optimize=True)
+            ray_glow_mask(body).save(os.path.join(ASSETS, f"dragon_ray_{name}{suffix}_glowmask.png"), optimize=True)
+            report(f"ray_{name}{suffix}", body, wing, RAY_PAD_ROOT if tail == "root" else RAY_PAD_TIP, RAY_WING_PAD, spec_of="ray")
+        tip, (ax, ay) = ray_tailtip(tier)
+        tip.save(os.path.join(ASSETS, "dragon_ray_tailtip.png" if tier == 1 else "dragon_ray2_tailtip.png"), optimize=True)
+        print(f"  ray tier{tier} tailtip: w: {tip.width}, h: {tip.height}, anchor: {{ x: {ax}, y: {ay} }}")
 
 
 SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel はここに余白を足して作る）
@@ -1684,7 +1760,6 @@ TAIL_TIP = {   # v3.233.0: 尾の飾りを動く尻尾の先にも付けられ�
     "bone": (BONE_PAD_TIP, bone_tailtip),
     "flail": (FLAIL_PAD_TIP, flail_tailtip),        # DT-661
     "whale": (WHALE_PAD_TIP, whale_tailtip),        # DT-662
-    "ray": (RAY_PAD_TIP, ray_tailtip),              # DT-664
 }
 
 
@@ -1692,6 +1767,8 @@ def main():
     only = set(sys.argv[1:])     # 竜種を名指しすると、その竜種だけ作り直す（ほかの竜種の絵を書き換えない）
     if not only or "ball" in only:   # DT-656: 塊竜は全身カットの絵ではなく本デザインに宝石を埋め込む（ball_gem_set）
         ball_gem_set()
+    if not only or "ray" in only:   # DT-664 手直し: 光線竜は1回目・2回目の進化の両方をここで描く（ray_set）
+        ray_set()
     for element, body_fn, wing_fn, pad_b, pad_w in (
         ("fire", fire_body, fire_wing, FIRE_PAD, FIRE_WING_PAD),
         ("ice", ice_body, ice_wing, ICE_PAD, ICE_WING_PAD),
@@ -1711,7 +1788,6 @@ def main():
         ("bone", bone_body, bone_wing, BONE_PAD_ROOT, BONE_WING_PAD),
         ("flail", flail_body, flail_wing, FLAIL_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),
         ("whale", whale_body, whale_wing, WHALE_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),
-        ("ray", ray_body, ray_wing, RAY_PAD_ROOT, RAY_WING_PAD),
     ):
         if only and element not in only:
             continue
@@ -1732,17 +1808,12 @@ def main():
             tip, (ax, ay) = frog_tailtip()
             tip.save(os.path.join(ASSETS, "dragon_frog_tailtip.png"), optimize=True)
             print(f"  frog_tailtip: w: {tip.width}, h: {tip.height}, anchor: {{ x: {ax}, y: {ay} }}")
-        if element == "ray":   # DT-664: きらめきは水晶の所だけ（1回目・2回目の進化の胴）
-            ray_glow_mask(sb).save(os.path.join(ASSETS, "dragon_ray_sparkle_glowmask.png"), optimize=True)
-            ray_glow_mask(jb).save(os.path.join(ASSETS, "dragon_ray_jewel_glowmask.png"), optimize=True)
         # v3.233.0（DT-609 手直し）: 尾の飾りを動く尻尾の先に付ける形（胴の絵 *_jewelt と、尻尾の先の絵 *_tailtip）
         if element in TAIL_TIP:
             pad_t, tip_fn = TAIL_TIP[element]
             jt = body_fn(sb, tail="tip")
             jt.save(os.path.join(ASSETS, f"dragon_{element}_jewelt_body.png"), optimize=True)
             report(element + "t", jt, jw, pad_t, pad_w, spec_of=element)
-            if element == "ray":
-                ray_glow_mask(jt).save(os.path.join(ASSETS, "dragon_ray_jewelt_glowmask.png"), optimize=True)
             tip, (ax, ay) = tip_fn()
             tip.save(os.path.join(ASSETS, f"dragon_{element}_tailtip.png"), optimize=True)
             print(f"  {element}_tailtip: w: {tip.width}, h: {tip.height}, anchor: {{ x: {ax}, y: {ay} }}  （胴と同じ縮尺：27/320 論理px／画素）")

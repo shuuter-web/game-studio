@@ -1249,30 +1249,42 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 30,
   },
-  ray_sparkle: {
-    body: "assets/dragon_ray_sparkle_body.png",
-    wing: "assets/dragon_ray_sparkle_wing.png",
-    bodyPivot:  { cx: 64.5, cy: 171.5, w: 130, h: 320 },
-    shoulder:   { left: { x: 14.5, y: 159 }, right: { x: 114.5, y: 159 } },
-    wingAnchor: { x: 319, y: 63.7 },
+  // DT-664 手直し（11/29 Shooter「今の2進化を1進化に。背中の水晶はもっと大粒に。2進化では色の違う水晶を追加」）:
+  // 1回目の進化＝ray_crystal（前の2回目の進化の形に、背骨の上の大粒の水晶の房）、2回目＝ray_jewel（赤紫の水晶を足す）。
+  // どちらも tools/gen_gem_ornaments.py の ray_set（下絵は生成の絵 dragon_ray_sparkle_*.png。この絵はもう段階には使わない）
+  ray_crystal: {
+    body: "assets/dragon_ray_crystal_body.png",
+    wing: "assets/dragon_ray_crystal_wing.png",
+    bodyPivot:  { cx: 120.5, cy: 171.5, w: 242, h: 390 },
+    shoulder:   { left: { x: 70.5, y: 159 }, right: { x: 170.5, y: 159 } },
+    wingAnchor: { x: 319, y: 99.7 },
+    bodyDrawH: 32.91,
+    wingDrawW: 30,
+  },
+  ray_crystalt: {
+    body: "assets/dragon_ray_crystalt_body.png",
+    wing: "assets/dragon_ray_crystal_wing.png",
+    bodyPivot:  { cx: 120.5, cy: 171.5, w: 242, h: 320 },
+    shoulder:   { left: { x: 70.5, y: 159 }, right: { x: 170.5, y: 159 } },
+    wingAnchor: { x: 319, y: 99.7 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
   ray_jewel: {
     body: "assets/dragon_ray_jewel_body.png",
     wing: "assets/dragon_ray_jewel_wing.png",
-    bodyPivot:  { cx: 108.5, cy: 171.5, w: 218, h: 380 },
-    shoulder:   { left: { x: 58.5, y: 159 }, right: { x: 158.5, y: 159 } },
-    wingAnchor: { x: 319, y: 93.7 },
-    bodyDrawH: 32.06,
+    bodyPivot:  { cx: 120.5, cy: 171.5, w: 242, h: 390 },
+    shoulder:   { left: { x: 70.5, y: 159 }, right: { x: 170.5, y: 159 } },
+    wingAnchor: { x: 319, y: 99.7 },
+    bodyDrawH: 32.91,
     wingDrawW: 30,
   },
   ray_jewelt: {
     body: "assets/dragon_ray_jewelt_body.png",
     wing: "assets/dragon_ray_jewel_wing.png",
-    bodyPivot:  { cx: 108.5, cy: 171.5, w: 218, h: 320 },
-    shoulder:   { left: { x: 58.5, y: 159 }, right: { x: 158.5, y: 159 } },
-    wingAnchor: { x: 319, y: 93.7 },
+    bodyPivot:  { cx: 120.5, cy: 171.5, w: 242, h: 320 },
+    shoulder:   { left: { x: 70.5, y: 159 }, right: { x: 170.5, y: 159 } },
+    wingAnchor: { x: 319, y: 99.7 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
@@ -1681,7 +1693,8 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
   bone:     { key: "bone",     src: "assets/dragon_bone_tailtip.png",     ax: 20, ay: 4 },   // 黒いガラスの大鎌の刃
   flail:    { key: "flail",    src: "assets/dragon_flail_tailtip.png",    ax: 32, ay: 4 },   // v3.261.0: 金の棘鉄球
   whale:    { key: "whale",    src: "assets/dragon_whale_tailtip.png",    ax: 68, ay: 4 },   // 金の鯨の尾びれ（DT-662 手直しで真珠層から金に・大きく）
-  ray:      { key: "ray",      src: "assets/dragon_ray_tailtip.png",      ax: 40, ay: 4 },   // 水晶の柱の房
+  ray:      { key: "ray",      src: "assets/dragon_ray_tailtip.png",      ax: 45, ay: 4 },   // 水晶の柱の房（DT-664 手直しで1回目の進化から）
+  ray2:     { key: "ray2",     src: "assets/dragon_ray2_tailtip.png",     ax: 45, ay: 4 },   // DT-664 手直し: 2回目の進化は真ん中が赤紫の水晶（段階の tailTip で選ぶ）
 };
 const GEM_TAIL_TIP_PX_TO_LOGICAL = 27 / 320;   // 胴の絵と同じ縮尺（胴の高さ 320 画素を論理 27 で描く）
 const gemTailScratch = new Float64Array(64);   // v3.260.0: 尾の飾りの場所（x, y, 向き, 大きさ）を竜ごとに書く作業場（GEM_TAIL_TIPS の chain は16か所まで）
@@ -1717,7 +1730,9 @@ const GEM_SPARKLE_SPECIES = {
     { look: "ball_jewel", amount: "full", variants: ["ball_jewel", "ball_jewel_v1", "ball_jewel_v2", "ball_jewel_v3", "ball_jewel_v4", "ball_jewel_v5"] }], gloss: 0.9 },
   flail:    { tiers: [{ look: "flail_rough", amount: "none" }, { look: "flail_sparkle", amount: "full" }, { look: "flail_jewel", amount: "full", tailTipLook: "flail_jewelt" }], gloss: 0.9 },
   whale:    { tiers: [{ look: "whale_rough", amount: "none" }, { look: "whale_sparkle", amount: "full" }, { look: "whale_jewel", amount: "full", tailTipLook: "whale_jewelt" }], gloss: 0.9 },
-  ray:      { tiers: [{ look: "ray", amount: "none" }, { look: "ray_sparkle", amount: "full" }, { look: "ray_jewel", amount: "full", tailTipLook: "ray_jewelt" }], gloss: 0.9 },
+  // DT-664 手直し: 光線竜は1回目の進化から尾の先の水晶の房を付け、2回目は房の絵も赤紫入りに（tailTip＝GEM_TAIL_TIPS のキー。無ければ竜種の属性）
+  ray:      { tiers: [{ look: "ray", amount: "none" }, { look: "ray_crystal", amount: "full", tailTipLook: "ray_crystalt" },
+    { look: "ray_jewel", amount: "full", tailTipLook: "ray_jewelt", tailTip: "ray2" }], gloss: 0.9 },
   gargoyle: { tiers: [{ look: "gargoyle", amount: "none" }, { look: "gargoyle", amount: "few" }, { look: "gargoyle", amount: "few" }], gloss: 0.45, plain: true },
 };
 // 特殊個体（SPECIAL_DEFS の key）。tiers は 0＝進化前・1＝進化後
@@ -1736,7 +1751,8 @@ const GEM_SPARKLE_MASK = { gargoyle: { maskCut: 3.0, maskRegrow: 1.5 },
   ball_jewel_v3: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
   ball_jewel_v4: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
   ball_jewel_v5: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
-  ray_sparkle: { glowSrc: "assets/dragon_ray_sparkle_glowmask.png", facetSize: 20 },
+  ray_crystal: { glowSrc: "assets/dragon_ray_crystal_glowmask.png", facetSize: 20 },   // DT-664 手直し（赤紫の水晶も光る）
+  ray_crystalt: { glowSrc: "assets/dragon_ray_crystalt_glowmask.png", facetSize: 20 },
   ray_jewel: { glowSrc: "assets/dragon_ray_jewel_glowmask.png", facetSize: 20 },
   ray_jewelt: { glowSrc: "assets/dragon_ray_jewelt_glowmask.png", facetSize: 20 } };
 const gemSparkleGlowImages = {};
@@ -1836,8 +1852,10 @@ function gemSparkleForSpecies(speciesId, tierIndex) {
   const br = runSpeciesBranch[speciesId];
   const tier = def.tiers[tierIndex ?? (br && br.t20 ? 2 : br && br.t10 ? 1 : 0)];
   // v3.233.0（DT-609 手直し）: 尾の飾りを動く尻尾の先に付ける竜種は、2回目の進化の胴を尾の飾りの無い絵にして、尻尾の先の絵を添える
-  const at = tier.tailTipLook ? gemTailOrnamentAt(GEM_TAIL_ORNAMENT[element], GEM_TAIL_TIPS[element]) : null;
-  const tip = at ? GEM_TAIL_TIPS[element] : null;
+  // DT-664 手直し: 段階の tailTip で尻尾の先の絵を段階ごとに変えられる（光線竜の2回目の進化）
+  const tipDef = GEM_TAIL_TIPS[tier.tailTip || element];
+  const at = tier.tailTipLook ? gemTailOrnamentAt(GEM_TAIL_ORNAMENT[element], tipDef) : null;
+  const tip = at ? tipDef : null;
   return { look: tip ? tier.tailTipLook : tier.look, amount: tier.amount, gloss: def.gloss, plain: !!def.plain, tailTip: tip, tailAt: at,
     variants: tier.variants || null };   // v3.261.0（DT-656）: 竜ごとに順に割り当てる絵（塊竜の2回目の進化）
 }
