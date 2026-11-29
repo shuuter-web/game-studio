@@ -1225,19 +1225,19 @@ const DRAGON_PART_SPRITES = {
   whale_jewel: {
     body: "assets/dragon_whale_jewel_body.png",
     wing: "assets/dragon_whale_sparkle_wing.png",
-    bodyPivot:  { cx: 146.1, cy: 152.0, w: 293, h: 390 },
-    shoulder:   { left: { x: 80, y: 125 }, right: { x: 212, y: 125 } },
+    bodyPivot:  { cx: 146.1, cy: 280.0, w: 293, h: 544 },   // DT-662 手直し: 鼻先の一角の牙のぶん上に 128 の余白
+    shoulder:   { left: { x: 80, y: 253 }, right: { x: 212, y: 253 } },
     wingAnchor: { x: 319, y: 38.5 },
-    bodyDrawH: 32.91,
+    bodyDrawH: 45.90,
     wingDrawW: 30,
   },
   whale_jewelt: {
     body: "assets/dragon_whale_jewelt_body.png",
     wing: "assets/dragon_whale_sparkle_wing.png",
-    bodyPivot:  { cx: 146.1, cy: 152.0, w: 293, h: 320 },
-    shoulder:   { left: { x: 80, y: 125 }, right: { x: 212, y: 125 } },
+    bodyPivot:  { cx: 146.1, cy: 280.0, w: 293, h: 448 },
+    shoulder:   { left: { x: 80, y: 253 }, right: { x: 212, y: 253 } },
     wingAnchor: { x: 319, y: 38.5 },
-    bodyDrawH: 27,
+    bodyDrawH: 37.80,
     wingDrawW: 30,
   },
   ray: {
@@ -1680,7 +1680,7 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
   bomber:   { key: "bomber",   src: "assets/dragon_bomber_tailtip.png",   ax: 38, ay: 4 },   // トルコ石の爆弾の尾翼
   bone:     { key: "bone",     src: "assets/dragon_bone_tailtip.png",     ax: 20, ay: 4 },   // 黒いガラスの大鎌の刃
   flail:    { key: "flail",    src: "assets/dragon_flail_tailtip.png",    ax: 32, ay: 4 },   // v3.261.0: 金の棘鉄球
-  whale:    { key: "whale",    src: "assets/dragon_whale_tailtip.png",    ax: 51, ay: 4 },   // 真珠層の鯨の尾びれ
+  whale:    { key: "whale",    src: "assets/dragon_whale_tailtip.png",    ax: 68, ay: 4 },   // 金の鯨の尾びれ（DT-662 手直しで真珠層から金に・大きく）
   ray:      { key: "ray",      src: "assets/dragon_ray_tailtip.png",      ax: 40, ay: 4 },   // 水晶の柱の房
 };
 const GEM_TAIL_TIP_PX_TO_LOGICAL = 27 / 320;   // 胴の絵と同じ縮尺（胴の高さ 320 画素を論理 27 で描く）
