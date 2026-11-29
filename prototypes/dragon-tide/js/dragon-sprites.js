@@ -1258,6 +1258,61 @@ const DRAGON_PART_SPRITES = {
     turretAt:    { x: 115, y: 165 },
     turretScale: 0.85,
   },
+  // DT-663: 宝石の砲撃竜（茶水晶＝ウイスキー色のスモーキー・クォーツ）。原石・全身カットは画像生成の前払いが尽きていたので、
+  // tools/gen_gem_procedural.py で手順で作った仮の絵（輪郭は本デザインのまま。生成が使えるようになったら tools/gen_gem_restyle.py で描き直す）。
+  // 砲塔も段階ごとの絵（砲身は黒いスピネル・砲口の帯は赤いガーネットのまま）。2回目の進化は tools/gen_gem_ornaments.py（胴の左右に 56 の余白・砲塔の上に 30 の余白）
+  cannon_rough: {
+    body: "assets/dragon_cannon_rough_body.png",
+    wing: "assets/dragon_cannon_rough_wing.png",
+    bodyPivot:  { cx: 113.1, cy: 177.3, w: 227, h: 320 },
+    shoulder:   { left: { x: 18.1, y: 125 }, right: { x: 207.9, y: 125 } },
+    wingAnchor: { x: 319, y: 48.2 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+    turret: "assets/dragon_cannon_rough_turret.png",
+    turretPivot: { x: 77, y: 122 },
+    turretAt:    { x: 115, y: 165 },
+    turretScale: 0.85,
+  },
+  cannon_sparkle: {
+    body: "assets/dragon_cannon_sparkle_body.png",
+    wing: "assets/dragon_cannon_sparkle_wing.png",
+    bodyPivot:  { cx: 113.1, cy: 177.3, w: 227, h: 320 },
+    shoulder:   { left: { x: 18.1, y: 125 }, right: { x: 207.9, y: 125 } },
+    wingAnchor: { x: 319, y: 48.2 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+    turret: "assets/dragon_cannon_sparkle_turret.png",
+    turretPivot: { x: 77, y: 122 },
+    turretAt:    { x: 115, y: 165 },
+    turretScale: 0.85,
+  },
+  cannon_jewel: {
+    body: "assets/dragon_cannon_jewel_body.png",
+    wing: "assets/dragon_cannon_sparkle_wing.png",
+    bodyPivot:  { cx: 169.1, cy: 177.3, w: 339, h: 430 },
+    shoulder:   { left: { x: 74.1, y: 125 }, right: { x: 263.9, y: 125 } },
+    wingAnchor: { x: 319, y: 48.2 },
+    bodyDrawH: 36.28,
+    wingDrawW: 30,
+    turret: "assets/dragon_cannon_jewel_turret.png",
+    turretPivot: { x: 77, y: 152 },
+    turretAt:    { x: 171, y: 165 },
+    turretScale: 0.85,
+  },
+  cannon_jewelt: {
+    body: "assets/dragon_cannon_jewelt_body.png",
+    wing: "assets/dragon_cannon_sparkle_wing.png",
+    bodyPivot:  { cx: 169.1, cy: 177.3, w: 339, h: 320 },
+    shoulder:   { left: { x: 74.1, y: 125 }, right: { x: 263.9, y: 125 } },
+    wingAnchor: { x: 319, y: 48.2 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+    turret: "assets/dragon_cannon_jewel_turret.png",
+    turretPivot: { x: 77, y: 152 },
+    turretAt:    { x: 171, y: 165 },
+    turretScale: 0.85,
+  },
   ray: {
     body: "assets/dragon_ray_body.png",
     wing: "assets/dragon_ray_wing.png",
@@ -1695,7 +1750,8 @@ function dragonPartsKey(element) {
 // v3.260.0（DT-654 手直し「尾翼のパーツは尻尾の先ではなく根元で」）: 爆竜は "root"（胴の絵の尾の付け根）
 const GEM_TAIL_ORNAMENT = { falcon: "tip", swallow: "seg3", hornet: "tip", ice: "tip", shark: "tip", thunder: "tip", tortoise: "tip", frog: "tip",
   comet: "chain", bomber: "root", bone: "tip",   // v3.258.0（DT-652〜655）
-  flail: "tip", whale: "tip", ray: "tip" };   // v3.261.0（DT-661・662・664）
+  flail: "tip", whale: "tip", ray: "tip",   // v3.261.0（DT-661・662・664）
+  cannon: "tip" };   // DT-663: 緋色の軍旗
 const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が書き出す）。ax, ay＝絵の中の根元（尻尾の先に合わせる点）
   falcon:  { key: "falcon",  src: "assets/dragon_falcon_tailtip.png",  ax: 46, ay: 6 },
   swallow: { key: "swallow", src: "assets/dragon_swallow_tailtip.png", ax: 65, ay: 8 },
@@ -1712,6 +1768,7 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
   flail:    { key: "flail",    src: "assets/dragon_flail_tailtip.png",    ax: 32, ay: 4 },   // v3.261.0: 金の棘鉄球
   whale:    { key: "whale",    src: "assets/dragon_whale_tailtip.png",    ax: 68, ay: 4 },   // 金の鯨の尾びれ（DT-662 手直しで真珠層から金に・大きく）
   ray:      { key: "ray",      src: "assets/dragon_ray_tailtip.png",      ax: 45, ay: 4 },   // 水晶の柱の房（DT-664 手直しで1回目の進化から）
+  cannon:   { key: "cannon",   src: "assets/dragon_cannon_tailtip.png",   ax: 34, ay: 4 },   // DT-663: 緋色の燕尾の軍旗（金の星）
   ray2:     { key: "ray2",     src: "assets/dragon_ray2_tailtip.png",     ax: 45, ay: 4 },   // DT-664 手直し: 2回目の進化は真ん中が赤紫の水晶（段階の tailTip で選ぶ）
 };
 const GEM_TAIL_TIP_PX_TO_LOGICAL = 27 / 320;   // 胴の絵と同じ縮尺（胴の高さ 320 画素を論理 27 で描く）
@@ -1751,6 +1808,8 @@ const GEM_SPARKLE_SPECIES = {
   // DT-664 手直し: 光線竜は1回目の進化から尾の先の水晶の房を付け、2回目は房の絵も赤紫入りに（tailTip＝GEM_TAIL_TIPS のキー。無ければ竜種の属性）
   ray:      { tiers: [{ look: "ray", amount: "none" }, { look: "ray_crystal", amount: "full", tailTipLook: "ray_crystalt" },
     { look: "ray_jewel", amount: "full", tailTipLook: "ray_jewelt", tailTip: "ray2" }], gloss: 0.9 },
+  // DT-663: 砲撃竜（茶水晶。砲塔も段階ごとの絵）
+  cannon:   { tiers: [{ look: "cannon_rough", amount: "none" }, { look: "cannon_sparkle", amount: "full" }, { look: "cannon_jewel", amount: "full", tailTipLook: "cannon_jewelt" }], gloss: 0.9 },
   gargoyle: { tiers: [{ look: "gargoyle", amount: "none" }, { look: "gargoyle", amount: "few" }, { look: "gargoyle", amount: "few" }], gloss: 0.45, plain: true },
 };
 // 特殊個体（SPECIAL_DEFS の key）。tiers は 0＝進化前・1＝進化後

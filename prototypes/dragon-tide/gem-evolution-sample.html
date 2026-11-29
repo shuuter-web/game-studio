@@ -184,6 +184,14 @@
     <div class="stages" id="row-ray"></div>
   </section>
 
+  <section class="species" id="cannon">
+    <h2>砲撃竜（茶水晶・回る砲塔）</h2>
+    <p class="about">DT-663（11/29）で本デザイン（戦車のようなずんぐりした真鍮の鎧の竜・背に回る砲塔）をゲームに入れた。Shooter「砲身の色が体と同化しすぎて見えなさそう」で、<strong>砲身は黒い鋼・砲口の帯は朱</strong>に塗り直してある。砲塔は胴・翼とは別の絵で、ゲームでは旗を立てて砲撃している間は旗の方へ回る（ふだんは前向き。この見本では左右に振って見せる）。
+      宝石は青銅・真鍮の色に近い<strong>茶水晶（ウイスキー色のスモーキー・クォーツ）</strong>。砲塔も段階ごとの絵で、砲身は黒いスピネル・砲口の帯は赤いガーネットのまま。2回目の進化は<strong>竜を戦車に見立てた飾り</strong>：腰の左右から後ろ・外へ突き出す黒い鋼の排気筒（金の輪・口の中が赤く灯る）・砲塔の後ろの甲板に乗る砲弾3本（金の薬莢・孔雀石の弾頭）・尾の先の緋色の燕尾の軍旗（金の星。動く尻尾の先に付ける）・砲塔の砲口の前の金の砲口制退器と丸い所の孔雀石と金の星の紋。
+      <strong>原石・全身カットの絵は仮</strong>（画像生成の前払いが尽きていたので、手順で面を切った絵。生成が使えるようになったら描き直す）。</p>
+    <div class="stages" id="row-cannon"></div>
+  </section>
+
   <p>見本のため、きらめきは「竜の向き」だけで決まる（ゲームでは向き＋地図の上の位置）。向きがその面の光る向きを通ったときだけ、その面が光る。
     原石はきらめき無し。</p>
 </main>
@@ -223,6 +231,7 @@ const SPECIES = [
   { id: "flail", rowId: "row-flail" },
   { id: "whale", rowId: "row-whale" },
   { id: "ray", rowId: "row-ray" },
+  { id: "cannon", rowId: "row-cannon" },     // DT-663（砲塔つき）
 ];
 const SPIN_SPEED = 0.38;          // 回る速さ（ラジアン/秒）
 const SPIN_SPEED_SLOW = 0.15;
@@ -232,6 +241,8 @@ const MAX_WING_ANGLE = Math.PI * 0.65;
 const SPARKLE_LAYER_DPR = 2;      // きらめきの層の作り置きの解像度（ゲームと同じ最大2）。3にすると1つの層が倍以上になり、スマホでメモリが足りなくなった（DT-609 手直し）
 const VIEW_ZOOM = 0.8;            // 1コマ（論理66）を枠の8割に。v3.233.0: 尻尾と尻尾の先の飾りを描くようにしたので、回っても枠で切れないよう縮めた（1より大きくすると翼の先や飾りが切れる）
 const STATIC_FLAP_STEP = 3;       // 羽ばたかないときの翼のコマ（ほぼ水平に開いた形）
+const TURRET_SWING_SPEED = 0.9;   // DT-663: 砲塔を左右に振る速さ（ラジアン/秒）
+const TURRET_SWING = 1.1;         // 振る大きさ（ラジアン）
 
 const statusEl = document.getElementById("status");
 const spinBtn = document.getElementById("spin"), flapBtn = document.getElementById("flap"), slowBtn = document.getElementById("slow");
@@ -317,7 +328,8 @@ async function loadGame() {
   await new Promise((resolve) => { iframe.addEventListener("load", resolve, { once: true }); iframe.srcdoc = html; });
   const win = iframe.contentWindow;
   const api = win.eval("({ renderDragonFrame, gemSparkleLayer, gemSparkleHeading, gemSparkleForSpecies, dragonPartImages, DRAGON_SPRITE_LOGICAL, GAME_VERSION, gemSparkleLayers," +
-    " GEM_TAIL_ORNAMENT, drawGemTailTip, TAIL_SEGS, TAIL_SEG_LEN, TAIL_WIDTH0, DRAGON_ELEMENT_COLORS, SPECIES_DEFS, DRAGON_PART_SPRITES })");
+    " GEM_TAIL_ORNAMENT, drawGemTailTip, TAIL_SEGS, TAIL_SEG_LEN, TAIL_WIDTH0, DRAGON_ELEMENT_COLORS, SPECIES_DEFS, DRAGON_PART_SPRITES," +
+    " dragonTurretArt, drawDragonTurret, dragonPartsKey })");   // DT-663: 砲撃竜の砲塔
   return { win, api };
 }
 
@@ -333,7 +345,9 @@ async function waitImages(api, looks) {
       const imgs = api.dragonPartImages[look];
       // v3.258.0: UFO の円盤は翼が無い（DRAGON_PART_SPRITES に wing が無い）ので、翼の読み込みは待たない
       const wingless = !api.DRAGON_PART_SPRITES[look].wing;
-      return imgs && imgs.body && imgs.body.naturalWidth > 0 && (wingless || (imgs.wing && imgs.wing.naturalWidth > 0));
+      const turretless = !api.DRAGON_PART_SPRITES[look].turret;   // DT-663: 砲塔のある絵は砲塔も待つ
+      return imgs && imgs.body && imgs.body.naturalWidth > 0 && (wingless || (imgs.wing && imgs.wing.naturalWidth > 0)) &&
+        (turretless || (imgs.turret && imgs.turret.naturalWidth > 0));
     });
     if (ready) return;
     await new Promise((r) => setTimeout(r, 50));
@@ -432,6 +446,14 @@ async function main() {
         ctx.globalAlpha = gem.gloss;
         ctx.globalCompositeOperation = "lighter";
         ctx.drawImage(layer, 0, 0, layer.width, layer.height, -px / 2, -px / 2, px, px);
+      }
+      // DT-663: 砲撃竜の砲塔（ゲームと同じ描き方。見本では左右に振って回るのを見せる）
+      const turret = api.dragonTurretArt(api.dragonPartsKey(gem.look), px / logical);
+      if (turret) {
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.scale(px / logical, px / logical);
+        api.drawDragonTurret(ctx, turret, state.spin ? Math.sin(time * TURRET_SWING_SPEED + cell.index) * TURRET_SWING : 0);
       }
       ctx.restore();
     }

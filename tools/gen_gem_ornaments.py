@@ -1706,6 +1706,118 @@ def ray_set():
         print(f"  ray tier{tier} tailtip: w: {tip.width}, h: {tip.height}, anchor: {{ x: {ax}, y: {ay} }}")
 
 
+# 砲撃竜（茶水晶＝ウイスキー色のスモーキー・クォーツ。DT-663 11/29）：竜を戦車に見立てた飾り。石の茶と反対の色（黒い鋼・金・孔雀石の緑・緋色）
+#   腰の左右から後ろ・外へ突き出す黒い鋼の排気筒（金の輪・口の中が赤く灯る）＝輪郭を変える
+#   砲塔の後ろの背（後ろの甲板）に乗る砲弾3本（金の薬莢・孔雀石の弾頭）
+#   尾の先の緋色の燕尾の軍旗（金の縁・金の星。`tip`）。砲撃竜はたたいた所に旗を立てて砲撃するので旗に
+#   砲塔（別の絵）は、砲口の前に金の砲口制退器・丸い所に孔雀石と金の星の紋（cannon_turret_jewel）
+CANNON_PAD_ROOT = dict(left=56, top=0, right=56, bottom=110)
+CANNON_PAD_TIP = dict(left=56, top=0, right=56, bottom=0)
+CANNON_CX = 113.1
+CANNON_EXHAUST = (34, 262, -138, 74, 28)      # 左の排気筒（付け根 x, y, 向き°（0＝前・-90＝左）, 長さ, 太さ）。右は左右対称
+CANNON_SHELLS = ((-28, 242), (0, 238), (28, 242))   # 後ろの甲板の砲弾（真ん中からのずれ, 弾頭の先の高さ）。後ろへ寝かせる
+CANNON_SHELL = (50, 22)                       # 砲弾の長さ・太さ
+CANNON_TAIL_Y = 312
+STEEL_BLACK = dict(light=(150, 160, 180), base=(40, 42, 50), dark=(8, 8, 12), line=(0, 0, 0))
+EMBER = dict(light=(255, 240, 160), base=(255, 132, 30), dark=(200, 40, 10), line=(40, 6, 0))
+CANNON_TURRET_PAD = dict(left=0, top=30, right=0, bottom=0)   # 砲塔の絵の上（砲口の前）に足す余白（砲口制退器の分）
+CANNON_TURRET_EMBLEM = (77, 128, 24)          # 砲塔の丸い所の星の紋（真ん中 x, y, 半径。元の砲塔の絵の画素）
+
+
+def star_poly(cx, cy, r_out, r_in, points=5, rot=0.0):
+    pts = []
+    for i in range(points * 2):
+        r = r_out if i % 2 == 0 else r_in
+        a = rot + math.pi * i / points
+        pts.append((cx + math.sin(a) * r, cy - math.cos(a) * r))
+    return pts
+
+
+def cannon_pennant(canvas, x, y, scale=1.0):
+    """緋色の燕尾の軍旗：根元 (x,y) から下（後ろ）へなびく。金の竿頭・金の縁・金の星"""
+    k = scale
+    w, l, notch = 46 * k, 92 * k, 30 * k
+    def wave(t):   # なびき（横へ少し揺れる）
+        return math.sin(t * math.pi * 1.6) * 7 * k
+    left = [(x - w / 2 + wave(i / 10), y + 10 * k + l * i / 10) for i in range(11)]
+    right = [(x + w / 2 + wave(i / 10), y + 10 * k + l * i / 10) for i in range(11)]
+    tip_l, tip_r = left[-1], right[-1]
+    mid = (x + wave(1.0), y + 10 * k + l - notch)
+    flag = left + [mid] + [tip_r] + right[::-1][1:]
+    canvas.shape([left + [tip_l, mid, tip_r] + right[::-1]], GOLD, axis=(1.0, 0.3), outline=3.6)   # 金の縁
+    inner_l = [(px + 5 * k, py + 3 * k) for px, py in left[:-1]]
+    inner_r = [(px - 5 * k, py + 3 * k) for px, py in right[:-1]]
+    canvas.shape([inner_l + [(left[-1][0] + 6 * k, left[-1][1] - 9 * k), (mid[0], mid[1] - 8 * k),
+                             (right[-1][0] - 6 * k, right[-1][1] - 9 * k)] + inner_r[::-1]], SCARLET, axis=(1.0, 0.4), outline=0.1)
+    canvas.shape([star_poly(x + wave(0.35), y + 10 * k + l * 0.35, 13 * k, 5.5 * k)], GOLD, axis=(0.3, 1.0), outline=1.8)
+    canvas.shape([ellipse_poly(x, y + 6 * k, 10 * k, 8 * k, 16)], GOLD, axis=(-0.4, 1.0), outline=3.0)   # 竿頭の金の玉
+    _ = flag
+
+
+def cannon_body(src, tail="root"):
+    p = CANNON_PAD_ROOT if tail == "root" else CANNON_PAD_TIP
+    sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
+    back, front = Canvas(*sprite.size), Canvas(*sprite.size)
+    cx = p["left"] + CANNON_CX
+    lx, ly, ang, length, width = CANNON_EXHAUST
+    for sd in (-1, 1):   # 排気筒（黒い鋼の筒・金の輪2つ・口の中の火）
+        x0, y0 = cx + sd * (CANNON_CX - lx), ly + p["top"]
+        a = math.radians(ang * -sd)
+        dx, dy = math.sin(a), -math.cos(a)
+        x1, y1 = x0 + dx * length, y0 + dy * length
+        front.stroke([(x0, y0), (x1, y1)], width, STEEL_BLACK, axis=(-dy, dx), outline=3.6)
+        for t in (0.3, 0.82):
+            rx, ry = x0 + dx * length * t, y0 + dy * length * t
+            nx, ny = -dy, dx
+            hw = width * 0.62
+            front.shape([[(rx + nx * hw - dx * 5, ry + ny * hw - dy * 5), (rx + nx * hw + dx * 5, ry + ny * hw + dy * 5),
+                          (rx - nx * hw + dx * 5, ry - ny * hw + dy * 5), (rx - nx * hw - dx * 5, ry - ny * hw - dy * 5)]],
+                         GOLD, axis=(dx, dy), outline=2.4)
+        front.shape([ellipse_poly(x1, y1, width * 0.42, width * 0.42, 18)], EMBER, axis=(-0.3, 1.0), outline=3.0)
+    sl, sw = CANNON_SHELL
+    for ox, ny in CANNON_SHELLS:   # 後ろの甲板の砲弾（弾頭が前・薬莢が後ろ）
+        x = cx + ox
+        y0 = ny + p["top"]
+        nose = [(x - sw / 2, y0 + sl * 0.42), (x - sw * 0.42, y0 + sl * 0.18), (x, y0), (x + sw * 0.42, y0 + sl * 0.18), (x + sw / 2, y0 + sl * 0.42)]
+        front.shape([[(x - sw / 2, y0 + sl * 0.40), (x + sw / 2, y0 + sl * 0.40), (x + sw / 2, y0 + sl), (x - sw / 2, y0 + sl)]],
+                    GOLD, axis=(1.0, 0.0), outline=3.0, ridge=[(x - sw * 0.2, y0 + sl * 0.45), (x - sw * 0.2, y0 + sl * 0.95)])
+        front.shape([nose], MALACHITE, axis=(1.0, 0.3), outline=3.0)
+    if tail == "root":
+        cannon_pennant(back, cx, CANNON_TAIL_Y + p["top"])
+    return stack(back, sprite, front)
+
+
+def cannon_tailtip():
+    c = Canvas(84, 124)
+    cannon_pennant(c, 42, 2)
+    img = c.finish()
+    x0, y0, x1, y1 = img.getbbox()
+    return img.crop((x0, 0, x1 + 2, y1 + 2)), (42 - x0, 4)
+
+
+def cannon_wing(src):
+    return None
+
+
+def cannon_turret_jewel(src):
+    """砲塔の2回目の進化：砲口の前の金の砲口制退器（左右に張り出す）と、丸い所の孔雀石と金の星の紋"""
+    p = CANNON_TURRET_PAD
+    sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
+    back, front = Canvas(*sprite.size), Canvas(*sprite.size)
+    mx, top = 77.5, p["top"]
+    # 砲口制退器：砲口の帯の前に、左右へ張り出した金の箱（横の窓は黒）
+    box = [(mx - 34, top - 28), (mx + 34, top - 28), (mx + 34, top + 4), (mx - 34, top + 4)]
+    front.shape([box], GOLD, axis=(1.0, 0.2), outline=3.6, ridge=[(mx - 30, top - 22), (mx + 30, top - 22)])
+    for sd in (-1, 1):
+        front.shape([[(mx + sd * 12, top - 20), (mx + sd * 30, top - 20), (mx + sd * 30, top - 6), (mx + sd * 12, top - 6)]],
+                    STEEL_BLACK, axis=(0.0, 1.0), outline=1.6)
+    ex, ey, er = CANNON_TURRET_EMBLEM
+    front.shape([ellipse_poly(ex, ey + top, er, er, 28)], GOLD, axis=(-0.4, 1.0), outline=3.2)
+    front.shape([ellipse_poly(ex, ey + top, er * 0.78, er * 0.78, 28)], MALACHITE, axis=(-0.4, 1.0), outline=1.6)
+    front.shape([star_poly(ex, ey + top, er * 0.62, er * 0.26)], GOLD, axis=(-0.3, 1.0), outline=1.8)
+    return stack(back, sprite, front)
+
+
 SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel はここに余白を足して作る）
     "fire": dict(cx=62.4, cy=169.4, sl=(14.2, 152), sr=(110.8, 152), wa=(319, 64.1)),
     "ice": dict(cx=81.5, cy=175.6, sl=(21.4, 152), sr=(141.6, 152), wa=(319, 69.0)),
@@ -1733,6 +1845,7 @@ SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel 
     "flail": dict(cx=96.2, cy=176.2, sl=(15.4, 162), sr=(176.6, 162), wa=(319, 69.1)),
     "whale": dict(cx=106.1, cy=152.0, sl=(40, 125), sr=(172, 125), wa=(319, 38.5)),
     "ray": dict(cx=64.5, cy=171.5, sl=(14.5, 159), sr=(114.5, 159), wa=(319, 63.7)),
+    "cannon": dict(cx=113.1, cy=177.3, sl=(18.1, 125), sr=(207.9, 125), wa=(319, 48.2)),   # DT-663
 }
 
 
@@ -1760,6 +1873,7 @@ TAIL_TIP = {   # v3.233.0: 尾の飾りを動く尻尾の先にも付けられ�
     "bone": (BONE_PAD_TIP, bone_tailtip),
     "flail": (FLAIL_PAD_TIP, flail_tailtip),        # DT-661
     "whale": (WHALE_PAD_TIP, whale_tailtip),        # DT-662
+    "cannon": (CANNON_PAD_TIP, cannon_tailtip),      # DT-663
 }
 
 
@@ -1788,6 +1902,7 @@ def main():
         ("bone", bone_body, bone_wing, BONE_PAD_ROOT, BONE_WING_PAD),
         ("flail", flail_body, flail_wing, FLAIL_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),
         ("whale", whale_body, whale_wing, WHALE_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),
+        ("cannon", cannon_body, cannon_wing, CANNON_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-663
     ):
         if only and element not in only:
             continue
@@ -1802,6 +1917,11 @@ def main():
             jw.save(os.path.join(ASSETS, f"dragon_{element}_jewel_wing.png"), optimize=True)
         print(element, "body", sb.size, "->", jb.size, "wing", sw and sw.size, "->", jw and jw.size)
         report(element, jb, jw, pad_b, pad_w)
+        if element == "cannon":   # DT-663: 砲塔の2回目の進化（全身カットの砲塔に飾りを足す）
+            st = Image.open(os.path.join(ASSETS, "dragon_cannon_sparkle_turret.png")).convert("RGBA")
+            jt_img = cannon_turret_jewel(st)
+            jt_img.save(os.path.join(ASSETS, "dragon_cannon_jewel_turret.png"), optimize=True)
+            print(f"  cannon_jewel turret: {jt_img.size} turretPivot y +{CANNON_TURRET_PAD['top']}")
         if element == "frog":   # v3.235.0: 蛙竜は跳んでいるときの胴の絵も（尾の飾りは動く尻尾の先だけ）
             sa = Image.open(os.path.join(ASSETS, "dragon_frog_sparkle_body_air.png")).convert("RGBA")
             frog_body(sa, air=True).save(os.path.join(ASSETS, "dragon_frog_jewel_body_air.png"), optimize=True)
