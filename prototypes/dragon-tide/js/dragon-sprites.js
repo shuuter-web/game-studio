@@ -1240,6 +1240,24 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 37.80,
     wingDrawW: 30,
   },
+  // DT-663（11/29 Shooter「いい感じです。砲身の色が体と同化しすぎて見えなさそうなので、もう少し目立つように」）: 砲撃竜の本デザイン。
+  // 胴（戦車のようなずんぐりした真鍮の鎧・背の真ん中に砲塔の台座）と翼は tools/gen_dragon_design.py、砲塔は別の絵
+  // （tools/gen_cannon_turret.py で砲身を黒い鋼・砲口の帯を朱・丸い所を銅に塗り直した）。
+  // turret＝砲塔の絵、turretPivot＝砲塔の絵の回る中心、turretAt＝胴の絵の台座の真ん中（胴の絵の画素）、turretScale＝胴の絵の画素に対する砲塔の絵の大きさ。
+  // 砲塔は胴・翼の絵（羽ばたきのコマ）に焼き込まず、ゲームが撃つ向きへ回して上に重ねる（drawDragonTurret）
+  cannon: {
+    body: "assets/dragon_cannon_body.png",
+    wing: "assets/dragon_cannon_wing.png",
+    bodyPivot:  { cx: 113.1, cy: 177.3, w: 227, h: 320 },
+    shoulder:   { left: { x: 18.1, y: 125 }, right: { x: 207.9, y: 125 } },
+    wingAnchor: { x: 319, y: 48.2 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+    turret: "assets/dragon_cannon_turret.png",
+    turretPivot: { x: 77, y: 122 },
+    turretAt:    { x: 115, y: 165 },
+    turretScale: 0.85,
+  },
   ray: {
     body: "assets/dragon_ray_body.png",
     wing: "assets/dragon_ray_wing.png",
@@ -1633,7 +1651,7 @@ const DRAGON_PARTS_ALIAS = {
   broadside: "mecha",   // v3.142.0: 専用の絵ができるまでロケットマンの絵を青に
   wisp: "ice_classic",   // v3.36.0（ゲーム中は竜の絵を描かず灯で描く。図鑑などの見本用）
   // v3.261.0（DT-661・662・664）: 鉄鎖竜・鯨竜・光線竜は専用の絵ができたので外した
-  cannon: "heavy",  // v3.104.0（DT-174）: 専用の絵ができるまで重い体つきの絵を金に
+  // DT-663: 砲撃竜は専用の絵（真鍮の鎧の胴＋回る砲塔）ができたので外した
   link: "swallow",  // v3.46.0
 };
 /** 属性 element を描くのに使うパーツ定義のキー（無ければ null）。 */
@@ -1890,6 +1908,47 @@ function drawGemTailTip(c, tip, x, y, angle, unit, scale = 1) {
   c.drawImage(img, -tip.ax, -tip.ay);
   c.restore();
 }
+// -----------------------------------------------------------------
+// DT-663（Shooter「砲塔はパーツ分けして回転できるように」）: 砲撃竜の砲塔。
+// 胴・翼の羽ばたきのコマとは別の絵で、竜を描いたあとに台座の上へ撃つ向きに回して重ねる（竜1匹あたり drawImage 1回）。
+// 絵は描く細かさ（論理1px あたりの画素）ごとに1回だけ縮めて作り置く（大きな元の絵を毎フレーム縮めない）。
+// 見た目だけ。ゲームの状態は読むだけで、乱数も使わない
+// -----------------------------------------------------------------
+const dragonTurretArtCache = new Map();   // "絵のキー|細かさ" → { canvas, w, h, px, py, x, y }
+/** 絵 partsKey の砲塔の作り置き（砲塔の無い絵・読み込み前は null）。x, y＝竜の重心から見た台座の位置（論理px。+x が前）、px, py＝回る中心 */
+function dragonTurretArt(partsKey, pxPerLogical) {
+  const spec = partsKey ? DRAGON_PART_SPRITES[partsKey] : null;
+  if (!spec || !spec.turret) return null;
+  const imgs = dragonPartImages[partsKey];
+  const img = imgs && imgs.turret;
+  if (!img || !img.naturalWidth) return null;
+  const cacheKey = partsKey + "|" + pxPerLogical;
+  let art = dragonTurretArtCache.get(cacheKey);
+  if (art) return art;
+  const kBody = spec.bodyDrawH / spec.bodyPivot.h;   // 胴の絵の1画素の論理の大きさ（drawPartSeparatedDragon と同じ）
+  const k = kBody * spec.turretScale;
+  const w = img.naturalWidth * k, h = img.naturalHeight * k;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(w * pxPerLogical));
+  canvas.height = Math.max(1, Math.ceil(h * pxPerLogical));
+  const c = canvas.getContext("2d");
+  c.imageSmoothingQuality = "high";
+  c.drawImage(img, 0, 0, canvas.width, canvas.height);
+  // 胴の絵は鼻先が上で、竜の絵（コマ）は鼻先が +x になるよう 90°回してある（renderDragonFrame）。台座の位置も同じように写す
+  art = { canvas, w, h, px: spec.turretPivot.x * k, py: spec.turretPivot.y * k,
+          x: -(spec.turretAt.y - spec.bodyPivot.cy) * kBody, y: (spec.turretAt.x - spec.bodyPivot.cx) * kBody };
+  dragonTurretArtCache.set(cacheKey, art);
+  return art;
+}
+/** 竜の重心を原点・鼻先を +x にした座標（論理px）の c に、砲塔を竜の向きから aimLocal（ラジアン）だけ回して描く */
+function drawDragonTurret(c, art, aimLocal) {
+  c.save();
+  c.translate(art.x, art.y);
+  c.rotate(aimLocal + Math.PI / 2);   // 砲塔の絵は砲身が上（-y）
+  c.drawImage(art.canvas, -art.px, -art.py, art.w, art.h);
+  c.restore();
+}
+
 /** 特殊個体（SPECIAL_DEFS の key）のきらめきの設定（宝石の特殊個体でなければ null） */
 function gemSparkleForSpecial(key) {
   const def = GEM_SPARKLE_SPECIALS[key];
@@ -2099,7 +2158,7 @@ function preloadDragonImages() {
     ...Object.keys(DRAGON_PART_SPRITES).flatMap((el) => {
       dragonPartImages[el] = dragonPartImages[el] || {};
       // v0.46: 翼を持たない竜種（UFO）は wing を宣言していないので body だけ読む
-      return ["body", "wing", "bodyAir"]
+      return ["body", "wing", "bodyAir", "turret"]   // DT-663: 砲撃竜の砲塔
         .filter((part) => DRAGON_PART_SPRITES[el][part])
         .map((part) =>
           loadOne(DRAGON_PART_SPRITES[el][part], (img) => { dragonPartImages[el][part] = img; }));

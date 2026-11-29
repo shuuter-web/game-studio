@@ -26,7 +26,7 @@ CAND = os.path.join(GAME, "assets", "design_candidates")
 _INDEX = open(os.path.join(GAME, "index.html"), encoding="utf-8").read()
 # DT-639: SPECIES_DEFS などは index.html から js/ に分けたので、index.html が <script src> で読む js/ のファイルもつなげて読む
 SRC = _INDEX + "".join(open(os.path.join(GAME, f), encoding="utf-8").read()
-                       for f in re.findall(r'<script src="(js/[^"]+)"', _INDEX))
+                       for f in re.findall(r'<script src="(js/[^"?]+)', _INDEX))   # DT-639 手直し: ?v=（版ごとの URL）は外す
 
 # index.html の定数（描き方を合わせるため。変わったら読み直す）
 BODY_DRAW_H, WING_DRAW_W = 27, 25
