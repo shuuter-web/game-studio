@@ -1313,11 +1313,12 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 25,
   },
+  // 11/29（DT-653 手直し）: 後頭部の瑠璃の尾を大きく・外へ張り出す形に（胴の左右の余白 34→74）
   comet_jewel: {
     body: "assets/dragon_comet_jewel_body.png",
     wing: "assets/dragon_comet_sparkle_wing.png",
-    bodyPivot:  { cx: 92.3, cy: 178.1, w: 186, h: 410 },
-    shoulder:   { left: { x: 47.6, y: 180 }, right: { x: 137.4, y: 180 } },
+    bodyPivot:  { cx: 132.3, cy: 178.1, w: 266, h: 410 },
+    shoulder:   { left: { x: 87.6, y: 180 }, right: { x: 177.4, y: 180 } },
     wingAnchor: { x: 316, y: 69.3 },
     bodyDrawH: 34.59,
     wingDrawW: 25,
@@ -1325,8 +1326,8 @@ const DRAGON_PART_SPRITES = {
   comet_jewelt: {
     body: "assets/dragon_comet_jewelt_body.png",
     wing: "assets/dragon_comet_sparkle_wing.png",
-    bodyPivot:  { cx: 92.3, cy: 178.1, w: 186, h: 320 },
-    shoulder:   { left: { x: 47.6, y: 180 }, right: { x: 137.4, y: 180 } },
+    bodyPivot:  { cx: 132.3, cy: 178.1, w: 266, h: 320 },
+    shoulder:   { left: { x: 87.6, y: 180 }, right: { x: 177.4, y: 180 } },
     wingAnchor: { x: 316, y: 69.3 },
     bodyDrawH: 27,
     wingDrawW: 25,

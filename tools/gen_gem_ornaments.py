@@ -1076,11 +1076,11 @@ def ufo_wing(src):
 
 # 彗星竜（サンストーン）：後頭部（角の後ろ）から後ろ・外へなびく瑠璃（ラピスラズリ）の尾2本と、その先の金の星。
 # 尾の先に大きな瑠璃の4つの角の星（金の芯・後ろの角が長い流れ星）。夜空の青で、サンストーンの金と反対の色。翼は飾らない
-COMET_PAD_ROOT = dict(left=34, top=0, right=34, bottom=90)
-COMET_PAD_TIP = dict(left=34, top=0, right=34, bottom=0)
+COMET_PAD_ROOT = dict(left=74, top=0, right=74, bottom=90)
+COMET_PAD_TIP = dict(left=74, top=0, right=74, bottom=0)
 COMET_CX = 58.5
 COMET_HEAD_BACK = (16, 74)            # 後頭部の左右の付け根（真ん中からのずれ, 高さ）
-COMET_STREAMER = (70, 28, 162, 0.35)  # 長さ・太さ・向き（0＝顔の向き・180＝真後ろ）・反り（外へ）。外へ広げすぎると開いた翼の前の縁にかかる
+COMET_STREAMER = (108, 36, 120, -0.5)  # 長さ・太さ・向き（0＝顔の向き・180＝真後ろ）・反り（負＝先が真横へ開く）。11/29 DT-653 手直しで大きく・外へ張り出す（翼の前の縁に少しかかる）
 COMET_TAIL_Y = 300
 
 
@@ -1106,7 +1106,7 @@ def comet_body(src, tail="root"):
         poly, spine = curved_blade(rx, hy, length, width, math.radians(sd * ang), sd * bend)
         back.shape([poly], LAPIS, axis=(0.3, 1.0), outline=4.0, ridge=spine)
         ex, ey = spine[-1]
-        front.shape([star4(ex, ey, 17, 6)], GOLD, axis=(0.4, 1.0), outline=2.5)
+        front.shape([star4(ex, ey, 22, 7)], GOLD, axis=(0.4, 1.0), outline=2.5)
         front.shape([ellipse_poly(rx, hy + 2, 9, 9, 16)], GOLD, axis=(0.4, 1.0), outline=2.5)
         front.shape([ellipse_poly(rx, hy + 2, 4, 4, 12)], LAPIS, outline=1.5)
     if tail == "root":
