@@ -275,6 +275,25 @@ DESIGNS_V6 = {
                  "Opaque cel-shaded, NO glow halo."),
     },
 }
+# DT-656 手直し（11/29 Shooter「アルマジロやダンゴムシではなくスカラベイメージに」「まずは基本のデザインだけでやり直し」）:
+# 塊竜をスカラベ（聖なる甲虫）の竜にする。基本のデザインは1色の系統（カラフルにするのは2回目の進化だけ）。
+# 尻尾はゲームが描かない竜種（noTail）なので、胴の絵にも尻尾を描かない（甲虫には尻尾が無い）
+DESIGNS_V7 = {
+    "ball": {
+        "body": ("a SCARAB DRAGON: a dragon that is clearly a sacred SCARAB BEETLE seen from above. The body is a big smooth ROUNDED "
+                 "OVAL beetle shell: a broad rounded PRONOTUM shield behind the head and two big glossy domed WING CASES (elytra) that "
+                 "meet in one straight line down the middle of the back, with a few shallow grooves along them. A small dragon head "
+                 "sticks out in front under a wide flat fan-shaped scarab head shield with a short serrated front edge (like a sacred "
+                 "scarab's clypeus) and one short upturned horn; small dragon eyes and a short snout. Six short sturdy spiny beetle-like "
+                 "legs stick out at the sides, the front pair broad and toothed like digging spades. NO tail (a beetle has none). "
+                 "One colour family only: warm amber orange (#e0904a) glossy shell with darker burnt bronze (#a0582a) rims and "
+                 "seams, one big soft light reflection on each wing case. NOT armadillo, NOT pangolin, NOT pill bug bands. "
+                 "Big simple shapes that stay readable when tiny."),
+        "wing": ("ONE flying wing of a scarab dragon: a long thin BEETLE HIND WING (the membrane wing a scarab unfolds from under its "
+                 "wing cases), warm amber orange (#e0904a) membrane with a few strong dark burnt bronze (#a0582a) veins, a thicker "
+                 "dark leading-edge vein, slightly rounded tip, smooth trailing edge. Simple, no armour bands, no gems."),
+    },
+}
 OPAQUE = " The creature is fully OPAQUE inside its outline (no holes, no see-through parts)."
 
 FRAME = {
@@ -298,6 +317,8 @@ def main():
     v4 = "--v4" in sys.argv and species in DESIGNS_V4
     v5 = "--v5" in sys.argv and species in DESIGNS_V5   # DT-659 3回目（神秘的な姿）
     v6 = "--v6" in sys.argv and species in DESIGNS_V6   # DT-659 4回目（華奢な姿。首が長く細身）
+    if "--v7" in sys.argv and species in DESIGNS_V7:   # DT-656 手直し（スカラベの姿）。組み方は v3 のまま、描写だけ替える
+        DESIGNS_V3[species] = DESIGNS_V7[species]
     if v6:
         v5 = True
         DESIGNS_V5[species] = DESIGNS_V6[species]
