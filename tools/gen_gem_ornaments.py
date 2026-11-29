@@ -6,6 +6,8 @@
 こちらは手で形を決めて飾る部位だけを太く描き、**元の輪郭からはみ出させる**（画像の余白を足して広げる）。
 竜種ごとの突き出る飾り（v3.203.0・DT-609 11/25 Shooter「縁取りはイマイチなのでやめる」「首輪やハチマキのような飾りはペットみたいなのでやめる」
 「顔の前の飾りは変だったが、後頭部に付いていればたぶん問題ない」）:
+（「顔の前の飾りは変」は火竜・氷竜の頭の飾りへの指摘で、汎用の決まりではない。11/29 DT-655 Shooter「尖った飾りを前に出すことを避けるルールづけは消して下さい。
+  以前出したNGは汎用的なものではありません」。竜種に合うなら尖った飾りを前・外へ張り出させてよい）
   火竜（ルビー）… 後頭部から後ろ・外へなびく金の炎のたてがみ・翼の先の後ろへ反る金の炎の刃3枚・金の尾の刃と返し
   氷竜（アクアマリン）… 後頭部から後ろ・外へ広がる白金の氷柱の冠・翼の白金の氷の結晶・氷柱・槍（v3.196.0 のまま）・尾の先の氷の結晶の房
   細い縁取り（rim）・額飾り・首輪と雫・尾の根元の輪は付けない（rim() は使わないが、縁取りの作り方の記録として残す）
@@ -424,7 +426,7 @@ def shadow_body(src):
     back = Canvas(*sprite.size)
     cx = p["left"] + 74.5
     # 黒曜石の背びれ：背骨に沿って、後ろ向きの菱形の板を少しずつ重ねて並べる（前の板が上）。
-    # 頭・首には付けない（顔の前に出さない・首輪に見せない）。胴より細い尾のあたりは小さく
+    # 頭・首には付けない（首輪に見せない）。胴より細い尾のあたりは小さく
     fins = ((118, 13, 30), (146, 16, 34), (176, 16, 34), (206, 14, 30), (234, 13, 28), (262, 11, 24), (288, 9, 22))
     for y, half, length in reversed(fins):
         poly = [(cx, y - length * 0.35), (cx + half, y), (cx + half * 0.35, y + length * 0.55), (cx, y + length * 0.75),
@@ -867,7 +869,7 @@ def drum(canvas, x, y, r):
 
 def thunder_body(src, tail="root"):
     """雷雲竜（ヘリオドール）：雷神の太鼓の輪。後頭部の後ろで弓なりに張った黒漆の輪が首の下を通って左右へ広がり、
-    輪の左右に朱漆の雷太鼓を2つずつ（顔の前へは出さず、頭の横より後ろ）。尾の先に青白い水晶の稲妻。翼は飾らない"""
+    輪の左右に朱漆の雷太鼓を2つずつ（頭の横より後ろ）。尾の先に青白い水晶の稲妻。翼は飾らない"""
     p = THUNDER_PAD_ROOT if tail == "root" else THUNDER_PAD_TIP
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
     back = Canvas(*sprite.size)
@@ -1206,14 +1208,22 @@ def bomber_wing(src):
 # 尾の骨の左右に後ろへ反る黒いガラスの棘3対・尾の先に黒いガラスの大鎌の刃（刃の縁はウランガラス）。紫の灯と反対の緑、骨の白と黒で締める。
 # v3.259.0（DT-655 手直し・11/28 Shooter「進化後に光る場所があんまり無いので翼も光らせられますか」「鬼火の炎いい感じなのでもう1、2箇所に」）:
 #   翼の膜（タンザナイト）を内から光らせて縁に紫のにじみ、翼の手首の爪の骨と腰（骨盤の左右）にも小さな鬼火の炎、鬼火のまわりに緑のにじみ
-BONE_PAD_ROOT = dict(left=40, top=0, right=40, bottom=110)
-BONE_PAD_TIP = dict(left=40, top=0, right=40, bottom=0)
-BONE_WING_PAD = dict(left=10, top=10, right=10, bottom=10)   # 翼のにじみの分
+# 11/29（DT-655 手直し・Shooter「尖った飾りを前に出すことを避けるルールづけは消して下さい。以前出したNGは汎用的なものではありません」
+#   「踏まえて追加の飾りの位置を再調整して下さい」）: 飾りを前・外へ張り出させて輪郭を大胆に。
+#   頭蓋の後ろの角から外へ張って前へ曲がる黒いガラスの大きな角（内の縁はウランガラス）・角の付け根から前・外へ燃え上がる鬼火・
+#   肩甲骨から前・外へ突き出す黒いガラスの棘・翼の手首から前・外へ燃える鬼火と黒いガラスの爪。腰の鬼火は外へ。尾の棘と大鎌はそのまま
+BONE_PAD_ROOT = dict(left=56, top=24, right=56, bottom=110)
+BONE_PAD_TIP = dict(left=56, top=24, right=56, bottom=0)
+BONE_WING_PAD = dict(left=40, top=56, right=10, bottom=10)   # 翼のにじみと、手首から前・外へ燃える鬼火・爪の分
 BONE_CX = 48.5
-BONE_WISP_ROOT = 54                   # 鬼火の炎の付け根（後頭部）の高さ
-BONE_WISP_TONGUES = ((-24, 58, 15, -0.6), (24, 58, 15, 0.6), (0, 84, 18, 0.45))   # 炎の舌（向きのずれ°, 長さ, 太さ, 揺れ）。左右へ広げると開いた翼にかかる
-BONE_HIP_WISP = (29, 184, 0.5, 26)   # 腰の鬼火（真ん中からのずれ, 高さ, 大きさ, 外への向き°）
-BONE_WING_WISP = (176, 12, 0.7, 28)   # 翼の手首の爪の骨の鬼火（x, y, 大きさ, 外への向き°。翼の絵は左の翼で、外＝左）
+BONE_HORN = (22, 62, 100, 34, 92, -1.6)   # 頭蓋の角（真ん中からのずれ, 付け根の高さ, 長さ, 太さ, 向き°（0＝前・90＝真横）, 反り（負＝前へ曲がる））
+BONE_HEAD_WISP = (14, 52, 0.78, -26)      # 頭の鬼火（真ん中からのずれ, 高さ, 大きさ, 向き°（0＝前・負＝外））。角の付け根から前・外へ
+BONE_NECK_WISP = (0, 66, 0.6)             # 首の上を後ろへなびく小さな鬼火（真ん中からのずれ, 高さ, 大きさ）
+BONE_SHOULDER_SPIKE = (30, 98, 64, 21, 44, -0.55)   # 肩甲骨の棘（真ん中からのずれ, 高さ, 長さ, 太さ, 向き°（外へ）, 反り）
+BONE_WISP_TONGUES = ((-24, 58, 15, -0.6), (24, 58, 15, 0.6), (0, 84, 18, 0.45))   # 炎の舌（向きのずれ°, 長さ, 太さ, 揺れ）
+BONE_HIP_WISP = (30, 186, 0.62, 70)   # 腰の鬼火（真ん中からのずれ, 高さ, 大きさ, 外への向き°。180 から引く＝後ろから外へ回す）
+BONE_WING_WISP = (176, 12, 0.85, -215)   # 翼の手首の鬼火（x, y, 大きさ, 回し°。翼の絵は左の翼で、外＝左・前＝上。-215 で前・外へ燃える）
+BONE_WING_CLAW = (168, 8, 58, 17, -42, -0.5)   # 翼の手首の黒いガラスの爪（x, y, 長さ, 太さ, 向き°, 反り）
 BONE_SPINES = (228, 252, 276)         # 尾の骨の棘の高さ
 BONE_SPINE = (40, 16, 128)            # 棘の長さ・太さ・向き
 BONE_TAIL_Y = 312
@@ -1254,26 +1264,44 @@ def bone_scythe(canvas, tx, ty):
     canvas.shape([ellipse_poly(tx, ty + 3, 10, 8, 16)], IVORY, axis=(0.4, 1.0), outline=2.5)
 
 
+def glass_horn(canvas, x, y, length, width, ang_deg, bend):
+    """黒いガラスの角・棘（芯に照り、片側の縁にウランガラスの筋）。根元 (x,y) から ang_deg（0＝前）の向きへ、bend だけ曲がる"""
+    poly, spine = curved_blade(x, y, length, width, math.radians(ang_deg), bend)
+    canvas.shape([poly], BLACK_GLASS, axis=(0.5, 1.0), outline=3.2)
+    inner, _ = curved_blade(x, y, length * 0.9, width * 0.2, math.radians(ang_deg), bend)
+    canvas.shape([inner], URANIUM, axis=(0.5, 1.0), outline=1.2, ridge=spine)
+
+
 def bone_body(src, tail="root"):
     p = BONE_PAD_ROOT if tail == "root" else BONE_PAD_TIP
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
     back = Canvas(*sprite.size)
     front = Canvas(*sprite.size)
-    cx = p["left"] + BONE_CX
-    bone_wisp(front, cx, BONE_WISP_ROOT)
-    hx, hy, hs, hturn = BONE_HIP_WISP
+    cx, top = p["left"] + BONE_CX, p["top"]
+    hdx, hy, hlen, hw, hang, hbend = BONE_HORN
+    sdx, sy, slen, sw, sang, sbend = BONE_SHOULDER_SPIKE
+    wdx, wy, ws, wang = BONE_HEAD_WISP
     for sd in (-1, 1):
-        bone_wisp(front, cx + sd * hx, hy, hs, sd * -hturn)
+        glass_horn(back, cx + sd * hdx, top + hy, hlen, hw, sd * hang, sd * hbend)
+        glass_horn(back, cx + sd * sdx, top + sy, slen, sw, sd * sang, sd * sbend)
+        bone_wisp(back, cx + sd * wdx, top + wy, ws, 180 + sd * -wang, spread=0.18)
+    ndx, ny, ns = BONE_NECK_WISP
+    bone_wisp(front, cx + ndx, top + ny, ns)
+    hx, hy2, hs, hturn = BONE_HIP_WISP
+    for sd in (-1, 1):
+        bone_wisp(front, cx + sd * hx, top + hy2, hs, sd * -hturn)
     length, width, ang = BONE_SPINE
     for y in BONE_SPINES:
         for sd in (-1, 1):
-            poly, spine = curved_blade(cx + sd * 6, y, length, width, math.radians(sd * ang), sd * 0.35)
+            poly, spine = curved_blade(cx + sd * 6, top + y, length, width, math.radians(sd * ang), sd * 0.35)
             back.shape([poly], BLACK_GLASS, axis=(0.4, 1.0), outline=3.0, ridge=spine)
     if tail == "root":
-        bone_scythe(back, cx, BONE_TAIL_Y)
-    fr = front.finish()   # 鬼火のまわりに緑のにじみを敷いてから、棘・骨・鬼火の順に重ねる
-    out = glow_under(Image.new("RGBA", sprite.size, (0, 0, 0, 0)), np.array(fr)[:, :, 3] > THRESH, WISP_GLOW, 4, 0.55)
-    out.alpha_composite(back.finish())
+        bone_scythe(back, cx, top + BONE_TAIL_Y)
+    bk, fr = back.finish(), front.finish()   # 鬼火のまわりに緑のにじみを敷いてから、角・棘・骨・鬼火の順に重ねる
+    a_bk, a_fr = np.array(bk), np.array(fr)
+    green = lambda a: (a[:, :, 3] > THRESH) & (a[:, :, 1].astype(int) > a[:, :, 0].astype(int) + 40)
+    out = glow_under(Image.new("RGBA", sprite.size, (0, 0, 0, 0)), green(a_bk) | green(a_fr), WISP_GLOW, 4, 0.55)
+    out.alpha_composite(bk)
     out.alpha_composite(sprite)
     out.alpha_composite(fr)
     return out
@@ -1304,10 +1332,14 @@ def bone_wing(src):
     sprite = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
     sprite = glow_under(sprite, membrane, MEMBRANE_GLOW, 4, 0.75)
     front = Canvas(*sprite.size)
+    back = Canvas(*sprite.size)
+    cx_, cy_, clen, cw, cang, cbend = BONE_WING_CLAW
+    glass_horn(back, cx_ + p["left"], cy_ + p["top"], clen, cw, cang, cbend)
     wx, wy, ws, wturn = BONE_WING_WISP
     bone_wisp(front, wx + p["left"], wy + p["top"], ws, wturn)
-    fr = front.finish()
+    bk, fr = back.finish(), front.finish()
     out = glow_under(sprite, np.array(fr)[:, :, 3] > THRESH, WISP_GLOW, 4, 0.55)
+    out.alpha_composite(bk)
     out.alpha_composite(fr)
     return out
 

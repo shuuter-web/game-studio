@@ -1385,23 +1385,24 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 25,
   },
+  // 11/29（DT-655 手直し）: 頭蓋の角・肩の棘・翼の手首の鬼火を前・外へ張り出させた（胴の余白 上24・左右56、翼の余白 上56・左40）
   bone_jewel: {
     body: "assets/dragon_bone_jewel_body.png",
     wing: "assets/dragon_bone_jewel_wing.png",   // v3.259.0（DT-655 手直し）: 光る膜と鬼火の翼
-    bodyPivot:  { cx: 88.6, cy: 137.7, w: 178, h: 430 },
-    shoulder:   { left: { x: 48.6, y: 103 }, right: { x: 128.4, y: 103 } },
-    wingAnchor: { x: 329, y: 42.0 },
-    bodyDrawH: 36.28,
-    wingDrawW: 26.56,
+    bodyPivot:  { cx: 104.6, cy: 161.7, w: 210, h: 454 },
+    shoulder:   { left: { x: 64.6, y: 127 }, right: { x: 144.4, y: 127 } },
+    wingAnchor: { x: 359, y: 88.0 },
+    bodyDrawH: 38.31,
+    wingDrawW: 28.91,
   },
   bone_jewelt: {
     body: "assets/dragon_bone_jewelt_body.png",
     wing: "assets/dragon_bone_jewel_wing.png",   // v3.259.0（DT-655 手直し）: 光る膜と鬼火の翼
-    bodyPivot:  { cx: 88.6, cy: 137.7, w: 178, h: 320 },
-    shoulder:   { left: { x: 48.6, y: 103 }, right: { x: 128.4, y: 103 } },
-    wingAnchor: { x: 329, y: 42.0 },
-    bodyDrawH: 27,
-    wingDrawW: 26.56,
+    bodyPivot:  { cx: 104.6, cy: 161.7, w: 210, h: 344 },
+    shoulder:   { left: { x: 64.6, y: 127 }, right: { x: 144.4, y: 127 } },
+    wingAnchor: { x: 359, y: 88.0 },
+    bodyDrawH: 29.02,
+    wingDrawW: 28.91,
   },
   rainbow_sparkle: {
     body: "assets/dragon_rainbow_sparkle_body.png",
