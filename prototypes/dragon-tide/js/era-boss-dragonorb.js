@@ -1278,6 +1278,7 @@ function setupStageForResume(tier, fallenPacked) {
  * リザルト画面の「タイトルへ」ボタンから呼ばれる（v0.6: 全滅リスタートは存在しない）。
  */
 function returnToTitle() {
+  crashLogNoteTitleReturn();   // 案帳 DT-672: わざと戻したときは、どこから戻したかを残す（急に戻った原因の見分け）
   if (valhalla.active && !autoplayActive) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
   overlayEl.classList.remove("result-mode");   // v3.59.1
   document.body.classList.remove("run-finale");   // v3.223.0（DT-642 手直し）
