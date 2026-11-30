@@ -623,7 +623,7 @@ function render(now) {
   drawSpecialOver();         // v0.85: 呑竜が溜めている弾（竜の上）
   drawSpecialBolts();        // v0.85: 呑竜が撃ち返した弾
   drawMechaRockets();        // v0.95: 機竜のロケット
-  drawSatellites();          // v0.35: 蜂竜の衛星蜂（竜の上に描く）
+  drawSatellites();          // v0.35: 蜂竜の衛星蜂。DT-626 からは drawBoids が竜ごとに描き、ここは竜を描かない場面（鬼火・地中）だけ
   drawChainFx();             // v0.43: 連鎖電撃（竜の上に描く）
   drawEnemyDebugLabels();    // v0.44: デバッグ「敵の名札」（既定OFF）
   drawTongueFx();            // v0.37.1: 蛙竜の舌（竜の上に描く）
@@ -1339,6 +1339,7 @@ function overflowTailColor(body) {
 }
 
 function drawBoids() {
+  satellitesDrawnWithBoids = false;   // 案帳 DT-626: 下で竜ごとに蜂を描いたときだけ立てる（途中で戻る場面は drawSatellites がまとめて描く）
   if (wispActive()) { drawWisp(); return; }   // v3.36.0: 鬼火は竜の絵を描かず、灯で描く
   // プリレンダスプライトのDPR（createDragonSprites で使ったものと一致させる）
   const spriteDpr     = Math.min(window.devicePixelRatio || 1, 2);
@@ -1404,6 +1405,9 @@ function drawBoids() {
   // 見えなくなるので、1周目で通常の竜、2周目で特殊個体を描く（特殊個体が必ず上）。竜は数百〜1000体いるので
   // 毎フレーム並べ替えはせず、同じ配列を2回なめるだけ。特殊個体がいなければ2周目はしない
   let hasSpecialToDraw = false;
+  // 案帳 DT-626: 蜂竜の衛星蜂は竜を1匹描くたびにすぐ描く（後の竜の本体が前の竜の蜂より上、自分の蜂は自分の上）
+  const satCount = flockWeapon === "satellite" ? effSatCount() : 0;
+  satellitesDrawnWithBoids = satCount > 0;
   for (let pass = 0; pass < 2; pass++) {
   if (pass === 1 && !hasSpecialToDraw) break;
   for (let i = 0; i < N; i++) {
@@ -1594,6 +1598,7 @@ function drawBoids() {
     }
     ctx.globalAlpha = 1.0;
     ctx.restore();
+    if (satCount > 0) drawSatellitesOf(i, satCount);   // 案帳 DT-626: この竜の衛星蜂（体のすぐ上・HPバーの下）
 
     // ---- HPバー（既存ロジックを維持。v0.6: 硬鱗カード分を含む実効最大HP基準。v0.22: 母竜は motherHp 込み） ----
     const boidMaxHpNow = effBoidMaxHpFor(i);

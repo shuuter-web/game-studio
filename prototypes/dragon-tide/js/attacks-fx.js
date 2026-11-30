@@ -164,27 +164,37 @@ function updateSatelliteAttacks(dt) {
     }
   }
 }
-/** 衛星蜂の描画。カメラ変換の内側で呼ぶ。 */
+// v3.264.x（案帳 DT-626・Shooter「竜の周りを回るエフェクトに、竜が隠れすぎています。下の竜のエフェクトよりは上の竜本体の方が見える形に」）:
+// 蜂は竜をぜんぶ描いた後にまとめて描いていたので、群れが密だと蜂の光が竜の体を覆っていた。
+// 竜を1匹描くたびにその竜の蜂をすぐ描く（drawBoids から drawSatellitesOf を呼ぶ）。後から描く竜の本体は前の竜の蜂より上に、
+// 自分の蜂は自分の上に来る。描く蜂の数は同じ。drawBoids が竜を描かない場面（鬼火・地中の土竜）は、これまでどおり竜の後でまとめて描く
+let satellitesDrawnWithBoids = false;   // このフレームは drawBoids の中で蜂を描いたか（drawSatellites で2回描かないため）
+/** 竜 i の衛星蜂を描く。カメラ変換の内側で、count は effSatCount() を1フレームに1回引いて渡す */
+function drawSatellitesOf(i, count) {
+  if (boidDead[i] || boidDowned[i]) return;
+  for (let k = 0; k < count; k++) {
+    satellitePos(i, k, _satPos, count);
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#ffd83a";
+    ctx.beginPath();
+    ctx.arc(_satPos.x, _satPos.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = "#fff6c0";
+    ctx.beginPath();
+    ctx.arc(_satPos.x, _satPos.y, 5.0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+/** 衛星蜂の描画（drawBoids が竜ごとに描かなかったフレームだけ）。カメラ変換の内側で呼ぶ。 */
 function drawSatellites() {
-  if (flockWeapon !== "satellite") return;
+  const drawnWithBoids = satellitesDrawnWithBoids;
+  satellitesDrawnWithBoids = false;
+  if (flockWeapon !== "satellite" || drawnWithBoids) return;
   ctx.save();
   const count = effSatCount();
-  for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i]) continue;
-    for (let k = 0; k < count; k++) {
-      satellitePos(i, k, _satPos, count);
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = "#ffd83a";
-      ctx.beginPath();
-      ctx.arc(_satPos.x, _satPos.y, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 0.35;
-      ctx.fillStyle = "#fff6c0";
-      ctx.beginPath();
-      ctx.arc(_satPos.x, _satPos.y, 5.0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  for (let i = 0; i < N; i++) drawSatellitesOf(i, count);
   ctx.restore();
 }
 
