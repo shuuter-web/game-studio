@@ -556,6 +556,20 @@ const VALHALLA_KEY = "dragonTide_valhalla";
 const VALHALLA_VERSION = 1;
 const VALHALLA_MAX = 30;   // 残す群れの数（古いものから消す）。localStorage の容量を食い過ぎないように
 const valhalla = { active: false, entry: null, arena: "world", manual: false };
+// 案帳 DT-631（11/29 Shooter「ヴァルハラは竜昌でアンロック」）: タイトルの「ヴァルハラ」は「竜晶を使う」の画面で解放してから出す。
+// 値段は条件で解放する竜種のいちばん下の段（SPECIES_UNLOCK_TIERS の段1）と同じ。最初のランで STAGE 3〜4 まで進むか、
+// チャレンジを1つ取ればとどく額で、2回目のランを終えて群れが残るころに入れる（中の AI の性向は1項目 30〜60）。
+// 解放の印は profile.unlocks.modes.valhalla（群れの記録 VALHALLA_KEY とは別。群れが残っていても解放するまでは出さない）
+const VALHALLA_UNLOCK_COST = 60;
+function isValhallaUnlocked() { return !!(profile && profile.unlocks && profile.unlocks.modes && profile.unlocks.modes.valhalla); }
+/** 竜晶を払ってヴァルハラを解放する。足りない・解放済みなら何もしない */
+function spendToUnlockValhalla() {
+  if (isValhallaUnlocked() || profile.crystals < VALHALLA_UNLOCK_COST) return false;
+  profile.crystals -= VALHALLA_UNLOCK_COST;
+  ensureUnlocks().modes.valhalla = true;
+  saveProfile();
+  return true;
+}
 // v3.236.0（DT-642 3回目・11/26 Shooter「自分のヴァルハラモードは手動操作もできる」／DT-034 手直し「ヴァルハラモードで使う」）:
 // ヴァルハラの画面で「挑む場所」（世界をめぐる／星形の巨城）と「操作」（眺める／自分で操作する）を選ぶ。見ている人ごとの好みなので端末に覚える（消えても困らない）
 const VALHALLA_PREFS_KEY = "dragonTide.valhallaPrefs";

@@ -86,14 +86,14 @@ for (const sid of Object.keys(SPECIES_UNLOCK_PLAN)) {
 
 function ensureUnlocks() {
   if (!profile.unlocks) profile.unlocks = {};
-  for (const k of ["species", "specials", "regions"]) if (!profile.unlocks[k]) profile.unlocks[k] = {};
+  for (const k of ["species", "specials", "regions", "modes"]) if (!profile.unlocks[k]) profile.unlocks[k] = {};   // modes: 案帳 DT-631（ヴァルハラ）
   return profile.unlocks;
 }
 /** v3.237.0（DT-644）: 条件を満たして、竜晶を払えば解放できる竜種か */
 function isSpeciesReady(id) {
   return !isSpeciesUnlocked(id) && !!(profile && profile.unlocks && profile.unlocks.speciesReady && profile.unlocks.speciesReady[id]);
 }
-/** 竜を選ぶ画面で竜晶を払って解放する。足りなければ何もしない */
+/** 竜を選ぶ画面・「竜晶を使う」の画面（案帳 DT-631）で竜晶を払って解放する。足りなければ何もしない */
 function spendToUnlockSpecies(id) {
   const cost = speciesUnlockCost(id);
   if (!isSpeciesReady(id) || profile.crystals < cost) return false;
