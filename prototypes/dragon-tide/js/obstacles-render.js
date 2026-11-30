@@ -1231,7 +1231,7 @@ function overflowShadedSprites(sprites) {
   overflowShadeCache.set(sprites, out);
   return out;
 }
-function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody, sparkle) {
+function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody, sparkle, turretArt = null) {
   if (N < 2) return;
   const count = Math.min(flockOverflow, OVERFLOW_DRAW_MAX);
   // 群れの重心・広がり・進む向き（平均の速度）と、向きのそろい具合（0＝ばらばら・回っている／1＝一方向）
@@ -1309,6 +1309,11 @@ function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody,
         ctx.drawImage(layer, 0, 0, spritePx, spritePx, -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
       }
     }
+    if (turretArt) {   // DT-663: 砲撃竜の砲塔（見た目だけの竜は前向きのまま。小さいので暗くは重ねない）
+      ctx.globalAlpha = OVERFLOW_ALPHA;
+      ctx.globalCompositeOperation = "source-over";
+      drawDragonTurret(ctx, turretArt, 0);
+    }
     ctx.restore();
   }
   if (tailPaths) {
@@ -1375,6 +1380,10 @@ function drawBoids() {
 
   // スプライトがまだ生成されていない場合はフォールバック描画しない（ちらつき防止）
   if (!sprites || sprites.length === 0) return;
+  // DT-663: 砲撃竜の砲塔（いまの段階の絵が砲塔を持つときだけ）。旗を立てて砲撃している間、旗に届く竜は旗へ砲塔を回す。
+  // それ以外は前向き（ふだんの弾は前の扇の中の相手を狙うので）。見た目だけで、ゲームの状態は読むだけ
+  const turretArt     = dragonTurretArt(dragonPartsKey(sparkleFlock ? sparkleFlock.look : element), sprites[0].width / DRAGON_SPRITE_LOGICAL);
+  const turretToFlag  = !!turretArt && flockWeapon === "shell" && cannon.flagT > 0;
   // v3.29.0: 地中の土竜は竜の代わりに土の盛り上がりを描く
   if (moleUnderground()) { drawMoleMounds(); return; }
   const onBall = rollBallActive();   // v3.29.0: 塊竜の玉に貼り付いた竜（v3.30.0: 裏側も薄く小さく描く）
@@ -1398,7 +1407,7 @@ function drawBoids() {
     }
   }
 
-  if (flockOverflow > 0 && !onBall) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock);   // v3.67.0: 本物の下に描く
+  if (flockOverflow > 0 && !onBall) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
 
   // v3.170.0（案帳 DT-604・Shooter「特殊個体は通常竜種より優先表示」）: 群れが密になると特殊個体が通常の竜の下に埋もれて
   // 見えなくなるので、1周目で通常の竜、2周目で特殊個体を描く（特殊個体が必ず上）。竜は数百〜1000体いるので
@@ -1591,6 +1600,12 @@ function drawBoids() {
         ctx.drawImage(layer, 0, 0, spritePx, spritePx,
           -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
       }
+    }
+    if (turretArt && !spSprites) {   // DT-663: 砲塔（きらめきの上。黒い砲身をきらめきで白く飛ばさない）
+      const toFlag = turretToFlag && dist2(wx, wy, cannon.x, cannon.y) <= CANNON_BARRAGE_RANGE * CANNON_BARRAGE_RANGE;
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = "source-over";
+      drawDragonTurret(ctx, turretArt, toFlag ? Math.atan2(cannon.y - wy, cannon.x - wx) - angle : 0);
     }
     ctx.globalAlpha = 1.0;
     ctx.restore();
