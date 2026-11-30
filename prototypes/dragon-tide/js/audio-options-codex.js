@@ -1696,6 +1696,11 @@ function codexDragonCanvas(species, form) {
     if (gem && gem.tailTip) for (const [tx, ty, ta, sc] of tips) drawGemTailTip(c, gem.tailTip, tx, ty, ta, unit, sc);   // v3.233.0（DT-609）
   }
   c.drawImage(frame, -box / 2, -box / 2, box, box);
+  const turret = dragonTurretArt(dragonPartsKey(gem ? gem.look : def.element), box / DRAGON_SPRITE_LOGICAL);   // DT-663: 砲撃竜の砲塔（前向き）
+  if (turret) {
+    c.scale(box / DRAGON_SPRITE_LOGICAL, box / DRAGON_SPRITE_LOGICAL);
+    drawDragonTurret(c, turret, 0);
+  }
   return cv;
 }
 /** 図鑑の竜種の行の下に並べる進化の姿（分岐 A・B と、その先の型）。進化の無い竜種は "" */
