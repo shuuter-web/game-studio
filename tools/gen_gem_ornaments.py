@@ -1528,8 +1528,12 @@ def ball_gem_set():
 FLAIL_PAD_ROOT = dict(left=40, top=0, right=40, bottom=64)
 FLAIL_PAD_TIP = dict(left=40, top=0, right=40, bottom=0)
 FLAIL_CX = 96.5
-FLAIL_PLUME = ((0, 100, 30, 0.25), (-16, 82, 24, -0.5), (16, 82, 24, 0.5))   # 羽根飾りの房（向きのずれ°, 長さ, 太さ, 揺れ）
-FLAIL_PLUME_ROOT = 26                 # 兜の頂の高さ
+# 11/29（DT-661 手直し・Shooter「2進化の頭の上の飾りはちょっと処理が雑ではないでしょうか。赤いツノはもう少し広がっていると良い」）:
+#   前の版は太い炎の舌3枚を重ねただけで、根元が平らに切れ、頭を丸ごと覆っていた。羽根の形（feather）を外の房から順に重ね、
+#   左右の房を外へ大きく開いて先を外へ反らせ、根元は金の飾り金具（羽根立て）で留める。房ごとに濃い緋と明るい緋を変えて重なりを見せる
+FLAIL_PLUME = ((-124, 104, 22, -0.75), (124, 104, 22, 0.75), (-150, 104, 22, -0.45), (150, 104, 22, 0.45), (180, 96, 24, 0.0))   # 羽根飾りの房（向き°（180＝真後ろ）, 長さ, 太さ, 反り（外へ））。外の房から順に描く
+FLAIL_PLUME_ROOT = 30                 # 兜の頂（羽根立て）の高さ
+SCARLET_DEEP = dict(light=(255, 160, 120), base=(196, 34, 36), dark=(104, 8, 24), line=(44, 4, 10))
 FLAIL_PAULDRON = (48, 140)            # 左の肩当ての真ん中（右は左右対称）
 FLAIL_PAULDRON_SPIKES = ((-60, 46, 16), (-92, 56, 18), (-122, 44, 16))   # 肩当ての棘（向き°, 長さ, 太さ。左の肩当て）
 FLAIL_TAIL_Y = 300
@@ -1553,9 +1557,13 @@ def flail_body(src, tail="root"):
     back = Canvas(*sprite.size)
     front = Canvas(*sprite.size)
     cx = p["left"] + FLAIL_CX
-    for dang, length, width, lean in FLAIL_PLUME:
-        front.shape([flame(cx + dang * 0.3, FLAIL_PLUME_ROOT, length, width, math.radians(180 + dang), lean=lean)], SCARLET,
-                    axis=(0.0, 1.0), outline=3.5)
+    for k, (ang, length, width, bend) in enumerate(FLAIL_PLUME):
+        sd = -1 if ang < 0 else (1 if ang < 180 else 0)
+        poly, spine = feather(cx + sd * 5, FLAIL_PLUME_ROOT + 4, length, width, ang, -bend)
+        front.shape([poly], SCARLET_DEEP if k < 2 else SCARLET, axis=(sd * 0.6, 1.0), outline=3.2, ridge=spine)
+    front.shape([[(cx - 11, FLAIL_PLUME_ROOT + 10), (cx - 7, FLAIL_PLUME_ROOT - 6), (cx, FLAIL_PLUME_ROOT - 12), (cx + 7, FLAIL_PLUME_ROOT - 6),
+                  (cx + 11, FLAIL_PLUME_ROOT + 10), (cx, FLAIL_PLUME_ROOT + 16)]], GOLD, axis=(0.4, 1.0), outline=3.0,
+                ridge=[(cx, FLAIL_PLUME_ROOT - 8), (cx, FLAIL_PLUME_ROOT + 12)])   # 羽根立て（金の飾り金具）
     px, py = FLAIL_PAULDRON
     for sd in (-1, 1):
         x = cx + sd * (FLAIL_CX - px)
@@ -1576,6 +1584,75 @@ def flail_tailtip():
 
 def flail_wing(src):
     return None
+
+
+# 11/29（DT-661 手直し・Shooter「攻撃に使う鉄球も本体と同じ感じで飾って下さい。1進化でキラキラ、2進化でトゲトゲが付く感じで」）:
+# 鉄鎖竜の攻撃の鉄球の絵。進化前はゲームが描く丸い鉄球のまま。1回目の進化＝本体と同じスチールグレーのスピネルの全身カットの玉（白い縁の面）と
+# 照りの星、2回目の進化＝その玉に肩当てと同じ金の棘。照りの星の場所を変えた3コマを横に並べた1枚の絵（ゲームは玉の位置でコマを選ぶ＝動くと瞬く）
+FLAIL_BALL_CELL = 192                 # 1コマの大きさ（画素）
+FLAIL_BALL_R = 60                     # 玉の半径（画素）。ゲームは鉄球の半径をこれに合わせて描く
+FLAIL_BALL_FRAMES = 3
+FLAIL_BALL_SPIKES = 10                # 2回目の進化の金の棘の数
+SPINEL_FACET = dict(light=(236, 242, 252), base=(150, 160, 178), dark=(54, 60, 76))
+FLAIL_BALL_GLINTS = (((-0.38, -0.42, 1.0), (0.3, 0.12, 0.55), (-0.1, 0.5, 0.4)),
+                     ((0.12, -0.5, 0.8), (-0.48, 0.05, 0.6), (0.42, 0.36, 0.5)),
+                     ((-0.25, -0.15, 0.7), (0.45, -0.3, 0.75), (0.05, 0.3, 0.5)))   # コマごとの照りの星（玉の中の位置 x, y（半径の割合）, 大きさ）
+
+
+def spinel_ball(canvas, cx, cy, r):
+    """全身カットのスチールグレーのスピネルの玉（上から見たブリリアントカット：真ん中の八角の面・星の面・外の面）"""
+    pal = SPINEL_FACET
+    light = (-0.6, -0.8)
+    oct_ = [(cx + math.sin(math.radians(22.5 + 45 * i)) * r * 0.42, cy - math.cos(math.radians(22.5 + 45 * i)) * r * 0.42) for i in range(8)]
+    star = [(cx + math.sin(math.radians(45 * i)) * r * 0.74, cy - math.cos(math.radians(45 * i)) * r * 0.74) for i in range(8)]
+    gird = [(cx + math.sin(math.radians(11.25 + 22.5 * i)) * r, cy - math.cos(math.radians(11.25 + 22.5 * i)) * r) for i in range(16)]
+    canvas.shape([ellipse_poly(cx, cy, r, r, 48)], dict(pal, line=(20, 22, 30)), axis=(0.5, 0.8), outline=4.5)
+    facets = []
+    for i in range(8):
+        facets.append([oct_[i - 1], oct_[i], star[i]])                       # 星の面
+        facets.append([oct_[i], star[i], gird[2 * i], gird[2 * i - 1]])      # 外の面（凧の形）
+        facets.append([star[i], gird[2 * i], gird[(2 * i + 1) % 16]])
+        facets.append([oct_[i], star[i], gird[(2 * i + 1) % 16], star[(i + 1) % 8]])
+    facets.append(oct_)
+    for k, f in enumerate(facets):
+        mx = sum(x for x, _ in f) / len(f) - cx
+        my = sum(y for _, y in f) / len(f) - cy
+        d = math.hypot(mx, my) / r
+        lit = 0.5 + 0.45 * ((mx * light[0] + my * light[1]) / (r * 0.7) if d > 0.05 else 0.3) + 0.18 * math.sin(k * 2.3)
+        lit = max(0.0, min(1.0, lit))
+        col = tuple(int(pal["dark"][c] + (pal["light"][c] - pal["dark"][c]) * lit) for c in range(3))
+        canvas.shape([f], dict(light=col, base=col, dark=tuple(int(v * 0.86) for v in col), line=(250, 252, 255)), axis=(0.5, 1.0), outline=1.2)
+
+
+def glint_star(canvas, x, y, size):
+    canvas.shape([star4(x, y, size, size * 0.18)], GLINT, outline=0.1)
+    canvas.shape([star4(x, y, size * 0.5, size * 0.12, 45)], GLINT, outline=0.1)
+
+
+def flail_ball_sheet(spiked):
+    c = FLAIL_BALL_CELL
+    canvas = Canvas(c * FLAIL_BALL_FRAMES, c)
+    r = FLAIL_BALL_R
+    for f in range(FLAIL_BALL_FRAMES):
+        cx, cy = c * f + c / 2, c / 2
+        if spiked:
+            for k in range(FLAIL_BALL_SPIKES):
+                a = math.radians(18 + k * 360 / FLAIL_BALL_SPIKES)
+                long_ = k % 2 == 0
+                canvas.shape([spike(cx + math.sin(a) * r * 0.8, cy - math.cos(a) * r * 0.8, r * (0.72 if long_ else 0.52), 22 if long_ else 18, a, base_w=28)],
+                             GOLD, axis=(math.sin(a), -math.cos(a)), outline=3.5)
+        spinel_ball(canvas, cx, cy, r)
+        for gx, gy, gs in FLAIL_BALL_GLINTS[f]:
+            glint_star(canvas, cx + gx * r, cy + gy * r, 26 * gs)
+    img = canvas.finish()
+    return img
+
+
+def flail_ball_set():
+    for name, spiked in (("sparkle", False), ("jewel", True)):
+        img = flail_ball_sheet(spiked)
+        img.save(os.path.join(ASSETS, f"dragon_flail_ball_{name}.png"), optimize=True)
+        print(f"  flail_ball_{name}: {img.width}x{img.height}（{FLAIL_BALL_FRAMES}コマ・1コマ {FLAIL_BALL_CELL}・玉の半径 {FLAIL_BALL_R}）")
 
 
 # 鯨竜（ロンドン・ブルー・トパーズ）：頭の上の潮吹き穴から後ろ・外へ噴き上がる真珠層の潮（5本の筋の先に真珠の粒）・
@@ -1817,6 +1894,8 @@ def main():
             tip, (ax, ay) = frog_tailtip()
             tip.save(os.path.join(ASSETS, "dragon_frog_tailtip.png"), optimize=True)
             print(f"  frog_tailtip: w: {tip.width}, h: {tip.height}, anchor: {{ x: {ax}, y: {ay} }}")
+        if element == "flail":   # DT-661 手直し: 攻撃の鉄球の絵（1回目・2回目の進化）
+            flail_ball_set()
         if element == "ray":   # DT-664: きらめきは水晶の所だけ（1回目・2回目の進化の胴）
             ray_glow_mask(sb).save(os.path.join(ASSETS, "dragon_ray_sparkle_glowmask.png"), optimize=True)
             ray_glow_mask(jb).save(os.path.join(ASSETS, "dragon_ray_jewel_glowmask.png"), optimize=True)
