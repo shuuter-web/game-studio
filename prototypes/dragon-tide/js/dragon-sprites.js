@@ -1290,10 +1290,11 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 15,
   },
   // v3.261.0（DT-652 手直し）: 羽根の風車をやめ、外周を覆う火蛋白石の結晶に（はみ出す余白 74→40）
+  // 11/29（DT-652 手直し）: 歪な氷・藤色の蛋白石の結晶が円盤を侵食する形に（はみ出す余白 40→52）
   ufo_jewel: {
     body: "assets/dragon_ufo_jewel_body.png",
-    bodyPivot:  { cx: 199.5, cy: 199.4, w: 400, h: 400 },
-    bodyDrawH: 18.75,
+    bodyPivot:  { cx: 211.5, cy: 211.4, w: 424, h: 424 },
+    bodyDrawH: 19.88,
   },
   comet_rough: {
     body: "assets/dragon_comet_rough_body.png",

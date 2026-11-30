@@ -1026,14 +1026,49 @@ def star4(cx, cy, r_out, r_in, rot_deg=0.0):
 # v3.261.0（DT-652 手直し・11/28 Shooter「2進化のパーツは、刃ではなくて、析出した結晶がUFOの外周を覆って少し大きくなってる感じに」）:
 # 円盤の縁の上に、火蛋白石の結晶の柱（先の尖った六角柱を上から見た形）がびっしり生えて外周を覆い、円盤がひと回り大きく見える形に。
 # 長い結晶と短い結晶を決まった並びで交互に置く（乱数は使わない）。自転するので、どの向きにも同じように並ぶ
-UFO_PAD = dict(left=40, top=40, right=40, bottom=40)   # 結晶が縁から外へはみ出す分
+# 11/29（DT-652 手直し・Shooter「結晶ですが、もう少し歪な形に、UFO自体も侵食されてる感じで」「色は、他の竜種の方針とは違いますが、あまり本体と対色ではない方がいい」）:
+#   結晶を歪な形（肩の高さ・先の向きが左右で違う、欠けのある柱）にし、房の大きさ・間隔も不揃いに。大きい房の根元から円盤の上へ
+#   結晶の殻が食い込み（縁の帯を覆って内側の輪の近くまで）、殻から結晶の詰まったひびが真ん中へ走る＝円盤が結晶に侵食されている形。
+#   色は火蛋白石の橙をやめ、ムーンストーンと同じ寒色の、青白い氷の蛋白石と淡い藤色の蛋白石を交互に（反対の色にしない）。
+#   不揃いは決まった表（UFO_CLUSTERS）と sin の値で作る（乱数は使わない。毎回同じ絵）
+UFO_PAD = dict(left=52, top=52, right=52, bottom=52)   # 結晶が縁から外へはみ出す分
 UFO_CX, UFO_CY, UFO_R = 159.5, 159.5, 156     # 円盤の真ん中と半径（dragon_ufo_body.png）
-UFO_CLUSTERS = 16                             # 外周の結晶の房の数
-UFO_CRYSTAL_ROOT = 0.84                       # 結晶の根元（半径の割合。縁の帯を覆うように内側から生やす）
-# 房の中の結晶：（房の真ん中からの角度のずれ°, 傾き°, 縁から外へ出る長さ, 太さ）。房ごとに長さを UFO_CLUSTER_SCALE で変える
-UFO_CLUSTER = ((-7.5, -24, 14, 24), (7.0, 20, 18, 26), (0.0, -3, 30, 32))
-UFO_CLUSTER_SCALE = (1.0, 0.7, 0.9, 0.6)     # 房ごとの大きさの並び（4つごとに繰り返す。不揃いに見せる）
-UFO_CLUSTER_ROT = (0, 4, -3, 2)               # 房ごとの向きのずれ°
+UFO_CRYSTAL_ROOT = 0.9                        # 外へ伸びる結晶の根元（半径の割合）
+# 房：（向き°（上＝0・右回り）, 大きさ, 結晶の数）。大きさ 0.8 以上の房は円盤へ殻とひびを食い込ませる
+UFO_CLUSTERS = ((4, 1.15, 5), (34, 0.5, 3), (58, 0.85, 4), (98, 1.25, 5), (126, 0.45, 2), (152, 0.8, 4),
+                (194, 1.05, 5), (226, 0.55, 3), (252, 0.9, 4), (290, 1.3, 5), (322, 0.6, 3), (342, 0.4, 2))
+UFO_CRYSTAL_LEN = 46                          # 大きさ 1 の房のいちばん長い結晶が縁から外へ出る長さ
+UFO_CRYSTAL_W = 30                            # 大きさ 1 の房の結晶の太さ
+UFO_CRUST_DEPTH = (0.6, 0.74)                 # 殻が食い込む深さ（半径の割合。大きい房ほど深く）
+UFO_CRACK_END = 0.34                          # ひびが届く所（半径の割合。真ん中の玉の縁）
+ICE_OPAL = dict(light=(255, 255, 255), base=(204, 222, 252), dark=(108, 128, 206), line=(22, 28, 80))
+LILAC_OPAL = dict(light=(255, 250, 255), base=(212, 198, 250), dark=(124, 100, 204), line=(32, 20, 82))
+
+
+def ufo_hash(k, j):
+    """房 k・結晶 j ごとの決まった 0〜1 の値（乱数の代わり。毎回同じ）"""
+    v = math.sin(k * 127.1 + j * 311.7 + 0.5) * 43758.5453
+    return v - math.floor(v)
+
+
+def jagged_crystal(cx, cy, length, width, angle, u1, u2, u3):
+    """歪な結晶の柱を上から見た形。左右の肩の高さ・広がりと先の位置を u1〜u3（0〜1）でずらし、片側に欠けを入れる。
+    返り値は（形, 片側の暗い面, 芯）"""
+    dx, dy = math.sin(angle), -math.cos(angle)
+    nx, ny = -dy, dx
+    hw = width * 0.5
+
+    def at(along, side):
+        return (cx + dx * along + nx * side, cy + dy * along + ny * side)
+    b_l, b_r = at(0, hw * (0.7 + 0.3 * u1)), at(0, -hw * (0.75 + 0.25 * u2))
+    s_l = at(length * (0.42 + 0.3 * u1), hw * (0.95 + 0.35 * u2))
+    notch = at(length * (0.7 + 0.12 * u3), hw * (0.35 + 0.3 * u1))    # 欠け（肩から先へ段がつく）
+    s_r = at(length * (0.55 + 0.28 * u3), -hw * (0.8 + 0.3 * u1))
+    tip = at(length, hw * (u3 - 0.5) * 0.9)
+    mid_b, mid_s = at(0, hw * (u2 - 0.5) * 0.3), at(length * 0.62, hw * (u3 - 0.5) * 0.5)
+    return [b_l, s_l, notch, tip, s_r, b_r], [mid_b, mid_s, tip, s_r, b_r], [mid_b, mid_s, tip]
+
+
 def crystal(cx, cy, length, width, angle):
     """先の尖った六角柱の結晶を上から見た形。根元 (cx,cy) から angle の向きへ。返り値は（形, 片側の暗い面, 芯）"""
     dx, dy = math.sin(angle), -math.cos(angle)
@@ -1051,21 +1086,66 @@ def crystal(cx, cy, length, width, angle):
 def ufo_body(src, tail="root"):
     p = UFO_PAD
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
-    front = Canvas(*sprite.size)
     cx, cy = p["left"] + UFO_CX, p["top"] + UFO_CY
-    layers = [Canvas(*sprite.size) for _ in UFO_CLUSTER]   # 房の中の結晶ごとに層を分ける（真ん中の大きい結晶を手前に）
-    base = UFO_R * (1 - UFO_CRYSTAL_ROOT)
-    for k in range(UFO_CLUSTERS):
-        sc = UFO_CLUSTER_SCALE[k % len(UFO_CLUSTER_SCALE)]
-        rot = UFO_CLUSTER_ROT[k % len(UFO_CLUSTER_ROT)]
-        for layer, (da, lean, out_len, width) in zip(layers, UFO_CLUSTER):
-            a = math.radians(k * 360 / UFO_CLUSTERS + da + rot)
-            rx, ry = cx + math.sin(a) * UFO_R * UFO_CRYSTAL_ROOT, cy - math.cos(a) * UFO_R * UFO_CRYSTAL_ROOT
-            poly, dark, ridge = crystal(rx, ry, base + out_len * (0.55 + 0.45 * sc) + 6, width * (0.8 + 0.2 * sc), a + math.radians(lean))
-            layer.shape([poly], FIRE_OPAL, axis=(math.sin(a), -math.cos(a)), outline=3.8, ridge=ridge, facet=dark)
+    crust = Canvas(*sprite.size)    # 円盤の上に食い込む殻とひび
+    stubs = Canvas(*sprite.size)    # 殻の上に生える短い結晶
+    outer = [Canvas(*sprite.size) for _ in range(5)]   # 外へ伸びる結晶（房の中の順に層を分け、長いものを手前に）
+
+    def polar(ang_deg, r):
+        a_ = math.radians(ang_deg)
+        return cx + math.sin(a_) * r, cy - math.cos(a_) * r
+    for k, (ang, size, count) in enumerate(UFO_CLUSTERS):
+        pal = ICE_OPAL if k % 2 == 0 else LILAC_OPAL
+        if size >= 0.8:
+            # 殻：縁から内へ、ぎざぎざの縁で食い込む
+            half = 9 + 9 * size
+            depth = UFO_CRUST_DEPTH[0] + (UFO_CRUST_DEPTH[1] - UFO_CRUST_DEPTH[0]) * (1.3 - size) / 0.5
+            pts = [polar(ang + half * (i / 6 * 2 - 1), UFO_R * 1.01) for i in range(7)]
+            for i in range(9):
+                t = 1 - i / 8
+                r = UFO_R * (depth + (0.9 - depth) * abs(t * 2 - 1) ** 1.6 + 0.07 * (ufo_hash(k, i + 20) - 0.5))
+                pts.append(polar(ang + half * 1.05 * (t * 2 - 1), r))
+            a_ = math.radians(ang)
+            crust.shape([pts], pal, axis=(-math.sin(a_), math.cos(a_)), outline=3.4,
+                        facet=[polar(ang, UFO_R * depth), polar(ang + half, UFO_R * 1.02), polar(ang, UFO_R * 1.02)])
+            # ひび：殻の内の縁から真ん中の玉の縁へ、ジグザグに走る結晶の詰まった筋（大きい房は2本）
+            for c in range(2 if size >= 1.0 else 1):
+                start = ang + (c - 0.5) * half * 0.8 if size >= 1.0 else ang
+                line = [polar(start, UFO_R * (depth + 0.04))]
+                steps = 3   # 少ない折れでまっすぐな割れに（多いと虫のように見えた）
+                for i in range(1, steps + 1):
+                    t = i / steps
+                    r = UFO_R * (depth + (UFO_CRACK_END - depth) * t)
+                    line.append(polar(start + (ufo_hash(k, 40 + c * 10 + i) - 0.5) * 18 * (1 - t * 0.4), r))
+                crust.stroke(line, 9.5 - 2.5 * c, pal, axis=(0.3, 1.0), outline=2.6)
+            # 殻の上の短い結晶（上から見ると色々な向きに短く生える）
+            for j in range(3):
+                u1, u2, u3 = ufo_hash(k, j + 60), ufo_hash(k, j + 70), ufo_hash(k, j + 80)
+                r = UFO_R * (depth + (0.92 - depth) * (0.25 + 0.3 * j))
+                sx, sy = polar(ang + (u1 - 0.5) * half * 1.2, r)
+                sa = math.radians(ang + 180 * (j % 2) + (u2 - 0.5) * 120)
+                poly, dark, ridge = jagged_crystal(sx, sy, 16 + 10 * u3, 12 + 4 * u1, sa, u1, u2, u3)
+                stubs.shape([poly], pal, axis=(math.sin(sa), -math.cos(sa)), outline=2.6, ridge=ridge, facet=dark)
+        # 外へ伸びる結晶：房の中で向き・傾き・長さを不揃いに。真ん中の結晶がいちばん長い
+        order = sorted(range(count), key=lambda j: abs(j - (count - 1) / 2), reverse=True)
+        for layer_i, j in enumerate(order):
+            u1, u2, u3 = ufo_hash(k, j), ufo_hash(k, j + 7), ufo_hash(k, j + 13)
+            spread = (j - (count - 1) / 2) * (5 + 4 * size)
+            root_ang = ang + spread + (u1 - 0.5) * 4
+            rx, ry = polar(root_ang, UFO_R * UFO_CRYSTAL_ROOT)
+            centre = 1 - abs(j - (count - 1) / 2) / max(1, count / 2)
+            out_len = UFO_CRYSTAL_LEN * size * (0.45 + 0.55 * centre) * (0.75 + 0.35 * u2)
+            lean = spread * 1.6 + (u3 - 0.5) * 30
+            a_ = math.radians(root_ang + lean)
+            width = UFO_CRYSTAL_W * (0.55 + 0.45 * min(1.2, size)) * (0.75 + 0.35 * u3)
+            poly, dark, ridge = jagged_crystal(rx, ry, UFO_R * (1 - UFO_CRYSTAL_ROOT) + out_len + 4, width, a_, u1, u2, u3)
+            outer[min(layer_i, len(outer) - 1)].shape([poly], pal if (j % 2 == 0) else (LILAC_OPAL if pal is ICE_OPAL else ICE_OPAL),
+                                                       axis=(math.sin(a_), -math.cos(a_)), outline=3.6, ridge=ridge, facet=dark)
     out = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
     out.alpha_composite(sprite)
-    for layer in layers:
+    out.alpha_composite(crust.finish())
+    out.alpha_composite(stubs.finish())
+    for layer in outer:
         out.alpha_composite(layer.finish())
     return out
 
