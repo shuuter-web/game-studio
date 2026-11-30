@@ -223,7 +223,7 @@ function setReportMessage(text) { reportPanelEl.querySelector(".rp-msg").textCon
 
 let reportFromAutoplayPause = false;   // v3.164.0（DT-599）: オートプレイの一時停止の窓から開いた（閉じたらその窓へ戻す）
 function openReportPanel() {
-  if (reportPaused) return;
+  if (reportPaused || !DEBUG_FEATURES_ENABLED) return;   // 案帳 DT-631: 📝 は開発用。デバッグを切った版では開かない
   reportShotPromise = captureReportShot();   // 窓を出す前の盤面を撮る（一時停止の窓は絵に入れない：captureUiShot）
   reportPaused = true;
   // v3.164.0（DT-599）: 一時停止の窓は報告の窓の後ろに隠す（止めたまま。tick は reportPaused / autoplayPaused のどちらでも世界を止め、

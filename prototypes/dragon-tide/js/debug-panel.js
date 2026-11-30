@@ -82,6 +82,7 @@ function debugUnlockAllContinents() {
   for (let sh = 0; sh < STAGE_SHAPES.length; sh++) u.regions[sh] = true;
   for (const id of Object.keys(SPECIES_DEFS)) u.species[id] = true;
   for (const k of Object.keys(SPECIAL_DEFS)) u.specials[k] = true;
+  u.modes.valhalla = true;   // 案帳 DT-631: ヴァルハラも竜晶で解放するものになった
   saveProfile();
   if (gameState === "title") refreshTitleMenu();
 }
@@ -343,6 +344,8 @@ function debugWarpToBoss() {
 }
 
 const DEBUG_ACTIONS = [
+  // 案帳 DT-631（Shooter「オートプレイは…役割がないのでカット」）: タイトルの「👀 オートプレイ」を外したので、確かめる入口はここ（タイトルにいるときだけ）
+  { label: "👀 オートプレイ（タイトルで）", run: () => { if (gameState === "title") showSpeciesSelect(true); } },
   { label: "👾 敵を出す…",           run: () => { debugPage = "enemies"; }, keepOpen: true },
   { label: "✨ 特殊個体を出す…",      run: () => { debugPage = "specials"; }, keepOpen: true },
   { label: "🏷 敵の名札",            run: () => { debugShowEnemyLabels = !debugShowEnemyLabels; }, keepOpen: true },

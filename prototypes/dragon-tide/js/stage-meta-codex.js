@@ -483,6 +483,47 @@ function treeSheetHtml() {
   );
 }
 
+// 案帳 DT-631（11/29 Shooter「竜種のアンロックは、ここでもできるようにします。アンロック可能な竜種のみ表示」「ヴァルハラは竜昌でアンロック」）:
+// 強化の木の上の「解放」の欄。竜種は条件を満たした（isSpeciesReady）ものだけを、竜を選ぶ画面と同じ並び・同じ払い方（spendToUnlockSpecies）で出す。
+// ヴァルハラは解放するまで1行出す。解放するものが何も無いときは欄ごと出さない
+function treeUnlockRowHtml(attr, icon, name, desc, cost) {
+  const short = cost - profile.crystals;
+  return `<button class="tree-unlock-row${short > 0 ? " poor" : ""}" ${attr}>` +
+      `<span class="tu-icon">${icon}</span>` +
+      `<span class="tu-body"><span class="tu-name">${name}</span><span class="tu-desc">${desc}</span></span>` +
+      `<span class="tu-cost">${short > 0 ? STRINGS.shopUnlockPoor(cost, short) : STRINGS.shopUnlockBuy(cost)}</span>` +
+    `</button>`;
+}
+function treeUnlockSectionHtml() {
+  const ready = speciesChoicesByUnlockEase().map(ch => ch.species).filter(isSpeciesReady);
+  const showValhalla = !isValhallaUnlocked();
+  if (ready.length === 0 && !showValhalla) return "";
+  let html = `<div class="tree-unlock"><div class="tree-unlock-head">${STRINGS.shopUnlockHead}</div>`;
+  for (const sid of ready) {
+    const s = SPECIES_DEFS[sid];
+    const hidden = sid === "ufo";   // 竜を選ぶ画面と同じく、UFO は解放するまで名前を伏せる
+    html += treeUnlockRowHtml(`data-unlock-species="${sid}"`, hidden ? "🔓" : s.icon,
+      hidden ? "？？？" : `<span style="color:${s.color}">${speciesName(s)}</span>`, speciesUnlockText(sid), speciesUnlockCost(sid));
+  }
+  if (ready.length > 0) html += `<div class="tree-unlock-note">${STRINGS.shopSpeciesNote}</div>`;
+  if (showValhalla) html += treeUnlockRowHtml("data-unlock-valhalla", "⚔", STRINGS.shopValhallaName, STRINGS.shopValhallaDesc, VALHALLA_UNLOCK_COST);
+  return html + `</div>`;
+}
+function bindTreeUnlockSection() {
+  for (const row of treeOverlayEl.querySelectorAll("[data-unlock-species]")) {
+    uiTap(row, (e) => {
+      e.stopPropagation();
+      const sid = row.getAttribute("data-unlock-species");
+      if (spendToUnlockSpecies(sid)) { showUnlockToast(STRINGS.speciesUnlockedNow(speciesName(SPECIES_DEFS[sid]))); renderTree(); }
+    });
+  }
+  const vRow = treeOverlayEl.querySelector("[data-unlock-valhalla]");
+  if (vRow) uiTap(vRow, (e) => {
+    e.stopPropagation();
+    if (spendToUnlockValhalla()) { showUnlockToast(STRINGS.valhallaUnlockedNow); renderTree(); }
+  });
+}
+
 function renderTree() {
   const L = TREE_LAYOUT;
   const layout = buildTreeLayout();
@@ -568,12 +609,13 @@ function renderTree() {
 
   treeOverlayEl.innerHTML =
     `<div class="tree-head">` +
-      `<div class="tree-title">竜晶の強化</div>` +
+      `<div class="tree-title">${STRINGS.treeTitle}</div>` +
       `<div class="tree-crystals">\u{1F537} ${profile.crystals}</div>` +
       `<button class="tree-close">\u2715</button>` +
     `</div>` +
-    `<div class="tree-hint">ノードをタップ → 下の詳細から解放／ON・OFF　(解放 ${ownedTotal}/${TREE_DEFS.length})</div>` +
-    `<div class="tree-scroll"><div class="tree-fit" style="height:${Math.ceil(layout.height * scale)}px">` +
+    `<div class="tree-scroll">` + treeUnlockSectionHtml() +   // 案帳 DT-631: 竜種・ヴァルハラの解放の欄を強化の木の上に
+      `<div class="tree-hint">ノードをタップ → 下の詳細から解放／ON・OFF　(解放 ${ownedTotal}/${TREE_DEFS.length})</div>` +
+      `<div class="tree-fit" style="height:${Math.ceil(layout.height * scale)}px">` +
       `<div class="tree-canvas" style="width:${layout.width}px;height:${layout.height}px;transform:translateX(-50%) scale(${scale})">` +
         `<svg class="tree-edges" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}">${paths}</svg>` +
         catsHtml + nodesHtml +
@@ -583,6 +625,7 @@ function renderTree() {
   const scroll = treeOverlayEl.querySelector(".tree-scroll");
   scroll.scrollTop = keepTop;
   scroll.scrollLeft = keepLeft;
+  bindTreeUnlockSection();
 
   uiTap(treeOverlayEl.querySelector(".tree-close"), (e) => {
     e.stopPropagation();
@@ -693,11 +736,11 @@ function renderChallenges() {
   const rate = challengeCompletion();
   let html =
     `<div class="tree-head">` +
-      `<div class="tree-title">チャレンジ・解放</div>` +
+      `<div class="tree-title">${STRINGS.challengeTitle}</div>` +
       `<div class="tree-crystals">${rate.done}/${rate.total}</div>` +
       `<button class="tree-close">✕</button>` +
     `</div>` +
-    `<div class="tree-hint">達成で竜晶を獲得。累計系はランをまたいで進む。</div>` +
+    `<div class="tree-hint">${STRINGS.challengeHint}</div>` +
     `<div class="ch-list">`;
   for (const ch of CHALLENGE_DEFS) {
     const done = challengeDone(ch.id);
@@ -710,32 +753,8 @@ function renderChallenges() {
       `</div>`;
   }
   html += `</div>`;
-  // v3.3.0: 解放の一覧（竜種・特殊個体・地域）
-  html += `<div class="tree-hint">解放（竜種・特殊個体・地域）</div><div class="ch-list">`;
-  const rows = [];
-  for (const id of Object.keys(SPECIES_DEFS)) {
-    const cond = UNLOCK_DEFS.find(d => d.kind === "species" && d.id === id);
-    const text = INITIAL_SPECIES.includes(id) ? "初期" : cond ? cond.text : "—";
-    const open = isSpeciesUnlocked(id);
-    rows.push({ open, name: (open || id !== "ufo") ? `${SPECIES_DEFS[id].icon} ${SPECIES_DEFS[id].ja}` : "？？？", text });
-  }
-  for (const k of Object.keys(SPECIAL_DEFS)) {
-    const kind = Number(k);
-    const cond = UNLOCK_DEFS.find(d => d.kind === "special" && d.id === kind);
-    const prog = cond && cond.cur && !isSpecialUnlocked(kind) ? ` (${cond.cur()}/${cond.goal})` : "";
-    rows.push({ open: isSpecialUnlocked(kind), name: SPECIAL_DEFS[kind].name,
-                text: INITIAL_SPECIALS.includes(kind) ? "初期" : (cond ? cond.text + prog : "—") });
-  }
-  for (const sh of codexMapShapes()) {   // v3.236.0: ヴァルハラ専用の地域は並べない
-    const cond = UNLOCK_DEFS.find(d => d.kind === "region" && d.id === sh);
-    rows.push({ open: isRegionUnlocked(sh), name: `${STAGE_SHAPES[sh].icon} ${STRINGS.shapeNames[sh]}`,
-                text: INITIAL_REGIONS.includes(sh) ? "初期" : (cond ? cond.text : "—") });
-  }
-  for (const r of rows) {
-    html += `<div class="ch-row ${r.open ? "done" : ""}"><div class="ch-badge">${r.open ? "🔓" : "🔒"}</div>` +
-            `<div><div class="ch-name">${r.name}</div><div class="ch-desc">${r.text}</div></div></div>`;
-  }
-  html += `</div>`;
+  // 案帳 DT-631（11/29 Shooter「「チャレンジ・解放」のうち解放の部分は現状ここにある意味がないのでカット」）: v3.3.0 からの
+  // 解放の一覧（竜種・特殊個体・地域）を外した。竜種の条件は竜を選ぶ画面の鍵のカード、条件を満たした竜種の解放は「竜晶を使う」の画面にある
   challengeOverlayEl.innerHTML = html;
   uiTap(challengeOverlayEl.querySelector(".tree-close"), (e) => {
     e.stopPropagation();
