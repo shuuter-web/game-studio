@@ -2420,6 +2420,7 @@ function drawTrail(now) {
 
   for (let i = 1; i < trailPoints.length; i++) {
     const p    = trailPoints[i];
+    if (p.strokeStart) continue;   // DT-074 手直し: 新しい線の始まりは前の線の最後の点とつながない
     const prev = trailPoints[i - 1];
     const ageRatio = (now - p.bornAt) / (TRAIL_LIFETIME * 1000);
     const alpha    = Math.max(0, 1 - ageRatio) * 0.35;
