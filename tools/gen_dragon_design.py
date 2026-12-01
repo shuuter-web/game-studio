@@ -130,6 +130,8 @@ DESIGNS_V3 = {
                  "the leading edge, darker gold (#e0c040) trailing edge."),
     },
     # 鬼火：ゲームでは灯（火）で描く。竜の絵は図鑑用
+    # DT-660（11/30）: この指示で作った絵は「鬼火は竜ではない」（Shooter 11/29）ため、霊竜（spirit・新しい竜種の候補）として
+    # design_candidates/dragon_spirit_{body,wing}.png に名前を変えて取ってある。作り直すと dragon_wisp_* に書くので、名前を変えて使う
     "wisp": {
         "body": ("a WILL-O'-WISP DRAGON: a slender ghostly spirit dragon whose body is made of cold pale-blue FLAME: pale sky blue "
                  "(#a0d8ff) body with white-blue hot core along the spine, flickering flame tongues rising from the back of the head "

@@ -287,7 +287,7 @@ const STRINGS = {
   unlockCondSpecials: (n) => `特殊個体を${n}体同時に連れて`,
   unlockCondNations: (n) => `1ランで地域を${n}つ滅ぼす`,
   unlockCondComplete: (name) => `${name}で完走`,
-  unlockReadyToast: (names) => `🔓 ${names} の解放の条件を満たした（竜を選ぶ画面で竜晶を使って解放できる）`,
+  unlockReadyToast: (names) => `🔓 ${names} の解放の条件を満たした（タイトルの「竜晶を使う」か竜を選ぶ画面で、竜晶を使って解放できる）`,   // 案帳 DT-631
   unlockCostLine: (cost) => `🔷${cost}`,
   unlockReadyLine: (cost) => `🔷${cost} で解放する`,
   unlockShortLine: (short) => `竜晶が足りない（あと 🔷${short}）`,
@@ -376,7 +376,6 @@ const STRINGS = {
       rule: "稜堡は1段に5つ。先端の塔の色が攻撃の型（青＝巨弾の砲・黄＝重矢・赤＝扇の火炎・白＝押し出す弾・紫＝回る弾）。先端の塔を落とすと稜堡が崩れ、卵と経験値がまとめて出る（成長の元は街ではなく巨城の部位）。辺の石垣の石は撃たないが、壊すと経験値が出る（ときどき卵）。5つとも落とすと内側の小さい星が開いて逆向きに回る（全部で3段。内の段ほど固い）。外と中の段が落ちるたびに警戒度が1つ上がる。3段目を落とすと真ん中に天守（首都）が出て、落とすとクリア。動く敵はその時代のいつもの敵" },
   ],
   startRun: "はじめる",
-  autoplayStart: "👀 オートプレイ",                          // v3.120.0（案帳 DT-538）
   autoplayPauseTitle: "⏸ 一時停止",                          // v3.121.0（DT-538 手直し）: タップで出すメニュー
   autoplayPauseName: (icon, name) => `👀 オートプレイ中 ${icon} ${name}`,
   autoplayNote: "記録は残りません",
@@ -415,8 +414,25 @@ const STRINGS = {
     full: "オート：線も選ぶのもAI（触ればその間は自分の線）。記録は残ります",
   },
   backToTitle: "← もどる",
-  openTree: (crystals) => `竜晶の強化　🔷${crystals}`,
-  openChallenges: (done, total) => `チャレンジ・解放　${done}/${total}`,
+  // 案帳 DT-631（11/29 Shooter「竜昌強化の項目名は「竜昌を使う」に」「「チャレンジ・解放」のうち解放の部分は…カット」）:
+  // 竜晶の画面は強化の木に加えて竜種の解放・ヴァルハラの解放も持つので「使う」。チャレンジの画面からは解放の一覧を外した
+  openTree: (crystals) => `竜晶を使う　🔷${crystals}`,
+  openChallenges: (done, total) => `チャレンジ　${done}/${total}`,
+  treeTitle: "竜晶を使う",
+  challengeTitle: "チャレンジ",
+  challengeHint: "達成で竜晶を獲得。累計系はランをまたいで進む。",
+  // 案帳 DT-631（Shooter「「はじめる」と竜昌強化に吹き出しをつけて…吹き出しは出しっぱなしで、項目を一度選ぶと消える」）
+  titleBubbleStart: "竜の種類を選んで次のゲームに進みます",
+  titleBubbleTree: "ここで新しい要素を解放することができます",
+  // 案帳 DT-631（Shooter「竜種のアンロックは、ここでもできるようにします。アンロック可能な竜種のみ表示」「ヴァルハラは竜昌でアンロック」）:
+  // 竜晶を使う画面の上の「解放」の欄
+  shopUnlockHead: "解放",
+  shopSpeciesNote: "条件を満たした竜種だけが並ぶ（ほかの竜種の条件は、竜を選ぶ画面の鍵のカードに出る）",
+  shopValhallaName: "ヴァルハラ",
+  shopValhallaDesc: "ランを終えた群れが集まる所。残した群れで、残機無限のランを眺めたり自分で操作したりできる。解放するとタイトルに出る。",
+  shopUnlockBuy: (cost) => `🔷 ${cost} で解放`,
+  shopUnlockPoor: (cost, short) => `🔷 ${cost}（あと ${short}）`,
+  valhallaUnlockedNow: "⚔ ヴァルハラを解放した（タイトルから入れる）",
   openCodex: "図鑑",
   openOptions: "オプション",
   // v3.229.0（案帳 DT-642 2回目）: ヴァルハラモード
@@ -698,9 +714,21 @@ const STRINGS_EN = {
   randomDragonLocked: "Available once 2 or more dragons are unlocked",
   backToTitle: "← Back",
   startRun: "Start",
-  autoplayStart: "👀 Autoplay",
-  openTree: (crystals) => `Crystal upgrades　🔷${crystals}`,
-  openChallenges: (done, total) => `Challenges & unlocks　${done}/${total}`,
+  openTree: (crystals) => `Spend crystals　🔷${crystals}`,
+  openChallenges: (done, total) => `Challenges　${done}/${total}`,
+  treeTitle: "Spend crystals",
+  challengeTitle: "Challenges",
+  challengeHint: "Earn crystals for each one. Cumulative goals carry over between runs.",
+  titleBubbleStart: "Choose a kind of dragon and start your next game",
+  titleBubbleTree: "Unlock new things here",
+  shopUnlockHead: "Unlocks",
+  shopSpeciesNote: "Only dragons whose conditions you have met are listed (the others show their conditions on the locked cards when choosing a dragon)",
+  shopValhallaName: "Valhalla",
+  shopValhallaDesc: "Where flocks that finished a run gather. Watch or play endless runs with infinite lives using a saved flock. Once unlocked, it appears on the title screen.",
+  shopUnlockBuy: (cost) => `🔷 Unlock for ${cost}`,
+  shopUnlockPoor: (cost, short) => `🔷 ${cost} (${short} more)`,
+  valhallaUnlockedNow: "⚔ Valhalla unlocked (enter it from the title screen)",
+  speciesUnlockedNow: (name) => `🔓 Unlocked ${name}`,
   openCodex: "Codex",
   openOptions: "Options",
   continueRun: (stageNum) => `Continue　STAGE ${stageNum}/8`,
@@ -1177,7 +1205,8 @@ const EVO_TINT_GEM_LOOKS = new Set(["fire_sparkle", "ice_sparkle", "fire_jewel",
   "ufo_sparkle", "ufo_jewel", "comet_sparkle", "comet_jewel", "comet_jewelt",   // v3.258.0: UFO・彗星竜・爆竜・屍竜
   "bomber_sparkle", "bomber_jewel", "bomber_jewelt", "bone_sparkle", "bone_jewel", "bone_jewelt",
   "ball_sparkle", "ball_jewel", "ball_jewel_v1", "ball_jewel_v2", "ball_jewel_v3", "ball_jewel_v4", "ball_jewel_v5", "flail_sparkle", "flail_jewel", "flail_jewelt", "whale_sparkle", "whale_jewel", "whale_jewelt",   // v3.261.0
-  "ray_sparkle", "ray_jewel", "ray_jewelt"]);   // v3.233.0: 尾の飾りを尻尾の先に付けるときの胴   // v3.216.0: 隼竜・燕竜・蜂竜   // v3.205.0: 影竜・緋竜・飛竜
+  "ray_crystal", "ray_crystalt", "ray_jewel", "ray_jewelt",
+  "cannon_sparkle", "cannon_jewel", "cannon_jewelt"]);   // DT-663   // v3.233.0: 尾の飾りを尻尾の先に付けるときの胴   // v3.216.0: 隼竜・燕竜・蜂竜   // v3.205.0: 影竜・緋竜・飛竜
 
 function evoCardId(key, kind) {
   switch (key) {

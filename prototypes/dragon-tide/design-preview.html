@@ -20,7 +20,7 @@ code{font-size:12px}
 <p>借りている別の竜種の絵（DRAGON_PARTS_ALIAS ＋ spriteTint）の代わりの、専用の胴と翼。宝石にする前に見ていただくための見本で、ゲームにはまだ入れていません。
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
-<nav><a href="#ball">塊竜</a> <a href="#mole">土竜</a> <a href="#magnet">磁竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
+<nav><a href="#ball">塊竜</a> <a href="#mole">土竜</a> <a href="#magnet">磁竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
 <section id="ball"><h2>塊竜（ball）— 金のスカラベの竜にした版（11/29 DT-656 2回目の手直し）</h2><p class="d">Shooter「完全にスカラベではなく、いい感じにドラゴン要素を入れて、幸運と富を呼ぶ感じに輝かしく」「スカラベのアクセサリーを参考に。翼は鳥の翼っぽくするのがセオリー」のとおり、<strong>エジプトの有翼スカラベの護符</strong>のような竜にした：前は<strong>竜の頭</strong>（短く強い鼻面・鋭い目・後ろへ反る2本の角）で、角の間に<strong>丸い太陽の円盤</strong>を掲げる（スカラベが太陽を運ぶ言い伝えから。幸運の印）。その後ろに丸い胸の盾、体はつやのある<strong>2枚の翅の鞘の丸い甲羅</strong>（継ぎ目に小さな竜の棘の列・装身具の彫りのような筋）。脚は虫の細い脚ではなく<strong>爪のある竜の脚4本</strong>。尻尾は無し（ゲームが尻尾を描かない竜種）。翼は護符の<strong>鷹の翼</strong>：根元に短い覆い羽、先へ長い風切り羽を扇に並べた<strong>羽根の翼</strong>（構図の見本は隼竜の翼）。色は<strong>磨いた金の1系統</strong>（明るい照り返し・深い琥珀の筋と輪郭）で、富と幸運の輝き。宝石は埋め込まない（進化でカットの宝石にするとき、甲羅の面・羽根の1枚ずつが切子の面になる形を考えています。カラフルは2回目の進化だけ）。外形は甲羅の楕円と左右に大きく張る翼で、小さくても読める</p><div class="row">
 <figure><img src="assets/design_candidates/preview_ball_now.png" alt=""><figcaption>いま（ゲームの絵：丸まる竜。v3.262.0）</figcaption></figure>
 <figure><img src="assets/design_candidates/preview_ball_new.png" alt=""><figcaption>新しいデザイン（金のスカラベの竜）</figcaption></figure>
@@ -91,14 +91,20 @@ code{font-size:12px}
   },
   // 右の翼だけ 0.6 倍で描く（ゲームに入れるとき、翼の大きさを左右で変える仕組みと、2列の片方を鏡写しにする仕組みを足す）
 </pre></details></section>
-<section id="wisp"><h2>鬼火（wisp）</h2><p class="d">青白い炎でできた霊の竜（図鑑用。ゲームでは灯で描く）：背と後頭部から炎のたてがみ・うつろに光る白い目・炎に溶けて消える尻尾（noTail なので絵の中）。翼は後ろへたなびく青い炎の舌</p><div class="row">
-<figure><img src="assets/design_candidates/preview_wisp_now.png" alt=""><figcaption>いま（借りている絵：氷竜（水色に色寄せ））</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_wisp_new.png" alt=""><figcaption>新しいデザイン</figcaption></figure>
-<figure class="tiny"><div><img src="assets/design_candidates/preview_wisp_now.png" alt=""><img src="assets/design_candidates/preview_wisp_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
-<div class="parts"><img src="assets/design_candidates/dragon_wisp_body.png" alt=""><img src="assets/design_candidates/dragon_wisp_wing.png" alt=""></div>
-<details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  wisp: {
-    body: &quot;assets/dragon_wisp_body.png&quot;,
-    wing: &quot;assets/dragon_wisp_wing.png&quot;,
+<section id="wisp"><h2>鬼火（wisp）— 竜ではなく本当の鬼火に（11/30 DT-660 やり直し）</h2><p class="d">Shooter「鬼火は竜ではありません。マジの鬼火です」「今は単なる円なので、もう少し鬼火らしくしたいです」（11/29）。ゲーム中の鬼火は竜の絵を使わず、群れを<strong>灯</strong>（線に沿って並ぶ光の玉。竜が多い灯ほど大きい）で描いている。その灯を<strong>人魂の形の鬼火</strong>にする案：<strong>丸い頭が進む向きの先</strong>、<strong>細る尾が来た道へ S 字に揺れながらたなびき</strong>、尾の縁から<strong>小さな炎の舌がちぎれて後ろへ流れて消える</strong>。芯は白、外へ水色・青と重ね、頭のまわりに淡い青のにじみ（宝石とは違う光らせ方）。取り憑かれた建物の屋根の火も同じ鬼火を上向きに立てる。灯の並び・大きさ・灯るときの輪・当たりは今のまま（<strong>描き方だけの違い</strong>）。</p>
+<p class="d">下の動く見本は、ゲームの <code>js/heroes-fall-wisp.js</code> の描く関数そのもの（<code>drawWispOrb</code>＝いま・<code>drawWispFlame</code>＝案）を読み込んで描いている。左がいま（丸い灯）、右が案。上段はゲームと同じ大きさ（灯の間 30px・竜1体の灯の半径 7px）、下段は3倍に拡大。<strong>ゲームはまだ丸い灯のまま</strong>で、OK なら <code>WISP_LOOK</code> を <code>"orb"</code> から <code>"flame"</code> に替えるだけで入る。</p>
+<canvas id="wispCanvas" width="720" height="430" style="max-width:100%;height:auto;border-radius:8px;background:#1f3a1c"></canvas>
+<div class="row"><figure><img src="assets/design_candidates/preview_wisp_flame.png" alt=""><figcaption>止めた絵（同じ見本の1コマ。左いま・右案）</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_wisp_game_orb.png" alt=""><figcaption>ゲームの画面（いま：丸い灯。オートプレイ・シード4242・約24秒）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_wisp_game_flame.png" alt=""><figcaption>ゲームの画面（案：WISP_LOOK を "flame" にした写しで同じ場面）</figcaption></figure></div>
+<div class="row"><figure class="tiny"><div><img src="assets/design_candidates/preview_wisp_now.png" alt=""></div><figcaption>くらべ：11/28 の時点の図鑑の絵（借りている氷竜の絵）。11/28 に作った竜の絵は<a href="#spirit">霊竜（spirit）</a>に移した</figcaption></figure></div></section>
+<section id="spirit"><h2>霊竜（spirit・新しい竜種の候補）</h2><p class="d">11/28 に鬼火の本デザインとして作った竜の絵を、Shooter「鬼火は竜ではありません。マジの鬼火です。作ってくれた竜のデザイン自体は何かに使えそうなので別途保存の上別チケットにして下さい。ひとまず名前は霊竜で」（11/29）のとおり、<strong>新しい竜種「霊竜」の候補</strong>として別に取っておく（ゲームには入れていない。絵の名前も dragon_wisp_* から dragon_spirit_* に変えた）。青白い炎でできた霊の竜：背と後頭部から炎のたてがみ・うつろに光る白い目・炎に溶けて消える尻尾（鬼火用に作ったので尻尾は絵の中。竜種にするときに尻尾をゲームが描くか決める）。翼は後ろへたなびく青い炎の舌</p><div class="row">
+<figure><img src="assets/design_candidates/preview_spirit_new.png" alt=""><figcaption>霊竜のデザイン（11/28 に鬼火用に作った絵）</figcaption></figure>
+<figure class="tiny"><div><img src="assets/design_candidates/preview_spirit_new.png" alt=""></div><figcaption>ゲームに近い大きさ</figcaption></figure></div>
+<div class="parts"><img src="assets/design_candidates/dragon_spirit_body.png" alt=""><img src="assets/design_candidates/dragon_spirit_wing.png" alt=""></div>
+<details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  spirit: {
+    body: &quot;assets/dragon_spirit_body.png&quot;,
+    wing: &quot;assets/dragon_spirit_wing.png&quot;,
     bodyPivot:  { cx: 64.9, cy: 170.0, w: 148, h: 320 },
     shoulder:   { left: { x: 15.3, y: 136 }, right: { x: 102.7, y: 136 } },   // 幅最大の行で実測
     wingAnchor: { x: 319, y: 46.2 },
@@ -136,7 +142,7 @@ code{font-size:12px}
     wingDrawW: 30,
   },
 </pre></details></section>
-<section id="cannon"><h2>砲撃竜（cannon）— 作り直した版（11/28 DT-663 リテイク）</h2><p class="d">Shooter「砲口を見せるのではなく、ずんぐりデカい体に砲塔が乗るかたちで。砲塔はパーツ分けして回転できるように。砲身は短く太いのがいい」のとおり、<strong>戦車のような、ずんぐり幅の広い真鍮の鎧の体</strong>（四隅に太く短い脚・小さな兜の頭）の背の真ん中に<strong>砲塔の台座（鋲打ちの丸い輪）</strong>だけを描き、<strong>砲塔は別の絵</strong>（丸い真鍮の砲塔・ハッチと潜望鏡・<strong>短く太い砲身</strong>。上から見た形）にした。ゲームでは砲塔だけを狙う向きへ回す。翼は前の版のまま（真鍮の棒の骨と鋲打ちの青銅板、手首に歯車）</p><div class="row">
+<section id="cannon"><h2>砲撃竜（cannon）— 作り直した版（11/28 DT-663 リテイク・11/29 砲身の色）</h2><p class="d"><strong>11/29</strong>（Shooter「いい感じです。砲身の色が体と同化しすぎて見えなさそうなので、もう少し目立つように」）：形はそのままに、<strong>砲身を黒い焼き入れの鋼</strong>・<strong>砲口の帯を朱</strong>・砲塔の丸い所を少し赤みの<strong>銅</strong>に塗り直した（<code>tools/gen_cannon_turret.py</code>。元の真鍮の絵は <code>dragon_cannon_turret_brass.png</code>）。この形でゲームに入れ、砲塔は撃つ向き（旗）へ回して描く。<br>Shooter「砲口を見せるのではなく、ずんぐりデカい体に砲塔が乗るかたちで。砲塔はパーツ分けして回転できるように。砲身は短く太いのがいい」のとおり、<strong>戦車のような、ずんぐり幅の広い真鍮の鎧の体</strong>（四隅に太く短い脚・小さな兜の頭）の背の真ん中に<strong>砲塔の台座（鋲打ちの丸い輪）</strong>だけを描き、<strong>砲塔は別の絵</strong>（丸い真鍮の砲塔・ハッチと潜望鏡・<strong>短く太い砲身</strong>。上から見た形）にした。ゲームでは砲塔だけを狙う向きへ回す。翼は前の版のまま（真鍮の棒の骨と鋲打ちの青銅板、手首に歯車）</p><div class="row">
 <figure><img src="assets/design_candidates/preview_cannon_now.png" alt=""><figcaption>いま（借りている絵：止まらぬ鉄塊（金に色寄せ））</figcaption></figure>
 <figure><img src="assets/design_candidates/preview_cannon_new.png" alt=""><figcaption>新しいデザイン（砲塔は前向き）</figcaption></figure>
 <figure><img src="assets/design_candidates/preview_cannon_new_turret-40.png" alt=""><figcaption>砲塔を左へ40°回した姿</figcaption></figure>
@@ -187,5 +193,54 @@ for (const img of document.querySelectorAll(".tiny img")) {
   const fit = () => { img.style.width = img.naturalWidth * 0.12 + "px"; };
   if (img.complete) fit(); else img.addEventListener("load", fit);
 }
+</script>
+<script src="js/heroes-fall-wisp.js"></script>
+<script>
+// DT-660: 鬼火の灯の見本。ゲームと同じ関数（drawWispOrb / drawWispFlame）で、線の上を灯が跳び移って進む列を描く
+(() => {
+  const cv = document.getElementById("wispCanvas"), c = cv.getContext("2d");
+  const GAP = WISP_GAP, HOP = WISP_GAP / WISP_SPEED, LAMPS = 9;
+  // 8の字の線。進む距離がおおよそ線の長さになるように角度を割る
+  const path = (d, cx, cy, sx, sy) => { const a = d / (sx * 1.15); return { x: cx + Math.sin(a) * sx, y: cy + Math.sin(a * 2) * sy }; };
+  const cnts = [1, 1, 2, 1, 3, 1, 1, 2, 4];   // 灯ごとの竜の数（大きさの違いを見せる）
+  function lane(t, ox, oy, zoom, flame, sx, sy, n) {
+    const hop = Math.floor(t / HOP), front = hop * GAP;
+    const lamps = [];
+    for (let k = 0; k < n; k++) { const d = front - (n - 1 - k) * GAP; const p = path(d, 0, 0, sx, sy); lamps.push({ x: p.x, y: p.y, born: (hop - (n - 1 - k)) * HOP }); }
+    c.save(); c.translate(ox, oy); c.scale(zoom, zoom); c.globalCompositeOperation = "lighter";
+    for (let k = 0; k < n; k++) {
+      const L = lamps[k], cnt = cnts[k % cnts.length];
+      const grow = Math.min(1, (t - L.born) / 0.15), flick = 0.85 + 0.15 * Math.sin(t * 9 + k * 1.7);
+      const R = WISP_LAMP_R * Math.sqrt(cnt) * flick * (0.4 + 0.6 * grow);
+      if (flame) { const a = k > 0 ? lamps[k - 1] : L, b = k > 0 ? L : lamps[1]; drawWispFlame(c, L.x, L.y, Math.atan2(b.y - a.y, b.x - a.x), R, t, k + hop); }
+      else drawWispOrb(c, L.x, L.y, R);
+    }
+    c.restore();
+  }
+  function haunt(t, ox, oy, zoom, flame) {
+    c.save(); c.translate(ox, oy); c.scale(zoom, zoom); c.fillStyle = "#6b5a44"; c.fillRect(-9, -2, 18, 12); c.globalCompositeOperation = "lighter";
+    const fl = 0.7 + 0.3 * Math.sin(t * 11);
+    if (flame) { c.globalAlpha = 0.85; drawWispFlame(c, 0, -2, Math.PI / 2, WISP_FLAME.hauntR * (0.85 + 0.15 * fl), t, 0); }
+    else { c.fillStyle = WISP_COLORS.haunt; c.globalAlpha = 0.6 * fl; c.beginPath(); c.ellipse(0, -4, 6, 10 * fl, 0, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+  }
+  function frame(t) {
+    c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.fillStyle = "#1f3a1c"; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = "#cfe0c8"; c.font = "13px system-ui"; c.fillText("いま（丸い灯）", 12, 18); c.fillText("案（鬼火）", 372, 18);
+    c.fillText("ゲームと同じ大きさ", 12, 36); c.fillText("3倍", 12, 196);
+    c.strokeStyle = "rgba(255,255,255,0.15)"; c.beginPath(); c.moveTo(360, 0); c.lineTo(360, cv.height); c.stroke();
+    for (const [ox, flame] of [[0, false], [360, true]]) {
+      lane(t, ox + 160, 100, 1, flame, 120, 45, LAMPS);
+      haunt(t, ox + 320, 90, 1, flame);
+      lane(t, ox + 160, 300, 3, flame, 38, 12, 3);
+      haunt(t, ox + 318, 330, 3, flame);
+    }
+  }
+  const q = new URLSearchParams(location.search).get("t");
+  if (q !== null) { frame(Number(q)); return; }   // ?t=秒 で止めた1コマ（止めた絵を撮るとき）
+  const t0 = performance.now();
+  const loop = (now) => { frame((now - t0) / 1000); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
 </script>
 </body></html>

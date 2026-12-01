@@ -311,6 +311,8 @@
     padding: 10px 14px 6px 6px;
     letter-spacing: 0.05em;
   }
+  /* 案帳 DT-631: タイトルの「👀 オートプレイ」をデバッグのパネルへ移したので、タイトルの上でも版の表示を押せるようにする（デバッグのときだけ） */
+  body.on-title:not(.no-debug) #hud-version { z-index: 52; }
 
   /* ステージ間演出オーバーレイ */
   #stage-overlay {
@@ -844,6 +846,9 @@
     pointer-events: none; opacity: 0; transition: opacity 0.3s; }
   #assist-note.visible { opacity: 1; }
   body.on-title #assist-btn, body.autoplay #assist-btn, body.on-title #assist-note, body.autoplay #assist-note { display: none; }
+  /* 案帳 DT-631（Shooter「報告ボタンは開発用なので製品では出しません」）: デバッグを切った版（DEBUG_FEATURES_ALLOWED=false か ?nodebug）は
+     📝 とオートプレイの一時停止の「📝 報告する」を出さない（操作の切り替えは詰めずに今の場所のまま。📝 の場所へ上げると幅があるので地図に被る） */
+  body.no-debug #report-btn, body.no-debug #autoplay-pause .ap-report { display: none !important; }
   #report-panel { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(4,8,16,0.72);
     align-items: center; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #e4f2ff; }
   #report-panel.visible { display: flex; }
@@ -916,6 +921,36 @@
     background: rgba(80,44,12,0.7);
     box-shadow: 0 0 24px rgba(255,140,40,0.35);
   }
+
+  /* 案帳 DT-631: 「はじめる」「竜晶を使う」の下の吹き出し（その項目を一度選ぶまで出しっぱなし）。上向きの三角でボタンを指す */
+  .title-bubble {
+    position: relative; margin: -6px auto 2px; max-width: min(300px, 84vw); box-sizing: border-box;
+    padding: 6px 12px; border-radius: 10px; background: #fff1d2; color: #3a2408;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; font-size: 12px; line-height: 1.4; text-align: center; font-weight: bold;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.45); pointer-events: none;
+    animation: titleBubbleBob 1.8s ease-in-out infinite;
+  }
+  .title-bubble::before {
+    content: ""; position: absolute; left: 50%; top: -7px; margin-left: -7px;
+    border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 7px solid #fff1d2;
+  }
+  @keyframes titleBubbleBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+
+  /* 案帳 DT-631: 「竜晶を使う」の画面の上の「解放」の欄（条件を満たした竜種・ヴァルハラ） */
+  #tree-overlay .tree-unlock { margin: 0 0 14px; display: flex; flex-direction: column; gap: 6px; }
+  #tree-overlay .tree-unlock-head { font-family: monospace; font-size: 12px; color: #ffd070; letter-spacing: 0.16em; }
+  #tree-overlay .tree-unlock-note { font-family: monospace; font-size: 10px; color: #7f97b0; line-height: 1.4; }
+  #tree-overlay .tree-unlock-row {
+    display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left;
+    padding: 8px 10px; border-radius: 12px; cursor: pointer; color: #e8f0ff; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    background: rgba(16,30,48,0.94); border: 1px solid rgba(120,200,255,0.8);
+  }
+  #tree-overlay .tree-unlock-row.poor { opacity: 0.7; cursor: default; border-color: #3a4a66; }
+  #tree-overlay .tree-unlock-row .tu-icon { font-size: 22px; width: 28px; text-align: center; flex: 0 0 auto; }
+  #tree-overlay .tree-unlock-row .tu-body { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+  #tree-overlay .tree-unlock-row .tu-name { font-size: 14px; font-weight: bold; }
+  #tree-overlay .tree-unlock-row .tu-desc { font-size: 11px; color: #9fb4cc; line-height: 1.35; }
+  #tree-overlay .tree-unlock-row .tu-cost { font-family: monospace; font-size: 12px; color: #8cd8ff; white-space: nowrap; flex: 0 0 auto; }
 
   /* v0.20: 恒常強化ツリー画面 */
   #tree-overlay {
@@ -1060,7 +1095,7 @@
   #challenge-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     display: none; flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px); background: rgba(4,6,14,0.96);
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px); background: #04060e;   /* 案帳 DT-631: 解放の一覧を外して短くなり、下にタイトルのボタンが透けて見えたので塗りつぶす */
     /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
     z-index: 55; pointer-events: auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
@@ -1497,7 +1532,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 // -----------------------------------------------------------------
 // バージョン定数（ここだけ更新すれば画面に反映される）
 // -----------------------------------------------------------------
-const GAME_VERSION = "v3.264.0";
+const GAME_VERSION = "v3.267.0";
 document.getElementById("hud-version").textContent = GAME_VERSION;
 
 // -----------------------------------------------------------------
@@ -1506,56 +1541,58 @@ document.getElementById("hud-version").textContent = GAME_VERSION;
 // 製品版でデバッグ機能をまとめて切るための入口。切るのは「入口」だけ：
 //   ・左下のバージョン表示のタップ → デバッグパネル
 //   ・N キー（警戒度を上げる）
+//   ・地図の下の「📝」（報告）とオートプレイの一時停止の「📝 報告する」（案帳 DT-631。body.no-debug で隠す）
 // パネルの中身（debug* 関数）は入口から呼ばれなければ動かないので消さずに残す。
 // 製品版にするときは DEBUG_FEATURES_ALLOWED を false にする（1行で全部切れる）。
 // ?nodebug を付けて開くと、ビルドを変えずに「切った状態」を確かめられる。
 // ?seed=（ランの固定）は不具合の再現に使うので、このスイッチでは切らない。
 const DEBUG_FEATURES_ALLOWED = true;
 const DEBUG_FEATURES_ENABLED = DEBUG_FEATURES_ALLOWED && !new URLSearchParams(location.search).has("nodebug");
+document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 
 </script>
 <!-- DT-639: ゲームの本体は js/ のファイルに分けてある（竜潮 / Dragon Tide — Stage Edition v3）。読む順が動く順なので並びを変えない -->
-<script src="js/crash-log.js?v=v3.264.0"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
-<script src="js/random.js?v=v3.264.0"></script>
-<script src="js/world-seed.js?v=v3.264.0"></script>
-<script src="js/debug-panel.js?v=v3.264.0"></script>
-<script src="js/world-dragon-defs.js?v=v3.264.0"></script>
-<script src="js/stage-defs.js?v=v3.264.0"></script>
-<script src="js/canvas-camera.js?v=v3.264.0"></script>
-<script src="js/settlements.js?v=v3.264.0"></script>
-<script src="js/country-map.js?v=v3.264.0"></script>
-<script src="js/regions-plateau-rail.js?v=v3.264.0"></script>
-<script src="js/walls-movers.js?v=v3.264.0"></script>
-<script src="js/explosions-forts.js?v=v3.264.0"></script>
-<script src="js/region-skyland.js?v=v3.264.0"></script>
-<script src="js/giant-arm.js?v=v3.264.0"></script>
-<script src="js/regions-serpent-sword.js?v=v3.264.0"></script>
-<script src="js/regions-flower-beach.js?v=v3.264.0"></script>
-<script src="js/regions-starfort-bomb.js?v=v3.264.0"></script>
-<script src="js/region-mushroom.js?v=v3.264.0"></script>
-<script src="js/boss-raiders-rush.js?v=v3.264.0"></script>
-<script src="js/rockgiant-rush-hud.js?v=v3.264.0"></script>
-<script src="js/capital-reinforce-fx.js?v=v3.264.0"></script>
-<script src="js/enemies-walker-rail-group.js?v=v3.264.0"></script>
-<script src="js/regions-forest-metro.js?v=v3.264.0"></script>
-<script src="js/building-render.js?v=v3.264.0"></script>
-<script src="js/projectiles-moving-buildings.js?v=v3.264.0"></script>
-<script src="js/breath-boids-fx.js?v=v3.264.0"></script>
-<script src="js/progression-strings.js?v=v3.264.0"></script>
-<script src="js/weapons-specials.js?v=v3.264.0"></script>
-<script src="js/attacks-fx.js?v=v3.264.0"></script>
-<script src="js/stage-meta-codex.js?v=v3.264.0"></script>
-<script src="js/audio-options-codex.js?v=v3.264.0"></script>
-<script src="js/run-world-map.js?v=v3.264.0"></script>
-<script src="js/unlock-shop-wipe-story.js?v=v3.264.0"></script>
-<script src="js/era-boss-dragonorb.js?v=v3.264.0"></script>
-<script src="js/input-autoplay-valhalla.js?v=v3.264.0"></script>
-<script src="js/flock-sim.js?v=v3.264.0"></script>
-<script src="js/species-behaviors.js?v=v3.264.0"></script>
-<script src="js/heroes-fall-wisp.js?v=v3.264.0"></script>
-<script src="js/obstacles-render.js?v=v3.264.0"></script>
-<script src="js/minimap-hud.js?v=v3.264.0"></script>
-<script src="js/dragon-sprites.js?v=v3.264.0"></script>
-<script src="js/loop-boot.js?v=v3.264.0"></script>
+<script src="js/crash-log.js?v=v3.267.0"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
+<script src="js/random.js?v=v3.267.0"></script>
+<script src="js/world-seed.js?v=v3.267.0"></script>
+<script src="js/debug-panel.js?v=v3.267.0"></script>
+<script src="js/world-dragon-defs.js?v=v3.267.0"></script>
+<script src="js/stage-defs.js?v=v3.267.0"></script>
+<script src="js/canvas-camera.js?v=v3.267.0"></script>
+<script src="js/settlements.js?v=v3.267.0"></script>
+<script src="js/country-map.js?v=v3.267.0"></script>
+<script src="js/regions-plateau-rail.js?v=v3.267.0"></script>
+<script src="js/walls-movers.js?v=v3.267.0"></script>
+<script src="js/explosions-forts.js?v=v3.267.0"></script>
+<script src="js/region-skyland.js?v=v3.267.0"></script>
+<script src="js/giant-arm.js?v=v3.267.0"></script>
+<script src="js/regions-serpent-sword.js?v=v3.267.0"></script>
+<script src="js/regions-flower-beach.js?v=v3.267.0"></script>
+<script src="js/regions-starfort-bomb.js?v=v3.267.0"></script>
+<script src="js/region-mushroom.js?v=v3.267.0"></script>
+<script src="js/boss-raiders-rush.js?v=v3.267.0"></script>
+<script src="js/rockgiant-rush-hud.js?v=v3.267.0"></script>
+<script src="js/capital-reinforce-fx.js?v=v3.267.0"></script>
+<script src="js/enemies-walker-rail-group.js?v=v3.267.0"></script>
+<script src="js/regions-forest-metro.js?v=v3.267.0"></script>
+<script src="js/building-render.js?v=v3.267.0"></script>
+<script src="js/projectiles-moving-buildings.js?v=v3.267.0"></script>
+<script src="js/breath-boids-fx.js?v=v3.267.0"></script>
+<script src="js/progression-strings.js?v=v3.267.0"></script>
+<script src="js/weapons-specials.js?v=v3.267.0"></script>
+<script src="js/attacks-fx.js?v=v3.267.0"></script>
+<script src="js/stage-meta-codex.js?v=v3.267.0"></script>
+<script src="js/audio-options-codex.js?v=v3.267.0"></script>
+<script src="js/run-world-map.js?v=v3.267.0"></script>
+<script src="js/unlock-shop-wipe-story.js?v=v3.267.0"></script>
+<script src="js/era-boss-dragonorb.js?v=v3.267.0"></script>
+<script src="js/input-autoplay-valhalla.js?v=v3.267.0"></script>
+<script src="js/flock-sim.js?v=v3.267.0"></script>
+<script src="js/species-behaviors.js?v=v3.267.0"></script>
+<script src="js/heroes-fall-wisp.js?v=v3.267.0"></script>
+<script src="js/obstacles-render.js?v=v3.267.0"></script>
+<script src="js/minimap-hud.js?v=v3.267.0"></script>
+<script src="js/dragon-sprites.js?v=v3.267.0"></script>
+<script src="js/loop-boot.js?v=v3.267.0"></script>
 </body>
 </html>
