@@ -231,7 +231,7 @@ function addRunSpecial(kind, stageOnly = false) {
   if (!stageOnly) runSpecials.push(kind);
   markSpecial(idx, kind);
   if (!stageOnly && upCount("f_sp_double") > 0) addRunSpecial(kind, true);   // あとから加わった特殊個体も2倍
-  invalidateEvo();     // v3.2.0: 種またぎの条件が変わる
+  invalidateEvo();     // 特殊個体の突然変異・合成の候補と、竜種の解放の条件が変わる
   evaluateUnlocks();   // v3.3.0: 「特殊個体を3体同時に」
   const def = SPECIAL_DEFS[kind];
   pushWorldText(px[idx], py[idx] - 24, def.name + " 加入", def.color);

@@ -467,12 +467,11 @@ const SPECIES_DEFS = {
     },
   },
 
-  // ---- v3.8.0: 種またぎで入る3種（docs/gdd/dragon-tide-run-cycle.md §10・Shooter指示）----
+  // ---- v3.8.0: 鮫竜・亀竜・雷雲竜（docs/gdd/dragon-tide-run-cycle.md §10・Shooter指示）----
   // 専用スプライトは Shooter の環境で作る。それまでは既存の絵（DRAGON_PARTS_ALIAS）を
   // spriteTint の色に寄せて仮に出す。
   // v3.244.0（案帳 DT-609 手直し・11/27 Shooter「鮫竜、雷雲竜、亀竜が仮のデザインのまま宝石になっている。まずは本デザインに」）:
   // 3種とも専用の絵（tools/gen_dragon_design.py）ができたので、仮の色寄せ（spriteTint）を外した
-  // 種またぎは何も引き継がないので、3種とも**入った瞬間から戦える**個性を最初から持たせる。
   shark: {    // 旋回半径 100。止まれない・最速の突進
     ja: "鮫竜", en: "Shark Dragon", icon: "\u{1F988}", color: "#6aa8e0", element: "shark",
     attack: "sharkbite",
@@ -486,7 +485,7 @@ const SPECIES_DEFS = {
     ja: "亀竜", en: "Tortoise Dragon", icon: "\u{1F422}", color: "#8cc070", element: "tortoise",
     attack: "shellshot",
     desc: "とても遅くて重い。のろい大きな甲羅弾を絶え間なく撃ち、当てた相手を押し返す",
-    // 遅いぶん HP を最初から厚くする（種またぎで入って即落ちないように）
+    // 遅いぶん HP を最初から厚くする
     hpMult: 1.6,
     // v3.9.5: ゆっくり眺めて楽しむ竜（Shooter指示）。
     //   指を離しても止まらず直進し続ける（minSpeed>0・straight）。竜どうしの間隔を広く取ってゆったり飛ぶ。
@@ -504,7 +503,7 @@ const SPECIES_DEFS = {
     move: { maxSpeed: 160, accel: 320, turnRate: 2.2, pathEndMode: "wander" },
   },
 
-  // ---- v3.29.0: 案帳 DT-045／DT-046（種またぎで入る。専用スプライトは仮の絵を色替え）----
+  // ---- v3.29.0: 案帳 DT-045／DT-046（専用スプライトは仮の絵を色替え）----
   // 塊竜: 群れが1つの玉になって転がる（rollBall）。竜は玉の表面に貼り付くので尻尾は描かない
   ball: {
     // v3.30.0: 名前を「団子竜」→「塊竜」（Shooter指示）。玉は竜と巻き込んだ建物だけで描く（茶色の球はやめた）
@@ -522,7 +521,7 @@ const SPECIES_DEFS = {
     desc: "描いている間は地中を進んで撃たれない。指を離すと、描いた線ぜんぶに沿って地面が割れる",
     move: { maxSpeed: 165, accel: 320, turnRate: 2.2, pathEndMode: "stop" },
   },
-  // ---- v3.31.0: 案帳 DT-047／DT-051（種またぎで入る。専用スプライトは仮の絵を色替え）----
+  // ---- v3.31.0: 案帳 DT-047／DT-051（専用スプライトは仮の絵を色替え）----
   // 磁竜: 群れの近くで壊れた建物の絵の破片が周りを回る（magnet）
   magnet: {
     ja: "磁竜", en: "Magnet Dragon", icon: "\u{1F9F2}", color: "#b090e0", element: "magnet",
@@ -541,7 +540,7 @@ const SPECIES_DEFS = {
     // 列ごとの整列・結合はそのまま（列が逆側にいる割合は変わらず約4割）
     move: { maxSpeed: 165, accel: 320, turnRate: 2.3, pathEndMode: "stop" },
   },
-  // ---- v3.36.0: 案帳 DT-083（種またぎで入る）----
+  // ---- v3.36.0: 案帳 DT-083 ----
   // 鬼火: 飛ばない。描いた線の上に灯を並べ、最後尾の灯が消えて線の先に灯る（wisp）。群れの物理は使わない
   wisp: {
     ja: "鬼火", en: "Will-o'-Wisp", icon: "\u{1F47B}", color: "#a0d8ff", element: "wisp",
@@ -549,7 +548,7 @@ const SPECIES_DEFS = {
     desc: "飛ばずに、描いた線の上に灯を並べて尺取りで進む。灯のまわりを焼き、消えた灯は近くの建物に青い火を残す",
     move: { maxSpeed: 136, accel: 320, turnRate: 2.3, pathEndMode: "stop" },
   },
-  // ---- v3.40.0: 案帳 DT-054（特殊個体「鉄鎖」を竜種にした。種またぎで入る）----
+  // ---- v3.40.0: 案帳 DT-054（特殊個体「鉄鎖」を竜種にした）----
   // 鉄鎖竜: 群れ全体で1つの鉄球を鎖で引く（flail）。竜は自分では攻撃しない。群れが大きいほど鉄球が大きく、鎖が長く、重くなる。
   // 特殊個体のままだと操作のクセが強すぎた（Shooter判定）。群れ全体の動きで振る竜種にした（卵からはふつうに増える・v3.40.1 Shooter判定）
   flail: {
@@ -558,7 +557,7 @@ const SPECIES_DEFS = {
     desc: "群れ全体で鎖につないだ鉄球を引く。急に曲がると鉄球が外へ大きく振られ、速いほど強く砕く",
     move: { maxSpeed: 165, accel: 320, turnRate: 2.3, pathEndMode: "stop" },
   },
-  // ---- v3.57.0: 案帳 DT-049（種またぎで入る）----
+  // ---- v3.57.0: 案帳 DT-049 ----
   // 鯨竜: 数体だけの巨体（群れの上限 ×WHALE_CAP_MULT・体 ×WHALE_BODY_SCALE）。最も鈍重。指を離して止まると息を吸い（inhale）、
   // 周りの動く敵を吸い寄せ、吸っている範囲の建物も削る。もう一度触ると、吸った分をまとめて弾けさせる
   whale: {

@@ -574,8 +574,8 @@ function renderDebugPanel() {
     return;
   }
 
-  // v3.29.1: 竜種を切り替えるページ。押すとラン中の群れがその竜種になる（種またぎ進化と同じ転換・解放もする）。
-  // 新しい竜種を確かめるのに、特殊個体を揃えて種またぎ進化を引くまで遊ばずに済ませるため（Shooter指摘）
+  // v3.29.1: 竜種を切り替えるページ。押すとラン中の群れがその竜種になる（解放もする）。
+  // 新しい竜種を確かめるのに、解放の条件を満たすまで遊ばずに済ませるため（Shooter指摘）
   if (debugPage === "species") {
     grid.classList.add("enemies");
     const addBtn = (text, fn, opts = {}) => {

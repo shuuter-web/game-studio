@@ -9,7 +9,7 @@
 const SHOP_COST = {
   join: 12000, joinPerOwned: 6000,     // 加入：連れている特殊個体1体ごとに高くなる
   reroll: 2000, rerollStep: 2000,      // 引き直し：この店で引くたびに高くなる
-  evo1: 20000, evo2: 35000,                                // 竜：1回目の進化・2回目の進化（型）。v3.197.0: 竜の突然変異はやめた（DT-618）
+  evo1: 20000, evo2: 35000,                                // 竜：1回目の進化・2回目の進化（型）
   spBranch: 15000, spMutation: 20000, fuse: 25000,        // 特殊個体：進化・突然変異・合成
 };
 const SHOP_JOIN_OFFERS = 3;
@@ -51,7 +51,7 @@ function shopSpecialOffers() {
   return out.filter(o => o.def);
 }
 // v3.59.0（案帳 DT-238・Shooter指示）: 店を2画面に分けた。同じ経験値を両方に使う。
-//   1. 竜の進化：ツリーだけ。基本のツリー（基本 → 分岐 A／B → 型4つ）を全部出す（v3.197.0: 竜の突然変異はやめた）。光っている姿を押すと説明、確定で進化
+//   1. 竜の進化：ツリーだけ。基本のツリー（基本 → 分岐 A／B → 型4つ）を全部出す。光っている姿を押すと説明、確定で進化
 //   2. 特殊個体：上に連れている特殊個体（と空き枠）を横に並べ、下に選択肢。選ぶと上が選んだ後の顔ぶれになり、確定で決まる。
 //      加える選択肢は、上の枠を押して加える場所を選べる（いる枠を押すと入れ替え）。特殊個体の突然変異はやめた
 let shopPage = "dragon";
@@ -263,7 +263,7 @@ function drawShopTreeLinks(wrap) {
     const a = at(from), b = at(to);
     if (!a || !b) continue;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-    // 親→子：子が上にある（基本の木）ので親の上辺から子の下辺へ（v3.197.0: 下へ回していた竜の突然変異はやめた）
+    // 親→子：子が上にある（基本の木）ので親の上辺から子の下辺へ
     const x1 = ra.left + ra.width / 2 - box.left, y1 = ra.top - box.top;
     const x2 = rb.left + rb.width / 2 - box.left, y2 = rb.bottom - box.top;
     const my = (y1 + y2) / 2;

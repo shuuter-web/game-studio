@@ -650,23 +650,23 @@ const SPECIES_CHOICES = [
   { species: "bomber" },
   { species: "wayward" },   // v0.40: 爆竜の旧操作（線をなぞる）版
   { species: "frog" },
-  // v3.8.0: 種またぎで入る3種（解放は進化でだけ）
+  // v3.8.0
   { species: "shark" },
   { species: "tortoise" },
   { species: "thunder" },
-  // v3.29.0: 案帳 DT-045／DT-046（解放は種またぎでだけ）
+  // v3.29.0: 案帳 DT-045／DT-046
   { species: "ball" },
   { species: "mole" },
-  // v3.31.0: 案帳 DT-047／DT-051（解放は種またぎでだけ）
+  // v3.31.0: 案帳 DT-047／DT-051
   { species: "magnet" },
   { species: "twin" },
   { species: "wisp" },   // v3.36.0: 案帳 DT-083
   { species: "flail" },  // v3.40.0: 案帳 DT-054
   { species: "whale" },  // v3.57.0: 案帳 DT-049
   { species: "wyvern" }, // v3.98.0: 案帳 DT-530（最初から選べる）
-  { species: "cannon" }, // v3.104.0: 案帳 DT-174（種またぎ：軍鼓＋狙い火）
-  { species: "ray" },    // v3.150.0: 案帳 DT-581（種またぎ：光剣＋ロケットマン）
-  { species: "bone" },   // v3.172.0: 案帳 DT-290（種またぎ：癒し手＋凍て霧）
+  { species: "cannon" }, // v3.104.0: 案帳 DT-174
+  { species: "ray" },    // v3.150.0: 案帳 DT-581
+  { species: "bone" },   // v3.172.0: 案帳 DT-290
 ];
 let speciesSelecting = false;
 

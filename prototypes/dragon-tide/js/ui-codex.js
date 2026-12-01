@@ -2185,7 +2185,7 @@ function codexRegionChangeHtml() {
     `</div></div></div>`;
 }
 
-/** v3.4.1→v3.6.0: 進化の全体（デバッグ表示）。竜種ごとの Lv10/20/30 の能力、分岐（Lv10・Lv20）、種またぎ。 */
+/** v3.4.1→v3.6.0: 進化の全体（デバッグ表示）。竜種ごとの Lv10/20/30 の能力、分岐（Lv10・Lv20）、特殊個体の突然変異。 */
 function codexEvoFullHtml() {
   const swatch = (c) => c ? `<span class="evo-swatch" style="background:${c}"></span>` : "";
   const head = (text) => `<div class="evo-line" style="color:#ffd08a;margin-top:6px">${text}</div>`;
@@ -2227,7 +2227,7 @@ function codexEvoFullHtml() {
   return html + `</div>`;
 }
 
-// v3.4.0→v3.6.0: 進化図鑑。見た分岐の姿・種またぎだけ名前と色を出す。種またぎは条件も伏せる（見たら出す）
+// v3.4.0→v3.6.0: 進化図鑑。見た分岐の姿・特殊個体の突然変異だけ名前と色を出す。突然変異は条件も伏せる（見たら出す）
 function codexEvoHtml() {
   if (debugRevealEvo) return codexEvoFullHtml();   // v3.4.1
   const seen = profile.evoSeen || {};

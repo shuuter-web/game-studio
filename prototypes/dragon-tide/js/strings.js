@@ -67,7 +67,7 @@ const STRINGS = {
   shopSold: "加えた",
   shopJoinHead: (have, max) => `特殊個体を加える（${have}/${max}）`,
   shopReroll: (n) => `🎲 引き直す（✨${n.toLocaleString()}）`,
-  shopNoEvo: "いま選べる進化は無い",   // v3.197.0（DT-618）: 竜の突然変異はやめた
+  shopNoEvo: "いま選べる進化は無い",
   shopSpecialHead: "特殊個体の進化・合成",
   shopNextSpecial: "次へ（特殊個体）",
   shopBackDragon: "← 竜の進化",
@@ -271,14 +271,13 @@ const STRINGS = {
   rerollButton: (n) => `🎲 引き直す（残り${n}）`,
   unlockedToast: (names) => `🔓 解放: ${names}`,
   // v3.4.2: 進化カードの札
-  // v3.9.9: 「種またぎ進化」→「突然変異」（Shooter指示）。v3.197.0（DT-618）: 竜の突然変異はやめたので、突然変異は特殊個体だけ
   evoTag: (def) => def.tag === "fuse" ? "★ 特殊個体の合成"
                  : def.tag === "cross" ? "★ 特殊個体の突然変異"
                  : def.tag === "branch" ? "★ 進化 ─ 分岐"
                  : def.tag === "special" ? "特殊個体の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
                  : "竜の進化",
   evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}🔷`,
-  // v3.197.0（案帳 DT-618・Shooter指示「A」）: 竜の突然変異をやめ、その組み合わせで解放する。竜種選択の鍵と図鑑の解放の一覧に出す
+  // 竜種の解放の条件（特殊個体の組み合わせ）。竜種選択の鍵と図鑑の解放の一覧に出す
   lockedSpeciesPair: (needText) => `${needText} を連れて地域を滅ぼす`,
   // v3.237.0（案帳 DT-644）: 竜種の解放の条件と、竜晶で解放する鍵のカード（「買う」は使わない）
   unlockCondAnyRegion: (stars) => stars > 0 ? `難しさ★${stars}以上の地域を滅ぼす` : "地域を滅ぼす",
