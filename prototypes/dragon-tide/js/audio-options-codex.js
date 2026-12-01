@@ -2241,7 +2241,7 @@ function codexRegionChangeHtml() {
     ...rules.grow.map(g => STRINGS.regionChangeGrow(g.from.join("・"), g.to.join("・"), g.era)),
     ...rules.merge.map(m => STRINGS.regionChangeMerge(m.from.join("・"), m.to.join("・"), m.era)),
   ];
-  const missing = ["beacon", "peaks", "mine"].filter(k => worldRegionShape(k) === SHAPE_CONTINENT).map(k => WORLD_MAP.regionName(k));
+  const missing = ["beacon", "mine"].filter(k => worldRegionShape(k) === SHAPE_CONTINENT).map(k => WORLD_MAP.regionName(k));
   return `<div class="cx-list"><div class="cx-row"><div class="cx-body">` +
     `<div class="cx-name">🗺 ${STRINGS.regionChangeTitle}</div>` +
     `<div class="cx-atk">${STRINGS.regionChangeHint}</div>` +
