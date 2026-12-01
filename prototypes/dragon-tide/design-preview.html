@@ -92,7 +92,7 @@ code{font-size:12px}
   // 右の翼だけ 0.6 倍で描く（ゲームに入れるとき、翼の大きさを左右で変える仕組みと、2列の片方を鏡写しにする仕組みを足す）
 </pre></details></section>
 <section id="wisp"><h2>鬼火（wisp）— 竜ではなく本当の鬼火に（11/30 DT-660 やり直し）</h2><p class="d">Shooter「鬼火は竜ではありません。マジの鬼火です」「今は単なる円なので、もう少し鬼火らしくしたいです」（11/29）。ゲーム中の鬼火は竜の絵を使わず、群れを<strong>灯</strong>（線に沿って並ぶ光の玉。竜が多い灯ほど大きい）で描いている。その灯を<strong>人魂の形の鬼火</strong>にする案：<strong>丸い頭が進む向きの先</strong>、<strong>細る尾が来た道へ S 字に揺れながらたなびき</strong>、尾の縁から<strong>小さな炎の舌がちぎれて後ろへ流れて消える</strong>。芯は白、外へ水色・青と重ね、頭のまわりに淡い青のにじみ（宝石とは違う光らせ方）。取り憑かれた建物の屋根の火も同じ鬼火を上向きに立てる。灯の並び・大きさ・灯るときの輪・当たりは今のまま（<strong>描き方だけの違い</strong>）。</p>
-<p class="d">下の動く見本は、ゲームの <code>js/heroes-fall-wisp.js</code> の描く関数そのもの（<code>drawWispOrb</code>＝いま・<code>drawWispFlame</code>＝案）を読み込んで描いている。左がいま（丸い灯）、右が案。上段はゲームと同じ大きさ（灯の間 30px・竜1体の灯の半径 7px）、下段は3倍に拡大。<strong>ゲームはまだ丸い灯のまま</strong>で、OK なら <code>WISP_LOOK</code> を <code>"orb"</code> から <code>"flame"</code> に替えるだけで入る。</p>
+<p class="d">下の動く見本は、ゲームの <code>js/render-dragon-species.js</code>（数値は <code>js/dragon-species.js</code>）の描く関数そのもの（<code>drawWispOrb</code>＝いま・<code>drawWispFlame</code>＝案）を読み込んで描いている。左がいま（丸い灯）、右が案。上段はゲームと同じ大きさ（灯の間 30px・竜1体の灯の半径 7px）、下段は3倍に拡大。<strong>ゲームはまだ丸い灯のまま</strong>で、OK なら <code>WISP_LOOK</code> を <code>"orb"</code> から <code>"flame"</code> に替えるだけで入る。</p>
 <canvas id="wispCanvas" width="720" height="430" style="max-width:100%;height:auto;border-radius:8px;background:#1f3a1c"></canvas>
 <div class="row"><figure><img src="assets/design_candidates/preview_wisp_flame.png" alt=""><figcaption>止めた絵（同じ見本の1コマ。左いま・右案）</figcaption></figure></div>
 <div class="row"><figure><img src="assets/design_candidates/preview_wisp_game_orb.png" alt=""><figcaption>ゲームの画面（いま：丸い灯。オートプレイ・シード4242・約24秒）</figcaption></figure>
@@ -194,7 +194,12 @@ for (const img of document.querySelectorAll(".tiny img")) {
   if (img.complete) fit(); else img.addEventListener("load", fit);
 }
 </script>
-<script src="js/heroes-fall-wisp.js"></script>
+<script>
+// DT-671: 鬼火の数値は js/dragon-species.js にある。そのファイルが読み込み時に使う前のファイルの値だけ置いておく（見本の描画には使わない）
+const MAX_BOIDS = 0, TARGET_NONE = "none", TARGET_AIM = "aim";
+</script>
+<script src="js/dragon-species.js"></script>
+<script src="js/render-dragon-species.js"></script>
 <script>
 // DT-660: 鬼火の灯の見本。ゲームと同じ関数（drawWispOrb / drawWispFlame）で、線の上を灯が跳び移って進む列を描く
 (() => {

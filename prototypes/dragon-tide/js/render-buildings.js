@@ -1,0 +1,578 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の描画：建物のレイヤーと建物の絵（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+// ---- v0.79: 町ごとの陥落（Shooter指示「順番が報われる形に」）（続き。この節の説明は towns.js）----
+// v0.80: 街の向きの**仮表示**（Shooter指示「街の向きがいまいち分からない」）。
+// v0.77 で入れた「表＝城壁と兵器／裏＝畑と卵」が実機で読めているか確かめるための
+// 開発用の目印。デバッグメニュー「🧭 街の向き」で消せる。
+// 仕様が固まったら、この関数ごと外すか、地形側の表現（門・街道の入口など）に置き換える。
+// v0.86.1: 向きの確認は済んだので既定OFFへ（Shooter指示）。
+let debugShowTownFront = false;
+const TOWN_FRONT_MARK_COLOR = "#ff8a5c";   // 表＝守りの側
+const TOWN_BACK_MARK_COLOR  = "#8ce07a";   // 裏＝実りの側
+
+function drawTownFrontMarkers() {
+  if (!debugShowTownFront || townMetaList.length === 0) return;
+  const bounds = getViewBoundsWorld(260);
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const fontPx = Math.max(9, Math.round(13 / cam.scale));
+  ctx.font = `bold ${fontPx}px monospace`;
+  for (const m of townMetaList) {
+    if (m.frontAngle === undefined) continue;
+    if (m.cx < bounds.minX || m.cx > bounds.maxX ||
+        m.cy < bounds.minY || m.cy > bounds.maxY) continue;
+    const R = (m.maxExtent ?? m.townR ?? 200);
+    const half = Math.acos(TOWN_FRONT_COS);   // 表とみなす扇（±60度）。判定と同じ値を使う
+
+    // 表の扇（±60度）を塗る＝どの棟が「表」に数えられているかが面で分かる
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = TOWN_FRONT_MARK_COLOR;
+    ctx.beginPath();
+    ctx.moveTo(m.cx, m.cy);
+    ctx.arc(m.cx, m.cy, R + 26, m.frontAngle - half, m.frontAngle + half);
+    ctx.closePath();
+    ctx.fill();
+
+    // 裏の扇も薄く（実りの側）
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = TOWN_BACK_MARK_COLOR;
+    ctx.beginPath();
+    ctx.moveTo(m.cx, m.cy);
+    ctx.arc(m.cx, m.cy, R + 26, m.frontAngle + Math.PI - half, m.frontAngle + Math.PI + half);
+    ctx.closePath();
+    ctx.fill();
+
+    // 表を指す矢印（中心から外へ）
+    const ax = Math.cos(m.frontAngle), ay = Math.sin(m.frontAngle);
+    const tipX = m.cx + ax * (R + 46), tipY = m.cy + ay * (R + 46);
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = TOWN_FRONT_MARK_COLOR;
+    ctx.lineWidth = Math.max(2, 3 / cam.scale);
+    ctx.beginPath();
+    ctx.moveTo(m.cx + ax * 20, m.cy + ay * 20);
+    ctx.lineTo(tipX, tipY);
+    ctx.stroke();
+    const head = Math.max(9, 13 / cam.scale);
+    ctx.fillStyle = TOWN_FRONT_MARK_COLOR;
+    ctx.beginPath();
+    ctx.moveTo(tipX + ax * head, tipY + ay * head);
+    ctx.lineTo(tipX - ay * head * 0.6, tipY + ax * head * 0.6);
+    ctx.lineTo(tipX + ay * head * 0.6, tipY - ax * head * 0.6);
+    ctx.closePath();
+    ctx.fill();
+
+    // 「表」「裏」の字
+    const label = (text, angle, color) => {
+      const lx = m.cx + Math.cos(angle) * (R + 74);
+      const ly = m.cy + Math.sin(angle) * (R + 74);
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = Math.max(2, 3 / cam.scale);
+      ctx.strokeStyle = "rgba(0,0,0,0.7)";
+      ctx.strokeText(text, lx, ly);
+      ctx.fillStyle = color;
+      ctx.fillText(text, lx, ly);
+    };
+    label("表", m.frontAngle, TOWN_FRONT_MARK_COLOR);
+    label("裏", m.frontAngle + Math.PI, TOWN_BACK_MARK_COLOR);
+  }
+  ctx.restore();
+}
+
+/**
+ * v0.11.3: 建物レイヤー（建物・城壁・ボスのみ）を焼く。
+ * このレイヤーは透過背景のまま地面レイヤーの上に重ねて転送される。
+ * 建物破壊時の部分クリアはこちらのキャンバスにしか影響しないため、
+ * 地面・道路・畑・川が巻き込まれて消えることがない。
+ */
+function rebuildBuildingLayer() {
+  invalidateTiledLayer(buildingTiledLayer);
+}
+
+/**
+ * v0.49: 建物レイヤーのタイル1枚を焼く。
+ * settlements の配列順はそのまま保つ（重なりの前後関係が変わらないように）。
+ * タイルに掛からない棟は描かずに捨てる。
+ */
+function paintBuildingTile(bctx, bounds) {
+  bctx.clearRect(bounds.x0, bounds.y0, LAYER_TILE, LAYER_TILE);
+
+  for (let s = 0; s < settlements.length; s++) {
+    const settlement = settlements[s];
+    if (isMovingBuilding(settlement)) continue;   // 動く建物は焼かない（毎フレーム自前で描く）
+    if (!layerBoundsHitCircle(bounds, settlement.wx, settlement.wy,
+                              settlementLayerPadding(settlement))) continue;
+    drawSettlementOnLayer(bctx, settlement);
+  }
+}
+
+// -----------------------------------------------------------------
+// v0.9: 建物スプライトのティント（無彩色スプライト × 建物色 = 時代ごとの街並み）
+// multiply で着色 → destination-in で元の透明度を復元する定番レシピ。
+// キャッシュは (サイズ, 色) 単位。1ステージで使う色は十数種なので小さく収まる。
+// -----------------------------------------------------------------
+const _tintedBuildingCache = new Map();
+
+// 建物色はshadeColorの±15ゆらぎで建物ごとに微妙に違う。そのままキャッシュキーに
+// すると数百枚のティントcanvas（数十MB）になるため、RGB各24刻みに量子化して
+// 色数を数十種に抑える（見た目の差はほぼ分からない）。
+function quantizeTintColor(color) {
+  let r = 128, g = 128, b = 128;
+  if (color.startsWith("#") && color.length >= 7) {
+    r = parseInt(color.slice(1, 3), 16);
+    g = parseInt(color.slice(3, 5), 16);
+    b = parseInt(color.slice(5, 7), 16);
+  } else {
+    const m = color.match(/rgb\((\d+),(\d+),(\d+)\)/);
+    if (m) { r = +m[1]; g = +m[2]; b = +m[3]; }
+  }
+  const q = (v) => Math.min(255, Math.round(v / 24) * 24);
+  return `rgb(${q(r)},${q(g)},${q(b)})`;
+}
+
+function getTintedBuildingSprite(sizeKey, rawColor) {
+  const color = quantizeTintColor(rawColor);
+  const cacheKey = sizeKey + "_" + color;
+  const cached = _tintedBuildingCache.get(cacheKey);
+  if (cached) return cached;
+  const img = buildingImages[sizeKey];
+  if (!img) return null;
+
+  // ティントcanvasは128pxに縮小して保持する。建物の描画サイズは最大でも
+  // 64ワールドpx程度なので画質は落ちず、キャッシュのメモリを1/4に抑えられる。
+  const TINT_CANVAS_SIZE = 128;
+  const scale = TINT_CANVAS_SIZE / Math.max(img.naturalWidth, img.naturalHeight);
+  const tc = document.createElement("canvas");
+  tc.width  = Math.max(1, Math.round(img.naturalWidth * scale));
+  tc.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const c = tc.getContext("2d");
+  c.drawImage(img, 0, 0, tc.width, tc.height);
+  c.globalCompositeOperation = "multiply";
+  c.fillStyle = color;
+  c.fillRect(0, 0, tc.width, tc.height);
+  c.globalCompositeOperation = "destination-in";
+  c.drawImage(img, 0, 0, tc.width, tc.height);
+
+  _tintedBuildingCache.set(cacheKey, tc);
+  return tc;
+}
+
+/** 建物に使うスプライトのサイズキーを返す（対象外の建物は null）。 */
+function buildingSpriteKeyFor(settlement) {
+  if (settlement._isWall || settlement.isBoss) return null;
+  // v0.70: 時代兵器は**機能ごとの専用の絵**（どの文明でも同じ）。
+  if (settlement._emplacement && buildingImages[settlement._emplacement]) {
+    return settlement._emplacement;
+  }
+  // v0.84: 前哨堡だけは**時代ごとの絵**（投槍架→バリスタ→大弩→大砲→…→ビーム砲）
+  // 案帳 DT-499: 砲は別の絵で上に重ねて回すので、ここは砲を外した台座の絵。
+  // 砲の絵が読めなかったときだけ、砲の描き込まれた旧い絵に戻す（砲が二重にならないように）
+  if (settlement._townRole === "rampart") {
+    const era = "e" + (currentStage + 1);
+    if (buildingImages[era + "_rampart_base"] && buildingImages[era + "_rampart_gun"]) return era + "_rampart_base";
+    const eraKey = era + "_rampart";
+    if (buildingImages[eraKey]) return eraKey;
+  }
+  // v0.78: 役割を持つ建物も機能ごとの専用の絵
+  if (settlement._townRole && buildingImages["role_" + settlement._townRole]) {
+    return "role_" + settlement._townRole;
+  }
+  // v0.10: temple / windmill。v0.71: その文明の絵があればそちらを使う
+  if (settlement._landmark) {
+    const lmKey = "e" + (currentStage + 1) + "_" + settlement._landmark;
+    return buildingImages[lmKey] ? lmKey : settlement._landmark;
+  }
+  let size = null;
+  switch (settlement.size) {
+    case "tiny":
+    case "small":  size = "small";  break;
+    case "medium": size = "medium"; break;
+    case "large":  size = "large";  break;
+    default:       return null;
+  }
+  // v0.70: その文明の建築があればそれを使う（無ければ旧共通の絵に落ちる）。
+  const eraKey = "e" + (currentStage + 1) + "_" + size;
+  return buildingImages[eraKey] ? eraKey : size;
+}
+
+function drawSettlementOnLayer(bctx, settlement) {
+  const alpha = settlement.fallen ? 0.22 : 1.0;
+  const color = settlement.fallen ? "#333" : settlement.color;
+
+  bctx.save();
+  bctx.globalAlpha = alpha;
+
+  // v3.131.0（DT-551 手直し）: 新しいキノコの家が上に生えた残骸は描かない
+  if (settlement._mushGone) { bctx.restore(); return; }
+  // v3.130.0（案帳 DT-551）: 増えるキノコの里の家はキノコの家（落とすと灰色にしぼむ）
+  if (isMushroomHouse(settlement)) { drawMushroomHouseOnLayer(bctx, settlement); bctx.restore(); return; }
+
+  // v0.8: ドロップシャドウ（立体感）。瓦礫と城壁・ボスには不要
+  if (!settlement.fallen && !settlement._isWall && !settlement.isBoss) {
+    bctx.globalAlpha = 0.30;
+    bctx.fillStyle = "#000000";
+    bctx.beginPath();
+    bctx.ellipse(
+      settlement.wx + settlement.radius * 0.18,
+      settlement.wy + settlement.radius * 0.26,
+      settlement.radius * 1.02, settlement.radius * 0.92, 0, 0, Math.PI * 2,
+    );
+    bctx.fill();
+    bctx.globalAlpha = alpha;
+  }
+
+  // v0.9: 建物スプライトが使えるならティントして描画
+  const spriteKey  = settlement.fallen ? null : buildingSpriteKeyFor(settlement);
+  const tinted     = spriteKey ? getTintedBuildingSprite(spriteKey, color) : null;
+  // v0.9.1: 陥落建物は廃墟スプライト（城壁セグメントだけは従来の瓦礫ベクター）
+  const ruinImg    = (settlement.fallen && !settlement._isWall) ? buildingImages.ruin : null;
+  const usedSprite = !!tinted || !!ruinImg;
+
+  if (ruinImg) {
+    // v0.11.1: 廃墟のサイズは建物とほぼ同等（×2.2）。密集市街でも
+    // 廃墟同士が融合して灰色の塊に見えないよう、元建物より小さめに抑える。
+    const drawW = settlement.radius * 2.2;
+    const drawH = drawW * (ruinImg.naturalHeight / ruinImg.naturalWidth);
+    // 座標由来の決定的な90度回転＋反転で同じ廃墟の並びに見えないようにする
+    const seed = Math.floor(settlement.wx * 7 + settlement.wy * 13);
+    bctx.save();
+    bctx.globalAlpha = 0.95;
+    bctx.translate(settlement.wx, settlement.wy);
+    bctx.rotate((seed % 4) * Math.PI / 2);
+    bctx.scale(seed % 2 === 0 ? 1 : -1, 1);
+    bctx.drawImage(ruinImg, -drawW / 2, -drawH / 2, drawW, drawH);
+    bctx.restore();
+  } else if (tinted) {
+    const drawW = settlement.radius * (settlement._landmark ? 2.6 : 2.3);
+    const drawH = drawW * (tinted.height / tinted.width);
+    // 座標由来の決定的な左右反転でタイル感を減らす。
+    // v0.84: 向きに意味がある建物（前哨堡）は反転すると砲口が逆を向くので切る。
+    const flip = settlement._noFlip
+      ? 1
+      : ((Math.floor(settlement.wx * 7 + settlement.wy * 13) % 2 === 0) ? 1 : -1);
+    bctx.save();
+    bctx.translate(settlement.wx, settlement.wy);
+    // v0.10: 通りに面する向きで建物を回転（有機的な街並みの核）
+    bctx.rotate(settlement._faceAngle ?? 0);
+    bctx.scale(flip, 1);
+    bctx.drawImage(tinted, -drawW / 2, -drawH / 2, drawW, drawH);
+    bctx.restore();
+  } else {
+  switch (settlement.shape) {
+    case "circle":      drawCircleOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
+    case "square":      drawSquareOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
+    case "squareTower": drawSquareTowerOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
+    case "hexagon":     drawHexagonOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
+    case "triangle":    drawTriangleOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
+    case "polygon":     drawPolygonOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
+    case "star":        drawStarOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color, 5); break;
+    case "star4":       drawStarOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color, 4); break;
+    // ボス集落専用形状: 外輪グロー + 多重リング + 中心十字で一目でボスと分かる
+    case "bossCircle":
+      drawBossOnLayer(bctx, settlement, color);
+      break;
+    // v0.6-p3: 城壁セグメント（リング接線方向に回転した石ブロック）
+    case "wallSegment":
+      drawWallSegmentOnCtx(bctx, settlement, color);
+      break;
+    default:            drawCircleOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
+  }
+  }
+
+  // v0.8: 屋根のシェーディング（左上のシーン＋窓明かり）で建物のクオリティを上げる
+  // v0.9: スプライト描画時はスプライト自体に陰影があるためスキップ
+  if (!usedSprite && !settlement.fallen && !settlement._isWall && !settlement.isBoss) {
+    const swx = settlement.wx;
+    const swy = settlement.wy;
+    const sr  = settlement.radius;
+    // 左上のハイライト（陽の当たる面）
+    bctx.globalAlpha = 0.16;
+    bctx.fillStyle = "#ffffff";
+    bctx.beginPath();
+    bctx.arc(swx - sr * 0.30, swy - sr * 0.32, sr * 0.48, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.globalAlpha = 1.0;
+    // 窓明かり（medium/large のみ。座標由来の決定的配置で焼き付ける）
+    if (settlement.size === "medium" || settlement.size === "large") {
+      const windowCount = settlement.size === "large" ? 4 : 2;
+      bctx.fillStyle = "rgba(255, 220, 130, 0.75)";
+      for (let k = 0; k < windowCount; k++) {
+        const seed  = Math.sin(swx * 0.37 + swy * 0.61 + k * 5.3);
+        const angle = seed * Math.PI * 2;
+        const dist  = sr * (0.28 + 0.30 * Math.abs(Math.sin(seed * 13.7)));
+        bctx.fillRect(swx + Math.cos(angle) * dist - 1.2, swy + Math.sin(angle) * dist - 1.2, 2.4, 2.4);
+      }
+    }
+  }
+
+  // v0.7: 要塞都市の建物は「明らかに強そう」な装飾を重ねる
+  // （黒鉄の太い輪郭＋屋上の深紅の軍旗。fallen 後は通常の瓦礫と同じ見た目に落ちる）
+  if (settlement._fortified && !settlement.fallen) {
+    const wx = settlement.wx;
+    const wy = settlement.wy;
+    const r  = settlement.radius;
+    // 黒鉄の輪郭（二重）
+    bctx.strokeStyle = "rgba(20, 20, 28, 0.9)";
+    bctx.lineWidth = 2.5;
+    bctx.beginPath();
+    bctx.arc(wx, wy, r + 2, 0, Math.PI * 2);
+    bctx.stroke();
+    bctx.strokeStyle = "rgba(255, 60, 60, 0.55)";
+    bctx.lineWidth = 1;
+    bctx.beginPath();
+    bctx.arc(wx, wy, r + 4, 0, Math.PI * 2);
+    bctx.stroke();
+    // 深紅の軍旗（ポール＋三角旗）
+    bctx.strokeStyle = "#404048";
+    bctx.lineWidth = 1.2;
+    bctx.beginPath();
+    bctx.moveTo(wx, wy - r);
+    bctx.lineTo(wx, wy - r - 9);
+    bctx.stroke();
+    bctx.fillStyle = "#e02030";
+    bctx.beginPath();
+    bctx.moveTo(wx, wy - r - 9);
+    bctx.lineTo(wx + 7, wy - r - 6.5);
+    bctx.lineTo(wx, wy - r - 4);
+    bctx.closePath();
+    bctx.fill();
+  }
+
+  bctx.restore();
+}
+
+/**
+ * v0.6-p3: 城壁セグメントを描画する。
+ * リング接線方向（_wallAngle）に回転した石ブロック＋胸壁の刻みで「城壁」に見せる。
+ * fallen 時は呼び出し元の alpha=0.22/color="#333" でそのまま瓦礫化する。
+ */
+function drawWallSegmentOnCtx(c, settlement, color) {
+  const halfL = WALL_SEG_SPACING * 0.5 + 3; // 隣セグメントと視覚的につながる長さ
+  const halfW = 9;                          // 壁の厚み（見た目）
+  c.save();
+  c.translate(settlement.wx, settlement.wy);
+  c.rotate(settlement._wallAngle);
+
+  // 壁本体
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.35)";
+  c.lineWidth = 1.5;
+  c.fillRect(-halfL, -halfW, halfL * 2, halfW * 2);
+  c.strokeRect(-halfL, -halfW, halfL * 2, halfW * 2);
+
+  // 胸壁の刻み（上辺の凸凹）
+  if (!settlement.fallen) {
+    c.fillStyle = shadeColor("#6a7078", 25);
+    const merlonW = 8;
+    for (let mx = -halfL + 2; mx < halfL - merlonW; mx += merlonW * 2) {
+      c.fillRect(mx, -halfW - 3, merlonW, 3);
+    }
+  }
+  c.restore();
+}
+
+/**
+ * ボス集落をオフスクリーンCanvasに描画する。
+ * 外輪グロー（薄い大円）＋実体（二重リング）＋中心の8角星＋十字マークで
+ * 小集落とは明確に差別化した外観を作る。
+ * fallen 時は通常建物と同じく暗く潰れる（alpha=0.22, color="#333" で呼ばれる）。
+ */
+function drawBossOnLayer(bctx, settlement, color) {
+  const wx = settlement.wx;
+  const wy = settlement.wy;
+  const r  = settlement.radius;        // BOSS_RADIUS = 46
+  const glowColor = settlement._bossGlowColor ?? color;
+  const isFallen  = settlement.fallen;
+
+  if (isFallen) {
+    // 陥落後は単純な暗い大円にまとめる（視認は残すが存在感は消す）
+    bctx.fillStyle = color;
+    bctx.beginPath();
+    bctx.arc(wx, wy, r, 0, Math.PI * 2);
+    bctx.fill();
+    return;
+  }
+
+  // --- 外輪グロー（大きな半透明円） ---
+  // 半透明でじわっと広がる光。オフスクリーン焼き付けなので毎フレームコストゼロ。
+  bctx.globalAlpha = 0.18;
+  bctx.fillStyle   = glowColor;
+  bctx.beginPath();
+  bctx.arc(wx, wy, r * 1.7, 0, Math.PI * 2);
+  bctx.fill();
+
+  bctx.globalAlpha = 0.10;
+  bctx.fillStyle   = glowColor;
+  bctx.beginPath();
+  bctx.arc(wx, wy, r * 2.2, 0, Math.PI * 2);
+  bctx.fill();
+
+  bctx.globalAlpha = 1.0;
+
+  // --- 外リング（太い輪郭） ---
+  bctx.strokeStyle = glowColor;
+  bctx.lineWidth   = 4;
+  bctx.beginPath();
+  bctx.arc(wx, wy, r, 0, Math.PI * 2);
+  bctx.stroke();
+
+  // --- 実体（中塗り） ---
+  const grad = bctx.createRadialGradient(wx, wy, r * 0.1, wx, wy, r * 0.95);
+  grad.addColorStop(0.0, glowColor);
+  grad.addColorStop(0.5, color);
+  grad.addColorStop(1.0, "rgba(0,0,0,0.6)");
+  bctx.fillStyle = grad;
+  bctx.beginPath();
+  bctx.arc(wx, wy, r, 0, Math.PI * 2);
+  bctx.fill();
+
+  // --- 内リング --- （中心との境界を強調）
+  bctx.strokeStyle = "rgba(255,255,255,0.55)";
+  bctx.lineWidth   = 1.5;
+  bctx.beginPath();
+  bctx.arc(wx, wy, r * 0.55, 0, Math.PI * 2);
+  bctx.stroke();
+
+  // --- 8角星（中心マーク） ---
+  drawStarOnCtx(bctx, wx, wy, r * 0.35, glowColor, 8);
+
+  // --- 十字ライン（城砦感） ---
+  bctx.strokeStyle = "rgba(255,255,255,0.40)";
+  bctx.lineWidth   = 1.5;
+  const cr = r * 0.85;
+  bctx.beginPath();
+  bctx.moveTo(wx - cr, wy); bctx.lineTo(wx + cr, wy);
+  bctx.moveTo(wx, wy - cr); bctx.lineTo(wx, wy + cr);
+  bctx.stroke();
+
+  // --- 外縁の白い輪郭線（存在感を締める） ---
+  bctx.strokeStyle = "rgba(255,255,255,0.70)";
+  bctx.lineWidth   = 2;
+  bctx.beginPath();
+  bctx.arc(wx, wy, r + 2, 0, Math.PI * 2);
+  bctx.stroke();
+}
+
+// -----------------------------------------------------------------
+// 建物形状描画（オフスクリーン用・メインCanvas用共通）
+// -----------------------------------------------------------------
+function drawCircleOnCtx(c, wx, wy, r, color) {
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.4)";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.arc(wx, wy, r, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+}
+
+function drawSquareOnCtx(c, wx, wy, r, color) {
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.35)";
+  c.lineWidth = 1.5;
+  c.fillRect(wx - r, wy - r, r * 2, r * 2);
+  c.strokeRect(wx - r, wy - r, r * 2, r * 2);
+}
+
+function drawSquareTowerOnCtx(c, wx, wy, r, color) {
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.4)";
+  c.lineWidth = 1.5;
+  c.fillRect(wx - r, wy - r, r * 2, r * 2);
+  c.strokeRect(wx - r, wy - r, r * 2, r * 2);
+  const towerSize = r * 0.4;
+  const positions = [
+    [wx - r, wy - r], [wx + r - towerSize, wy - r],
+    [wx - r, wy + r - towerSize], [wx + r - towerSize, wy + r - towerSize],
+  ];
+  c.fillStyle = shadeColor(color, -20);
+  for (const [tx, ty] of positions) {
+    c.fillRect(tx, ty, towerSize, towerSize);
+  }
+}
+
+function drawHexagonOnCtx(c, wx, wy, r, color) {
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.5)";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const angle = (k * Math.PI * 2) / 6 - Math.PI / 6;
+    if (k === 0) c.moveTo(wx + Math.cos(angle) * r, wy + Math.sin(angle) * r);
+    else c.lineTo(wx + Math.cos(angle) * r, wy + Math.sin(angle) * r);
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+}
+
+function drawTriangleOnCtx(c, wx, wy, r, color) {
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.45)";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(wx, wy - r);
+  c.lineTo(wx + r * 0.9, wy + r * 0.7);
+  c.lineTo(wx - r * 0.9, wy + r * 0.7);
+  c.closePath();
+  c.fill();
+  c.stroke();
+}
+
+function drawPolygonOnCtx(c, wx, wy, r, color) {
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.3)";
+  c.lineWidth = 1.5;
+  const sides = 5 + ((Math.round(wx + wy) % 3));
+  c.beginPath();
+  for (let k = 0; k < sides; k++) {
+    const baseAngle = (k * Math.PI * 2) / sides;
+    const jitter = 0.65 + 0.35 * ((Math.sin(k * 13.7 + wx * 0.01) + 1) * 0.5);
+    const rx = wx + Math.cos(baseAngle) * r * jitter;
+    const ry = wy + Math.sin(baseAngle) * r * jitter;
+    if (k === 0) c.moveTo(rx, ry);
+    else c.lineTo(rx, ry);
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+}
+
+function drawStarOnCtx(c, wx, wy, r, color, spikes) {
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.4)";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  const innerR = r * 0.50;
+  for (let k = 0; k < spikes * 2; k++) {
+    const angle = (k * Math.PI) / spikes - Math.PI / 2;
+    const rad = k % 2 === 0 ? r : innerR;
+    if (k === 0) c.moveTo(wx + Math.cos(angle) * rad, wy + Math.sin(angle) * rad);
+    else c.lineTo(wx + Math.cos(angle) * rad, wy + Math.sin(angle) * rad);
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+}
+
+/**
+ * v0.11.4: settlement を「今の状態」に合わせて描く（クリアは行わない）。
+ * 陥落済みなら廃墟、生存中なら通常の建物スプライトを描く。
+ * clearSettlementLayerBox() とセットで、必ず「対象全棟のクリアを終えてから
+ * 全棟を描く」の後半フェーズとして呼ぶこと。
+ *
+ * v0.11.6: 焦土（半透明の円形グラデーション）を廃止した。密集地では隣り合う
+ * ruinのクリア矩形（正方形）の縁が視認でき、「四角く見える」とShooterから
+ * 指摘された。半透明グラデーションはクリップ矩形の境界で必ずこの縁が出るため、
+ * 中途半端に透明を残すより完全に透過（背景の地面レイヤーがそのまま見える）
+ * にした方が見栄えが良い。廃墟スプライト自体の見た目はそのまま。
+ */
+function paintSettlementScorchAndSprite(bc, settlement) {
+  drawSettlementOnLayer(bc, settlement);
+}

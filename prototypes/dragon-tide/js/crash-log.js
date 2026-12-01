@@ -1,7 +1,11 @@
 "use strict";
+
 // -----------------------------------------------------------------
-// Dragon Tide の落ちたときの記録（実行時エラー・数秒ごとの生存記録・前回の終わり方の判定）（案帳 DT-672）
+// Dragon Tide の落ちたときの記録（実行時エラー・数秒ごとの生存記録・前回の終わり方の判定）（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
+
 // 案帳 DT-672（Shooter「ゲーム中突然タイトルにもどってしまうことがありました。メモリ？ 落ちた時にわかるようなデバッグログなど追加できますか？」）:
 // ゲームの中にはプレイ中にタイトルへ戻す処理が無い（returnToTitle はボタン・オートプレイをやめる・デバッグからだけ）。
 // プレイ中に急にタイトルになるのは、ブラウザがタブを落として読み直した（スマホのメモリ不足でよく起きる）ときで、
@@ -283,3 +287,5 @@ function crashLogTitleNotice() {
   const clock = beat && beat.stageMs !== undefined ? crashLogFormatClock(beat.stageMs) : "";   // タイトルでのエラーなら時刻は出さない
   return crashLogPrevious.kind === CRASH_END_ERROR ? STRINGS.crashNoticeError(clock) : STRINGS.crashNoticeKilled(clock);
 }
+
+let fpsEma    = 0;

@@ -1,0 +1,237 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の画面：HUD（群れ・卵・ステージ・警戒度・ラッシュの帯・FPS）（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+// ---- HUD（DOM。帯の表示 stageOverlayEl は全滅などと取り合うので使わない） ----
+function showTrWarn(name, sub) {
+  const el = document.getElementById("tr-warn");
+  if (!el) return;
+  el.querySelector(".tr-warn-name").textContent = name;
+  el.querySelector(".tr-warn-sub").textContent = sub;
+  el.classList.add("visible");
+}
+function hideTrWarn() {
+  const el = document.getElementById("tr-warn");
+  if (el) el.classList.remove("visible");
+}
+function updateTrHud(frac) {
+  const bar = document.getElementById("tr-bar");
+  if (!bar) return;
+  if (!bar.classList.contains("visible")) {
+    document.getElementById("tr-name").textContent = trName(tierRush.kind);
+    bar.classList.add("visible");
+  }
+  if (Math.abs(frac - tierRush.barFrac) > 0.01) {
+    tierRush.barFrac = frac;
+    document.getElementById("tr-fill").style.transform = `scaleX(${Math.max(0, Math.min(1, frac)).toFixed(3)})`;
+  }
+}
+function hideTrHud() {
+  hideTrWarn();
+  const bar = document.getElementById("tr-bar");
+  if (bar) bar.classList.remove("visible");
+  tierRush.barFrac = -1;
+}
+
+function updateHeatHud() {
+  const on = heatCards() > 0 && gameState === "playing";
+  if (on !== heatHudShown) { heatHudShown = on; heatHudEl.classList.toggle("on", on); heatHudKey = ""; }
+  if (!on) return;
+  const cool = heatSec <= 0;
+  if (cool !== heatHudCool) { heatHudCool = cool; heatHudEl.classList.toggle("cool", cool); }
+  const sec = Math.floor(heatSec), pct = Math.round(heatAttackAdd() * 100), key = sec + "|" + pct;
+  if (key !== heatHudKey) {   // 文字は数が変わったときだけ書き換える
+    heatHudKey = key;
+    heatTextEl.textContent = STRINGS.hudHeat(perkCardText("f_heat").name, sec, pct);
+  }
+  heatFillEl.style.width = (heatSec / heatMaxSec() * 100).toFixed(1) + "%";
+}
+
+/** 咆哮の強い状態の残り時間だけを出す（使ったあとの「再び使えるまで」は出さない） */
+function updateRageHud() {
+  const on = gameState === "playing" && upCount("f_rage") > 0 && rageActive();
+  rageHudEl.classList.toggle("on", on);
+  if (!on) { rageHudSec = -1; return; }
+  const sec = Math.ceil(rageState.timer);
+  if (sec !== rageHudSec) {   // 文字は秒が変わったときだけ書き換える
+    rageHudSec = sec;
+    rageTextEl.textContent = STRINGS.hudRage(perkCardText("f_rage").name, sec);
+  }
+  rageFillEl.style.width = (rageState.timer / RAGE_TIME * 100).toFixed(1) + "%";
+}
+
+function updateRoarHud() {
+  const on = fallRoarTimer > 0 && gameState === "playing";
+  if (on !== roarHudShown) { roarHudShown = on; roarHudEl.classList.toggle("on", on); roarHudSec = -1; }
+  if (!on) return;
+  const sec = Math.ceil(fallRoarTimer);
+  if (sec !== roarHudSec) {   // 文字は秒が変わったときだけ書き換える（毎フレームのDOM書き換えを避ける）
+    roarHudSec = sec;
+    roarTextEl.textContent = STRINGS.hudRoar(perkCardText("f_fall_roar").name, Math.round(FALL_ROAR_ATTACK * upCount("f_fall_roar") * 100), sec);
+  }
+  roarFillEl.style.width = (fallRoarTimer / FALL_ROAR_TIME * 100).toFixed(1) + "%";
+}
+
+// ---- v0.6: XPバー・レベルHUD（続き。この節の説明は ui-levelup.js）----
+function updateXpHud() {
+  // v3.56.0: バーは次の強化カードまで
+  const ratio = Math.max(0, Math.min(1, stageCardXp / stageCardNeed()));
+  xpFillEl.style.width = (ratio * 100).toFixed(1) + "%";
+  xpFillEl.classList.toggle("near-full", ratio >= 1);
+  updateHUDLevel();
+}
+
+function updateHUDLevel() {
+  // v3.66.0（DT-497・Shooter指示「レベルアップの必要ポイントをゲージだけでなく数字も」）: レベルと、次のレベルアップまでの経験値
+  // v3.67.0（DT-497・Shooter指示「数字はゲージに隣接させるか、ゲージの上に」）: 数字はゲージの上、群れの欄は Lv だけ
+  hudLevelEl.textContent = STRINGS.hudLevel(playerLevel);
+  const boost = starBoostMult();
+  xpTextEl.textContent   = STRINGS.hudXpGauge(playerLevel, Math.floor(stageCardXp), Math.ceil(stageCardNeed())) + (boost > 1 ? STRINGS.hudStarBoost(boost) : "");
+}
+
+const hudWeaponEl = document.getElementById("h-weapon");
+function updateHUDWeapon() {
+  const s = sp();
+  // v3.5.0: 今の形態の名前（焔竜・機影竜など）
+  const name = typeof currentFormName === "function" ? currentFormName() : s.ja;
+  hudWeaponEl.textContent = `${s.icon} ${name}`;
+  hudWeaponEl.style.color = s.color;
+}
+
+function updateTierGauge() {
+  let key, build;
+  if (townStats.size === 0) { key = "none"; build = () => []; }
+  else if (isFinalTier()) {
+    key = "max";
+    build = () => { const m = document.createElement("span"); m.className = "tg-max"; m.textContent = "MAX"; return [m]; };
+  } else {
+    const from  = tierCardQuota(powerTier);
+    // DT-501: 何のゲージかを添える。目盛りが多いときは付けない（幅が伸びて右上のミニマップに掛かるため）
+    const label = () => { const k = document.createElement("span"); k.className = "tg-k"; k.textContent = total <= TIER_GAUGE_LABEL_MAX_CELLS ? STRINGS.alertNext : ""; return k; };
+    const total = Math.max(1, tierAdvanceTownQuota() - from);
+    const done  = Math.max(0, Math.min(total, alertCount() - from));
+    key = total + "/" + done;
+    build = () => {
+      if (total > TIER_GAUGE_MAX_CELLS) {
+        const bar = document.createElement("div"); bar.className = "tg-bar";
+        const fill = document.createElement("div"); fill.className = "tg-fill"; fill.style.width = (done / total * 100).toFixed(1) + "%";
+        bar.appendChild(fill);
+        return [label(), bar];
+      }
+      const cells = [label()];
+      for (let k = 0; k < total; k++) { const c = document.createElement("span"); c.className = "tg-cell" + (k < done ? " on" : ""); cells.push(c); }
+      return cells;
+    };
+  }
+  if (key === tierGaugeKey) return;
+  tierGaugeKey = key;
+  tierGaugeEl.replaceChildren(...build());
+}
+
+// -----------------------------------------------------------------
+// HUD更新
+// -----------------------------------------------------------------
+let hudUpdateCounter = 0;
+const hudAlive     = document.getElementById("h-alive");
+const hudMax       = document.getElementById("h-max");
+const hudEggs      = document.getElementById("h-eggs");
+const hudStage     = document.getElementById("h-stage");
+const hudBuildings = document.getElementById("h-buildings");
+
+function updateHUD() {
+  hudUpdateCounter++;
+  if (hudUpdateCounter < 10) return;
+  hudUpdateCounter = 0;
+
+  const aliveCount = countAliveBoids();
+  hudAlive.textContent = aliveCount + countStandingOverflow();   // v3.67.0: 上限超えの竜も数に入れる（DT-621: 戦えている割合だけ。全員ダウン＝0＝全滅とそろえる）
+  // v3.68.0（案帳 DT-497・Shooter指示「上限の1000は出さなくていい。今死んでいる竜の状況がわかるように、分母は加入している竜の数に」）:
+  // 分母＝群れに加わっている竜（戦えている＋ダウン中）＋上限超えの竜。分子との差がいまダウンしている数
+  hudMax.textContent   = countJoinedBoids() + flockOverflow;
+  updateHUDEggs();
+}
+
+function updateHUDEggs() {
+  hudEggs.textContent = totalEggCount;
+}
+
+function updateHUDStage() {
+  // v0.56: 時代（文明名）はラン中ずっと固定のフレーバー。動くのは警戒度だけ。
+  const config = STAGE_CONFIGS[currentStage];
+  hudStage.textContent =
+    // v3.0.0: 何ステージ目か・残機を先頭に（ランが8ステージになったため）
+    (gameState === "title" ? "" : `${runStageNumber} ${STRINGS.hudLives(livesShown())} ／ `) +   // v3.185.0（DT-610）: ステージの数は世界図で変わる
+    config.name +
+    // v1.2.0: 地域の名前（v3.0.0: 地域を毎ステージ選ぶので大陸でも出す）
+    "・" + STRINGS.shapeShortNames[worldShape];
+  updateHUDAlert();   // DT-501: 警戒度はこの行から外し、数字と目盛りの専用の表示にした
+}
+
+/** DT-501: 警戒度の表示（「警戒度 2 /4 ●●○○」。段階が上がるほど色が熱くなる） */
+const hudAlert = document.getElementById("h-alert");
+let hudAlertTier = -1;
+function updateHUDAlert() {
+  if (hudAlertTier === powerTier) return;
+  hudAlertTier = powerTier;
+  const level = powerTier + 1;
+  let pips = "";
+  for (let k = 0; k < TIERS_PER_RUN; k++) pips += `<i class="${k < level ? "on" : ""}"></i>`;
+  hudAlert.dataset.tier = String(powerTier);
+  hudAlert.innerHTML = `<span>${STRINGS.alertWord}</span><b class="ha-n">${level}</b><span class="ha-max">/${TIERS_PER_RUN}</span>` +
+                       `<span class="ha-pips">${pips}</span>`;
+}
+
+function updateHUDBuildings() {
+  // 変更3: ボスHPをメインで表示し、小集落の残数を括弧で添える。
+  // ボスが陥落済みならクリア状態なので "CLEARED" を表示する。
+  const boss = settlements.find(s => s.isBoss);
+  // v0.6-p3: 城壁は「残建物」に数えない（掃討対象ではなく攻略の障害物のため）
+  const smallRemaining = settlements.filter(s => !s.isBoss && !s._isWall && !s.fallen).length;
+  const smallTotal     = settlements.filter(s => !s.isBoss && !s._isWall).length;
+
+  if (!boss) {
+    hudBuildings.textContent = smallRemaining + "/" + smallTotal;
+    return;
+  }
+
+  if (boss.fallen) {
+    hudBuildings.textContent = "BOSS: FALLEN";
+    return;
+  }
+
+  const hpPct = Math.ceil((boss.hp / boss.maxHp) * 100);
+  // v1.0.7: 警戒度も最強モードも軸が「陥落した町の数」で揃ったので、
+  // **次の区切りまであと何町か**を1つだけ出す。
+  // 警戒度が上がりきっていれば、次の区切りは最強モードになる。
+  const needTier = isFinalTier() ? Infinity : townsLeftForNextTier();
+  const needTowns = needTier;
+  const wardN = sanctuaryShrines.length > 0 ? sanctuaryShrinesAlive() : 0;
+  hudBuildings.textContent = "BOSS " + hpPct + "% | " + smallRemaining + "/" + smallTotal +
+    (wardN > 0 ? " | " + STRINGS.wardHud(wardN) : "");   // v1.4.0: 聖地の結界（v3.43.0: 「街あと」はゲージに置き換えた）
+  void needTowns;
+  updateTierGauge();
+}
+
+// -----------------------------------------------------------------
+// FPS計測
+// -----------------------------------------------------------------
+let fpsFrames = 0;
+let fpsLast   = performance.now();
+
+const hudFps  = document.getElementById("h-fps");
+
+function tickFps(now) {
+  fpsFrames++;
+  const elapsed = now - fpsLast;
+  if (elapsed >= 500) {
+    const fps  = (fpsFrames * 1000) / elapsed;
+    fpsEma     = fpsEma === 0 ? fps : fpsEma * 0.7 + fps * 0.3;
+    fpsFrames  = 0;
+    fpsLast    = now;
+    hudFps.textContent = fps.toFixed(1) + (gfxLevel > 0 ? " G" + gfxLevel : "");
+  }
+}

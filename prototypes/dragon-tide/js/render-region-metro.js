@@ -1,0 +1,180 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の描画：大都会（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+// ---- v3.22.0→v3.23.0: 大都会（SHAPE_METRO・案帳 DT-022）（続き。この節の説明は region-metro.js）----
+const METRO_PARK_TREE_STEP = 34;    // 公園の木の間隔
+
+const METRO_LOT_ALPHA      = 0.85;  // 街区の敷地の濃さ。地面の緑がほぼ見えない＝空き地が無い
+
+const METRO_COLORS = {
+  lot: "#58554e", road: "#3a3a42", avenue: "#34343c", line: "#d8d0a0", walk: "#5a5a64",
+  grass: "#3d5a2c", grassEdge: "#6a6a62", tree: "#2c5424", treeLight: "#4a8636", treeShadow: "rgba(0, 0, 0, 0.32)",
+};
+
+/** 公園（芝と木）を地面に焼く。木の位置は乱数ではなくブロックの番号から決める（タイルを焼き直しても同じ絵） */
+function drawMetroParksOnLayer(bctx, bounds) {
+  const n = metroLines();
+  for (let by = 0; by < n; by++) {
+    for (let bx = 0; bx < n; bx++) {
+      if (!metroIsPark(bx, by)) continue;
+      const r = metroBlockInner(bx, by, 0);
+      if (r.x1 < bounds.x0 || r.x0 > bounds.x1 || r.y1 < bounds.y0 || r.y0 > bounds.y1) continue;
+      bctx.fillStyle = METRO_COLORS.grassEdge;
+      bctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+      bctx.fillStyle = METRO_COLORS.grass;
+      bctx.fillRect(r.x0 + 6, r.y0 + 6, r.x1 - r.x0 - 12, r.y1 - r.y0 - 12);
+      // 真ん中を横切る小道
+      bctx.fillStyle = "rgba(200, 190, 160, 0.35)";
+      bctx.fillRect(r.x0 + 6, (r.y0 + r.y1) / 2 - 5, r.x1 - r.x0 - 12, 10);
+      const step = METRO_PARK_TREE_STEP;
+      for (let y = r.y0 + 20; y < r.y1 - 16; y += step) {
+        for (let x = r.x0 + 20; x < r.x1 - 16; x += step) {
+          if (Math.abs(y - (r.y0 + r.y1) / 2) < 16) continue;   // 小道の上には植えない
+          const h = metroHash(bx * 131 + Math.round(x), by * 137 + Math.round(y), 7);
+          if (h % 5 === 0) continue;   // ところどころ空けて芝を見せる
+          const tx = x + ((h >>> 3) % 13) - 6, ty = y + ((h >>> 7) % 13) - 6;
+          const tr = 11 + ((h >>> 11) % 7);
+          bctx.fillStyle = METRO_COLORS.treeShadow;
+          bctx.beginPath(); bctx.arc(tx + 4, ty + 5, tr, 0, Math.PI * 2); bctx.fill();
+          bctx.fillStyle = METRO_COLORS.tree;
+          bctx.beginPath(); bctx.arc(tx, ty, tr, 0, Math.PI * 2); bctx.fill();
+          bctx.fillStyle = METRO_COLORS.treeLight;
+          bctx.beginPath(); bctx.arc(tx - tr * 0.3, ty - tr * 0.3, tr * 0.55, 0, Math.PI * 2); bctx.fill();
+        }
+      }
+    }
+  }
+}
+
+/** 道路を地面に焼く（街区の下地の上・建物の下）。歩道の縁・中央線つき。抜いた区間は描かない */
+function drawMetroRoadsOnLayer(bctx, bounds) {
+  if (worldShape !== SHAPE_METRO) return;
+  const n = metroLines(), B = METRO_BLOCK;
+  // 敷地（地図全体）→ 公園 → 道路の順に敷く
+  bctx.globalAlpha = METRO_LOT_ALPHA;
+  bctx.fillStyle = METRO_COLORS.lot;
+  bctx.fillRect(bounds.x0, bounds.y0, bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);
+  bctx.globalAlpha = 1;
+  drawMetroParksOnLayer(bctx, bounds);
+  bctx.save();
+  // 区間ごとの長方形。交差する道路の幅の半分だけ両端を伸ばす（抜いた区間の角に欠けが出ないように）
+  const segRect = (vertical, k, j, extra) => {
+    const w = metroRoadW(k) + extra * 2;
+    const a = j * B - metroRoadW(j) / 2 - extra, b = (j + 1) * B + metroRoadW(j + 1) / 2 + extra;
+    return vertical ? [k * B - w / 2, a, w, b - a] : [a, k * B - w / 2, b - a, w];
+  };
+  const eachSeg = (fn) => {
+    for (let k = 1; k < n; k++) {
+      for (let j = 0; j < n; j++) {
+        if (!metroGapV(k, j)) fn(true, k, j);
+        if (!metroGapH(k, j)) fn(false, k, j);
+      }
+    }
+  };
+  bctx.fillStyle = METRO_COLORS.walk;
+  eachSeg((v, k, j) => { const r = segRect(v, k, j, 6); bctx.fillRect(r[0], r[1], r[2], r[3]); });
+  eachSeg((v, k, j) => {
+    bctx.fillStyle = metroIsAvenue(k) ? METRO_COLORS.avenue : METRO_COLORS.road;
+    const r = segRect(v, k, j, 0); bctx.fillRect(r[0], r[1], r[2], r[3]);
+  });
+  // 中央線（破線）。交差点の中は描かない
+  bctx.strokeStyle = METRO_COLORS.line;
+  bctx.lineWidth = 3;
+  bctx.setLineDash([22, 18]);
+  bctx.globalAlpha = 0.6;
+  eachSeg((v, k, j) => {
+    const p = k * B;
+    const a = j * B + metroRoadW(j) / 2 + 8, b = (j + 1) * B - metroRoadW(j + 1) / 2 - 8;
+    bctx.beginPath();
+    if (v) { bctx.moveTo(p, a); bctx.lineTo(p, b); } else { bctx.moveTo(a, p); bctx.lineTo(b, p); }
+    bctx.stroke();
+  });
+  bctx.setLineDash([]);
+  bctx.restore();
+}
+
+/** 戦車の砲塔とヘリの回転翼（車体・機体の絵の上に重ねる） */
+function drawMetroTurretsAndRotors() {
+  if (worldShape !== SHAPE_METRO) return;
+  const vb = getViewBoundsWorld(160);
+  for (const m of movers) {
+    if (!m.alive || !m.def.metroGun) continue;
+    if (m.wx < vb.minX || m.wx > vb.maxX || m.wy < vb.minY || m.wy > vb.maxY) continue;
+    const def = m.def;
+    const bodyAng = m.drawAngle !== undefined ? m.drawAngle : Math.atan2(m.headingY, m.headingX);
+    if (def.metroGun.turret) {
+      const img = enemyImages.metro_tank_turret;
+      // 砲塔は車体の絵の砲塔リングの上（車体の中心より少し前）
+      const ringX = m.wx + Math.cos(bodyAng) * def.radius * METRO_TANK_RING_FWD;
+      const ringY = m.wy + Math.sin(bodyAng) * def.radius * METRO_TANK_RING_FWD;
+      ctx.save();
+      ctx.translate(ringX, ringY);
+      ctx.rotate(m.turretAngle + Math.PI / 2);
+      if (m.muzzleT > 0) ctx.translate(0, 8 * (m.muzzleT / 0.16));   // 発砲の反動
+      const w = def.radius * METRO_TANK_TURRET_W;
+      if (img) {
+        const h = img.naturalHeight * (w / img.naturalWidth);
+        ctx.drawImage(img, -w / 2, -h * METRO_TANK_TURRET_PIVOT, w, h);
+        if (m.muzzleT > 0) {
+          const f = m.muzzleT / 0.16, tip = -h * METRO_TANK_TURRET_PIVOT;
+          ctx.globalAlpha = f;
+          ctx.fillStyle = "#fff0c8";
+          ctx.beginPath(); ctx.moveTo(0, tip - 30 * f); ctx.lineTo(-14 * f, tip + 8); ctx.lineTo(14 * f, tip + 8); ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      } else {
+        ctx.fillStyle = def.color;
+        ctx.beginPath(); ctx.arc(0, 0, w * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(-3, -w * 1.6, 6, w * 1.6);
+      }
+      ctx.restore();
+    }
+    if (def.rotor) {
+      // 回転翼: 残像の円盤＋回る2枚の羽根（絵は羽根なしで描いてある）
+      const hx = m.wx + Math.cos(bodyAng) * def.radius * def.rotor.hubFwd;
+      const hy = m.wy + Math.sin(bodyAng) * def.radius * def.rotor.hubFwd;
+      const R = def.radius * def.rotor.radius;
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.fillStyle = "rgba(200, 210, 220, 0.12)";
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(breathTime * METRO_ROTOR_SPIN + (m.swayPhase ?? 0));
+      ctx.strokeStyle = "rgba(30, 34, 38, 0.85)";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-R, 0); ctx.lineTo(R, 0);
+      ctx.moveTo(0, -R); ctx.lineTo(0, R);
+      ctx.stroke();
+      ctx.fillStyle = "#2a2e32";
+      ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+const METRO_TANK_RING_FWD     = 0.5;    // 砲塔リングの位置（車体の中心から半径のこの倍だけ前）
+const METRO_TANK_TURRET_W     = 1.45;   // 砲塔の絵の幅（半径に対する倍率）
+const METRO_TANK_TURRET_PIVOT = 0.80;   // 砲塔の絵の回転の中心（上から高さのこの割合）
+const METRO_ROTOR_SPIN        = 28;     // 回転翼の回る速さ（ラジアン/秒）
+
+/** 首都＝巨大な高層ビルの屋上（城の絵の代わり）。 */
+function drawMetroTower(boss) {
+  const img = enemyImages.metro_tower;
+  if (!img) return false;
+  const size = boss.radius * METRO_TOWER_DRAW_MUL;
+  const bounds = getViewBoundsWorld(size);
+  if (boss.wx < bounds.minX || boss.wx > bounds.maxX || boss.wy < bounds.minY || boss.wy > bounds.maxY) return true;
+  ctx.save();
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";   // ビルの影（右下へ）
+  ctx.fillRect(boss.wx - size / 2 + size * 0.08, boss.wy - size / 2 + size * 0.1, size, size);
+  ctx.drawImage(img, boss.wx - size / 2, boss.wy - size / 2, size, size);
+  ctx.restore();
+  return true;
+}
+const METRO_TOWER_DRAW_MUL = 4.4;   // 首都の半径に対するビルの屋上の一辺

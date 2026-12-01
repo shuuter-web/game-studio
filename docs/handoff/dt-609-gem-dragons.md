@@ -188,11 +188,11 @@ v3.216.0 で **隼竜・燕竜・蜂竜** を足して8竜種、v3.235.0 で **�
   大きさ 0.8 以上の房は円盤へ殻を食い込ませ、殻から真ん中の玉の縁まで結晶の詰まったひびを引き、殻の上に短い結晶を生やした。余白 40→52 に合わせて `ufo_jewel` の寸法を出し直した。生成に1分ほどかかる（層の数が多い）。
 - **11/29**（案帳 DT-661 手直し）鉄鎖竜は Shooter「2進化の頭の上の飾りはちょっと処理が雑」「赤いツノはもう少し広がっていると良い」「攻撃に使う鉄球も本体と同じ感じで飾って。1進化でキラキラ、2進化でトゲトゲ」。
   羽根飾りを太い炎の舌3枚（根元が平らに切れていた）から、羽根の形（`feather`）5枚を外の房から重ね、左右の房を外へ大きく開いて先を外へ反らせ、根元を金の羽根立てで留めた（`FLAIL_PLUME`）。胴の寸法は変わらない。
-  攻撃の鉄球の絵を `gen_gem_ornaments.py flail` の `flail_ball_set` で作る（1コマ 192・玉の半径 60・照りの星の場所を変えた3コマ）。ゲームは `js/species-behaviors.js` の `flailBallSheet()`（進化の段階は `gemSparkleForSpecies` と同じ `runSpeciesBranch` の決め方）と `drawOneChainBall` で、玉1つに `drawImage` 1回。
+  攻撃の鉄球の絵を `gen_gem_ornaments.py flail` の `flail_ball_set` で作る（1コマ 192・玉の半径 60・照りの星の場所を変えた3コマ）。ゲームは `js/render-dragon-species.js`（DT-671 で移した。元は js/species-behaviors.js） の `flailBallSheet()`（進化の段階は `gemSparkleForSpecies` と同じ `runSpeciesBranch` の決め方）と `drawOneChainBall` で、玉1つに `drawImage` 1回。
   コマは玉の位置（36px ごと）で選ぶ（時間・乱数を使わない）。当たり・半径は変えない（金の棘は見た目だけ当たりの外へはみ出す）。特殊個体「鉄鎖」の鉄球は今までどおり。
 - **12/1**（案帳 DT-661 手直し）Shooter「鉄球のキラキラが、竜と違うキラキラですが、竜と同じキラキラの仕組みがいいです」。
   鉄球の絵に描き込んでいた照りの星（3コマ）をやめて1枚（192×192・玉の半径 60）にし、ゲームが竜の胴と同じきらめきを重ねる：
-  `js/dragon-sprites.js` の `drawGemSparkleFacets`（竜の `renderGemSparkleLayer` から光る面を描く所を切り出したもの）を、回らない絵用の `gemSparkleImageLayer` からも呼ぶ。
+  `js/render-sprites.js`（DT-671 で移した。元は js/dragon-sprites.js） の `drawGemSparkleFacets`（竜の `renderGemSparkleLayer` から光る面を描く所を切り出したもの）を、回らない絵用の `gemSparkleImageLayer` からも呼ぶ。
   面の区切り（`gemSparkleFacets`）・切り抜き（`gemGlintBodyMask`）・向きと位置（`gemSparkleHeading`。向きは群れの重心から鉄球への向き）・濃さ（`gloss`）・作り置き（2°刻み）も竜と同じ。
   面と切り抜きは棘の無い玉の絵で決める（金の棘は光らせない）。面の大きさは玉の絵で14画素（`FLAIL_BALL_FACET_PX`）。
 - 11/27 に DT-609 が長くなったので、**残りの竜種（UFO・彗星竜・爆竜・惑竜・塊竜・土竜・磁竜・双子竜・鬼火・鉄鎖竜・鯨竜・砲撃竜・光線竜・屍竜）は案帳 DT-650 に分けた**。

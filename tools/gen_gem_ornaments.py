@@ -1590,7 +1590,7 @@ def flail_wing(src):
 # 鉄鎖竜の攻撃の鉄球の絵。進化前はゲームが描く丸い鉄球のまま。1回目の進化＝本体と同じスチールグレーのスピネルの全身カットの玉（白い縁の面）、
 # 2回目の進化＝その玉に肩当てと同じ金の棘。
 # 12/1（DT-661 手直し「竜と同じキラキラの仕組みがいい」）: 照りの星を描き込んだ3コマをやめて1枚にした。きらめきはゲームが竜の胴と同じ仕組み
-# （js/dragon-sprites.js の gemSparkleImageLayer）で重ねる
+# （js/render-sprites.js の gemSparkleImageLayer）で重ねる
 FLAIL_BALL_CELL = 192                 # 絵の大きさ（画素）
 FLAIL_BALL_R = 60                     # 玉の半径（画素）。ゲームは鉄球の半径をこれに合わせて描く
 FLAIL_BALL_SPIKES = 10                # 2回目の進化の金の棘の数

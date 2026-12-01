@@ -1,0 +1,1933 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の描画：敵（mover）・兵舎と砲台・ボス・残骸（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+// ---- v0.48: 極太レーザー（予兆つき）（続き。この節の説明は enemy-movers.js）----
+/** 予兆＝細い線が脈打つ／照射＝極太の帯。カメラ変換の内側で呼ぶ。 */
+function drawLaserStrikes() {
+  if (laserStrikes.length === 0) return;
+  ctx.save();
+  ctx.lineCap = "butt";
+  for (const L of laserStrikes) {
+    const ex = L.x + Math.cos(L.angle) * L.length;
+    const ey = L.y + Math.sin(L.angle) * L.length;
+    if (L.t < LASER_WARN_TIME) {
+      const prog = L.t / LASER_WARN_TIME;              // 0→1
+      // 予兆: 細い線が伸びていき、当たる幅も薄く見せる（どこが焼けるか読める）
+      ctx.globalAlpha = 0.20 + 0.25 * Math.abs(Math.sin(L.t * 12));
+      ctx.strokeStyle = L.color;
+      ctx.lineWidth = L.width;
+      ctx.beginPath();
+      ctx.moveTo(L.x, L.y);
+      ctx.lineTo(L.x + Math.cos(L.angle) * L.length * prog,
+                 L.y + Math.sin(L.angle) * L.length * prog);
+      ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(L.x, L.y);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    } else {
+      const f = (L.t - LASER_WARN_TIME) / LASER_FIRE_TIME;   // 0→1
+      const fade = f > 0.8 ? (1 - f) / 0.2 : 1;              // 終わり際だけ薄れる
+      for (const [wMul, alpha] of [[1.0, 0.35], [0.55, 0.75], [0.22, 1.0]]) {
+        ctx.globalAlpha = alpha * fade;
+        ctx.strokeStyle = wMul < 0.3 ? "#ffffff" : L.color;
+        ctx.lineWidth = L.width * wMul;
+        ctx.beginPath();
+        ctx.moveTo(L.x, L.y);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+      // 発射口の閃光
+      ctx.globalAlpha = 0.8 * fade;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(L.x, L.y, L.width * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// ---- v0.42: 持続する範囲攻撃（危険地帯 / hazard）（続き。この節の説明は enemy-projectiles.js）----
+const SPIN_TURRET_BARRELS = 4;        // 砲身の数（等間隔）
+
+const RAMPART_RANGE     = 430;
+
+const BARRACKS_DOOR_FX  = 1.4;
+
+// ---- v0.63: 危険地帯の「撃った弾」の演出（当たり判定なし）（続き。この節の説明は enemy-movers.js）----
+/**
+ * 見せ弾の描画。**山なりに投げた**ように見せるため、直線の中間を法線方向へ膨らませる
+ * （トップビューなので高さは出せない。弧を描かせることで「飛んできた」を表す）。
+ * 影を地面の直線上に置くと、弧と影の差が高さに読める。
+ */
+function drawHazardShots() {
+  ctx.save();
+  for (const h of hazardShots) {
+    const p  = Math.min(1, h.t / h.life);
+    const gx = h.fx + (h.tx - h.fx) * p;      // 地面をまっすぐ進む影
+    const gy = h.fy + (h.ty - h.fy) * p;
+    const dx = h.tx - h.fx, dy = h.ty - h.fy;
+    const len = Math.sqrt(dx * dx + dy * dy) || 1;
+    // 弧の高さ: 中間で最大。距離に比例させる（遠いほど大きく打ち上がる）
+    const lift = Math.sin(p * Math.PI) * Math.min(70, len * 0.22);
+    const bx = gx + (-dy / len) * lift;
+    const by = gy + ( dx / len) * lift;
+
+    const sc = h.scale ?? 1;
+
+    // 地面の影（弾が高いほど小さく薄い＝高度が読める）
+    ctx.globalAlpha = 0.30 * (1 - 0.5 * Math.sin(p * Math.PI));
+    ctx.fillStyle = "#000000";
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, 9 * sc, 4.5 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 尾: 少し前の位置を3つ、小さく薄く重ねる（飛んでいる向きが読める）
+    for (let k = 1; k <= 3; k++) {
+      const pt = Math.max(0, p - k * 0.045);
+      const tgx = h.fx + (h.tx - h.fx) * pt;
+      const tgy = h.fy + (h.ty - h.fy) * pt;
+      const tl  = Math.sin(pt * Math.PI) * Math.min(70, len * 0.22);
+      ctx.globalAlpha = 0.20 - k * 0.045;
+      ctx.fillStyle = h.color;
+      ctx.beginPath();
+      ctx.arc(tgx + (-dy / len) * tl, tgy + (dx / len) * tl, (12 - k * 2.2) * sc, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 本体: 脈打つ外光 → 芯 → 白いハイライト
+    const pulse = 0.88 + 0.12 * Math.sin(breathTime * 18 + h.fx * 0.01);
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = h.color;
+    ctx.beginPath();
+    ctx.arc(bx, by, 20 * sc * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.arc(bx, by, 12 * sc * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(bx, by, 7.5 * sc, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.beginPath();
+    ctx.arc(bx - 2.2 * sc, by - 2.2 * sc, 3.0 * sc, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/** 兵舎の戸口が開いて兵が出てくる演出（ライブ描画）。戸口が橙に光り、外向きの矢じりが流れる */
+function drawBarracksDoor(s) {
+  if (s._barracksDoorAt === undefined) return;
+  const t = breathTime - s._barracksDoorAt;
+  if (t < 0 || t > BARRACKS_DOOR_FX) return;
+  const fade = 1 - t / BARRACKS_DOOR_FX;
+  const a = s._barracksDoorAngle ?? 0;
+  const w = Math.max(8, s.radius * 0.7);
+  ctx.save();
+  ctx.translate(s.wx + Math.cos(a) * s.radius * 0.85, s.wy + Math.sin(a) * s.radius * 0.85);
+  ctx.rotate(a);
+  // 開いた戸口（暗い口の奥が橙に光る）
+  ctx.globalAlpha = 0.9 * fade;
+  ctx.fillStyle = "#2a1a10";
+  ctx.fillRect(-4, -w / 2, 8, w);
+  ctx.globalAlpha = 0.85 * fade;
+  ctx.fillStyle = "#ffb070";
+  ctx.fillRect(-2, -w / 2 + 2, 4, w - 4);
+  // 外へ流れる矢じり（ここから出てきた、の向き）
+  ctx.strokeStyle = "#ffd0a0"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+  for (let k = 0; k < 3; k++) {
+    const ph = ((t * 2.2) + k / 3) % 1;
+    ctx.globalAlpha = fade * (1 - ph) * 0.9;
+    const x = 6 + ph * 26;
+    ctx.beginPath(); ctx.moveTo(x - 5, -6); ctx.lineTo(x, 0); ctx.lineTo(x - 5, 6); ctx.stroke();
+  }
+  ctx.lineCap = "butt";
+  ctx.restore();
+}
+
+/**
+ * 時代兵器を持つ建物の目印。脈打つ輪で「ここは普通の建物ではない」と予告する。
+ * ライブ描画（建物レイヤーはキャッシュなのでここには置けない）。
+ * v0.57: 焼夷塔専用だったものを全兵器へ広げ、**輪の色で種類を見分けられる**ようにした。
+ */
+// -----------------------------------------------------------------
+// 案帳 DT-499: 前哨堡の「射界の扇」と「砲」
+// -----------------------------------------------------------------
+// 扇 … 前哨堡の前の地面に薄い赤の扇を敷いていたが、DT-499 手直しで撤去した（強い範囲攻撃に見えて目立ちすぎた）。
+// 砲 … 台座の絵とは別の絵を上に重ね、撃った向きへ回す（戦車の砲塔と同じ作り）。
+//      しばらく撃たなければ正面（町の外向き）へ戻る。
+const RAMPART_GUN_LEN        = 2.5;    // 砲の絵の長さ＝建物の半径×この値（砲身が台座の前へはみ出す）
+const RAMPART_GUN_MIN_RADIUS = 18;     // 小さい前哨堡（建て替えた家・小集落）でも砲が読める大きさの下限
+const RAMPART_GUN_IDLE_BACK  = 2.5;    // 撃たなくなってから正面へ戻るまでの秒数
+const RAMPART_GUN_TURN_SPEED = 3.0;    // 砲の旋回の速さ（rad/秒）
+// 砲の絵の回転軸（画像に対する割合）。台座の丸い旋回台の中心を画像から実測した値
+const RAMPART_GUN_PIVOT = {
+  e1: { x: 0.500, y: 0.751 }, e2: { x: 0.492, y: 0.623 }, e3: { x: 0.495, y: 0.695 }, e4: { x: 0.494, y: 0.668 },
+  e5: { x: 0.492, y: 0.680 }, e6: { x: 0.493, y: 0.676 }, e7: { x: 0.493, y: 0.707 }, e8: { x: 0.491, y: 0.770 },
+};
+
+// v3.74.0（DT-499 手直し）: 時代1の投石機は「台（車輪つきの枠）」と「腕（スプーン）」の2枚に分けた。
+// 待っている間は本物どおり腕を後ろへ寝かせ（スプーンは後ろ）、撃つ瞬間に腕が軸を中心に前へ振り上がる。
+// トップビューでは縦の振りは見えないので、腕の絵を前後に縮めて裏返す（長さ＝cos）ことで
+// 「後ろに寝ていた腕が、軸の上で一度短くなって前へ跳ね出る」動きに見せる。真上を通る間は少し大きく描く（カメラに近づく）。
+// 向きは「台の前の太い止め木」と「撃つ瞬間に腕が前へ振れる動き・石が出る向き」で読ませる（Shooter指摘：絵の正しさと向きの両立）
+const CATAPULT_FRAME_LEN      = 2.2;     // 台の絵の長さ＝建物の半径×この値
+const CATAPULT_FRAME_PIVOT    = { x: 0.5, y: 0.55 };   // 台を回す中心（台座の丸の上に台の真ん中が来る）
+const CATAPULT_AXLE_Y         = 0.669;   // 台の絵の中の、縄を巻いた軸の位置（画像の高さに対する割合・実測）
+const CATAPULT_ARM_LEN        = 0.5;     // 腕の長さ（台の長さに対する割合）。寝かせたときにスプーンが台の後ろ端から少し出る
+const CATAPULT_ARM_WIDTH      = 1.7;     // 腕の太さの倍率（絵のままだと台の木組みに埋もれて腕が読めない）
+const CATAPULT_ARM_HUB_Y      = 0.95;    // 腕の絵の中の、軸に掛かる位置（画像の高さに対する割合・実測）
+const CATAPULT_SWING_TIME     = 0.16;    // 前へ振り上がるまでの秒数
+const CATAPULT_HOLD_TIME      = 0.14;    // 前の止め木に当たって止まっている秒数
+const CATAPULT_RETURN_TIME    = 0.65;    // 後ろへ寝かせ直す秒数（そのあと石を載せ直す）
+const CATAPULT_SWING_END      = 2.3;     // 振り切ったときの腕の角度（rad。0＝後ろに寝かせた状態・π/2＝真上）
+const CATAPULT_NEAR_SCALE     = 0.28;    // 真上を通るときに大きく見せる割合
+const CATAPULT_STONE_R        = 0.05; 
+const CATAPULT_CUP_Y          = 0.14;    // 腕の絵の中の、スプーンの真ん中の位置（画像の高さに対する割合・実測）   // スプーンに載せた石の半径（台の長さに対する割合）
+
+/** 撃ってからの秒数 → 腕の角度（0＝後ろに寝ている・CATAPULT_SWING_END＝前へ振り切った） */
+function catapultArmAngle(since) {
+  if (!(since >= 0)) return 0;
+  if (since < CATAPULT_SWING_TIME) {
+    const t = since / CATAPULT_SWING_TIME;
+    return CATAPULT_SWING_END * t * t;   // 縄の力で加速しながら振り上がる
+  }
+  const back = since - CATAPULT_SWING_TIME - CATAPULT_HOLD_TIME;
+  if (back < 0) return CATAPULT_SWING_END;
+  if (back < CATAPULT_RETURN_TIME) {
+    const t = back / CATAPULT_RETURN_TIME;
+    return CATAPULT_SWING_END * (1 - t * t * (3 - 2 * t));
+  }
+  return 0;
+}
+
+/** 投石機の腕（と、載せた石・振りの残像）。台の座標系（-y が前）で、軸を原点として描く */
+function drawCatapultArm(armImg, frameH, since) {
+  const theta = catapultArmAngle(since);
+  const near = 1 + CATAPULT_NEAR_SCALE * Math.sin(Math.min(theta, Math.PI));
+  const len = frameH * CATAPULT_ARM_LEN;
+  const ah = len / CATAPULT_ARM_HUB_Y;
+  const aw = ah * (armImg.naturalWidth / armImg.naturalHeight) * CATAPULT_ARM_WIDTH;
+  const fore = -Math.cos(theta);   // 腕の先が前（-y）へどれだけ出ているか（-1＝真後ろに寝ている）
+  // 振っている最中は、軸から前へ白い扇の残像を引く（振りの勢いを見せる）
+  const swinging = since >= 0 && since < CATAPULT_SWING_TIME + CATAPULT_HOLD_TIME * 0.8;
+  if (swinging) {
+    const fade = since < CATAPULT_SWING_TIME ? 1 : 1 - (since - CATAPULT_SWING_TIME) / (CATAPULT_HOLD_TIME * 0.8);
+    ctx.save();
+    ctx.globalAlpha = 0.35 * fade;
+    ctx.fillStyle = "#f4efe2";
+    ctx.beginPath();
+    ctx.moveTo(-aw * 0.35, 0);
+    ctx.lineTo(-aw * 0.5 * near, -fore * len * near);
+    ctx.lineTo(aw * 0.5 * near, -fore * len * near);
+    ctx.lineTo(aw * 0.35, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.save();
+  // 台と同じ灰色の木なので、濃い影を落として台から浮かせる（腕が台の上にある＝動く部品だと読める）
+  ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+  ctx.shadowBlur = Math.max(2, frameH * 0.03);
+  ctx.shadowOffsetY = frameH * 0.015;
+  ctx.scale(near, fore * near);
+  ctx.drawImage(armImg, -aw / 2, -ah * CATAPULT_ARM_HUB_Y, aw, ah);
+  ctx.restore();
+  // 石：腕を寝かせ直したあと載せ直す。撃った瞬間から腕が戻るまでは無い（前へ飛んでいった）
+  const loaded = !(since >= 0 && since < CATAPULT_SWING_TIME + CATAPULT_HOLD_TIME + CATAPULT_RETURN_TIME);
+  if (loaded) {
+    const cupY = ah * (CATAPULT_ARM_HUB_Y - CATAPULT_CUP_Y);   // スプーンの真ん中（寝かせた腕なので後ろ＝+y）
+    const r = frameH * CATAPULT_STONE_R;
+    ctx.fillStyle = "#8d8a84";
+    ctx.strokeStyle = "rgba(20, 18, 16, 0.9)";
+    ctx.lineWidth = Math.max(1, r * 0.25);
+    ctx.beginPath(); ctx.arc(0, cupY, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.beginPath(); ctx.arc(-r * 0.3, cupY - r * 0.3, r * 0.4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawRampartFansAndGuns() {
+  const era = "e" + (currentStage + 1);
+  const gunImg = buildingImages[era + "_rampart_gun"];
+  const useGun = !!(gunImg && buildingImages[era + "_rampart_base"]);
+  const armImg = buildingImages[era + "_rampart_arm"];   // v3.74.0: 腕を別にした投石機（時代1）だけにある
+  const catapult = !!(armImg && armImg.naturalHeight);
+  const pivot = catapult ? CATAPULT_FRAME_PIVOT : (RAMPART_GUN_PIVOT[era] || { x: 0.5, y: 0.7 });
+  const vb = getViewBoundsWorld(RAMPART_RANGE + 60);
+  const list = [];
+  for (const s of frameMarked.ramparts) {
+    if (s.wx < vb.minX || s.wx > vb.maxX || s.wy < vb.minY || s.wy > vb.maxY) continue;
+    list.push(s);
+  }
+  if (list.length === 0) return;
+  ctx.save();
+  // DT-499 手直し（Shooter指示「射界の扇は実際の攻撃に対して目立ちすぎ。めちゃくちゃ強い範囲攻撃がくるように見える」）:
+  // 地面の扇は撤去した。向きは台座の上で回る砲だけで見せる
+  // (2) 砲。撃った向きへ回し、しばらく撃たなければ正面へ戻す
+  if (useGun) {
+    for (const s of list) {
+      const facing = s._rampartAngle;
+      const recent = s._gunAimAt !== undefined && breathTime - s._gunAimAt < RAMPART_GUN_IDLE_BACK;
+      const want = recent ? s._gunAim : facing;
+      if (s._gunAngle === undefined) { s._gunAngle = facing; s._gunT = breathTime; }
+      const dt = Math.max(0, Math.min(0.1, breathTime - s._gunT));
+      s._gunT = breathTime;
+      const diff = wrapAngle(want - s._gunAngle);
+      const step = RAMPART_GUN_TURN_SPEED * dt;
+      s._gunAngle = Math.abs(diff) <= step ? want : s._gunAngle + Math.sign(diff) * step;
+      const h = Math.max(s.radius, RAMPART_GUN_MIN_RADIUS) * (catapult ? CATAPULT_FRAME_LEN : RAMPART_GUN_LEN);
+      const w = h * (gunImg.naturalWidth / gunImg.naturalHeight);
+      ctx.save();
+      ctx.translate(s.wx, s.wy);
+      ctx.rotate(s._gunAngle + RAMPART_SPRITE_OFFSET);
+      const since = s._gunAimAt !== undefined ? breathTime - s._gunAimAt : Infinity;
+      if (catapult) {
+        // 投石機は台が下がらない。腕が前へ振れる
+        ctx.drawImage(gunImg, -w * pivot.x, -h * pivot.y, w, h);
+        ctx.translate(0, h * (CATAPULT_AXLE_Y - pivot.y));
+        drawCatapultArm(armImg, h, since);
+      } else {
+        // 撃った直後は少し下がる（反動）
+        const kick = since >= 0 && since < 0.18 ? (0.18 - since) / 0.18 : 0;
+        ctx.drawImage(gunImg, -w * pivot.x, -h * pivot.y + kick * s.radius * 0.25, w, h);
+      }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+function drawEmplacements() {
+  ctx.save();
+  for (const s of frameMarked.emplacements) {   // 時代兵器か役割を持つ、陥落していない建物だけ（render の頭で拾う）
+    // v3.91.0（案帳 DT-515・Shooter「役割の輪の表示はカット」）: 役割を持つ建物（穀倉・兵舎・前哨堡）の輪は出さない。
+    // 穀倉は屋根の卵の印（drawEggBearerMarkers）、兵舎は兵が出てくる演出、前哨堡は砲で働きを見せる
+    if (!s._emplacement && s._townRole) {
+      if (s._townRole === "barracks") drawBarracksDoor(s);
+      continue;
+    }
+    if (!s._emplacement) continue;
+    const def = EMPLACEMENT_DEFS[s._emplacement];
+    if (!def) continue;
+    const pulse = 0.5 + 0.5 * Math.sin(breathTime * 3 + s.wx * 0.01);
+    ctx.globalAlpha = 0.25 + 0.35 * pulse;
+    ctx.strokeStyle = def.ring;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(s.wx, s.wy, s.radius + 6 + pulse * 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = def.ring;
+    ctx.beginPath();
+    ctx.arc(s.wx, s.wy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // v3.60.0: 回転砲塔は砲身（4本）を今の向きで描く＝どちらへ回っているか・弾がどこから出るかが見える
+    if (def.spin) {
+      const ang = s._spinAngle ?? 0, len = s.radius + 12;
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = "#2c3846"; ctx.lineWidth = 7; ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let k = 0; k < SPIN_TURRET_BARRELS; k++) {
+        const a = ang + k * Math.PI * 2 / SPIN_TURRET_BARRELS;
+        ctx.moveTo(s.wx, s.wy); ctx.lineTo(s.wx + Math.cos(a) * len, s.wy + Math.sin(a) * len);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = def.ring; ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.fillStyle = "#3a4858";
+      ctx.beginPath(); ctx.arc(s.wx, s.wy, s.radius * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = def.ring; ctx.lineWidth = 2; ctx.stroke();
+      ctx.lineCap = "butt";
+    }
+    // v3.148.0（DT-112）: 巨弾砲塔は太く長い砲身1本を、最後に撃った向きで描く＝どこを狙っているかが見える
+    if (def.heavy) {
+      const ang = s._gunAim ?? 0, len = s.radius + 16;
+      ctx.globalAlpha = 0.95;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#2a2522"; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(s.wx, s.wy); ctx.lineTo(s.wx + Math.cos(ang) * len, s.wy + Math.sin(ang) * len); ctx.stroke();
+      ctx.strokeStyle = def.ring; ctx.lineWidth = 6; ctx.stroke();
+      ctx.fillStyle = "#3a332e";
+      ctx.beginPath(); ctx.arc(s.wx, s.wy, s.radius * 0.62, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = def.ring; ctx.lineWidth = 2; ctx.stroke();
+      ctx.lineCap = "butt";
+    }
+    // v0.60: 押してくる建物（衝撃砲台）は、押してくる**敵と同じ記号**を出す。
+    // 外へ広がり続ける輪＋4方向のくさび＝「ここに入ると飛ばされる」。
+    if (def.knockback) {
+      const kph = (breathTime * 0.75 + s.wx * 0.013) % 1;
+      for (let k = 0; k < 2; k++) {
+        const ph = (kph + k * 0.5) % 1;
+        ctx.globalAlpha = 0.50 * (1 - ph);
+        ctx.strokeStyle = KNOCKBACK_MARK_COLOR;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(s.wx, s.wy, s.radius * (0.9 + ph * 1.3), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      const wedge = s.radius * (1.2 + 0.3 * Math.sin(breathTime * 3 + s.wx * 0.01));
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = KNOCKBACK_MARK_COLOR;
+      for (let k = 0; k < 4; k++) {
+        const a = k * (Math.PI / 2) + Math.PI / 4;
+        const cosA = Math.cos(a), sinA = Math.sin(a);
+        ctx.beginPath();
+        ctx.moveTo(s.wx + cosA * (wedge + 7), s.wy + sinA * (wedge + 7));
+        ctx.lineTo(s.wx + cosA * wedge - sinA * 4.2, s.wy + sinA * wedge + cosA * 4.2);
+        ctx.lineTo(s.wx + cosA * wedge + sinA * 4.2, s.wy + sinA * wedge - cosA * 4.2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/** 危険地帯の描画。カメラ変換の内側（ワールド座標）で呼ぶ。 */
+function drawHazards() {
+  if (hazards.length === 0) return;
+  ctx.save();
+  for (const h of hazards) {
+    const age   = h.maxLife - h.life;
+    const rNow  = hazardRadiusAt(h);
+    const warn  = age < HAZARD_WARN_TIME;
+    // 消える間際は薄くなる＝「もう抜けていい」が読める
+    const fade  = Math.min(1, h.life / 0.6);
+    if (warn) {
+      // 予告: 輪だけが点滅する（まだ安全）
+      ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(age * 14));
+      ctx.strokeStyle = h.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.globalAlpha = 0.16 * fade;
+      ctx.fillStyle = h.color;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.5 * fade;
+      ctx.strokeStyle = h.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 内側で揺らめく小さな輪（静止画に見せない）
+      ctx.globalAlpha = 0.22 * fade;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, rNow * (0.45 + 0.12 * Math.sin(age * 5)), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+const SCYTHE_LEN        = 78;     // 鎌の届く長さ（車体の中心から右へ）。絵が読めなかったときのベクター描画だけが使う
+
+const EGG_SHOW_EACH_MAX     = 3;     // これ以下は卵を1個ずつ描く。超えたら大きい卵1個（数字は出さない）
+const EGG_ORN_SIZE          = 0.16;  // 卵の半径＝敵の半径×これ（EGG_ORN_MIN〜EGG_ORN_MAX）
+const EGG_ORN_MIN           = 3.6;
+const EGG_ORN_MAX           = 7;
+// v3.88.1（DT-508 手直し・Shooter「×数字の表示は無しで、個数または大きさで」「黄金の巨像は配置もサイズも完璧」）:
+// 4個以上は大きい卵1個。半径は 体から決めた大きさ と 個数から決めた大きさ の大きい方
+// （黄金の巨像＝5個・体から6.4 ≧ 個数から6.0 なので今までどおり。小さめの体で4個持つ敵は1段大きく出る）
+const EGG_ORN_BIG_BASE      = 3.5;   // 個数から決めた半径 = これ + 個数×EGG_ORN_BIG_PER（上限 EGG_ORN_BIG_MAX）
+const EGG_ORN_BIG_PER       = 0.5;
+const EGG_ORN_BIG_MAX       = 9;
+// v3.88.1（DT-508 手直し・Shooter「建物についている卵のマークと共通点を」「通常は正円、側面に付いている設定なら楕円。卵形はおかしい」）:
+// 絵は建物の卵の印（drawEggBearerMarkers）と同じ作り＝金のにじみ＋金の玉＋淡い縁＋白い芯。ゆっくり明滅する。
+// 形はふつう正円。舷側に貼る敵（side）だけ、体の向きに沿って左右対称につぶした楕円にする
+const EGG_ORN_SIDE_ASPECT   = 1.5;   // 舷側の楕円の長い半径÷短い半径
+const EGG_ORN_HALO          = 1.8;   // にじみの半径÷卵の半径（建物の印は2.2。敵の体の上なので少し控える）
+const EGG_ORN_CORE          = 0.35;  // 白い芯の半径÷卵の半径（建物の印と同じ）
+const EGG_HANG_LEN          = 9;     // 吊った卵の紐の長さ（体の後ろの縁から）
+const EGG_HANG_SWING        = 0.35;  // 吊った卵の揺れ（rad）
+const EGG_LEADER_RING_PAD   = 6;
+const EGG_ORN_COLORS = { halo: "#ffd040", body: "#ffe060", rim: "#fff8a0", core: "#ffffff", string: "rgba(70,52,30,0.85)", ring: "rgba(255,214,90,0.85)" };
+// 体つきごとの付け方（ここに無い敵は：飛ぶ・小さい＝吊る、それ以外＝舷側）
+// v3.88.3（DT-508 手直し・Shooter「コロッサスの卵は胸じゃなく頭のてっぺん。胸は腕が交差しているので」）: head＝頭のてっぺん
+const EGG_MOUNT_BY_ENEMY = {
+  colossus: "head", gilded_colossus: "chest", stone_titan: "chest", rock_giant: "chest", forest_giant: "chest",
+  teslagiant: "chest", behemoth_core: "chest", shockman: "chest", prism_bearer: "chest", healer: "chest",
+  mammoth: "back", mammoth_lord: "back", war_elephant: "back", bullchariot: "back", caravan: "back",
+};
+const EGG_MOUNT_SMALL_R = 20;
+// 頭のてっぺん：コロッサスの絵は前が上で、平らな頭頂は体の中心から後ろへ半径×0.92（絵の 0.85 の高さ）
+const EGG_HEAD_BACK      = 0.92;
+const EGG_HEAD_SPACING   = 2.1;   // 頭頂に横へ並べる間隔÷卵の半径（頭頂の面に収める）
+// v3.88.3（DT-508 手直し・Shooter「黄金の巨像の胸の卵は以前の楕円形が完璧だったので楕円に」）:
+// 形だけ v3.88.0 の楕円（長い半径÷短い半径 1.32、長い軸は体の横向き）に戻す。色と明滅は建物の印と同じ作りのまま
+const EGG_ORN_SHAPE_BY_ENEMY = {
+  gilded_colossus: { aspect: 1.32, rot: Math.PI / 2 },
+};
+
+function eggMountOf(def) {
+  return EGG_MOUNT_BY_ENEMY[def.name] ?? ((def.flying || (def.radius || 10) < EGG_MOUNT_SMALL_R) ? "hang" : "side");
+}
+
+/** 金の卵1つ（中心 x,y・半径 rad・楕円なら長い軸の向き rot）。建物の卵の印と同じ作りで、pulse で明滅する */
+function drawOrnEgg(x, y, rad, aspect, rot, pulse) {
+  const long = rad * aspect;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot);
+  ctx.globalAlpha = pulse * 0.35; ctx.fillStyle = EGG_ORN_COLORS.halo;
+  ctx.beginPath(); ctx.ellipse(0, 0, long * EGG_ORN_HALO, rad * EGG_ORN_HALO, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.55 + 0.45 * pulse; ctx.fillStyle = EGG_ORN_COLORS.body; ctx.strokeStyle = EGG_ORN_COLORS.rim;
+  ctx.lineWidth = Math.max(0.6, rad * 0.2);
+  ctx.beginPath(); ctx.ellipse(0, 0, long, rad, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.globalAlpha = pulse * 0.85; ctx.fillStyle = EGG_ORN_COLORS.core;
+  ctx.beginPath(); ctx.ellipse(0, 0, long * EGG_ORN_CORE, rad * EGG_ORN_CORE, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+/** 持っている卵を体の飾りとして描く（ctx は世界の座標。angle＝敵の向き） */
+function drawMoverEggs(m, angle) {
+  const def = m.def, r = def.radius || 10;
+  const n = m.eggs, shown = n > EGG_SHOW_EACH_MAX ? 1 : n;
+  let rad = Math.max(EGG_ORN_MIN, Math.min(EGG_ORN_MAX, r * EGG_ORN_SIZE));
+  if (n > EGG_SHOW_EACH_MAX) rad = Math.max(rad, Math.min(EGG_ORN_BIG_MAX, EGG_ORN_BIG_BASE + n * EGG_ORN_BIG_PER));
+  // 明滅は建物の印と同じ 1.2秒周期（0.4〜1.0）。敵ごとに少し位相をずらす
+  const pulse = 0.4 + 0.6 * (Math.sin(breathTime * Math.PI * 2 / 1.2 + (m.swayPhase ?? 0)) * 0.5 + 0.5);
+  ctx.save();
+  ctx.translate(m.wx, m.wy);
+  if (m.eggLeader) {   // 隊長の足元の金の点線の輪（遠目でも1体だけ違うと分かる）
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = EGG_ORN_COLORS.ring; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, r + EGG_LEADER_RING_PAD, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  ctx.rotate(angle);   // +x が前
+  const mount = eggMountOf(def);
+  const shape = EGG_ORN_SHAPE_BY_ENEMY[def.name];
+  const aspect = shape ? shape.aspect : (mount === "side" ? EGG_ORN_SIDE_ASPECT : 1);
+  for (let k = 0; k < shown; k++) {
+    const mid = k - (shown - 1) / 2;
+    let x, y, rot = shape ? shape.rot : 0;
+    if (mount === "head") {         // 頭のてっぺん：平らな頭頂に横一列
+      x = -r * EGG_HEAD_BACK; y = mid * rad * EGG_HEAD_SPACING;
+    } else if (mount === "chest") {        // 胸の宝玉：前寄りに横一列
+      x = r * 0.32; y = mid * rad * 2.3;
+    } else if (mount === "back") {  // 背の荷：背の後ろ寄りに左右へ振り分け
+      x = -r * 0.25 - Math.floor(k / 2) * rad * 2.2; y = (k % 2 === 0 ? -1 : 1) * r * 0.42;
+      if (shown === 1) y = 0;
+    } else if (mount === "side") {  // 舷側に貼った楕円：左右の縁に前後へ並べる（長い軸は体の向き）
+      x = r * 0.25 - Math.floor(k / 2) * rad * aspect * 2; y = (k % 2 === 0 ? -1 : 1) * r * 0.78;
+    } else {                        // 紐で吊って引く：体の後ろへ垂らして揺らす
+      const sw = Math.sin(breathTime * 3 + (m.swayPhase ?? 0) + k) * EGG_HANG_SWING + mid * 0.5;
+      const ax = -r * 0.55, ay = mid * rad * 0.8, len = r * 0.5 + EGG_HANG_LEN + rad;
+      x = ax - Math.cos(sw) * len; y = ay + Math.sin(sw) * len;
+      ctx.strokeStyle = EGG_ORN_COLORS.string; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x + Math.cos(sw) * rad, y - Math.sin(sw) * rad); ctx.stroke();
+    }
+    drawOrnEgg(x, y, rad, aspect, rot, pulse);
+  }
+  ctx.restore();
+}
+
+/** 剣士・突進の剣士（青灰の体に白い刀。構え・溜めの予告もここで描く） */
+/** 動く敵の体力の帯（頭の上。ボスの帯の縮小版）。出すかどうかは呼ぶ側が決める */
+function drawMoverHpBar(m) {
+  const def = m.def, hpRatio = Math.max(0, m.hp / m.maxHp);
+  const barW = def.radius * 2.4;
+  const barX = m.wx - barW * 0.5;
+  const barY = m.wy - def.radius - 14;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.fillRect(barX - 1, barY - 1, barW + 2, 7);
+  ctx.fillStyle = hpRatio > 0.5 ? def.glowColor : (hpRatio > 0.25 ? "#e0c040" : "#e04040");
+  ctx.fillRect(barX, barY, barW * hpRatio, 5);
+  ctx.globalAlpha = 1.0;
+}
+
+const TITAN_LIFT_SCALE    = 0.25;   // 持ち上げた足を大きく描く割合（カメラに近づく）
+const TITAN_LIFT_OFFSET   = 14;     // 持ち上げた足を浮かせて描く高さ（見た目だけ）
+const TITAN_RUBBLE_LIFE   = 14;     // 崩れた岩の山が残る秒数（見た目だけ）
+const TITAN_RUBBLE_FADE   = 2;      // 岩の山が消えるときの薄れる秒数
+
+const TITAN_LEG_WIDTH     = 0.42;   // 脚の絵の幅＝半径×これ（足が遅れて伸びても太らせない）
+
+/** 胴の下に敷くもの：崩れた岩の山・予告の輪・脚（敵の下の層）。岩の山の寿命もここで進める（見た目だけなので描画の時計でよい） */
+function drawStoneTitanUnder() {
+  const vb = getViewBoundsWorld(220);
+  const now = breathTime;
+  for (let i = titanRubble.length - 1; i >= 0; i--) {
+    const r = titanRubble[i];
+    if (r.born === undefined) r.born = now;
+    const age = now - r.born, life = r.life ?? TITAN_RUBBLE_LIFE;
+    if (age > life) { titanRubble.splice(i, 1); continue; }
+    if (r.x < vb.minX || r.x > vb.maxX || r.y < vb.minY || r.y > vb.maxY) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (life - age) / Math.min(TITAN_RUBBLE_FADE, life * 0.5));
+    // v3.77.0（案帳 DT-509）: 岩の巨人は前へ倒れ込む（倒れた場所から山の位置まで滑る）。絵の破片は崩れた体の部品
+    let rx = r.x, ry = r.y;
+    if (r.slide) {
+      const t = Math.min(1, age / r.slide), e = 1 - (1 - t) * (1 - t);
+      rx = r.fromX + (r.x - r.fromX) * e; ry = r.fromY + (r.y - r.fromY) * e;
+    }
+    if (r.kind === "sprite") {
+      const img = enemyImages[r.key];
+      if (img) {
+        const h = r.w * img.naturalHeight / img.naturalWidth, alpha = ctx.globalAlpha;
+        ctx.translate(rx, ry); ctx.rotate(r.rot);
+        if (r.flip) ctx.scale(-1, 1);
+        ctx.drawImage(img, -r.w / 2, -h / 2, r.w, h);
+        ctx.globalAlpha = alpha * 0.55;   // 崩れて暗く沈む（ctx.filter は使わない。焼いた暗い絵を重ねる）
+        ctx.drawImage(wreckDarkSpriteFor(r.key, img), -r.w / 2, -h / 2, r.w, h);
+      }
+      ctx.restore();
+      continue;
+    }
+    ctx.translate(rx, ry); ctx.rotate(r.rot);
+    const g = Math.round(96 + r.shade * 40);
+    ctx.fillStyle = `rgb(${g + 8}, ${g}, ${g - 12})`;
+    ctx.strokeStyle = "rgba(30, 24, 20, 0.9)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3, rr = r.r * (k % 2 ? 0.78 : 1);
+      if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  const legImg = enemyImages.titan_leg;
+  const A = STONE_TITAN_ART;
+  for (const m of movers) {
+    if (!m.alive || !m.def.titan || !m._titan) continue;
+    if (m.wx < vb.minX || m.wx > vb.maxX || m.wy < vb.minY || m.wy > vb.maxY) continue;
+    const T = m._titan;
+    // 予告の輪：次に踏み下ろす足の下だけ。黄の点線の輪の中を、踏む瞬間に向けて塗りが広がる
+    if (!T.leaving) {
+      const titanOneShot = oneShotsDragon(shockwaveHit((TITAN_STOMP_DMG + runStageIndex) * moverFerocity(), TITAN_STOMP_PUSH));   // v3.80.0（DT-513）
+      for (const L of T.legs) {
+        if (L.lift < 0) continue;
+        if (titanOneShot) drawOneShotWarnArea(L.toX, L.toY, TITAN_STOMP_R);
+        const t = Math.min(1, L.lift / TITAN_STEP_WARN);
+        ctx.save();
+        ctx.globalAlpha = 0.18 + 0.22 * t;
+        ctx.fillStyle = "#ffd060";
+        ctx.beginPath(); ctx.arc(L.toX, L.toY, TITAN_STOMP_R * t, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = "#ffd060"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
+        ctx.beginPath(); ctx.arc(L.toX, L.toY, TITAN_STOMP_R, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // 脚：腰から足まで、脚の絵を伸ばして描く。持ち上げている足は影を落として少し大きく・浮かせる
+    for (let k = 0; k < T.legs.length; k++) {
+      const L = T.legs[k], hip = titanHip(m, k);
+      const lifting = L.lift >= 0 ? Math.sin(Math.PI * Math.min(1, L.lift / TITAN_STEP_WARN)) : 0;
+      if (lifting > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = "#000";
+        ctx.beginPath(); ctx.ellipse(L.x, L.y, 20, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      const lift = 1 + TITAN_LIFT_SCALE * lifting;
+      const fx = L.x, fy = L.y - lifting * TITAN_LIFT_OFFSET;
+      const dx = fx - hip.x, dy = fy - hip.y, len = Math.hypot(dx, dy) || 1;
+      ctx.save();
+      ctx.translate(hip.x, hip.y);
+      ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+      if (legImg) {
+        const h = len / (A.legBallY - A.legFootY), w = m.def.radius * TITAN_LEG_WIDTH * lift;
+        ctx.drawImage(legImg, -w / 2, -h * A.legBallY, w, h);
+      } else {
+        ctx.fillStyle = m.def.color; ctx.strokeStyle = "#3a322a"; ctx.lineWidth = 2;
+        ctx.fillRect(-7, -len, 14, len); ctx.strokeRect(-7, -len, 14, len);
+      }
+      ctx.restore();
+    }
+  }
+}
+
+/** 岩脚の巨像の胴（drawMovers から。前＝+x の座標系） */
+function drawStoneTitanSprite(m) {
+  const img = enemyImages.titan_body;
+  if (!img) return false;
+  const A = STONE_TITAN_ART, W = m.def.radius * A.bodyScale, H = W * A.bodyAspect;
+  ctx.save();
+  ctx.rotate(Math.PI / 2);   // 絵は前が上
+  ctx.drawImage(img, -W / 2, -H / 2, W, H);
+  ctx.restore();
+  return true;
+}
+
+// ---- v2.6.0: 大きい敵の最期（Shooter指示「撃破時にすぐ消えるのではなく演出が欲しい」）（続き。この節の説明は enemy-movers.js）----
+// v2.6.4: 色は崩れる動きとは**別の時計**で、ほぼ即座に落とす。
+// 以前は色も崩れと同じ0.8秒かけて落としていたので、死んだ直後のあいだ
+// 生きているのと同じ明るさの絵が出ていた（＝「死んだように見えない」の一因）。
+// 動きは0.8秒かけて崩れてよいが、**死んだことは1フレーム目で伝わるべき**。
+const DEATH_DARKEN     = 0.12;  // 色が落ち切るまで（秒）
+
+// =====================================================================
+// v2.7.0: **ctx.filter は使わない**（Shooter報告で判明）。
+// iOS Safari は ctx.filter への代入を**黙って無視する**。例外も出ない。
+// そのため実機（iPad）では残骸が
+//   ・暗くならない（grayscale/brightness が効かない）
+//   ・5秒後にフェードせず**パッと消える**（opacity が効かない）
+// という状態だった。症状が2つとも出ていたのは、暗さと不透明度を
+// どちらも filter 文字列に入れていたから＝**単一の依存で両方死んでいた**。
+//
+// 代わりに、どの環境でも効く2つだけで組む:
+//   ・不透明度 … ctx.globalAlpha
+//   ・暗さ     … 絵の**黒いシルエット**を上から重ねる
+//                （建物の getTintedBuildingSprite と同じ destination-in の作法）
+// =====================================================================
+const _wreckDarkSprites = new Map();
+
+/**
+ * v2.7.1: **暗くした絵を先に1枚焼いておく**。
+ * 本番で「元の絵＋黒い板」を毎回重ねる方式だと、フェード中に明るくなる。
+ * 黒い板の濃さも alpha 倍されるので、alpha が下がると**板のほうが先に薄くなり**、
+ * 元の絵の色が相対的に濃く出てしまうため（絵の寄与は alpha=1 で0.12倍、
+ * alpha=0.5 で0.28倍と、途中で2倍以上明るくなる計算になる）。
+ * 焼いておけば、フェードは**その1枚を globalAlpha で薄めるだけ**になり、
+ * 明るさは単調に落ちる。
+ */
+function wreckDarkSpriteFor(key, img) {
+  let c = _wreckDarkSprites.get(key);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  // source-atop ＝ 絵がある画素だけを塗る（アルファの形はそのまま残る）
+  g.globalCompositeOperation = "source-atop";
+  g.globalAlpha = 0.88;
+  g.fillStyle = "#0b0a09";
+  g.fillRect(0, 0, c.width, c.height);
+  _wreckDarkSprites.set(key, c);
+  return c;
+}
+
+/**
+ * 残骸として1枚描く。呼ぶ側で translate/rotate を済ませておくこと。
+ * 元の絵を描いてから黒い板を重ねるので、**暗さも不透明度も globalAlpha だけ**で出る
+ * ＝ ctx.filter に依存しない（iOS Safari は filter を黙って無視する）。
+ * @param {number} darken 0=そのまま 1=ほぼ真っ黒
+ * @param {number} alpha  0=消える 1=くっきり
+ */
+function drawWreckSprite(key, img, dx, dy, w, h, darken, alpha) {
+  if (alpha <= 0) return;
+  if (darken >= 1) {
+    // 残骸として見えている時間のほぼ全部がここ。**1枚だけ**描くので明るさは単調に落ちる
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(wreckDarkSpriteFor(key, img), dx, dy, w, h);
+  } else if (darken <= 0) {
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, dx, dy, w, h);
+  } else {
+    // 暗転の0.16秒だけ。2枚の不透明度の合計が alpha になるので下地は透けない
+    ctx.globalAlpha = alpha * (1 - darken);
+    ctx.drawImage(img, dx, dy, w, h);
+    ctx.globalAlpha = alpha * darken;
+    ctx.drawImage(wreckDarkSpriteFor(key, img), dx, dy, w, h);
+  }
+  ctx.globalAlpha = 1;
+}
+
+
+/** 沈み具合(0..1)と不透明度。描画側はこれだけ見る。 */
+function moverDeathLook(d) {
+  const fadeStart = DEATH_COLLAPSE + DEATH_HOLD;
+  return {
+    sink:   Math.min(1, d.t / DEATH_COLLAPSE),     // 動き（崩れ・畳まれ）
+    darken: Math.min(1, d.t / DEATH_DARKEN),       // 色（即座に落ちる）
+    alpha:  d.t <= fadeStart ? 1 : Math.max(0, 1 - (d.t - fadeStart) / DEATH_FADE),
+  };
+}
+
+/**
+ * ③ 残骸の描画。崩れるほど沈んで暗くなり、そのあと薄れて消える。
+ * 手足は専用の描画（drawBehemothLimbs / drawWalkerLegs）が出すので、ここは body だけ。
+ */
+function drawMoverWrecks() {
+  const bounds = getViewBoundsWorld(160);
+  for (const m of movers) {
+    const d = m.death;
+    if (!d || d.done) continue;
+    if (m.def.part === "arm" || m.def.part === "leg") continue;
+    if (m.wx < bounds.minX || m.wx > bounds.maxX ||
+        m.wy < bounds.minY || m.wy > bounds.maxY) continue;
+    const look = moverDeathLook(d);
+    const key  = m.def.wreckSprite ?? m.def.sprite ?? m.def.name;   // 案帳 DT-487 手直し: 部品を組み立てる敵は残骸の絵を別に指す
+    const img  = enemyImages[key];
+    const meta = ENEMY_SPRITE_META[key];
+    // v2.6.3: 縮小と焦げ跡はやめた（Shooter判定「小さくするのは理由が不明で変」
+    // 「焦げ跡は見た目で訳がわからない」）。**大きさも位置も変えず、色だけ落とす**。
+    ctx.save();
+    ctx.translate(m.wx, m.wy);
+    ctx.rotate(Math.atan2(m.headingY, m.headingX) + Math.PI / 2 + (m.deathTilt || 0) * look.sink + (d.fling ? d.fling.angle : 0));
+    if (img && meta) {
+      const drawW = m.def.radius * meta.drawScale;
+      const sp = drawW / img.naturalWidth;
+      drawWreckSprite(key, img,
+                      -img.naturalWidth * sp * meta.px, -img.naturalHeight * sp * meta.py,
+                      drawW, img.naturalHeight * sp, look.darken, look.alpha);
+    } else {
+      ctx.globalAlpha = look.alpha;
+      ctx.fillStyle = "#1a1715";
+      ctx.beginPath(); ctx.arc(0, 0, m.def.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    // くすぶる煙（残っている間ずっと）
+    const t = breathTime * 0.8 + (m.deathTilt || 0) * 7;
+    ctx.save();
+    ctx.fillStyle = "#6b6258";
+    for (let k = 0; k < 3; k++) {
+      const ph = (t + k * 0.33) % 1;
+      ctx.globalAlpha = 0.26 * (1 - ph) * look.alpha * look.sink;
+      ctx.beginPath();
+      ctx.arc(m.wx + Math.sin((t + k) * 2.1) * 12, m.wy - ph * 40,
+              6 + ph * 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/**
+ * v1.7.0: 巨獣の腕を肩→肘→拳で繋ぐ装甲板の列。
+ * 板は等間隔に浮かべてあるので、関節が押し込まれると**間隔が伸び縮みする**＝
+ * 繋がって見えつつ、殴れば歪む。移動敵より下のレイヤーで描き、
+ * 両端（コアと拳のスプライト）が板の端を隠す。
+ */
+const BEHEMOTH_LINK_COUNT = 5;
+
+function drawBehemothLimbs() {
+  const img = enemyImages.behemoth_link;
+  for (const m of movers) {
+    if (!m.def || m.def.part !== "arm") continue;
+    // v2.6.0: 死んでいても最期のあいだは描く（コアへ垂れていく）
+    if (!m.alive && !(m.death && !m.death.done)) continue;
+    const core = m.parent;
+    if (!core || m.shX === undefined) continue;
+    if (!core.alive && !(core.death && !core.death.done)) continue;
+    // v2.7.0: 腕も同じ理由で、死んだら描かない（脚と揃える）
+    if (m.death) continue;
+
+    // --- 予告帯: これから薙ぐ範囲。腕の予備動作を**地面側からも**裏打ちする ---
+    if (m.armState === "windup" || m.armState === "swing") {
+      const warn = m.armState === "windup";
+      const k = Math.min(1, m.armT / (warn ? BEHEMOTH_SWEEP_WINDUP : BEHEMOTH_SWEEP_TIME));
+      const a0 = m.swingFrom;
+      const a1 = m.swingFrom + wrapAngle(m.swingTo - m.swingFrom);
+      // **扇ではなく帯**にする。コア中心から塗ると画面の半分が橙色に沈んで
+      // 「どこを薙ぐのか」ではなく「画面が光った」になってしまった（実機で確認）。
+      // 当たるのは肘〜拳の線なので、その通り道だけを塗るのが正しくもある。
+      const rIn  = BEHEMOTH_SHOULDER_R + 34;
+      const rOut = BEHEMOTH_SHOULDER_R + BEHEMOTH_SWEEP_REACH;
+      ctx.save();
+      ctx.globalAlpha = warn ? 0.05 + 0.13 * k : 0.20 * (1 - k);
+      ctx.fillStyle = "#ff7a28";
+      ctx.beginPath();
+      ctx.arc(core.wx, core.wy, rOut, a0, a1, a1 < a0);
+      ctx.arc(core.wx, core.wy, rIn, a1, a0, a1 >= a0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = warn ? 0.30 + 0.45 * k : 0.45 * (1 - k);
+      ctx.strokeStyle = "#ffb060";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    // --- 振り抜いた軌跡。腕が通り過ぎた跡を残して速さを見せる ---
+    if (m.armState === "swing") {
+      const kk = Math.min(1, m.armT / BEHEMOTH_SWEEP_TIME);
+      const cur = m.swingFrom + wrapAngle(m.swingTo - m.swingFrom) * (kk * kk * (3 - 2 * kk));
+      const span = Math.abs(wrapAngle(m.swingTo - m.swingFrom));
+      const rad = Math.hypot(m.wx - m.shX, m.wy - m.shY);
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let p = 2; p >= 0; p--) {
+        ctx.globalAlpha = (0.46 - p * 0.13) * (1 - kk * 0.3);
+        ctx.strokeStyle = p === 0 ? "#ffe0b0" : "#ff9040";
+        ctx.lineWidth   = 8 + p * 9;
+        ctx.beginPath();
+        ctx.arc(m.shX, m.shY, rad, cur - m.sweepDir * span * (0.10 + p * 0.09), cur,
+                m.sweepDir < 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    // --- 肩→肘→拳 を二次ベジエで通る装甲板の列 ---
+    const sx = m.shX, sy = m.shY, ex = m.elbowX, ey = m.elbowY, fx = m.wx, fy = m.wy;
+    const glow = m.armCharge || 0;
+    ctx.save();
+    // 拳そのものも灼ける（関節板だけだと、振りかぶっているのが腕の付け根にしか出ない）
+    if (glow > 0) {
+      ctx.globalAlpha = 0.30 * glow * (0.6 + 0.4 * Math.sin(breathTime * 14));
+      ctx.fillStyle = "#ff8030";
+      ctx.beginPath();
+      ctx.arc(fx, fy, m.def.radius * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    for (let n = 0; n < BEHEMOTH_LINK_COUNT; n++) {
+      const u  = (n + 0.6) / (BEHEMOTH_LINK_COUNT + 0.4);
+      const iu = 1 - u;
+      const x  = iu * iu * sx + 2 * iu * u * ex + u * u * fx;
+      const y  = iu * iu * sy + 2 * iu * u * ey + u * u * fy;
+      const w  = 34 - 15 * u;          // 肩側が大きく、拳に近いほど小さい
+      // 落ち影（浮いているのが分かる）
+      ctx.globalAlpha = 0.20;
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.ellipse(x + 5, y + 8, w * 0.42, w * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 振りかぶり中は関節が灼ける（力が溜まっている合図）
+      if (glow > 0) {
+        ctx.globalAlpha = 0.28 * glow * (0.6 + 0.4 * Math.sin(breathTime * 14 + n));
+        ctx.fillStyle = "#ff8030";
+        ctx.beginPath();
+        ctx.arc(x, y, w * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (img) {
+        const tx = 2 * iu * (ex - sx) + 2 * u * (fx - ex);
+        const ty = 2 * iu * (ey - sy) + 2 * u * (fy - ey);
+        const s  = w / img.naturalWidth;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.atan2(ty, tx) + Math.PI / 2);
+        ctx.drawImage(img, -w * 0.5, -img.naturalHeight * s * 0.5,
+                      w, img.naturalHeight * s);
+        ctx.restore();
+      } else {
+        // 画像が読めなかったときの代替（丸い板）
+        ctx.fillStyle = "#3a2a2a";
+        ctx.strokeStyle = "#ff8040";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(x, y, w * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ---- v1.8.0: 多脚戦車（続き。この節の説明は enemy-walker-rail.js）----
+/**
+ * 脚の描画（胴より下のレイヤー）。付け根→膝→足を2本の装甲柱で結ぶ。
+ * 柱は毎フレーム伸び縮みするので、絵を伸ばさず多角形で描く
+ * （装甲板を並べる巨獣の腕と違い、脚は長さの変化が大きい）。
+ */
+function drawWalkerLegs() {
+  for (const leg of movers) {
+    if (!leg.def || leg.def.part !== "leg") continue;
+    // v2.6.0: 死んでいても最期のあいだは描く（胴と一緒に畳まれていく）
+    if (!leg.alive && !(leg.death && !leg.death.done)) continue;
+    const hull = leg.parent;
+    if (!hull || leg.hipX === undefined) continue;
+    if (!hull.alive && !(hull.death && !hull.death.done)) continue;
+    // v2.7.0: 脚はベクタ描画で、内部で globalAlpha を 1 に戻すので外から薄められない。
+    // ctx.filter も使えない（iOS が無視する）ので、**死んだら描かない**。
+    // 「脚がもがれた残骸」として読めるので、畳まれる動きは諦めてよいと判断した。
+    if (leg.death) continue;
+
+    const air = leg.footAir || 0;
+    // 浮いている足の**落ちる先**を地面に出す。真俯瞰では高さが描けないので、
+    // この影が「ここに降ってくる」の唯一の予告になる
+    if (air > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = 0.16 + 0.30 * (1 - air);
+      ctx.fillStyle = "#000000";
+      ctx.beginPath();
+      ctx.ellipse(leg.stepToX, leg.stepToY, WALKER_STOMP_R * (0.55 + 0.45 * (1 - air)),
+                  WALKER_STOMP_R * (0.38 + 0.32 * (1 - air)), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.5 * (1 - air) + 0.2;
+      ctx.strokeStyle = "#ffc766";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(leg.stepToX, leg.stepToY, WALKER_STOMP_R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    // 傷つくほど赤く灼ける（脚にHPバーを付けると6本ぶん並んで画面が埋まる）
+    const hurt = 1 - Math.max(0, Math.min(1, leg.hp / (leg.maxHp || 1)));
+    const hx = leg.hipX, hy = leg.hipY, kx = leg.kneeX, ky = leg.kneeY;
+    const fx = leg.wx, fy = leg.wy;
+    const strut = (ax, ay, bx, by, wa, wb) => {
+      const dx = bx - ax, dy = by - ay;
+      const d = Math.hypot(dx, dy) || 1;
+      const nx = -dy / d, ny = dx / d;
+      ctx.beginPath();
+      ctx.moveTo(ax + nx * wa, ay + ny * wa);
+      ctx.lineTo(bx + nx * wb, by + ny * wb);
+      ctx.lineTo(bx - nx * wb, by - ny * wb);
+      ctx.lineTo(ax - nx * wa, ay - ny * wa);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    ctx.save();
+    // 浮いている脚は影を落として高さを出す
+    if (air > 0.02) {
+      ctx.globalAlpha = 0.18 * air;
+      ctx.fillStyle = "#000000";
+      ctx.strokeStyle = "rgba(0,0,0,0)";
+      ctx.lineWidth = 0;
+      const o = 7 * air;
+      strut(hx + o, hy + o * 1.4, kx + o, ky + o * 1.4, 11, 8.5);
+      strut(kx + o, ky + o * 1.4, fx + o, fy + o * 1.4, 8.5, 6);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = hurt > 0.02
+      ? `rgb(${Math.round(74 + 110 * hurt)},${Math.round(74 - 20 * hurt)},${Math.round(58 - 14 * hurt)})`
+      : "#4a4a3a";
+    ctx.strokeStyle = "#1a1a16";
+    ctx.lineWidth = 2.2;
+    strut(hx, hy, kx, ky, 12.5, 9.5);   // 腿
+    strut(kx, ky, fx, fy, 9.5, 6.5);    // すね
+    // 膝の関節
+    ctx.beginPath();
+    ctx.arc(kx, ky, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffc040";
+    ctx.globalAlpha = 0.55 + 0.25 * Math.sin(breathTime * 3 + leg.hipAngle * 2);
+    ctx.beginPath();
+    ctx.arc(kx, ky, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** 砲塔（胴の絵の上に重ねる＝胴とは別に旋回して見える）。 */
+function drawWalkerTurrets() {
+  const img = enemyImages.walker_turret;
+  for (const hull of movers) {
+    if (!hull.def || !hull.def.walker) continue;
+    // v2.6.2: 撃破の瞬間に砲塔だけ消えると「死んだ」ではなく「バグった」に見える。
+    // 胴と一緒に焼けて沈むまで描く。
+    const dying = !hull.alive && hull.death && !hull.death.done;
+    if (!hull.alive && !dying) continue;
+    const dLook = dying ? moverDeathLook(hull.death) : null;
+    if (dying && dLook.alpha <= 0.01) continue;
+    const turretDark = dying ? dLook.darken : 0;
+    const turretAlpha = dying ? dLook.alpha : 1;
+    const ang = (hull.turretAngle ?? Math.atan2(hull.headingY, hull.headingX))
+              + (dying ? (hull.deathTilt || 0) * dLook.sink * 1.6 : 0);   // 力尽きて傾く
+    const drawW = hull.def.radius * (ENEMY_SPRITE_META.walker_hull.drawScale) * WALKER_TURRET_SCALE;
+    const chg = dying ? 0 : (hull.gunCharge || 0);   // 溜めの予告は出さない
+    const muzzle = walkerMuzzleDist(hull);
+
+    // --- 溜めている間の狙点（撃たれる前に退くための予告）---
+    if (chg > 0 && hull.gunAimX !== undefined) {
+      ctx.save();
+      ctx.globalAlpha = 0.10 + 0.22 * chg;
+      ctx.fillStyle = hull.def.attack.color;
+      ctx.beginPath();
+      ctx.arc(hull.gunAimX, hull.gunAimY, hull.def.attack.aoe, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.35 + 0.5 * chg;
+      ctx.strokeStyle = hull.def.attack.color;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(hull.gunAimX, hull.gunAimY, hull.def.attack.aoe, 0, Math.PI * 2);
+      ctx.stroke();
+      // 砲口から狙点へ伸びる線（どの個体を狙っているかが読める）
+      ctx.globalAlpha = 0.18 + 0.34 * chg;
+      ctx.lineWidth = 1.6 + 2.2 * chg;
+      ctx.beginPath();
+      ctx.moveTo(hull.wx + Math.cos(ang) * muzzle, hull.wy + Math.sin(ang) * muzzle);
+      ctx.lineTo(hull.gunAimX, hull.gunAimY);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.save();
+    ctx.translate(hull.wx, hull.wy);
+    ctx.rotate(ang + Math.PI / 2);
+    // 発砲の反動で砲塔が後ろへ下がって戻る
+    if (hull.recoilT > 0) {
+      const rk = hull.recoilT / WALKER_GUN_RECOIL;
+      ctx.translate(0, 13 * Math.sin(Math.PI * rk * 0.5) * rk);
+    }
+    if (img) {
+      const sc = drawW / img.naturalWidth;
+      const h  = img.naturalHeight * sc;
+      // 回転軸は砲塔の丸い部分の中心（画像の重心は砲身に引っぱられるので使わない）
+      drawWreckSprite("walker_turret", img, -drawW * 0.5, -h * 0.71, drawW, h,
+                      turretDark, turretAlpha);
+
+      // --- 溜め: 砲身が灼けて、外から光の輪が砲口へ吸い込まれる ---
+      if (chg > 0) {
+        const tipY = -muzzle;
+        ctx.save();
+        // 砲身に沿った熱
+        ctx.globalAlpha = 0.25 + 0.45 * chg;
+        ctx.strokeStyle = "#ffd27a";
+        ctx.lineWidth = 5 + 5 * chg;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(0, -h * 0.30);
+        ctx.lineTo(0, tipY + 4);
+        ctx.stroke();
+        // 砲口に集まる光
+        ctx.globalAlpha = 0.55 + 0.45 * chg;
+        ctx.fillStyle = "#fff0c8";
+        ctx.beginPath();
+        ctx.arc(0, tipY, 3 + 11 * chg * chg, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.30 * chg;
+        ctx.fillStyle = "#ffc040";
+        ctx.beginPath();
+        ctx.arc(0, tipY, 10 + 26 * chg, 0, Math.PI * 2);
+        ctx.fill();
+        // 吸い込まれる輪を3本。位相をずらして「ずっと集まり続けている」ようにする
+        ctx.strokeStyle = "#ffe0a0";
+        for (let k = 0; k < 3; k++) {
+          const ph = (breathTime * 1.6 + k / 3) % 1;          // 1 → 0 で内へ
+          const rr = 8 + 56 * (1 - ph) * (0.5 + 0.5 * chg);
+          ctx.globalAlpha = (0.14 + 0.5 * chg) * ph;
+          ctx.lineWidth = 1.6 + 2.4 * (1 - ph);
+          ctx.beginPath();
+          ctx.arc(0, tipY, rr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+      // 砲口炎（撃った瞬間だけ）。溜めた光がそのまま前へ吐き出される形にする
+      if (hull.muzzleT > 0) {
+        const f = hull.muzzleT / 0.22;
+        const tip = -muzzle - 2;
+        ctx.globalAlpha = f;
+        ctx.fillStyle = "#fff4d8";
+        ctx.beginPath();
+        ctx.moveTo(0, tip - 46 * f);
+        ctx.lineTo(-20 * f, tip + 16);
+        ctx.lineTo(20 * f, tip + 16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.65 * f;
+        ctx.fillStyle = "#ffb43a";
+        ctx.beginPath();
+        ctx.arc(0, tip, 9 + 22 * f, 0, Math.PI * 2);
+        ctx.fill();
+        // 横へ抜ける発射煙（反動の向きが分かる）
+        ctx.globalAlpha = 0.4 * f;
+        for (let k = -1; k <= 1; k += 2) {
+          ctx.beginPath();
+          ctx.arc(k * (14 + 16 * (1 - f)), tip + 14, 7 + 7 * (1 - f), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      ctx.fillStyle = "#4a4a3a";
+      ctx.strokeStyle = "#1a1a16";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, drawW * 0.4, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillRect(-4, -drawW * 0.95, 8, drawW * 0.6);
+    }
+    ctx.restore();
+    // 脚を全部折られた＝動けない。胴が無防備になったことを輪で見せる
+    if (hull.grounded) {
+      ctx.save();
+      ctx.globalAlpha = 0.30 + 0.25 * Math.sin(breathTime * 6);
+      ctx.strokeStyle = "#ff6040";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(hull.wx, hull.wy, hull.def.radius * 1.7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+// ---- v2.3.0: 複数パーツの敵の持ち方は**2通りある**。新しいグループ敵を足すときは（続き。この節の説明は enemy-walker-rail.js）----
+/** kind のグループだけ取り出す（鉄路側が自分の編成を引くのに使う）。 */
+function enemyGroupsOfKind(kind) {
+  const out = [];
+  for (const g of enemyGroups) if (g.kind === kind) out.push(g);
+  return out;
+}
+
+/**
+ * 残骸の描画。やられた車両は連結されたまま引きずられる。
+ * movers 側は alive=false を描かないので、ここで別に描く。
+ */
+function drawRailWrecks() {
+  for (const train of enemyGroupsOfKind("railTrain")) {
+    for (const u of train.units) {
+      if (u.alive || u.wx === undefined) continue;
+      const def = u.def;
+      const key = def.sprite ?? def.name;
+      const img = enemyImages[key];
+      const meta = ENEMY_SPRITE_META[key];
+      ctx.save();
+      ctx.translate(u.wx, u.wy);
+      ctx.rotate(Math.atan2(u.headingY, u.headingX) + Math.PI / 2);
+      if (img && meta) {
+        const drawW = def.radius * meta.drawScale;
+        const sc = drawW / img.naturalWidth;
+        // v2.7.0: 黒い板を重ねて潰れた車両にする（ctx.filter は iOS が無視する）
+        drawWreckSprite(key, img,
+                        -img.naturalWidth * sc * meta.px, -img.naturalHeight * sc * meta.py,
+                        drawW, img.naturalHeight * sc, 1, 1);
+      } else {
+        ctx.fillStyle = "#241f1a";
+        ctx.fillRect(-14, -40, 28, 80);
+      }
+      ctx.restore();
+      // くすぶる煙（残骸だと一目で分かるように）
+      const t = breathTime * 0.8 + (u.wreckSmoke ?? 0);
+      ctx.save();
+      ctx.fillStyle = "#6b6258";
+      for (let k = 0; k < 3; k++) {
+        const ph = (t + k * 0.33) % 1;
+        ctx.globalAlpha = 0.26 * (1 - ph);
+        ctx.beginPath();
+        ctx.arc(u.wx + Math.sin((t + k) * 2.1) * 10, u.wy - ph * 34, 5 + ph * 11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+/** 砲車の連装砲塔。車体の絵の上に重ね、車体とは別に旋回する。 */
+function drawRailTurrets() {
+  const img = enemyImages.railgun_turret;
+  for (const car of movers) {
+    if (!car.alive || !car.def || !car.def.carGun) continue;
+    const ang = car.turretAngle ?? Math.atan2(car.headingY, car.headingX);
+    const w = railTurretDrawW(car);
+    ctx.save();
+    ctx.translate(car.wx, car.wy);
+    ctx.rotate(ang + Math.PI / 2);
+    if (car.muzzleT > 0) ctx.translate(0, 7 * (car.muzzleT / 0.13));   // 発砲の反動
+    if (img) {
+      const sc = w / img.naturalWidth;
+      const h  = img.naturalHeight * sc;
+      ctx.drawImage(img, -w * 0.5, -h * RAIL_TURRET_PIVOT_Y, w, h);
+      if (car.muzzleT > 0) {
+        const f = car.muzzleT / 0.13;
+        const tip = -h * (1 - RAIL_TURRET_PIVOT_Y) - 2;
+        ctx.globalAlpha = f;
+        ctx.fillStyle = "#fff0c8";
+        ctx.beginPath();
+        ctx.moveTo(0, tip - 22 * f);
+        ctx.lineTo(-11 * f, tip + 10);
+        ctx.lineTo(11 * f, tip + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    } else {
+      ctx.fillStyle = "#3a3630";
+      ctx.strokeStyle = "#1a1a16";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.4, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillRect(-4, -w * 0.95, 8, w * 0.6);
+    }
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 列車の付け足し描画（砲車の砲口炎・衝角機関車の前照灯）。movers の上に重ねる。 */
+function drawRailExtras() {
+  for (const m of movers) {
+    if (!m.alive || !m.def) continue;
+    if (m.def.railRam) {
+      // 前照灯。線路の先へ伸びる光条で「この線は今ふさがっている」を見せる
+      const a = Math.atan2(m.headingY, m.headingX);
+      const alert = m.railAlert ?? 0;
+      ctx.save();
+      ctx.translate(m.wx, m.wy);
+      ctx.rotate(a);
+      const grad = ctx.createLinearGradient(0, 0, RAIL_HEADLIGHT_R, 0);
+      grad.addColorStop(0, `rgba(255,190,110,${0.30 + 0.35 * alert})`);
+      grad.addColorStop(1, "rgba(255,190,110,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(RAIL_HEADLIGHT_R, -46 - 26 * alert);
+      ctx.lineTo(RAIL_HEADLIGHT_R, 46 + 26 * alert);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+/** 案帳 DT-487 手直し: 動く砦の本体・後ろの扉（弱点。明るく脈打つ）・壊れた砲台の残骸を描く。
+ *  ctx は砦の位置・進む向き(+x)に回してある。絵が無ければ false */
+function drawMovingFortressSprite(m) {
+  const body = enemyImages.fortress_body, door = enemyImages.fortress_door;
+  if (!body || !door) return false;
+  const A = FORTRESS_ART, W = m.def.radius * A.bodyScale, H = W * A.bodyAspect;
+  ctx.save();
+  ctx.rotate(Math.PI / 2);   // 絵は前が上。後ろ＝絵の下
+  ctx.drawImage(body, -W / 2, -H / 2, W, H);
+  // 壊れた砲台：暗い残骸を台座に傾けて置き、細い煙を上げる
+  const tImg = enemyImages.fortress_gun, f = m._fortress;
+  if (f && tImg) {
+    const tL = MOVER_DEFS.fortress_turret.radius * A.turretLen, tW = tL * A.turretAspect;
+    const heading = Math.atan2(m.headingY, m.headingX);
+    for (const t of f.turrets) {
+      if (t.alive) continue;
+      const X = t.seat[1], Y = -t.seat[0];
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.rotate(wrapAngle(t.aim - heading) + (t._wreckTilt || 0));
+      ctx.drawImage(wreckDarkSpriteFor("fortress_gun", tImg), -tW / 2, -tL * A.turretPy, tW, tL);
+      ctx.restore();
+      for (let k = 0; k < 3; k++) {
+        const ph = (breathTime * 0.7 + k / 3 + (m.swayPhase ?? 0)) % 1;
+        ctx.globalAlpha = 0.35 * (1 - ph);
+        ctx.fillStyle = "#5a5450";
+        ctx.beginPath(); ctx.arc(X + ph * 6, Y - ph * 14, 3 + ph * 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  // 後ろの扉（弱点）：本体の後ろの壁から下ろした跳ね橋のようにはみ出し、まわりが温かく脈打つ
+  const dW = W * A.doorW, dH = dW * A.doorAspect;
+  const dy = H / 2 - dH * (1 - A.doorOut);
+  const pulse = 0.5 + 0.5 * Math.sin(breathTime * 4 + (m.swayPhase ?? 0));
+  ctx.globalAlpha = 0.25 + 0.3 * pulse;
+  ctx.fillStyle = "#ffc860";
+  ctx.beginPath(); ctx.ellipse(0, dy + dH * 0.5, dW * 0.8, dH * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.drawImage(door, -dW / 2, dy, dW, dH);
+  ctx.restore();
+  return true;
+}
+
+/** 案帳 DT-487 手直し: 動く砦の砲台1基（ctx は砲台の位置・狙う向き(+x)に回してある） */
+function drawFortressTurretSprite(t) {
+  const A = FORTRESS_ART, img = enemyImages.fortress_gun;
+  const L = t.def.radius * A.turretLen, W = L * A.turretAspect;
+  const muzzle = L * A.turretPy * FORTRESS_TURRET_MUZZLE;
+  if (img) {
+    ctx.save();
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(img, -W / 2, -L * A.turretPy, W, L);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = t.def.color;
+    ctx.beginPath(); ctx.arc(0, 0, t.def.radius * 0.85, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2a323e"; ctx.fillRect(0, -2.5, muzzle, 5);
+  }
+  if (t.flash > 0) {
+    ctx.globalAlpha = t.flash / FORTRESS_TURRET_FLASH;
+    ctx.fillStyle = "#ffe8a0";
+    ctx.beginPath(); ctx.arc(muzzle, 0, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawMovers() {
+  if (skyCarrierFalls.length > 0) drawSkyCarrierFalls();   // v3.87.0: 落ちていく浮き砦（甲板の敵より下）
+  // v3.23.0: 大都会は車が数千台あるので、画面の外の車・戦車・ヘリは描かない
+  const metroVb = worldShape === SHAPE_METRO ? getViewBoundsWorld(140) : null;
+  const flowerVb = worldShape === SHAPE_FLOWER ? getViewBoundsWorld(140) : null;   // 竜食い花の園は花と蜂が千近くあるので、画面の外は描かない
+  for (const m of movers) {
+    if (!m.alive) continue;
+    const def = m.def;
+    if (flowerVb && (def.flowerPlant || def.flowerBee) &&
+        (m.wx < flowerVb.minX || m.wx > flowerVb.maxX || m.wy < flowerVb.minY || m.wy > flowerVb.maxY)) continue;
+    if (def.hero) { drawHero(m); continue; }   // v3.35.0
+    if (def.serpentHead) continue;             // v3.102.0: 大蛇は drawSerpents が胴ごと描く
+    if (def.queenPetal) continue;              // v3.147.0（案帳 DT-339）: 女王花の花びらは drawFlowerUnder が描く（体力の帯も出さない）
+    if (def.spitter) { drawSpitter(m); continue; }   // v3.103.0
+    if (def.sword) {   // v3.122.0（案帳 DT-535）
+      drawSwordUnit(m);
+      // v3.143.0（案帳 DT-580・Shooter「このでかい敵のHpゲージがない」）: 剣の道の国の敵は専用の絵で描いて下の体力の帯を通らないので、
+      // 大物（大太刀・剣の巨獣＝showHpBar）にはここで帯を出す。数の多い剣士・足軽は今までどおり出さない（帯で埋もれるため）
+      if (def.showHpBar) drawMoverHpBar(m);
+      continue;
+    }
+    if (metroVb && (def.roadRunner || def.metroGun) &&
+        (m.wx < metroVb.minX || m.wx > metroVb.maxX || m.wy < metroVb.minY || m.wy > metroVb.maxY)) continue;
+    // v1.0.6: 巨人型だけ**描画用の向き**を使う（踏み替えの補間）。
+    // 他の敵は drawAngle を持たないので従来どおり heading をそのまま読む。
+    const angle = m.drawAngle !== undefined ? m.drawAngle : Math.atan2(m.headingY, m.headingX);
+
+    // v0.42: 潜行中は本体を描かず、地面の膨らみ（土煙の輪）だけにする＝無敵なのが一目で分かる。
+    if (m.submerged) {
+      const t = breathTime * 2 + (m.swayPhase ?? 0);
+      ctx.save();
+      ctx.globalAlpha = 0.30;
+      ctx.fillStyle = def.color;
+      ctx.beginPath();
+      ctx.ellipse(m.wx, m.wy, def.radius * (0.9 + 0.08 * Math.sin(t)), def.radius * 0.55, angle, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = def.glowColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(m.wx, m.wy, def.radius * 1.15, def.radius * 0.7, angle, 0, Math.PI * 2);
+      ctx.stroke();
+      // まもなく浮上: 残り0.8秒で輪が強く脈打つ（叩く準備をさせる）
+      if (m.submergeTimer !== undefined && m.submergeTimer < 0.8) {
+        ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(breathTime * 16));
+        ctx.beginPath();
+        ctx.arc(m.wx, m.wy, def.radius * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      continue;
+    }
+
+    ctx.save();
+    ctx.translate(m.wx, m.wy);
+
+    // v0.42: 鏡の盾兵の盾。**正面（進行方向）に弧を描く**ので、どちらから殴れば通るかが見える。
+    if (def.shieldArc !== undefined) {
+      ctx.save();
+      ctx.rotate(angle);
+      const rr = def.radius + 7;
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = "#dff0ff";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, -def.shieldArc, def.shieldArc);
+      ctx.stroke();
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = "#9fd8ff";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, -def.shieldArc, def.shieldArc);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // v0.59: 押してくる敵の標識。**外へ広がり続ける二重の輪＋4方向のくさび**で
+    // 「こいつは押す」を一目で読ませる（Shooter指示「見た目でわかるように」）。
+    // 種類ごとの絵は流用なので、識別はこの共通の標識が担う。
+    // 攻撃の瞬間ではなく**常時**出す＝近づく前に判断できる。
+    if (def.knockback) {
+      const kphase = (breathTime * 0.75 + (m.swayPhase ?? 0)) % 1;
+      for (let k = 0; k < 2; k++) {
+        const ph = (kphase + k * 0.5) % 1;
+        ctx.globalAlpha = 0.50 * (1 - ph);
+        ctx.strokeStyle = KNOCKBACK_MARK_COLOR;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, def.radius * (0.85 + ph * 1.25), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // 外向きのくさび4つ（輪と同じ位相で外へ流れる＝押し出す向きが分かる）
+      const wedge = def.radius * (1.15 + 0.35 * Math.sin(breathTime * 3 + (m.swayPhase ?? 0)));
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = KNOCKBACK_MARK_COLOR;
+      for (let k = 0; k < 4; k++) {
+        const a = k * (Math.PI / 2) + Math.PI / 4;
+        const cosA = Math.cos(a), sinA = Math.sin(a);
+        ctx.beginPath();
+        ctx.moveTo(cosA * (wedge + 7), sinA * (wedge + 7));
+        ctx.lineTo(cosA * wedge - sinA * 4.2, sinA * wedge + cosA * 4.2);
+        ctx.lineTo(cosA * wedge + sinA * 4.2, sinA * wedge - cosA * 4.2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 外周グロー（存在感。v0.24: エリートは赤／財宝馬車は金の、大きく明るいオーラで際立たせる）
+    const bigGlow = def.elite || def.treasure;
+    ctx.globalAlpha = bigGlow ? 0.35 : 0.20;
+    ctx.fillStyle = def.glowColor;
+    ctx.beginPath();
+    ctx.arc(0, 0, def.radius * (bigGlow ? 1.9 : 1.5), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1.0;
+
+    // v0.7: Gemini生成スプライトがあれば画像描画（実測ピボット・前方方向補正つき）。
+    // 読めなかった敵だけ従来のベクター描画にフォールバックする。
+    // v0.13: マンモス・騎士は個体分割され、単体スプライトがこの通常パスで描かれる
+    const spriteKey = def.sprite ?? def.name;   // v0.24: エリートは既存スプライトを流用
+    const enemyImg = enemyImages[spriteKey];
+    if (enemyImg) {
+      const meta  = ENEMY_SPRITE_META[spriteKey];
+      // v1.7.0: 巨獣の拳は振りかぶるほど大きく描く。真俯瞰では「振り上げた」を
+      // 高さで表せないので、拡大と濃い落ち影で代わりにする。
+      const lift  = m.armCharge ? 1 + 0.26 * m.armCharge
+                  : m.footAir   ? 1 + 0.30 * m.footAir
+                  : 1;
+      const drawW = def.radius * meta.drawScale * lift;
+      const s     = drawW / enemyImg.naturalWidth;
+      const drawH = enemyImg.naturalHeight * s;
+      const phase = m.swayPhase ?? 0;
+
+      // v0.9: 浮遊ユニット（守護像・気球）は地面に落ち影を描いて高度感を出す
+      if (meta.hover || def.flying) {
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.ellipse(5 * lift * lift, 8 * lift * lift,
+                    def.radius * 0.85 * lift, def.radius * 0.55 * lift, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1.0;
+      }
+
+      if (meta.forward === "up")        ctx.rotate(angle + Math.PI / 2);
+      else if (meta.forward === "down") ctx.rotate(angle - Math.PI / 2);
+
+      // v0.9: 生気づけアニメーション。静止画のまま滑るのを防ぐ
+      if (meta.hover) {
+        // 浮遊: 呼吸のような脈動＋ゆっくり漂う傾き（守護像＝歩行アニメ不要のデザイン）
+        const bob = Math.sin(breathTime * 2.2 + phase);
+        ctx.rotate(bob * 0.06);
+        const sc = 1 + bob * 0.045;
+        ctx.scale(sc, sc);
+      } else if (def.name === "balloon") {
+        ctx.rotate(Math.sin(breathTime * 0.9 + phase) * 0.07);
+      } else if (!isRailVehicle(def)) {
+        // 地上ユニット: 歩行スイング（車両の甲鉄艦はごく控えめに）
+        // v2.1.0: 鉄路の敵は揺れない。レールに乗っているものが左右に首を振るのは変
+        //（Shooter判定「列車が揺れながら走るのは変」）
+        const swayAmp = def.name === "ironclad" ? 0.02 : 0.05;
+        ctx.rotate(Math.sin(breathTime * 5.0 + phase) * swayAmp);
+      }
+
+      ctx.drawImage(
+        enemyImg,
+        -enemyImg.naturalWidth  * s * meta.px,
+        -enemyImg.naturalHeight * s * meta.py,
+        drawW, drawH,
+      );
+      ctx.restore();
+    } else {
+    ctx.rotate(angle);
+    if (def.name === "mammoth") {
+      // v0.13: 単体マンモス（楕円1体＋牙）。個体分割によりフォールバックも1頭分
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "rgba(255,255,255,0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 16, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 牙
+      ctx.strokeStyle = "#f0e0c0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(12, -4); ctx.lineTo(20, -8);
+      ctx.moveTo(12,  4); ctx.lineTo(20,  8);
+      ctx.stroke();
+    } else if (def.name === "colossus") {
+      // 歩く神像: 胴体の縦長矩形＋頭部円＋肩
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(-10, -16, 22, 32);
+      ctx.strokeRect(-10, -16, 22, 32);
+      ctx.beginPath();
+      ctx.arc(16, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 目（眼光の源）
+      ctx.fillStyle = "#ff4040";
+      ctx.beginPath();
+      ctx.arc(19, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (def.name === "knights") {
+      // v0.13: 単体騎士（盾1枚＋槍先）。個体分割によりフォールバックも1兵分
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "rgba(60,70,90,0.8)";
+      ctx.lineWidth = 1;
+      ctx.fillRect(-7, -6, 14, 12);
+      ctx.strokeRect(-7, -6, 14, 12);
+      // 槍先（進行方向）
+      ctx.strokeStyle = "#d0d8e8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(7, 0); ctx.lineTo(13, 0);
+      ctx.stroke();
+    } else if (def.name === "raider") {
+      // v0.8 レイダー: 小型の赤い牙獣（シェブロン型）。画像なしのベクター専用
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "rgba(255,160,160,0.7)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(11, 0);       // 鼻先
+      ctx.lineTo(-2, -7);
+      ctx.lineTo(-8, -4);
+      ctx.lineTo(-5, 0);       // 尾の付け根のくびれ
+      ctx.lineTo(-8, 4);
+      ctx.lineTo(-2, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // 牙
+      ctx.strokeStyle = "#ffe0e0";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(8, -3); ctx.lineTo(12, -5);
+      ctx.moveTo(8, 3);  ctx.lineTo(12, 5);
+      ctx.stroke();
+    } else if (def.name === "prism_bearer") {
+      // v3.68.0 プリズム運び（DT-015）: 灰青の大きな胴と、担いだ水色の三角プリズム。プリズムは狙う向き（光線の扇の向き）を指す
+      ctx.fillStyle = def.color;
+      ctx.beginPath(); ctx.ellipse(-6, 0, 22, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#3a4a58"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#5a6a7a";
+      ctx.beginPath(); ctx.arc(-6, -15, 6, 0, Math.PI * 2); ctx.arc(-6, 15, 6, 0, Math.PI * 2); ctx.fill();
+      // v3.72.0（DT-015 手直し）: 自分では撃たない。プリズムは進む向きのまま、ほかの光線が当たっている間だけ白く光る
+      ctx.save();
+      const active = !!m.prismLit;
+      ctx.fillStyle = active ? "rgba(245,255,255,0.95)" : "rgba(190,245,255,0.9)";
+      ctx.strokeStyle = "#2a5a70"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(-8, -17); ctx.lineTo(-8, 17); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(24, 0); ctx.stroke();
+      ctx.restore();
+    } else if (def.name === "moving_fortress") {
+      // v3.54.0 動く砦: 四角い塔と四隅の砲台。後ろ（-x）の扉だけ明るい＝弱点
+      // 案帳 DT-487 手直し: 本体・扉・壊れた砲台の残骸を絵で組み立てる（生きている砲台は別の敵として上に重なる）
+      if (!drawMovingFortressSprite(m)) {
+        const k = def.radius / 42;   // v3.111.0: 絵が読めないときの四角も砦の大きさに合わせる
+        ctx.fillStyle = def.color;
+        ctx.fillRect(-34 * k, -34 * k, 68 * k, 68 * k);
+        ctx.strokeStyle = "#3a4452"; ctx.lineWidth = 3; ctx.strokeRect(-34 * k, -34 * k, 68 * k, 68 * k);
+        ctx.fillStyle = "#e8c080"; ctx.fillRect(-38 * k, -12 * k, 8 * k, 24 * k);
+        ctx.fillStyle = "#2a323e"; ctx.fillRect(-14 * k, -14 * k, 28 * k, 28 * k);
+      }
+    } else if (def.titan) {
+      // v3.74.0（案帳 DT-484）: 岩脚の巨像の胴（脚は drawStoneTitanUnder が先に敷く）
+      if (!drawStoneTitanSprite(m)) {
+        ctx.fillStyle = def.color; ctx.strokeStyle = "#3a322a"; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.lineTo(Math.cos(a) * def.radius, Math.sin(a) * def.radius); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    } else if (def.rockGiant) {
+      // v3.77.0（案帳 DT-509）: 岩の巨人の胴と腕（足は drawRockGiantUnder が先に敷く）
+      if (!drawRockGiantSprite(m)) {
+        ctx.fillStyle = def.color; ctx.strokeStyle = "#3a322a"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(0, 0, def.radius * 0.9, def.radius * 1.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    } else if (def.fortressTurret) {
+      // 案帳 DT-487 手直し: 動く砦の四隅の砲台。狙う向き（heading）へ回る。撃った瞬間は砲口が光る
+      drawFortressTurretSprite(m);
+    } else if (def.name === "rush_gate") {
+      // v3.54.0 湧き出る門: 地面に開いた紫の渦（回して見せる。向きは無いので回転を打ち消す）
+      ctx.rotate(-angle + breathTime * 1.5);
+      ctx.fillStyle = def.color;
+      ctx.beginPath(); ctx.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = def.glowColor; ctx.lineWidth = 2;
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(0, 0, 18 - k * 5, 11 - k * 3, k * 0.6, 0, Math.PI * 1.4); ctx.stroke(); }
+    } else if (def.name === "war_elephant") {
+      // v3.60.0 戦象: 灰色の大きな胴・頭・耳・牙・鼻。背には木の輿（弓兵が乗る台）
+      ctx.fillStyle = def.color;
+      ctx.beginPath(); ctx.ellipse(-4, 0, 26, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#7c8188";
+      ctx.beginPath(); ctx.ellipse(18, -12, 7, 10, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(18, 12, 7, 10, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = def.color;
+      ctx.beginPath(); ctx.arc(24, 0, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#f0ead8"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(29, -5); ctx.quadraticCurveTo(37, -7, 40, -3); ctx.moveTo(29, 5); ctx.quadraticCurveTo(37, 7, 40, 3); ctx.stroke();
+      ctx.strokeStyle = "#7c8188"; ctx.lineWidth = 4; ctx.lineCap = "round";
+      const sw = Math.sin(breathTime * 3 + (m.swayPhase ?? 0)) * 4;
+      ctx.beginPath(); ctx.moveTo(32, 0); ctx.quadraticCurveTo(40, sw, 44, sw * 1.6); ctx.stroke();
+      ctx.lineCap = "butt";
+      ctx.fillStyle = "#8a5a2a"; ctx.strokeStyle = "#4a3016"; ctx.lineWidth = 1.2;
+      ctx.fillRect(-21, -13, 23, 26); ctx.strokeRect(-21, -13, 23, 26);
+      if (elephantRidersLeft(m)) { ctx.strokeStyle = "rgba(255,230,160,0.5)"; ctx.lineWidth = 1.5; ctx.strokeRect(-23, -15, 27, 30); }
+    } else if (def.name === "war_elephant_rider") {
+      // v3.60.0 戦象の背の弓兵: 小さな青灰の兵と弓
+      ctx.fillStyle = def.color;
+      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#d8c8a0"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(2, 0, 5, -1.1, 1.1); ctx.stroke();
+    } else if (def.scythe) {
+      // v3.60.0 鎌付き戦車: 馬・車体・車輪。右（+y）にだけ銀の三日月の鎌。走るときらっと光る
+      // 案帳 DT-239 手直し: 車体と鎌は別々の絵を組み立てる（drawScytheChariotSprite）。車列の強化版も同じ絵
+      if (m.sc) for (const p of m.sc.trail) {   // 砂煙（世界座標なので回転を外して描く）
+        const k = 1 - p.t / SCYTHE_TRAIL_LIFE;
+        ctx.save(); ctx.rotate(-angle); ctx.globalAlpha = 0.18 * k; ctx.fillStyle = "#c8b890";
+        ctx.beginPath(); ctx.arc(p.x - m.wx, p.y - m.wy, 6 + 6 * (1 - k), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      if (!drawScytheChariotSprite(m)) {
+        ctx.fillStyle = "#8a6038";
+        ctx.beginPath(); ctx.ellipse(22, 0, 10, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(32, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#4a3418"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(4, 0); ctx.stroke();
+        ctx.fillStyle = "#2a2a30"; ctx.fillRect(-6, -13, 8, 4); ctx.fillRect(-6, 9, 8, 4);
+        ctx.fillStyle = def.color; ctx.fillRect(-10, -9, 15, 18);
+        ctx.strokeStyle = "#3a4458"; ctx.lineWidth = 1.2; ctx.strokeRect(-10, -9, 15, 18);
+        const glint = 0.6 + 0.4 * Math.abs(Math.sin(breathTime * 7 + (m.swayPhase ?? 0)));
+        ctx.fillStyle = "#dfe6ee"; ctx.strokeStyle = "#8a96a8"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(-3, 10); ctx.quadraticCurveTo(-8, 30, 8, SCYTHE_LEN); ctx.quadraticCurveTo(4, 28, 3, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = glint; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-4, 16); ctx.quadraticCurveTo(-6, 30, 7, SCYTHE_LEN - 2); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    } else if (def.heroMate) {
+      drawHeroMateBody(m);
+    } else if (def.flowerPlant) {
+      drawFlowerPlant(m, angle);   // v3.147.0（案帳 DT-339）: 画像生成の花（閉じた花・口の開いた花）／2回目の紫・黄・橙の花と芽は描いて作る
+    } else if (def.flowerBee) {
+      drawFlowerBee(m);
+    } else if (def.queenPetal) {
+      // 女王花の花びらは drawFlowerUnder が輪に並べて描く
+    } else if (def.bombBatter) {
+      drawBombBatter(m);   // v3.146.0（案帳 DT-333）: 画像なしのベクター専用
+    } else if (def.bombRoller) {
+      drawBombRoller(m);
+    } else if (OTHER_HUMAN_LOOK[def.name]) {
+      drawOtherHuman(m, angle);   // v3.215.0（DT-579）: 遠矢の弓隊・落下兵・雷凧の兵・竜狩りの騎士・行商の護衛（丸をやめて人の体）
+    } else if (def.skyCarrier) {
+      drawSkyCarrierBody(m, angle);   // v3.87.0（案帳 DT-124・2回目）: 画像なしのベクター専用
+    } else if (def.skyMine) {
+      drawSkyMine(m, angle);   // v3.95.0（案帳 DT-179）: 画像なしのベクター専用
+    } else if (def.name === "ring_rider") {
+      drawRingRiderBody(m, angle);   // v3.97.0（案帳 DT-207）: 画像なしのベクター専用
+    } else if (def.blastRock) {
+      drawBlastRockBody(m, angle);   // v3.112.0（案帳 DT-168）: 画像なしのベクター専用
+    } else if (def.windRider) {
+      drawWindRider(m, angle);   // v3.78.0（案帳 DT-124）: 画像なしのベクター専用
+    } else if (def.name === "troop_airship") {
+      // v3.63.0 落下兵の飛行船: 大きな楕円の気嚢・尾翼・下のゴンドラ。地面に影
+      ctx.save(); ctx.rotate(-angle); ctx.globalAlpha = 0.22; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(10, 16, 30, 13, angle, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.fillStyle = def.color; ctx.strokeStyle = "#3a4458"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(0, 0, 32, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(60,70,90,0.5)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-26, -5); ctx.lineTo(26, -5); ctx.moveTo(-26, 5); ctx.lineTo(26, 5); ctx.stroke();
+      ctx.fillStyle = "#5a6478";
+      ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(-40, -11); ctx.lineTo(-36, 0); ctx.lineTo(-40, 11); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#4a3a28"; ctx.fillRect(-8, -4, 16, 8);
+    } else if (def.name === "caravan") {
+      // v3.45.0 行商の隊: 荷を背負った獣（楕円の胴・頭）と、背中の木箱2つ。画像なしのベクター専用
+      ctx.fillStyle = def.color;
+      ctx.beginPath(); ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(15, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#c09860"; ctx.strokeStyle = "#5a4020"; ctx.lineWidth = 1;
+      ctx.fillRect(-9, -7, 7, 6); ctx.strokeRect(-9, -7, 7, 6);
+      ctx.fillRect(-9, 1, 7, 6);  ctx.strokeRect(-9, 1, 7, 6);
+      ctx.fillStyle = "#e8d8b0";   // 手綱を引く商人
+      ctx.beginPath(); ctx.arc(22, 5, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (def.name === "balloon") {
+      // 爆撃気球: 丸い気嚢＋吊り索＋ゴンドラ（回転させず常に上向きで描く）
+      ctx.rotate(-angle); // 気球は姿勢を回転させない
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "rgba(255,230,180,0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -4, 15, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 気嚢の縦帯
+      ctx.strokeStyle = "rgba(60,40,20,0.5)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -16); ctx.lineTo(0, 8);
+      ctx.moveTo(-9, -13); ctx.lineTo(-6, 6);
+      ctx.moveTo(9, -13); ctx.lineTo(6, 6);
+      ctx.stroke();
+      // ゴンドラ
+      ctx.fillStyle = "#4a3520";
+      ctx.fillRect(-5, 10, 10, 6);
+      ctx.beginPath();
+      ctx.moveTo(-6, 8); ctx.lineTo(-9, 2);
+      ctx.moveTo(6, 8); ctx.lineTo(9, 2);
+      ctx.strokeStyle = "rgba(30,20,10,0.8)";
+      ctx.stroke();
+    } else {
+      // 陸上甲鉄艦: 細長い装甲艦体＋砲塔
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(26, 0);
+      ctx.lineTo(14, -11);
+      ctx.lineTo(-22, -11);
+      ctx.lineTo(-28, 0);
+      ctx.lineTo(-22, 11);
+      ctx.lineTo(14, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#2a3540";
+      for (const tx of [-12, 2]) {
+        ctx.beginPath();
+        ctx.arc(tx, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    } // v0.7: 画像/ベクター分岐の閉じ
+
+    if (m.eggs > 0) drawMoverEggs(m, angle);   // v3.88.0（案帳 DT-508）: 持っている卵を体の飾りとして見せる
+
+    // HPバー（ボスバーの縮小版）。
+    // v0.13: pack個体（マンモス・騎士）は頭数が多くバーが常時出ると視覚ノイズに
+    // なるため、被弾している個体だけ表示する。単独の大物は従来どおり常時表示
+    const hpRatio = Math.max(0, m.hp / m.maxHp);
+    // v1.8.0: def.hpBarWhenHurt も pack と同じ扱い（多脚戦車の脚6本が常時バーを出すと
+    // 戦車そのものがバーに埋もれる）
+    if ((m.packId === undefined && !def.hpBarWhenHurt) || hpRatio < 1) drawMoverHpBar(m);
+
+    // v0.76: 旧「眼光ビーム」（対象へ伸びる細い赤線）の描画はここにあったが、
+    // レーザー一撃に置き換えたので drawLaserStrikes 側に集約した。
+  }
+
+  // 衝撃波リング（マンモス踏鳴らし・ボスノヴァ共用。色は発生源が指定）
+  for (const fx of shockwaveFxList) {
+    const progress = 1 - fx.life / SHOCKWAVE_FX_DURATION;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - progress) * 0.7;
+    ctx.strokeStyle = fx.color ?? "#d0a060";
+    ctx.lineWidth = Math.max(1, 4 * (1 - progress));
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, fx.maxR * progress, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+const LANCE_COLOR         = "rgba(255,208,96,0.95)";
+
+// ---- v3.48.0: 竜玉施設（案帳 DT-238・Shooter指示）— 町側の特殊個体（続き。この節の説明は enemy-orb-facilities.js）----
+const ORB_BELL_WARN        = 0.8;    // 鳴る前に輪が縮み始める（秒）
+
+/** v3.44.0: 宝のある町の上に印を出す（地図・ミニマップには出さない）。
+ * v3.44.2: 旗をやめ、青白く光る竜玉にする（竜玉のものは青白く光る、で揃える。案帳 DT-238） */
+const TREASURE_ORB_R      = 13;   // 竜玉の半径（ワールド px）
+const TREASURE_ORB_LIFT   = 30;   // 町の中心からどれだけ上に浮かべるか
+const TREASURE_GLOW_R     = 60;
+function drawTreasureFlags() {
+  if (orbFacilities.size === 0) return;
+  const t = performance.now() / 1000;   // 見た目だけの揺れ
+  ctx.save();
+  for (const [idx, f] of orbFacilities) {
+    if (!orbFacilityKindAlive(idx)) continue;
+    const s = f.s, st = townStats.get(idx);
+    const bob = Math.sin(t * 2.2 + idx) * 3, pulse = 0.5 + 0.5 * Math.sin(t * 3 + idx);
+    // v3.48.0: 竜玉の結界塔は町の建物を青白い膜で包む
+    if (f.kind === "barrier" && st) {
+      const meta = townMetaList.find(m => m.cx === st.cx && m.cy === st.cy);
+      const r = (meta && meta.maxExtent ? meta.maxExtent : 160) + 30;
+      ctx.globalAlpha = 0.10 + 0.05 * pulse;
+      ctx.fillStyle = ORB_COLOR;
+      ctx.beginPath(); ctx.arc(st.cx, st.cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.35 + 0.2 * pulse;
+      ctx.strokeStyle = ORB_COLOR; ctx.lineWidth = 2;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.arc(st.cx, st.cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // 施設を包む青白い光（砲台の射程の輪と見分けがつくよう、輪ではなく光で）
+    const glowR = s.radius + TREASURE_GLOW_R * 0.6;
+    const glow = ctx.createRadialGradient(s.wx, s.wy, 4, s.wx, s.wy, glowR);
+    glow.addColorStop(0, "rgba(170,225,255,0.5)"); glow.addColorStop(1, "rgba(170,225,255,0)");
+    ctx.globalAlpha = 0.7 + 0.3 * pulse;
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(s.wx, s.wy, glowR, 0, Math.PI * 2); ctx.fill();
+    // 鐘楼：鳴る前に輪が縮み、鳴った瞬間に町へ広がる
+    if (f.kind === "bell") {
+      const toBeat = ORB_BELL_PERIOD - f.t;
+      ctx.strokeStyle = ORB_COLOR;
+      if (toBeat < ORB_BELL_WARN) {
+        ctx.globalAlpha = 0.9; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(s.wx, s.wy, s.radius + 8 + 50 * (toBeat / ORB_BELL_WARN), 0, Math.PI * 2); ctx.stroke();
+      }
+      if (f.pulse > 0) {
+        const k = 1 - f.pulse / 0.5;
+        ctx.globalAlpha = 1 - k; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(s.wx, s.wy, s.radius + 20 + 220 * k, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    // 竜玉炉：施設のまわりを回る小さな火の粉
+    if (f.kind === "furnace") {
+      ctx.fillStyle = "#ffd0a0";
+      for (let k = 0; k < 5; k++) {
+        const a = t * 2.4 + k * (Math.PI * 2 / 5), r = s.radius + 10;
+        ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 6 + k);
+        ctx.beginPath(); ctx.arc(s.wx + Math.cos(a) * r, s.wy + Math.sin(a) * r, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // 大砲：撃つ前の1秒、砲口に光が溜まる
+    if (f.kind === "cannon" && f.t > ORB_CANNON_PERIOD - 1) {
+      const k = f.t - (ORB_CANNON_PERIOD - 1);
+      ctx.globalAlpha = 0.4 + 0.6 * k; ctx.fillStyle = ORB_COLOR;
+      ctx.beginPath(); ctx.arc(s.wx, s.wy, 6 + 10 * k, 0, Math.PI * 2); ctx.fill();
+    }
+    // 浮かぶ竜玉（芯は白、縁は青）と、種類の印
+    const x = s.wx, y = s.wy - TREASURE_ORB_LIFT + bob;
+    ctx.globalAlpha = 1;
+    const orb = ctx.createRadialGradient(x - 4, y - 4, 1, x, y, TREASURE_ORB_R);
+    orb.addColorStop(0, "#ffffff"); orb.addColorStop(0.45, "#c8f0ff"); orb.addColorStop(1, "#4aa8e8");
+    ctx.fillStyle = orb;
+    ctx.beginPath(); ctx.arc(x, y, TREASURE_ORB_R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(220,245,255,${0.5 + 0.4 * pulse})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, TREASURE_ORB_R + 4 + pulse * 3, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(ORB_FACILITY_DEFS[f.kind].icon, x, y - TREASURE_ORB_R - 12);
+  }
+  ctx.restore();
+}
+
+const LANCE_FX_LIFE = 0.22;
+
+/** 先頭の金の縁取りと、槍の突きの筋（竜の上に描く） */
+function drawLance() {
+  for (let k = lanceThrustFx.length - 1; k >= 0; k--) if (breathTime - lanceThrustFx[k].born >= LANCE_FX_LIFE || breathTime < lanceThrustFx[k].born) lanceThrustFx.splice(k, 1);
+  if (lanceIdx < 0 && lanceThrustFx.length === 0) return;
+  ctx.save();
+  ctx.strokeStyle = LANCE_COLOR; ctx.lineCap = "round";
+  if (lanceAlive(lanceIdx)) {
+    const i = lanceIdx;
+    ctx.lineWidth = 2.5;
+    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(breathTime * 8);
+    ctx.beginPath(); ctx.arc(px[i], py[i], 11 * boidBodyScale(i), 0, Math.PI * 2); ctx.stroke();
+  }
+  for (const f of lanceThrustFx) {
+    const u = (breathTime - f.born) / LANCE_FX_LIFE;
+    ctx.globalAlpha = 1 - u;
+    ctx.lineWidth = 5 * (1 - u) + 1;
+    const r0 = f.r * 0.3, r1 = f.r * (0.6 + 0.4 * u);
+    ctx.beginPath();
+    ctx.moveTo(f.x + Math.cos(f.a) * r0, f.y + Math.sin(f.a) * r0);
+    ctx.lineTo(f.x + Math.cos(f.a) * r1, f.y + Math.sin(f.a) * r1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}

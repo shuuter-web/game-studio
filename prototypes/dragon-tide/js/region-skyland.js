@@ -1,73 +1,15 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の浮き城の空の地域（案帳 DT-639 で index.html から分けた）
+// Dragon Tide の浮き城の空の仕掛けと敵（浮島・浮き砦・風乗り・戦象・雷凧・機雷・鎌付き戦車）（案帳 DT-671 で役割ごとに並べ直した）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-// =====================================================================
-// v3.78.0: 浮き城の空（SHAPE_SKYLAND・案帳 DT-124・1回目）
-// =====================================================================
-// 地面は雲海。緑の浮島がいくつも浮かび、町は島の上に建つ。大きな雲の影がゆっくり流れ、白い風の筋が画面を横切る。
-// 遊び方はほかの地域と同じ（町を焼いて首都を取る）。違うのは2点だけ（Shooter「仕掛けを作ることが目的にならないで。
-// 見た目にマッチした、目先を変える演出や敵で楽しませる」）:
-//   1. 地上を歩く敵は生まれた島から出られない。縁で止まり、縁に沿って向きを変える。竜は雲海の上を自由に飛べるので、
-//      島と島の隙間は「地上の敵が追ってこられない場所」になる。ただし縁から雲海の上へは弾を撃ってくる
-//   2. 風乗りの兵（凧のような翼で滑空する兵）が、群れの横をまっすぐ通り過ぎながら槍を投げていく
-// 竜も敵も同じ高さ（高低の切り替えも、上から落ちてくるものも無い）。
-// 島の当たり判定は「円の和（lobes）」＋「200px格子の引き当て表」。縁は円の境界へ射影するだけなので、
-// 1体1フレームあたり円を最大9個調べるだけ（多角形の内外判定は使わない）。
-const SKY_CLOUD_BG          = "#c3d6ea";   // 雲海の地色。真っ白だと白い軌跡も島の影も読めないので少し青を落とし、白い雲の塊を上に重ねる
-const SKY_GRASS_COLOR       = "#69985a";
-const SKY_GRASS_RIM         = "#a9cf8a";
-const SKY_CLIFF_LIGHT       = "#9a7a56";
-const SKY_CLIFF_DARK        = "#64482f";
-const SKY_SHADOW_COLOR      = "rgba(64, 92, 132, 0.30)";
-const SKY_SHADOW_SOFT_COLOR = "rgba(64, 92, 132, 0.12)";
-const SKY_SHADOW_DX         = 34;          // 島の影は雲海の下へ、右下にずれて落ちる
-const SKY_SHADOW_DY         = 62;
-const SKY_CLIFF_DEPTH       = 16;          // 島の下の岩肌の厚み（真俯瞰で「浮いている」を見せる）
-const SKY_RIM_WIDTH         = 5;
-const SKY_STONE_COLOR       = "#cfd3d6";   // 天空城の石の台座
-const SKY_STONE_EDGE        = "#8d949c";
-const SKY_TOWN_SCALE_MIN    = 0.45;        // 町の大きさ（島に収まるよう抑える。ふつうの町は約1.0。v3.84.0: 0.60〜0.95 → 0.45〜1.0 で大小をつける）
-const SKY_TOWN_SCALE_MAX    = 1.0;
-// v3.84.0（案帳 DT-124 手直し・Shooter「初期地点以外の浮島が整然と碁盤の目状に並びすぎていておかしい。浮島はもっと大小つけて」）:
-// 町の島は格子のマスではなく、ワールドのどこでも投げて、ほかの島と離れていれば置く（離す幅にもばらつきを足す）
-const SKY_TOWN_TRIES        = 2400;        // 町の中心を投げる回数
-const SKY_TOWN_SPACING_JITTER = 320;       // 島どうしの隙間に足すばらつきの上限（詰まった所と開いた所ができる）
-// v3.86.0（案帳 DT-124 手直し・Shooter「他の島と離れていれば、を条件にする必要がない。町が隣接して大きな島になったりして欲しい」）:
-// 町どうしは「町の外縁が重ならない」だけを守り、離す幅の下限をやめた。さらに一部の町はわざと既にある町の隣に置き、
-// 外縁どうしが近い町の島はつなげて1つの大きな島にする（地上の敵はつながった島の中を行き来できる）
-const SKY_TOWN_CLUSTER_P    = 0.3;         // 町を既にある町の隣に置く割合
-const SKY_TOWN_CLUSTER_GAP  = 90;          // 隣に置くときの外縁どうしの隙間の上限
-const SKY_TOWN_MERGE_SLACK  = 100;         // 島の外縁どうしの隙間がこれより狭い町の島はつなげる
-const SKY_TOWN_BRIDGE_STEPS = 4;           // つなぐ2つの町の中心の間に置く円の数
-const SKY_TOWN_BRIDGE_R     = 0.62;        // つなぐ円の半径（小さいほうの町の外縁×これ）
-const SKY_TOWN_SIZE_SKEW    = 1.6;         // 大きさの偏り（1より大きいと小さめの町が多く、ときどき大きな町）
-const SKY_WORLD_MARGIN      = 260;         // ワールドの縁から島の中心までの余白
-const SKY_TOWN_GROW_MAX     = 0.9;         // 町の島を町の外縁より広げる割合の上限（島ごとにばらつく。広い島の端に町が載る形もできる）
-const SKY_TOWN_GROW_SKEW    = 1.5;
-const SKY_DECOR_TRIES       = 400;         // 町の無い小島を投げる回数
-const SKY_DECOR_COUNT       = 30;          // 町の無い小島の上限
-const SKY_DECOR_SIZE_SKEW   = 2.0;
-// v3.84.0（同・Shooter「スタート地点近くに島がなく何にも強化できないまま強い街にあたる」）:
-// 出発地のまわりの小集落（ほかの地域で最初に焼いて育つ場所）の下に小島を浮かべる。雲海に落ちる集落は消えるので、
-// 島を足さないと出発地の近くは出発地の小島だけになっていた
-const SKY_HAMLET_RANGE      = 2300;        // 出発地からこの距離までの小集落に島を付ける
 const SKY_HAMLET_MAX        = 12;          // 小集落の島の上限
 const SKY_HAMLET_GATHER_R   = 150;         // 集落の目印の建物からこの距離の家を同じ集落とみなす
 const SKY_HAMLET_PAD        = 46;          // 集落の家の外側から島の縁までの余白
-const SKY_TOWN_REACH_BASE   = 372;         // 町の中心から一番遠い棟までの上限（倍率1.0のとき・実測）
-const SKY_ISLAND_PAD        = 60;          // 町の外縁から島の縁までの余白
-const SKY_ISLAND_GAP        = 60;          // 島と島の最低限の隙間
-const SKY_EXTRA_MAX         = 0.35;        // 町の外縁よりどれだけ島を張り出させてよいか（外縁に対する割合）
-const SKY_CAPITAL_REACH     = WALL_OUTER_RING_RADIUS + 60;   // 天空城の島は首都の城壁の輪を丸ごと載せる
-const SKY_CAPITAL_CLEAR     = 1300;        // 首都の島の周りに町を置かない半径
-const SKY_START_ISLAND_REACH = 330;        // 群れの出発地の近くに浮かぶ小島（まばらな家が建つ）
-const SKY_DECOR_REACH_MIN   = 80;          // 町の無い小島の大きさ（v3.84.0: 150〜300 → 80〜440。小岩のような島から大きな無人島まで）
-const SKY_DECOR_REACH_MAX   = 440;
+
 const SKY_COVER_PAD         = 24;          // 棟が島に載っていると見なす余白
 const SKY_EDGE_INSET        = 10;          // 地上の敵が縁で止まる位置（島の縁より内側）
 const SKY_SPAWN_INSET       = 40;          // 敵を湧かせる位置の縁からの余白
@@ -75,24 +17,11 @@ const SKY_ROAM_MIN_REACH    = 160;         // これより小さい島には地�
 const SKY_LOOKUP_CELL       = 200;         // 島の引き当て表の1マス
 const SKY_TREE_AREA         = 9000;        // 木1本あたりの島の面積
 const SKY_TREE_MAX          = 60;
-const SKY_SHADOW_SPRITE     = 160;         // 雲の影の絵のサイズ
-const SKY_CLOUD_SHADOWS     = 10;          // 雲の影の数
-const SKY_CLOUD_SHADOW_ALPHA = 0.20;
-const SKY_CLOUD_SHADOW_SPEED = 34;         // px/秒（ゆっくり。竜の数分の一）
-const SKY_CLOUD_SHADOW_WRAP  = 1400;       // ワールドの外までこれだけ余分に流して折り返す
-const SKY_CLOUD_PATCH_MULT  = 2.5;         // 雲海の白い塊の数（地面のむらに対する倍率）
-const SKY_WIND_X            = 0.96;        // 風の向き（雲の影も風の筋も同じ向きに流れる）
-const SKY_WIND_Y            = 0.28;
-const SKY_WIND_STREAKS      = 26;
-const SKY_WIND_PAD          = 200;
-const SKY_WIND_PARALLAX     = 0.6;         // カメラが動くと風の筋は少しだけ遅れてついてくる（空中に浮いて見える）
 
 let skyIslands        = [];     // { cx, cy, reach, bound, lobes[{x,y,r}], area, kind, townIndex, trees, patches }
 let skyLookup         = null;   // { cols, rows, cells: (number[]|null)[] }
 let skyCapitalIsland  = -1;
-let skyCloudShadows   = [];
-let skyWindStreaks    = [];
-let skyShadowSprite   = null;
+
 let windRiderTimer    = 0;
 
 // ---- 風乗りの兵 ----
@@ -229,99 +158,7 @@ function skyNearestLanding(x, y) {
   return { isl: best, x: out.x, y: out.y };
 }
 
-// ---------------------------------------------------------------------
-// 島を置く（町の中心 → 町を建てる → 島の形にする）
-// ---------------------------------------------------------------------
-/**
- * 町の中心を置く。v3.84.0（案帳 DT-124 手直し）: 8×8 の格子のマスに1つずつ置くと碁盤の目に見えたので、
- * ワールドのどこでも投げて、ほかの町の島と離れていれば置く形にした（首都のまわり・出発地のまわりは外す）。
- * 町の大きさは小さめが多く、ときどき大きな町。島の形は町の外縁が分かってから作る（buildSkyIslands）。
- */
-function placeSkylandTownCenters(townWanted, boss) {
-  const centers = [];
-  for (let tries = 0; tries < SKY_TOWN_TRIES && centers.length < townWanted; tries++) {
-    const x = randRange(SKY_WORLD_MARGIN, WORLD_W - SKY_WORLD_MARGIN), y = randRange(SKY_WORLD_MARGIN, WORLD_H - SKY_WORLD_MARGIN);
-    if (Math.hypot(x - boss.wx, y - boss.wy) < SKY_CAPITAL_CLEAR) continue;
-    if (Math.hypot(x - START_X, y - START_Y) < START_TOWN_CLEAR_CENTER) continue;
-    const scale = SKY_TOWN_SCALE_MIN + (SKY_TOWN_SCALE_MAX - SKY_TOWN_SCALE_MIN) * Math.pow(random(), SKY_TOWN_SIZE_SKEW);
-    const reach = SKY_TOWN_REACH_BASE * scale + SKY_ISLAND_PAD;
-    // v3.86.0: 一部はわざと既にある町の隣へ（つながって大きな島になる）。ほかはどこでも、町の外縁が重ならなければ置く
-    let tx = x, ty = y, gap = random() * SKY_TOWN_SPACING_JITTER;
-    if (centers.length > 0 && random() < SKY_TOWN_CLUSTER_P) {
-      const host = centers[Math.floor(random() * centers.length)], a = random() * Math.PI * 2;
-      gap = random() * SKY_TOWN_CLUSTER_GAP;
-      tx = host.x + Math.cos(a) * (host.reach + reach + gap); ty = host.y + Math.sin(a) * (host.reach + reach + gap);
-      if (tx < SKY_WORLD_MARGIN || ty < SKY_WORLD_MARGIN || tx > WORLD_W - SKY_WORLD_MARGIN || ty > WORLD_H - SKY_WORLD_MARGIN) continue;
-      if (Math.hypot(tx - boss.wx, ty - boss.wy) < SKY_CAPITAL_CLEAR) continue;
-      if (Math.hypot(tx - START_X, ty - START_Y) < START_TOWN_CLEAR_CENTER) continue;
-      gap = 0;   // 隣の町との隙間はもう入れてある。ほかの町とは外縁が重ならなければよい
-    }
-    if (centers.some(c => Math.hypot(tx - c.x, ty - c.y) < reach + c.reach + gap - 1)) continue;
-    centers.push({ x: tx, y: ty, maxScale: scale, reach });
-  }
-  return centers;
-}
-
-/** 2つの設計図の島の外縁どうしの隙間（隙間 SKY_ISLAND_GAP を空けたうえで、まだ余っている幅） */
-function skyPlanSlack(a, b) {
-  return Math.hypot(a.cx - b.cx, a.cy - b.cy) - (a.reach + SKY_ISLAND_PAD) - (b.reach + SKY_ISLAND_PAD) - SKY_ISLAND_GAP;
-}
-/** v3.86.0: つなげる町どうし（どちらも町で、外縁が近い） */
-function skyPlansMerge(a, b) {
-  return a.kind === "town" && b.kind === "town" && skyPlanSlack(a, b) < SKY_TOWN_MERGE_SLACK;
-}
-/** 設計図の島どうしが、隙間を空けて並ぶように、それぞれが張り出してよい量を決める。 */
-function skyExtraFor(plan, plans) {
-  let extra = Math.max(SKY_EXTRA_MAX, plan.grow ?? 0) * plan.reach;   // v3.84.0: 町の島ごとに広げる量を変える
-  for (const other of plans) {
-    if (other === plan || skyPlansMerge(plan, other)) continue;   // v3.86.0: つなげる町とは離さない
-    extra = Math.min(extra, Math.max(0, skyPlanSlack(plan, other) * 0.5));
-  }
-  return extra;
-}
-/**
- * v3.86.0（案帳 DT-124 手直し）: 外縁が近い町の島をつなげて1つの島にする。2つの町の中心の間に円を並べて橋渡しし、
- * 円の和をまとめる。地上の敵は島1つの中を動けるので、つながった町の間は行き来する
- */
-function skyMergeTownIslands(plans, islands) {
-  const root = plans.map((_, k) => k);
-  const find = (k) => { while (root[k] !== k) k = root[k] = root[root[k]]; return k; };
-  const bridges = [];
-  for (let a = 0; a < plans.length; a++) for (let b = a + 1; b < plans.length; b++) {
-    if (!skyPlansMerge(plans[a], plans[b])) continue;
-    bridges.push([a, b]);
-    root[find(b)] = find(a);
-  }
-  if (bridges.length === 0) return islands;
-  for (const [a, b] of bridges) {
-    const pa = plans[a], pb = plans[b], r = Math.min(pa.reach, pb.reach) * SKY_TOWN_BRIDGE_R;
-    for (let k = 1; k <= SKY_TOWN_BRIDGE_STEPS; k++) {
-      const t = k / (SKY_TOWN_BRIDGE_STEPS + 1);
-      islands[a].lobes.push({ x: pa.cx + (pb.cx - pa.cx) * t, y: pa.cy + (pb.cy - pa.cy) * t, r });
-    }
-  }
-  const merged = [];
-  const groupOf = new Map();
-  islands.forEach((isl, k) => {
-    const g = find(k);
-    if (!groupOf.has(g)) { groupOf.set(g, isl); merged.push(isl); return; }
-    const host = groupOf.get(g);
-    host.lobes.push(...isl.lobes);
-    host.area += isl.area;
-    host.reach = Math.max(host.reach, isl.reach);
-    host.merged = (host.merged ?? 1) + 1;
-  });
-  for (const isl of merged) {
-    if (!isl.merged) continue;
-    // 中心は円の重心へ置き直し、外接の半径（引き当て表に使う）を測り直す
-    let wx = 0, wy = 0, w = 0;
-    for (const l of isl.lobes) { const m = l.r * l.r; wx += l.x * m; wy += l.y * m; w += m; }
-    isl.cx = wx / w; isl.cy = wy / w;
-    isl.bound = Math.max(...isl.lobes.map(l => Math.hypot(l.x - isl.cx, l.y - isl.cy) + l.r));
-  }
-  return merged;
-}
-
+// ---- 島を置く（町の中心 → 町を建てる → 島の形にする）（続き。この節の説明は map-regions.js）----
 /** 設計図1枚を「円の和」の島にする。核の円＋縁に張り出す円（いびつな塊に見える）＋町の棟のはみ出しを覆う円。 */
 function skyMakeIsland(plan, bound, townBuildings) {
   // v3.84.0: 張り出しの円は、許された広がり（bound）まで使う。広げてよい島は大きく、隣が近い島は小さくまとまる
@@ -371,49 +208,6 @@ function skyDecorateIsland(isl) {
 }
 
 /**
- * 町が建ち終わってから、全部の島を作る。首都の島・町の島・出発地の小島・町の無い小島。
- * 首都の島が一番大きい（核の円が城壁の輪を丸ごと載せる大きさ）。
- */
-function buildSkyIslands(buildings, centers, boss) {
-  const reach = centers.map(() => 0);
-  const byTown = centers.map(() => []);
-  for (const b of buildings) {
-    const t = b._townIndex;
-    if (t === undefined || !centers[t]) continue;
-    const c = centers[t];
-    reach[t] = Math.max(reach[t], Math.hypot(b.wx - c.x, b.wy - c.y) + (b.radius || 0));
-    if (b._townMeta) reach[t] = Math.max(reach[t], (b._townMeta.maxExtent ?? 0) + 20);
-    byTown[t].push(b);
-  }
-  const plans = [{ cx: boss.wx, cy: boss.wy, reach: SKY_CAPITAL_REACH, kind: "capital" }];
-  centers.forEach((c, t) => plans.push({ cx: c.x, cy: c.y, reach: Math.max(reach[t], 120), kind: "town", townIndex: t,
-                                         grow: SKY_TOWN_GROW_MAX * Math.pow(random(), SKY_TOWN_GROW_SKEW) }));
-  const startPlan = { cx: START_X + 380, cy: START_Y - 380, reach: SKY_START_ISLAND_REACH, kind: "start" };
-  plans.push(startPlan);
-  const fits = (p) => plans.every(o => Math.hypot(p.cx - o.cx, p.cy - o.cy) >=
-                                       p.reach + o.reach + SKY_ISLAND_PAD * 2 + SKY_ISLAND_GAP);
-  // v3.84.0: 町の無い小島も格子に寄せず、どこでも投げて空いていれば置く（小さいものが多く、ときどき大きな無人島）
-  let decor = 0;
-  for (let tries = 0; tries < SKY_DECOR_TRIES && decor < SKY_DECOR_COUNT; tries++) {
-    const plan = { cx: randRange(SKY_WORLD_MARGIN, WORLD_W - SKY_WORLD_MARGIN), cy: randRange(SKY_WORLD_MARGIN, WORLD_H - SKY_WORLD_MARGIN),
-                   reach: SKY_DECOR_REACH_MIN + (SKY_DECOR_REACH_MAX - SKY_DECOR_REACH_MIN) * Math.pow(random(), SKY_DECOR_SIZE_SKEW), kind: "decor" };
-    if (Math.hypot(plan.cx - START_X, plan.cy - START_Y) < SKY_HAMLET_RANGE) continue;   // 出発地のまわりは小集落の島に空けておく
-    if (fits(plan)) { plans.push(plan); decor++; }
-  }
-  let islands = [];
-  for (const plan of plans) {
-    const bound = plan.reach + SKY_ISLAND_PAD + skyExtraFor(plan, plans);
-    islands.push(skyMakeIsland(plan, bound, plan.kind === "town" ? byTown[plan.townIndex] : []));
-  }
-  islands = skyMergeTownIslands(plans, islands);   // v3.86.0: 外縁が近い町の島はつなげて大きな島に
-  for (const isl of islands) skyDecorateIsland(isl);
-  skyIslands = islands;
-  skyCapitalIsland = 0;
-  skyBuildLookup();
-  skyTrimTownFarmland(buildings);
-}
-
-/**
  * v3.84.0（案帳 DT-124 手直し）: 出発地のまわりの小集落の下に小島を浮かべる。小集落は島より後に作られるので、
  * 作り終えた小集落の目印の建物（_landmark "hamlet"）を出発地に近い順に見て、ほかの島とぶつからなければ島を足す。
  * 島の無い集落は、あとの「雲海に家は建たない」で消える。島は小さく（地上の敵の湧く大きさ未満）、最初に焼いて育つ場所になる
@@ -440,44 +234,12 @@ function skyAddHamletIslands(tinyBuildings) {
   if (added > 0) skyBuildLookup();
 }
 
-/**
- * 町の畑・干し草は町の外縁の外に並ぶので、島の縁からはみ出して雲海に浮かんで見える。
- * 島の上に収まるものだけ残す（島の上の畑は農村らしくてよい）。
- */
-function skyTrimTownFarmland(buildings) {
-  const seen = new Set();
-  for (const b of buildings) {
-    const meta = b._townMeta;
-    if (!meta || seen.has(meta)) continue;
-    seen.add(meta);
-    if (meta.fields) meta.fields = meta.fields.filter(f => skyIslandAt(f.x, f.y, Math.max(f.w, f.h) * 0.5 + 6) >= 0);
-    if (meta.decor)  meta.decor  = meta.decor.filter(d => skyIslandAt(d.x, d.y, (d.r ?? 8) + 4) >= 0);
-  }
-}
-
 function resetSkyland() {
   skyCarriers = []; skyCarrierFalls = [];   // v3.87.0: 前のワールドの浮き砦
   skyIslands = []; skyLookup = null; skyCapitalIsland = -1;
   skyCloudShadows = []; skyWindStreaks = [];
   windRiderTimer = WIND_RIDER_FIRST;
   windFormationTimer = WIND_FORMATION_FIRST;   // v3.84.0（案帳 DT-124 手直し）
-}
-
-/** 雲の影と風の筋の配置（見た目だけ）。地域に入るたびに作り直す。 */
-function buildSkyAtmosphere() {
-  skyCloudShadows = [];
-  for (let k = 0; k < SKY_CLOUD_SHADOWS; k++) {
-    const blobs = [];
-    const n = 3 + Math.floor(fxRandom() * 2);
-    for (let b = 0; b < n; b++) blobs.push({ dx: (fxRandom() - 0.5) * 700, dy: (fxRandom() - 0.5) * 360, r: 280 + fxRandom() * 320 });
-    skyCloudShadows.push({ x: fxRandom() * WORLD_W, y: fxRandom() * WORLD_H, blobs,
-                           reach: 700 + 320 });
-  }
-  skyWindStreaks = [];
-  for (let k = 0; k < SKY_WIND_STREAKS; k++) {
-    skyWindStreaks.push({ u: fxRandom(), v: fxRandom(), len: 50 + fxRandom() * 110, speed: 260 + fxRandom() * 220,
-                          alpha: 0.22 + fxRandom() * 0.28, width: 1.2 + fxRandom() * 1.6 });
-  }
 }
 
 // ---------------------------------------------------------------------
@@ -594,7 +356,7 @@ const SKY_CARRIER_DRIFT_START_CLEAR = 2600;   // 漂う砦は出発地からこ�
 const SKY_DECK_HALF_LEN   = 120 * SKY_CARRIER_SCALE;   // 甲板の半分の長さ（前後）
 const SKY_DECK_HALF_W     = 40 * SKY_CARRIER_SCALE;    // 甲板の半分の幅（左右）
 const SKY_HULL_HALF_LEN   = 138;          // 船体の半分の長さ（舳先まで）。絵の元の寸法（実際の大きさはこれ×SKY_CARRIER_SCALE）
-const SKY_HULL_HALF_W     = 58;
+
 const SKY_DECK_UNITS_BASE = 4;            // 甲板の敵の数（時代3つごとに +1、最大 SKY_DECK_UNITS_MAX）
 const SKY_DECK_UNITS_MAX  = 6;
 // v3.118.2（案帳 DT-124 手直し・Shooter「甲板の敵の数も3倍に」）: 船を3倍にした（v3.117.1）のに合わせて、上の数（4〜6体）を3倍に載せる
@@ -603,21 +365,16 @@ const SKY_DECK_UNIT_MAX_R = 20;           // これより大きい敵は甲板�
 const SKY_DECK_WANDER_EVERY = 3;          // 群れが遠いとき、甲板の上で次の立ち位置を選ぶまでの秒数
 const SKY_DECK_FALL_IMPACT  = 90;         // 砦が落ちたとき、甲板の敵が振り落とされる勢い（衝撃力。見た目だけ）
 const SKY_CARRIER_FALL_TIME = 1.8;        // 砦が雲海へ沈んでいく秒数（見た目だけ）
-const SKY_CARRIER_COLORS = {
-  hull: "#6e5236", hullDark: "#4a3624", deck: "#b48c5c", plank: "rgba(80,56,32,0.35)", stripe: "rgba(255,248,230,0.75)",
-  rim: "#3a2a1c", gun: "#2c2f36", tower: "#8a929c", towerDark: "#5c636c", flag: "#d04a3a", prop: "rgba(230,236,244,0.55)",
-  keepWall: "#9aa0a6", keepWallDark: "#5e646c", keepRoof: "#a8452e", keepRoofDark: "#6e2a1c", keepCrack: "rgba(30,24,20,0.75)",
-  gate: "#ffd890",
-};
+
 // v3.127.0（DT-124 手直し）: 砦の建物（甲板の真ん中の石の櫓）。当たりはここだけ（MOVER_DEFS.sky_carrier.radius）。
 // 絵の外壁の半分の幅＝当たりの半径 × この割合（角まで含めて当たりの円にほぼ収まる大きさ）
 const SKY_KEEP_DRAW_FRAC   = 0.86;
-const SKY_KEEP_CRACK_BELOW = 0.5;   // 体力がこれを下回ったら建物にひびを描く（削れているのが見えるように）
+
 // v3.159.0（DT-588・Shooter「乗っている敵がいなくなったら砦から補充」「砦自体にも兵装を」）:
 // 甲板の敵が最初に載せた数より少ないあいだ、砦の建物の門（船首側の壁）から1体ずつ出てくる。
 // 判定で「建物の体力が半分を切っても止めなくてよい」と決まったので、補充は砦が落ちるまで続く
 const SKY_DECK_REFILL_EVERY = 8;      // 補充の間隔（秒）
-const SKY_GATE_FX_TIME      = 0.8;    // 門が開いて光って見える秒数（見た目だけ）
+
 // 建物の四隅の砲塔。遠くは舷側の砲（着弾弾）、近くは砲塔（直進の弾）と役割を分ける。判定で「個別に壊せなくてよい」＝建物の一部
 const SKY_TURRET_RANGE    = 450;      // 群れ（いちばん近い竜）がこれより近いときだけ撃つ
 const SKY_TURRET_INTERVAL = 2.5;      // 1基が撃つ間隔（秒）。4基はずらして撃つ
@@ -820,146 +577,6 @@ function updateSkyCarriers(dt) {
   }
 }
 
-/** 船体の形（舳先が +x）。inset だけ内側へ縮める */
-function skyHullPath(g, inset) {
-  const L = SKY_HULL_HALF_LEN - inset, W = SKY_HULL_HALF_W - inset;
-  g.beginPath();
-  g.moveTo(L, 0);
-  g.quadraticCurveTo(L * 0.78, -W, L * 0.45, -W);
-  g.lineTo(-L * 0.92, -W);
-  g.quadraticCurveTo(-L, -W, -L, -W * 0.8);
-  g.lineTo(-L, W * 0.8);
-  g.quadraticCurveTo(-L, W, -L * 0.92, W);
-  g.lineTo(L * 0.45, W);
-  g.quadraticCurveTo(L * 0.78, W, L, 0);
-  g.closePath();
-}
-
-/** 浮き砦の船体（drawMovers のベクター描画の中。ctx は砦の中心へ移して砦の向きへ回してある） */
-function drawSkyCarrierBody(m, angle, alpha = 1) {
-  const C = SKY_CARRIER_COLORS;
-  // 雲海に落ちる影（世界の右下へずらす）と、浮いて見える船底の厚み
-  ctx.save();
-  ctx.rotate(-angle); ctx.translate(SKY_SHADOW_DX * 1.4 * SKY_CARRIER_SCALE, SKY_SHADOW_DY * 1.4 * SKY_CARRIER_SCALE); ctx.rotate(angle);
-  ctx.scale(SKY_CARRIER_SCALE, SKY_CARRIER_SCALE);
-  ctx.globalAlpha = alpha; ctx.fillStyle = SKY_SHADOW_COLOR; skyHullPath(ctx, -6); ctx.fill();
-  ctx.restore();
-  ctx.save();
-  ctx.rotate(-angle); ctx.translate(0, SKY_CLIFF_DEPTH * 1.3 * SKY_CARRIER_SCALE); ctx.rotate(angle);
-  ctx.scale(SKY_CARRIER_SCALE, SKY_CARRIER_SCALE);
-  ctx.globalAlpha = alpha; ctx.fillStyle = C.hullDark; skyHullPath(ctx, 4); ctx.fill();
-  ctx.restore();
-  ctx.save();
-  ctx.scale(SKY_CARRIER_SCALE, SKY_CARRIER_SCALE);   // v3.117.0: 船体の絵は元の寸法で描いて、まとめて大きくする
-  ctx.globalAlpha = alpha;
-  // 横の砲（両舷に5門ずつ）
-  ctx.fillStyle = C.gun;
-  for (let k = 0; k < 5; k++) {
-    const x = -SKY_HULL_HALF_LEN * 0.7 + k * SKY_HULL_HALF_LEN * 0.32;
-    ctx.fillRect(x - 4, -SKY_HULL_HALF_W - 9, 8, 12); ctx.fillRect(x - 4, SKY_HULL_HALF_W - 3, 8, 12);
-  }
-  // 船体と甲板
-  ctx.fillStyle = C.hull; skyHullPath(ctx, 0); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = C.rim; ctx.stroke();
-  ctx.fillStyle = C.deck; skyHullPath(ctx, 12); ctx.fill();
-  ctx.strokeStyle = C.plank; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = -SKY_HULL_HALF_LEN + 24; x < SKY_HULL_HALF_LEN * 0.6; x += 16) { ctx.moveTo(x, -SKY_HULL_HALF_W + 12); ctx.lineTo(x, SKY_HULL_HALF_W - 12); }
-  ctx.stroke();
-  // 甲板の中央の白い線（空母の飛行甲板に見せる）
-  ctx.setLineDash([14, 10]); ctx.strokeStyle = C.stripe; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(-SKY_HULL_HALF_LEN + 20, 0); ctx.lineTo(SKY_HULL_HALF_LEN * 0.7, 0); ctx.stroke();
-  ctx.setLineDash([]);
-  // 船尾の2つのプロペラ（回って見える）
-  const spin = breathTime * 14;
-  ctx.strokeStyle = C.prop; ctx.lineWidth = 4;
-  for (const sy of [-SKY_HULL_HALF_W * 0.5, SKY_HULL_HALF_W * 0.5]) {
-    const cx = -SKY_HULL_HALF_LEN - 6;
-    ctx.beginPath();
-    for (let b = 0; b < 3; b++) {
-      const a = spin + b * Math.PI * 2 / 3;
-      ctx.moveTo(cx, sy); ctx.lineTo(cx + Math.cos(a) * 4, sy + Math.sin(a) * 18);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-  drawSkyKeep(m, angle, alpha);
-}
-
-/** v3.127.0（DT-124 手直し）: 甲板の真ん中の砦の建物。石の外壁（狭間つき）の中に赤い屋根の櫓と旗。
- *  大きさは当たりの半径から決める（ここだけが攻撃を受ける）。体力が減るとひびが入る。ctx は船の中心・船の向き */
-function drawSkyKeep(m, angle, alpha) {
-  const C = SKY_CARRIER_COLORS, H = MOVER_DEFS.sky_carrier.radius * SKY_KEEP_DRAW_FRAC;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  // 甲板に落ちる建物の影（世界の右下へ）
-  ctx.save(); ctx.rotate(-angle); ctx.translate(14, 18); ctx.rotate(angle);
-  ctx.fillStyle = "rgba(20,14,8,0.35)"; ctx.fillRect(-H, -H, H * 2, H * 2);
-  ctx.restore();
-  // 外壁と狭間（四辺に凸凹）
-  ctx.fillStyle = C.keepWallDark; ctx.fillRect(-H, -H, H * 2, H * 2);
-  ctx.fillStyle = C.keepWall; ctx.fillRect(-H + 6, -H + 6, H * 2 - 12, H * 2 - 12);
-  const step = H / 3, mw = step * 0.55;
-  ctx.fillStyle = C.keepWallDark;
-  for (let t = -H + step * 0.5; t < H; t += step) {
-    ctx.fillRect(t - mw / 2, -H - 7, mw, 9); ctx.fillRect(t - mw / 2, H - 2, mw, 9);
-    ctx.fillRect(-H - 7, t - mw / 2, 9, mw); ctx.fillRect(H - 2, t - mw / 2, 9, mw);
-  }
-  // v3.159.0（DT-588）: 船首側の壁の門。兵が出てきた直後は開いて明るく光る
-  const gateK = m._gateAt !== undefined ? Math.max(0, 1 - (breathTime - m._gateAt) / SKY_GATE_FX_TIME) : 0;
-  ctx.fillStyle = C.rim; ctx.fillRect(H - 8, -14, 14, 28);
-  if (gateK > 0) { ctx.globalAlpha = alpha * gateK; ctx.fillStyle = C.gate; ctx.fillRect(H - 6, -11, 12, 22); ctx.globalAlpha = alpha; }
-  // 四隅の砲塔（v3.159.0 DT-588: 回る砲身つき。順番は updateSkyTurrets の corners と同じ）
-  const corners = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
-  for (let k = 0; k < 4; k++) {
-    const sx = corners[k][0], sy = corners[k][1];
-    ctx.fillStyle = C.keepWallDark; ctx.beginPath(); ctx.arc(sx * H, sy * H, 15, 0, Math.PI * 2); ctx.fill();
-    const aim = (m._turrets ? m._turrets[k].aim : angle) - angle;
-    ctx.strokeStyle = C.gun; ctx.lineWidth = 7; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(sx * H, sy * H); ctx.lineTo(sx * H + Math.cos(aim) * SKY_TURRET_BARREL, sy * H + Math.sin(aim) * SKY_TURRET_BARREL); ctx.stroke();
-    ctx.lineCap = "butt";
-    ctx.fillStyle = C.towerDark; ctx.beginPath(); ctx.arc(sx * H, sy * H, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = C.rim; ctx.lineWidth = 2; ctx.stroke();
-  }
-  // 真ん中の櫓（上から見た四角錐の屋根：明るい面と暗い面）
-  const R = H * 0.6;
-  ctx.fillStyle = C.keepRoofDark; ctx.fillRect(-R, -R, R * 2, R * 2);
-  ctx.fillStyle = C.keepRoof;
-  ctx.beginPath(); ctx.moveTo(-R, -R); ctx.lineTo(R, -R); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(-R, -R); ctx.lineTo(-R, R); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = C.rim; ctx.lineWidth = 2; ctx.strokeRect(-R, -R, R * 2, R * 2);
-  ctx.beginPath(); ctx.moveTo(-R, -R); ctx.lineTo(R, R); ctx.moveTo(R, -R); ctx.lineTo(-R, R); ctx.stroke();
-  // 旗（てっぺん）
-  const wave = Math.sin(breathTime * 6 + (m.swayPhase ?? 0)) * 6;
-  ctx.fillStyle = C.flag; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-34, -8 + wave); ctx.lineTo(0, -16); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = C.rim; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
-  // 削れてきたらひび（体力の割合で本数が増える）
-  const ratio = m.maxHp ? m.hp / m.maxHp : 1;
-  if (ratio < SKY_KEEP_CRACK_BELOW) {
-    const n = 2 + Math.floor((SKY_KEEP_CRACK_BELOW - ratio) / SKY_KEEP_CRACK_BELOW * 4);
-    ctx.strokeStyle = C.keepCrack; ctx.lineWidth = 2.5; ctx.beginPath();
-    for (let k = 0; k < n; k++) {
-      const a = k * 2.39996, x0 = Math.cos(a) * H * 0.95, y0 = Math.sin(a) * H * 0.95;
-      ctx.moveTo(x0, y0); ctx.lineTo(x0 * 0.55 + y0 * 0.12, y0 * 0.55 - x0 * 0.12); ctx.lineTo(x0 * 0.25, y0 * 0.3);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** 落ちていく浮き砦：縮みながら薄れて雲海へ沈む */
-function drawSkyCarrierFalls() {
-  for (const f of skyCarrierFalls) {
-    const k = f.t / SKY_CARRIER_FALL_TIME;
-    ctx.save();
-    ctx.translate(f.x, f.y + k * 40);
-    ctx.rotate(f.angle + k * 0.25);
-    ctx.scale(1 - 0.45 * k, 1 - 0.45 * k);
-    drawSkyCarrierBody({ swayPhase: 0 }, f.angle + k * 0.25, 1 - k);
-    ctx.restore();
-  }
-}
-
 // ---------------------------------------------------------------------
 // 風乗りの兵（案帳 DT-124）
 // ---------------------------------------------------------------------
@@ -1057,179 +674,10 @@ function updateWindRider(m, dt, centroid) {
   if (along > (w.exit ?? WIND_RIDER_EXIT) || w.age > WIND_RIDER_MAX_AGE * (def.speed / speed)) m.alive = false;   // 遅い編隊は打ち切りもそのぶん延ばす
 }
 
-/** 風乗りの絵（真俯瞰）。+x が進む向き。三角の凧の翼・翼の下の兵・尾の帯・投げる腕。 */
-function drawWindRider(m, angle) {
-  const w = m.wr, t = breathTime * 5 + (m.swayPhase ?? 0);
-  ctx.save(); ctx.rotate(-angle); ctx.globalAlpha = 0.20; ctx.fillStyle = "#1c2a44";
-  ctx.beginPath(); ctx.ellipse(10, 24, 16, 22, angle, 0, Math.PI * 2); ctx.fill(); ctx.restore();   // 雲海に落ちる影
-  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.2;   // 風を切る筋
-  ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(-44, -12); ctx.moveTo(-18, 12); ctx.lineTo(-44, 12); ctx.stroke();
-  ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 2;   // 尾の帯
-  ctx.beginPath(); ctx.moveTo(-10, 0);
-  ctx.quadraticCurveTo(-24, Math.sin(t) * 5, -36, Math.sin(t + 1.4) * 7); ctx.stroke();
-  const flap = 1 + Math.sin(t * 1.3) * 0.04;   // 翼がたわんで風をはらむ
-  ctx.fillStyle = "#f3e9cf"; ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-13, -27 * flap); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#d4604a";
-  ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-13, 27 * flap); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 1.6;   // 骨
-  ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-5, 0); ctx.stroke();
-  if (w && w.throwT > 0) {   // 槍を投げる腕（投げた向きへ振り出す）
-    const local = w.aim - angle, k = w.throwT / WIND_RIDER_THROW_FX;
-    ctx.strokeStyle = "#c8a070"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(local) * 13 * k, Math.sin(local) * 13 * k); ctx.stroke();
-  }
-  ctx.fillStyle = m.def.color; ctx.strokeStyle = "#3a4458"; ctx.lineWidth = 1.2;   // 翼にぶら下がる兵
-  ctx.beginPath(); ctx.arc(2, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#b8bcc8"; ctx.beginPath(); ctx.arc(3, 0, 2.4, 0, Math.PI * 2); ctx.fill();   // 兜
-}
-
-// ---------------------------------------------------------------------
-// 描画
-// ---------------------------------------------------------------------
-/** 島の円の和を、ずらして塗る。arc ごとに moveTo して、円どうしを線でつながない。 */
-function skyFillLobes(bctx, isl, dx, dy, grow, style) {
-  bctx.fillStyle = style;
-  bctx.beginPath();
-  for (const lobe of isl.lobes) {
-    bctx.moveTo(lobe.x + dx + lobe.r + grow, lobe.y + dy);
-    bctx.arc(lobe.x + dx, lobe.y + dy, lobe.r + grow, 0, Math.PI * 2);
-  }
-  bctx.fill();
-}
-
-/** 雲海：ステージ全体に敷く柔らかい雲の塊（白とやや青い影）。ステージ生成時に決めた patches を使う。 */
-function drawSkyCloudSea(bctx, bounds) {
-  for (let k = 0; k < groundDetailPatches.length; k++) {
-    const p = groundDetailPatches[k];
-    const reach = Math.max(p.rx, p.ry) * 1.3;
-    if (!layerBoundsHitCircle(bounds, p.x, p.y, reach)) continue;
-    bctx.save();
-    bctx.translate(p.x, p.y); bctx.rotate(p.rot); bctx.scale(1, p.ry / p.rx);
-    const grad = bctx.createRadialGradient(0, 0, 0, 0, 0, p.rx);
-    if (p.light) { grad.addColorStop(0, "rgba(255,255,255,0.78)"); grad.addColorStop(0.6, "rgba(255,255,255,0.34)"); grad.addColorStop(1, "rgba(255,255,255,0)"); }
-    else         { grad.addColorStop(0, "rgba(120,150,190,0.30)"); grad.addColorStop(1, "rgba(120,150,190,0)"); }
-    bctx.fillStyle = grad;
-    bctx.beginPath(); bctx.arc(0, 0, p.rx, 0, Math.PI * 2); bctx.fill();
-    bctx.restore();
-  }
-  bctx.fillStyle = "rgba(255,255,255,0.45)";   // 雲のちぎれ（細かい白の横長）
-  for (let k = 0; k < groundDetailSpeckles.length; k++) {
-    const s = groundDetailSpeckles[k];
-    if (!s.light || !layerBoundsHitCircle(bounds, s.x, s.y, 20)) continue;
-    bctx.beginPath(); bctx.ellipse(s.x, s.y, s.size * 7, s.size * 2.2, 0, 0, Math.PI * 2); bctx.fill();
-  }
-}
-
-/** 浮島を地面レイヤーに焼く：影（雲海に落ちる）→ 岩肌 → 芝の縁 → 芝 → むら・木。天空城の島には石の台座。 */
-function drawSkyIslands(bctx, bounds) {
-  for (const isl of skyIslands) {
-    if (!layerBoundsHitCircle(bounds, isl.cx + SKY_SHADOW_DX * 0.5, isl.cy + SKY_SHADOW_DY * 0.5,
-                              isl.bound + SKY_SHADOW_DY + SKY_CLIFF_DEPTH + SKY_RIM_WIDTH)) continue;
-    skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY, 14, SKY_SHADOW_SOFT_COLOR);
-    skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY, 0, SKY_SHADOW_COLOR);
-    skyFillLobes(bctx, isl, 0, SKY_CLIFF_DEPTH, 0, SKY_CLIFF_DARK);
-    skyFillLobes(bctx, isl, 0, SKY_CLIFF_DEPTH * 0.5, 0, SKY_CLIFF_LIGHT);
-    skyFillLobes(bctx, isl, 0, 0, SKY_RIM_WIDTH, SKY_GRASS_RIM);
-    skyFillLobes(bctx, isl, 0, 0, 0, SKY_GRASS_COLOR);
-    for (const p of isl.patches) {
-      bctx.fillStyle = p.light ? "rgba(190,225,140,0.22)" : "rgba(30,70,30,0.18)";
-      bctx.beginPath(); bctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); bctx.fill();
-    }
-    for (const t of isl.trees) {
-      bctx.fillStyle = "rgba(20,50,25,0.28)";
-      bctx.beginPath(); bctx.arc(t.x + 3, t.y + 4, t.r, 0, Math.PI * 2); bctx.fill();
-      bctx.fillStyle = t.shade < 0.5 ? "#3f7440" : "#4d8a48";
-      bctx.beginPath(); bctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); bctx.fill();
-      bctx.fillStyle = "rgba(200,240,160,0.30)";
-      bctx.beginPath(); bctx.arc(t.x - t.r * 0.3, t.y - t.r * 0.3, t.r * 0.45, 0, Math.PI * 2); bctx.fill();
-    }
-    if (isl.kind === "capital") {   // 天空城：白い石の台座（城壁の輪の内側）
-      bctx.fillStyle = SKY_STONE_EDGE; bctx.beginPath(); bctx.arc(isl.cx, isl.cy, WALL_OUTER_RING_RADIUS - 28, 0, Math.PI * 2); bctx.fill();
-      bctx.fillStyle = SKY_STONE_COLOR; bctx.beginPath(); bctx.arc(isl.cx, isl.cy, WALL_OUTER_RING_RADIUS - 40, 0, Math.PI * 2); bctx.fill();
-      bctx.strokeStyle = "rgba(120,128,136,0.45)"; bctx.lineWidth = 3;
-      for (const r of [150, 260, 360]) { bctx.beginPath(); bctx.arc(isl.cx, isl.cy, r, 0, Math.PI * 2); bctx.stroke(); }
-    }
-  }
-}
-
-/** 大きな雲の影を1枚だけ焼いた絵（半透明の放射グラデーション）。 */
-function skyShadowSpriteCanvas() {
-  if (skyShadowSprite) return skyShadowSprite;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = SKY_SHADOW_SPRITE;
-  const c = cv.getContext("2d"), h = SKY_SHADOW_SPRITE / 2;
-  const grad = c.createRadialGradient(h, h, 0, h, h, h);
-  grad.addColorStop(0, "rgba(34,52,92,0.95)"); grad.addColorStop(0.55, "rgba(34,52,92,0.55)"); grad.addColorStop(1, "rgba(34,52,92,0)");
-  c.fillStyle = grad; c.fillRect(0, 0, SKY_SHADOW_SPRITE, SKY_SHADOW_SPRITE);
-  skyShadowSprite = cv;
-  return cv;
-}
-
-/**
- * 雲の影：風の向きにゆっくり流れる大きな柔らかい影。町・地面・地上の敵の上に落ちる（竜の下）。
- * 影は10枚だけで、画面に掛かるものだけ描く（1枚は円3〜4個ぶんの drawImage）。
- */
-function drawSkylandCloudShadows() {
-  if (worldShape !== SHAPE_SKYLAND || skyCloudShadows.length === 0) return;
-  const sprite = skyShadowSpriteCanvas();
-  const vb = getViewBoundsWorld(0);
-  const span = WORLD_W + SKY_CLOUD_SHADOW_WRAP * 2, spanY = WORLD_H + SKY_CLOUD_SHADOW_WRAP * 2;
-  const drift = breathTime * SKY_CLOUD_SHADOW_SPEED;
-  ctx.save();
-  ctx.globalAlpha = SKY_CLOUD_SHADOW_ALPHA;
-  for (const s of skyCloudShadows) {
-    const x = (((s.x + SKY_WIND_X * drift + SKY_CLOUD_SHADOW_WRAP) % span) + span) % span - SKY_CLOUD_SHADOW_WRAP;
-    const y = (((s.y + SKY_WIND_Y * drift + SKY_CLOUD_SHADOW_WRAP) % spanY) + spanY) % spanY - SKY_CLOUD_SHADOW_WRAP;
-    if (x + s.reach < vb.minX || x - s.reach > vb.maxX || y + s.reach < vb.minY || y - s.reach > vb.maxY) continue;
-    for (const b of s.blobs) ctx.drawImage(sprite, x + b.dx - b.r, y + b.dy - b.r, b.r * 2, b.r * 2);
-  }
-  ctx.restore();
-}
-
-/** 風の筋：画面に重ねる白い細い線（画面座標）。風の向きに流れ、カメラが動くと少しだけ遅れてついてくる。 */
-function drawSkylandWind() {
-  if (worldShape !== SHAPE_SKYLAND || skyWindStreaks.length === 0) return;
-  const w = viewW + SKY_WIND_PAD * 2, h = viewH + SKY_WIND_PAD * 2;
-  const camX = cam.x * cam.scale * SKY_WIND_PARALLAX, camY = cam.y * cam.scale * SKY_WIND_PARALLAX;
-  ctx.save();
-  ctx.lineCap = "round";
-  for (const s of skyWindStreaks) {
-    const along = breathTime * s.speed;
-    const x = (((s.u * w + SKY_WIND_X * along - camX) % w) + w) % w - SKY_WIND_PAD;
-    const y = (((s.v * h + SKY_WIND_Y * along - camY) % h) + h) % h - SKY_WIND_PAD;
-    const tx = x - SKY_WIND_X * s.len, ty = y - SKY_WIND_Y * s.len;
-    ctx.globalAlpha = s.alpha; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = s.width;
-    ctx.beginPath(); ctx.moveTo(x, y);
-    ctx.quadraticCurveTo((x + tx) / 2 - SKY_WIND_Y * 8, (y + ty) / 2 + SKY_WIND_X * 8, tx, ty);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/** ミニマップの下地に島を緑で描く。 */
-function drawSkyIslandsOnMinimap(mctx, scaleX, scaleY) {
-  mctx.fillStyle = "rgba(105,152,90,0.9)";
-  for (const isl of skyIslands) for (const lobe of isl.lobes) {
-    mctx.beginPath(); mctx.arc(lobe.x * scaleX, lobe.y * scaleY, Math.max(1, lobe.r * scaleX), 0, Math.PI * 2); mctx.fill();
-  }
-}
-
+// ---- 描画（続き。この節の説明は render-region-skyland.js）----
 // v0.13: 群れ（pack）識別子の採番。ステージを跨いで一意なら十分
 let nextPackId = 1;
 
-// 群れの結束・分離パラメータ
-const PACK_COHESION_DIST   = 160;  // 群れ重心からこれ以上離れた個体は重心へ寄せる
-const PACK_SEPARATION_GAP  = 6;    // 同一pack個体間に確保する隙間（半径の和に加算）
-// v0.73: **別のpack同士・単独の敵同士も重ならない**ようにする（Shooter指示）。
-// 「あくまでなるべく」なので同一pack（隊列）より弱い押し出しにして、
-// 進路や隊形そのものは壊さない。完全な非重なりは保証しない。
-const MOVER_SEPARATION_GAP  = 4;    // 別pack同士に確保する隙間
-const MOVER_SEPARATION_PUSH = 0.22; // 別pack同士の押し戻し係数（同一packは0.5＝完全解消）
-
-// ---- v3.60.0: 戦象（案帳 DT-218）----
-const WAR_ELEPHANT_BY_STAGE = [0, 1, 1];   // ステージごとの頭数（古代・中世）
-const WAR_ELEPHANT_ARMOR    = 0.25;        // 背に弓兵が残っている間、象の体が受ける傷の倍率（弓兵を先に狙わせる）
 // 背の弓兵の座席（象の向きに対する前後・左右。前＝+x）
 const WAR_ELEPHANT_SEATS = [[-2, -8], [-2, 8], [-15, -8], [-15, 8]];
 const WAR_RIDER_INTERVAL = 2.2;   // 弓兵1人が次の矢を撃つまで（秒）
@@ -1247,13 +695,7 @@ function attachElephantRiders(el) {
   });
   return el.riders;
 }
-function placeElephantRider(r) {
-  const el = r.parent, a = Math.atan2(el.headingY, el.headingX);
-  const c = Math.cos(a), sn = Math.sin(a);
-  r.wx = el.wx + r.seat[0] * c - r.seat[1] * sn;
-  r.wy = el.wy + r.seat[0] * sn + r.seat[1] * c;
-  r.headingX = el.headingX; r.headingY = el.headingY;
-}
+
 /** 背の弓兵：象の背に乗ったまま、近い竜を撃つ。象が倒れたら一緒に落ちる */
 function updateElephantRider(r, dt) {
   const el = r.parent;
@@ -1268,17 +710,6 @@ function updateElephantRider(r, dt) {
 }
 function elephantRidersLeft(el) { return el.riders ? el.riders.some(r => r.alive) : false; }
 
-// ---- v3.61.0: 雷凧の兵（案帳 DT-250・Shooter判定「出す場所は近世から、町の外側」）----
-// 近世（フランクリンの凧の時代）・産業・電気。普通の町と格上の街の外側に1人ずつ、1つの大陸に8人前後
-// v3.89.0（案帳 DT-250 手直し・Shooter「雑においても面白みがないので、浮島ステージの専用敵にして、たくさん配置して」）:
-// 浮き城の空の専用の敵にした（どの文明でも出る。ほかの地域には出ない）。兵は島の縁に立ち、凧を島の外の雲海の上へ揚げる。
-// 島ごとに何人も並べるので、島のまわりを雷の糸が囲う見え方になる（凧のあいだを縫って島に入る遊びになる）
-const KITE_SKY_MAX       = 26;    // 1つのワールドに置く上限
-const KITE_SKY_PER_TOWN  = 2;     // 町の島1つに立つ人数
-const KITE_SKY_PER_CAPITAL = 3;   // 天空城の島
-const KITE_SKY_PER_DECOR = 1;     // 町の無い小島（上限の残りだけ）
-const KITE_SKY_EDGE_IN   = 16;    // 兵が立つ位置（島の縁からこれだけ内側）
-const KITE_TOWN_OFFSET = 150;   // 町の中心から兵までの距離
 const KITE_LINE_LEN    = 130;   // 兵から凧までの糸の長さ（町の外へ向けて揚げる）
 const KITE_ACTIVE_R    = 650;   // 群れがこれより近いときだけ雷雲が集まる
 const KITE_IDLE        = 3.5;   // 次の雷雲が集まり始めるまで（＋乱数1.5秒）
@@ -1292,55 +723,9 @@ const KITE_FREE_SPEED  = 34;    // 兵を倒すと凧が風に流される速さ
 const KITE_FREE_LIFE   = 16;
 const KITE_FREE_EVERY  = 2.6;   // 流れた凧が雷を落とす間
 const KITE_FREE_BUILDING_DMG = 30;   // 流れた凧の雷は人間の建物も焼く
-let kitePlacePending = 0;
+
 const freeKites = [];
-/** 町の一覧ができてから、町の外側に兵を置く（始まりの場所の近くと首都は避ける） */
-function placeKiteSoldiers() {
-  if (kitePlacePending <= 0 || townStats.size === 0) return;
-  const clear2 = START_MOVER_CLEAR * START_MOVER_CLEAR;
-  if (worldShape === SHAPE_SKYLAND && skyIslands.length > 0) { placeSkyKiteSoldiers(clear2); return; }
-  const towns = [...townStats.values()].filter(t => !t.surrendered && t.total > 0 && dist2(t.cx, t.cy, START_X, START_Y) > clear2);
-  for (let k = 0; k < kitePlacePending && towns.length > 0; k++) {
-    const t = towns.splice(Math.floor(random() * towns.length), 1)[0];
-    const a = random() * Math.PI * 2;
-    const x = Math.max(60, Math.min(WORLD_W - 60, t.cx + Math.cos(a) * KITE_TOWN_OFFSET));
-    const y = Math.max(60, Math.min(WORLD_H - 60, t.cy + Math.sin(a) * KITE_TOWN_OFFSET));
-    const m = makeMover(MOVER_DEFS.kite_soldier, () => ({ x, y }));
-    m.wx = x; m.wy = y; m.maxHp = m.hp = MOVER_DEFS.kite_soldier.hp; m.xpValue = MOVER_DEFS.kite_soldier.xp;
-    m.kiteAng = a;   // 町の外へ向けて揚げる
-    movers.push(m);
-  }
-  kitePlacePending = 0;
-}
-/** 浮き城の空：島の縁に兵を立て、凧を外向き（雲海の上）へ揚げる。町の島 → 天空城 → 小島の順に、上限まで */
-function placeSkyKiteSoldiers(clear2) {
-  const byKind = kind => skyIslands.filter(isl => isl.kind === kind && dist2(isl.cx, isl.cy, START_X, START_Y) > clear2);
-  const decor = byKind("decor");
-  for (let k = decor.length - 1; k > 0; k--) { const j = Math.floor(random() * (k + 1)); [decor[k], decor[j]] = [decor[j], decor[k]]; }
-  const plan = [];
-  for (const isl of byKind("town")) plan.push([isl, KITE_SKY_PER_TOWN]);
-  for (const isl of byKind("capital")) plan.push([isl, KITE_SKY_PER_CAPITAL]);
-  for (const isl of decor) plan.push([isl, KITE_SKY_PER_DECOR]);
-  const edge = { x: 0, y: 0, nx: 0, ny: 0 };
-  let placed = 0;
-  for (const [isl, count] of plan) {
-    const a0 = random() * Math.PI * 2;
-    for (let j = 0; j < count && placed < kitePlacePending; j++) {
-      // 島の外の遠い点を島の縁へ押し戻すと、その向きの縁の上の点と外向きの法線が取れる
-      const a = a0 + j * Math.PI * 2 / count + randRange(-0.3, 0.3);
-      const far = isl.bound + 200;
-      if (!skyClampToIsland(isl, isl.cx + Math.cos(a) * far, isl.cy + Math.sin(a) * far, edge)) continue;
-      const x = edge.x - edge.nx * KITE_SKY_EDGE_IN, y = edge.y - edge.ny * KITE_SKY_EDGE_IN;
-      if (x < 60 || y < 60 || x > WORLD_W - 60 || y > WORLD_H - 60) continue;
-      const m = makeMover(MOVER_DEFS.kite_soldier, () => ({ x, y }));
-      m.wx = x; m.wy = y; m.maxHp = m.hp = MOVER_DEFS.kite_soldier.hp; m.xpValue = MOVER_DEFS.kite_soldier.xp;
-      m.kiteAng = Math.atan2(edge.ny, edge.nx);   // 凧は島の外の雲海の上へ
-      movers.push(m); placed++;
-    }
-    if (placed >= kitePlacePending) break;
-  }
-  kitePlacePending = 0;
-}
+
 /** 雷属性の攻撃を持つ竜種（雷を呼ぶ側どうし）は、凧の雷で焼けない。特殊個体は焼ける */
 function kiteHurtsBoid(i) { return boidSpecial[i] !== SPECIAL_NONE || attackAttribute(sp().attack) !== "thunder"; }
 function kiteSplash(x, y, hitBuildings) {
@@ -1402,50 +787,6 @@ function updateKites(dt) {
     if (f.next <= 0) { f.next = KITE_FREE_EVERY; f.flash = 0.35; kiteSplash(f.x, f.y, true); }
     if (f.t >= KITE_FREE_LIFE || f.x < 0 || f.y < 0 || f.x > WORLD_W || f.y > WORLD_H) freeKites.splice(k, 1);
   }
-}
-/** 凧の絵（菱形・尾）。上に雷雲（charge＝0〜1で暗くなる） */
-function drawKiteShape(x, y, charge, flash, phase) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(breathTime * 2 + phase) * 0.2);
-  ctx.fillStyle = "#d84040"; ctx.strokeStyle = "#f0e8d8"; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 0); ctx.lineTo(0, 13); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, 13); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke();
-  ctx.strokeStyle = "#f0e8d8"; ctx.beginPath(); ctx.moveTo(0, 13); ctx.quadraticCurveTo(5, 20, 0, 27); ctx.stroke();
-  ctx.restore();
-  if (charge > 0) {
-    ctx.globalAlpha = 0.25 + 0.55 * charge;
-    ctx.fillStyle = charge > 0.7 && Math.sin(breathTime * 30) > 0.6 ? "#9aa0b8" : "#3a3e52";
-    for (const [ox, oy, r] of [[-14, -22, 13], [4, -26, 15], [18, -20, 11], [0, -16, 12]]) { ctx.beginPath(); ctx.arc(x + ox, y + oy, r * (0.7 + 0.3 * charge), 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
-  }
-  if (flash > 0) {
-    ctx.globalAlpha = Math.min(1, flash * 3);
-    ctx.strokeStyle = "#fff6a0"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(x, y, KITE_SPLASH_R, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x + 6, y - 40); ctx.lineTo(x - 4, y - 18); ctx.lineTo(x + 4, y - 14); ctx.lineTo(x - 2, y); ctx.stroke();
-    ctx.globalAlpha = 1;
-  }
-}
-/** 糸（ふだんは白い細線・雷のときは黄色のジグザグ）と凧。動く敵の後に世界座標で描く */
-function drawKites() {
-  ctx.save();
-  for (const m of movers) {
-    if (!m.alive || !m.def.kite) continue;
-    const kp = kitePos(m), k = m.kt;
-    if (k && k.phase === "strike") {
-      ctx.strokeStyle = "#fff6a0"; ctx.lineWidth = 3; ctx.shadowColor = "#ffe060"; ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.moveTo(m.wx, m.wy);
-      const n = 9, dx = kp.x - m.wx, dy = kp.y - m.wy, len = Math.sqrt(dx * dx + dy * dy) || 1;
-      for (let j = 1; j < n; j++) { const off = (fxRandom() - 0.5) * 14; ctx.lineTo(m.wx + dx * j / n - dy / len * off, m.wy + dy * j / n + dx / len * off); }
-      ctx.lineTo(kp.x, kp.y); ctx.stroke(); ctx.shadowBlur = 0;
-    } else {
-      ctx.strokeStyle = "rgba(240,240,250,0.7)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(m.wx, m.wy); ctx.quadraticCurveTo((m.wx + kp.x) / 2 + 8, (m.wy + kp.y) / 2 + 8, kp.x, kp.y); ctx.stroke();
-    }
-    const charge = !k ? 0 : k.phase === "charge" ? 1 - k.t / KITE_CHARGE : k.phase === "strike" ? 1 : 0;
-    drawKiteShape(kp.x, kp.y, charge, k && k.phase === "strike" ? k.t : 0, m.swayPhase ?? 0);
-  }
-  for (const f of freeKites) drawKiteShape(f.x, f.y, Math.max(0, 1 - f.next / KITE_FREE_EVERY), f.flash, f.phase);
-  ctx.restore();
 }
 
 // ---- v3.95.0: 浮き機雷（案帳 DT-179・Shooter判定「浮島の街の固有敵として追加。例によって街は巻き込まない」）----
@@ -1529,33 +870,7 @@ function skyMineBurst(m) {
   spawnExplosionFx(m.wx, m.wy, R, { enemy: true });
   triggerShake(1.4, 0.08);
 }
-/** 浮き機雷の絵（真俯瞰）：雲海に落ちる影・とげ・鉄の球・赤い灯（竜が近いと速く点滅） */
-function drawSkyMine(m, angle) {
-  ctx.save(); ctx.rotate(-angle);
-  ctx.globalAlpha = 0.22; ctx.fillStyle = "#1c2a44";
-  ctx.beginPath(); ctx.ellipse(9, 16, 12, 8, 0, 0, Math.PI * 2); ctx.fill();   // 雲海に落ちる影（浮いて見せる）
-  ctx.globalAlpha = 1;
-  const spin = (m.mine ? m.mine.ph : 0) * 0.6;
-  ctx.strokeStyle = "#3a4458"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
-  ctx.beginPath();
-  for (let k = 0; k < 8; k++) {
-    const a = spin + k * Math.PI / 4;
-    ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14);
-  }
-  ctx.stroke();
-  ctx.fillStyle = m.def.color; ctx.strokeStyle = "#2a3040"; ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.arc(-3, -3, 3.5, 0, Math.PI * 2); ctx.fill();
-  const near = m.mine ? m.mine.near : 0;
-  const on = Math.sin(breathTime * (near ? 16 : 4) + (m.mine ? m.mine.ph * 3 : 0)) > 0;
-  ctx.fillStyle = on ? "#ff4040" : "#701818";
-  ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
-  if (on && near) { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); }
-  ctx.restore();
-}
 
-// ---- v3.63.0: 落下兵の飛行船（案帳 DT-229）----
-const AIRSHIP_BY_STAGE     = [0, 0, 0, 0, 1, 1, 1];   // 産業・電気・大戦
 const AIRSHIP_ENGAGE_R     = 1200;  // 群れがこれより近いと、横をかすめる往復を始める
 const AIRSHIP_PASS_OFFSET  = 230;   // 群れの横をこれだけ離れて通り過ぎる
 const AIRSHIP_PASS_REACH   = 650;   // 群れの向こうへこれだけ抜けたら折り返す
@@ -1606,13 +921,6 @@ function updateTroopAirship(m, dt) {
     }
   }
   return true;
-}
-/** 群れが進んでいる向き（止まっていればリーダーへの向き、それも無ければ右） */
-function flockVelocityDir() {
-  let sx = 0, sy = 0;
-  for (let i = 0; i < N; i++) { if (boidDead[i] || boidDowned[i]) continue; sx += vx[i]; sy += vy[i]; }
-  const l = Math.sqrt(sx * sx + sy * sy);
-  return l > 1e-3 ? { x: sx / l, y: sy / l } : { x: 1, y: 0 };
 }
 
 // ---- v3.62.0: 盾の列（案帳 DT-138）----
@@ -1666,13 +974,12 @@ const SCYTHE_ORBIT_R    = 240;    // 回り込むときの半径
 const SCYTHE_PASS_R     = 30;     // すれ違うときの半径（鎌が群れを通る）
 const SCYTHE_ORBIT_TIME = 2.6;    // 回り込んでいる秒数（このあとすれ違いに入る）
 const SCYTHE_PASS_TIME  = 2.2;    // すれ違いの秒数
-const SCYTHE_LEN        = 78;     // 鎌の届く長さ（車体の中心から右へ）。絵が読めなかったときのベクター描画だけが使う
+
 const SCYTHE_HIT_W      = 14;     // 鎌の太さ（当たり）。DT-239 手直しで鎌を約2倍にしたので刃の幅に合わせて太くした
 const SCYTHE_DAMAGE     = 14;     // 竜のHPは30。触れると大きく傷つく
 const SCYTHE_IMPACT     = 140;
 const SCYTHE_REHIT      = 0.8;    // 同じ竜にもう一度当たるまで（秒）
-const SCYTHE_SAFE_MULT  = 2;      // 鎌の無い側から受ける傷の倍率
-const SCYTHE_SIDE_ARC   = 1.0;    // 鎌の側（右）とみなす角度の幅（±rad）
+
 const SCYTHE_TRAIL_LIFE = 0.6;    // 砂煙の残る秒数（見た目だけ）
 // 案帳 DT-239 手直し: 車体と鎌は別々の絵を組み立てる。寸法は絵の実測（割合）で、半径に掛けて大きさにする。
 // 鎌の当たりも絵から求める（絵が読めなくても同じ当たり＝ロードの成否で遊びが変わらない）
@@ -1757,11 +1064,6 @@ function updateScytheChariot(m, dt) {
   return true;
 }
 
-// ---- 案帳 DT-239 手直し: 鎌付き戦車の車列 ----
-// 先頭（convoy を持つ）は単独の戦車と同じに動き、通った跡を記録する。後ろの車（convoyLeader を持つ）は
-// 先頭の跡を「k 台目 × 車間」だけ遅れてなぞる＝曲がるときも同じ所で曲がる列になる。
-// 先頭が倒れたら、生きている次の車が先頭を引き継ぐ（列は崩れずに追い続ける）
-const SCYTHE_CONVOY_BY_STAGE = [0, 0, 1, 1];   // ステージごとの列の数（中世・近世）
 const SCYTHE_CONVOY_GAP      = 60;             // 車間（跡の道のり px）。車体の長さ＋鎌が隣の車に重ならない幅
 const SCYTHE_CONVOY_REC_STEP = 3;              // 跡を1点足す最小の移動（px）
 const SCYTHE_CONVOY_KEEP     = 2;              // 列の長さより何台ぶん余分に跡を残すか
@@ -1811,11 +1113,7 @@ function recordScytheConvoyPath(m) {
   convoyPathPoint(m, (m.convoy.members.length + SCYTHE_CONVOY_KEEP) * SCYTHE_CONVOY_GAP, _convoyPt);
   if (_convoyPt.idx > 0) path.splice(0, _convoyPt.idx);
 }
-function placeScytheFollower(f) {
-  convoyPathPoint(f.convoyLeader, f.convoyIdx * SCYTHE_CONVOY_GAP, _convoyPt);
-  f.wx = _convoyPt.x; f.wy = _convoyPt.y;
-  f.headingX = _convoyPt.dx; f.headingY = _convoyPt.dy;
-}
+
 /** 倒れた先頭の跡目（生きている一番前の車）。跡は跡目より前の分を切って引き継ぐ */
 function promoteScytheConvoy(old) {
   if (old._convoyHeir !== undefined) return old._convoyHeir;
@@ -1843,267 +1141,6 @@ function updateScytheFollower(m, dt) {
   if (!m.sc) m.sc = newScytheState();
   scytheTrailAndBlade(m, m.sc, dt);
   return true;
-}
-
-// v1.3.1: 開始地点の周りの、動く敵が湧かない・巡回しない安全圏（Shooter指示「スタート即動く敵は避けたい」）。
-// 町を置かない芯（START_TOWN_CLEAR_CENTER）と同じ半径にした。開始時の画面（外接円の半径 約960）に
-// 追跡反応距離（MOVER_PURSUIT_RANGE 650）を足した距離とほぼ同じで、湧いた瞬間に群れへ寄ってこない。
-// 以前は湧く点だけ500px離していたが、外周航路（loop）の折り返し点が線状都市・城塞都市の
-// 開始地点そのものに重なり、時代IV以降の陸上甲鉄艦などが群れの真下に湧いていた。
-const START_MOVER_CLEAR        = START_TOWN_CLEAR_CENTER;
-const START_MOVER_DETOUR_SCALE = 1.1;   // 経路を迂回させる点は安全圏の少し外に置く
-const START_MOVER_FIX_PASSES   = 6;     // 迂回点を足し直す最大回数（足した区間がまた円を掠めることがある）
-
-/** 点 (x,y) を開始地点から安全圏の外（半径 × scale）へ押し出す。外向きがマップの外ならマップ中央へ逃がす。 */
-function pushOutOfStartZone(x, y, scale) {
-  let dx = x - START_X, dy = y - START_Y;
-  const d = Math.hypot(dx, dy);
-  const toCx = WORLD_W * 0.5 - START_X, toCy = WORLD_H * 0.5 - START_Y;
-  if (d < 1 || dx * toCx + dy * toCy < 0) {
-    const cd = Math.hypot(toCx, toCy) || 1;
-    dx = toCx / cd; dy = toCy / cd;
-  } else {
-    dx /= d; dy /= d;
-  }
-  const r = START_MOVER_CLEAR * scale;
-  return {
-    x: Math.max(60, Math.min(WORLD_W - 60, START_X + dx * r)),
-    y: Math.max(60, Math.min(WORLD_H - 60, START_Y + dy * r)),
-  };
-}
-
-/**
- * 巡回経路を開始地点の安全圏の外に収める（配列をその場で書き換える）。
- * 円の中の点は外へ押し出し、円を横切る区間には円の外を回る迂回点を挟む。
- * @param {boolean} closed  最後の点から最初の点へ戻る経路か（loop / patrol）
- */
-function keepPathOutOfStartZone(points, closed) {
-  const R2 = START_MOVER_CLEAR * START_MOVER_CLEAR;
-  for (let i = 0; i < points.length; i++) {
-    if (dist2(points[i].x, points[i].y, START_X, START_Y) < R2) {
-      points[i] = pushOutOfStartZone(points[i].x, points[i].y, 1.0 + (START_MOVER_DETOUR_SCALE - 1) * 0.5);
-    }
-  }
-  for (let pass = 0; pass < START_MOVER_FIX_PASSES; pass++) {
-    let inserted = false;
-    const segCount = closed ? points.length : points.length - 1;
-    for (let i = segCount - 1; i >= 0; i--) {
-      const a = points[i], b = points[(i + 1) % points.length];
-      const abx = b.x - a.x, aby = b.y - a.y;
-      const t = Math.max(0, Math.min(1, ((START_X - a.x) * abx + (START_Y - a.y) * aby) / (abx * abx + aby * aby || 1)));
-      const qx = a.x + abx * t, qy = a.y + aby * t;
-      if (dist2(qx, qy, START_X, START_Y) >= R2) continue;
-      points.splice(i + 1, 0, pushOutOfStartZone(qx, qy, START_MOVER_DETOUR_SCALE));
-      inserted = true;
-    }
-    if (!inserted) break;
-  }
-}
-
-// v3.45.0: 行商の隊（案帳 DT-269）
-const CARAVAN_COUNT        = 2;     // 1ステージ（と警戒度の段）ごとの隊の数
-const CARAVAN_ROAD_MIN     = 450;   // これより短い道は使わない（往復がすぐ終わって動いて見えない）
-const CARAVAN_GUARD_OFFSET = 34;    // 護衛が荷の前後にどれだけ離れるか（道に沿った距離）
-function makeCaravans() {
-  const out = [];
-  if (!townRoadEdges || townRoadEdges.length === 0) return out;   // 道の無い地域（岩塊・大都会）には出ない
-  const clear2 = START_MOVER_CLEAR * START_MOVER_CLEAR;
-  const roads = townRoadEdges.filter(([a, b]) => dist2(a.x, a.y, b.x, b.y) >= CARAVAN_ROAD_MIN * CARAVAN_ROAD_MIN &&
-    dist2(a.x, a.y, START_X, START_Y) > clear2 && dist2(b.x, b.y, START_X, START_Y) > clear2);
-  for (let k = 0; k < CARAVAN_COUNT && roads.length > 0; k++) {
-    const [a, b] = roads.splice(Math.floor(random() * roads.length), 1)[0];
-    const way = [{ x: a.x, y: a.y }, { x: b.x, y: b.y }];
-    const t = 0.2 + random() * 0.6;
-    const ux = (b.x - a.x), uy = (b.y - a.y), len = Math.sqrt(ux * ux + uy * uy) || 1;
-    const packId = nextPackId++;
-    for (const [defKey, off] of [["caravan_guard", CARAVAN_GUARD_OFFSET], ["caravan", 0], ["caravan_guard", -CARAVAN_GUARD_OFFSET]]) {
-      const def = MOVER_DEFS[defKey];
-      const m = makeMover(def, () => way[0]);
-      m.waypoints = way; m.wpIdx = 1; m.wpDir = 1;
-      m.wx = a.x + ux * t + ux / len * off; m.wy = a.y + uy * t + uy / len * off;
-      m.headingX = ux / len; m.headingY = uy / len;
-      m.packId = packId;
-      m.maxHp = m.hp = def.hp; m.xpValue = def.xp;
-      out.push(m);
-    }
-  }
-  return out;
-}
-
-/** 移動敵1体を生成する（経路生成込み）。 */
-// ---- v3.88.0（案帳 DT-508・Shooter「敵が卵を持っているのがわかりにくい」「背中に記号的に並べるのではなく、敵ごとに良い感じの
-// 見た目の場所に配置。飾りの宝玉みたいに。厳しいものは背中でもよい」「楕円にして側面に貼る・紐で繋いで持つでも良い」
-// 「卵は過剰供給なので減るのは問題ない」）----
-// ・持つ卵の数は湧いた時点で決める（確率の卵もここで振る。倒すまで分からない、をやめる）。倒したときに落ちる数と同じ
-// ・小型の隊（packCount）は隊長1体だけが1個。隊員は0。隊長は足元に金の点線の輪
-// ・印は持っている卵そのもの。1〜3個は1個ずつ、4個以上は大きい卵1個（v3.88.1 で「×数」をやめた）。持っていない敵には何も付けない
-// ・付け方は体つきで分ける：巨人の胸の宝玉／獣の背の荷／乗り物の舷側に貼った楕円／人や飛ぶものは紐で吊って引く
-const EGG_PACK_LEADER_COUNT = 1;
-const EGG_SHOW_EACH_MAX     = 3;     // これ以下は卵を1個ずつ描く。超えたら大きい卵1個（数字は出さない）
-const EGG_ORN_SIZE          = 0.16;  // 卵の半径＝敵の半径×これ（EGG_ORN_MIN〜EGG_ORN_MAX）
-const EGG_ORN_MIN           = 3.6;
-const EGG_ORN_MAX           = 7;
-// v3.88.1（DT-508 手直し・Shooter「×数字の表示は無しで、個数または大きさで」「黄金の巨像は配置もサイズも完璧」）:
-// 4個以上は大きい卵1個。半径は 体から決めた大きさ と 個数から決めた大きさ の大きい方
-// （黄金の巨像＝5個・体から6.4 ≧ 個数から6.0 なので今までどおり。小さめの体で4個持つ敵は1段大きく出る）
-const EGG_ORN_BIG_BASE      = 3.5;   // 個数から決めた半径 = これ + 個数×EGG_ORN_BIG_PER（上限 EGG_ORN_BIG_MAX）
-const EGG_ORN_BIG_PER       = 0.5;
-const EGG_ORN_BIG_MAX       = 9;
-// v3.88.1（DT-508 手直し・Shooter「建物についている卵のマークと共通点を」「通常は正円、側面に付いている設定なら楕円。卵形はおかしい」）:
-// 絵は建物の卵の印（drawEggBearerMarkers）と同じ作り＝金のにじみ＋金の玉＋淡い縁＋白い芯。ゆっくり明滅する。
-// 形はふつう正円。舷側に貼る敵（side）だけ、体の向きに沿って左右対称につぶした楕円にする
-const EGG_ORN_SIDE_ASPECT   = 1.5;   // 舷側の楕円の長い半径÷短い半径
-const EGG_ORN_HALO          = 1.8;   // にじみの半径÷卵の半径（建物の印は2.2。敵の体の上なので少し控える）
-const EGG_ORN_CORE          = 0.35;  // 白い芯の半径÷卵の半径（建物の印と同じ）
-const EGG_HANG_LEN          = 9;     // 吊った卵の紐の長さ（体の後ろの縁から）
-const EGG_HANG_SWING        = 0.35;  // 吊った卵の揺れ（rad）
-const EGG_LEADER_RING_PAD   = 6;
-const EGG_ORN_COLORS = { halo: "#ffd040", body: "#ffe060", rim: "#fff8a0", core: "#ffffff", string: "rgba(70,52,30,0.85)", ring: "rgba(255,214,90,0.85)" };
-// 体つきごとの付け方（ここに無い敵は：飛ぶ・小さい＝吊る、それ以外＝舷側）
-// v3.88.3（DT-508 手直し・Shooter「コロッサスの卵は胸じゃなく頭のてっぺん。胸は腕が交差しているので」）: head＝頭のてっぺん
-const EGG_MOUNT_BY_ENEMY = {
-  colossus: "head", gilded_colossus: "chest", stone_titan: "chest", rock_giant: "chest", forest_giant: "chest",
-  teslagiant: "chest", behemoth_core: "chest", shockman: "chest", prism_bearer: "chest", healer: "chest",
-  mammoth: "back", mammoth_lord: "back", war_elephant: "back", bullchariot: "back", caravan: "back",
-};
-const EGG_MOUNT_SMALL_R = 20;
-// 頭のてっぺん：コロッサスの絵は前が上で、平らな頭頂は体の中心から後ろへ半径×0.92（絵の 0.85 の高さ）
-const EGG_HEAD_BACK      = 0.92;
-const EGG_HEAD_SPACING   = 2.1;   // 頭頂に横へ並べる間隔÷卵の半径（頭頂の面に収める）
-// v3.88.3（DT-508 手直し・Shooter「黄金の巨像の胸の卵は以前の楕円形が完璧だったので楕円に」）:
-// 形だけ v3.88.0 の楕円（長い半径÷短い半径 1.32、長い軸は体の横向き）に戻す。色と明滅は建物の印と同じ作りのまま
-const EGG_ORN_SHAPE_BY_ENEMY = {
-  gilded_colossus: { aspect: 1.32, rot: Math.PI / 2 },
-};
-const packEggLeaders = new Map();   // 隊の番号 → 卵を持つ隊長
-
-/** 持つ卵の数を決める（1回だけ。乱数はロジック側なので更新の中から呼ぶ） */
-function ensureMoverEggs(m) {
-  if (m.eggs !== undefined) return;
-  const def = m.def;
-  if (def.packCount) {
-    // 隊は隊長1体だけ。隊の番号が無ければ（1体だけで出たとき）その1体が隊長
-    if (m.packId === undefined || !packEggLeaders.has(m.packId)) {
-      if (m.packId !== undefined) packEggLeaders.set(m.packId, m);
-      m.eggs = EGG_PACK_LEADER_COUNT; m.eggLeader = true;
-    } else m.eggs = 0;
-    return;
-  }
-  let eggs = def.eggDrop || 0;
-  const ec = m.eggChance ?? def.eggChance;   // v3.84.0: 1体ごとの卵の確率（風乗りの編隊）
-  if (ec && random() < ec) eggs += 1;
-  m.eggs = eggs;
-}
-
-function eggMountOf(def) {
-  return EGG_MOUNT_BY_ENEMY[def.name] ?? ((def.flying || (def.radius || 10) < EGG_MOUNT_SMALL_R) ? "hang" : "side");
-}
-
-/** 金の卵1つ（中心 x,y・半径 rad・楕円なら長い軸の向き rot）。建物の卵の印と同じ作りで、pulse で明滅する */
-function drawOrnEgg(x, y, rad, aspect, rot, pulse) {
-  const long = rad * aspect;
-  ctx.save();
-  ctx.translate(x, y); ctx.rotate(rot);
-  ctx.globalAlpha = pulse * 0.35; ctx.fillStyle = EGG_ORN_COLORS.halo;
-  ctx.beginPath(); ctx.ellipse(0, 0, long * EGG_ORN_HALO, rad * EGG_ORN_HALO, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 0.55 + 0.45 * pulse; ctx.fillStyle = EGG_ORN_COLORS.body; ctx.strokeStyle = EGG_ORN_COLORS.rim;
-  ctx.lineWidth = Math.max(0.6, rad * 0.2);
-  ctx.beginPath(); ctx.ellipse(0, 0, long, rad, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.globalAlpha = pulse * 0.85; ctx.fillStyle = EGG_ORN_COLORS.core;
-  ctx.beginPath(); ctx.ellipse(0, 0, long * EGG_ORN_CORE, rad * EGG_ORN_CORE, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-
-/** 持っている卵を体の飾りとして描く（ctx は世界の座標。angle＝敵の向き） */
-function drawMoverEggs(m, angle) {
-  const def = m.def, r = def.radius || 10;
-  const n = m.eggs, shown = n > EGG_SHOW_EACH_MAX ? 1 : n;
-  let rad = Math.max(EGG_ORN_MIN, Math.min(EGG_ORN_MAX, r * EGG_ORN_SIZE));
-  if (n > EGG_SHOW_EACH_MAX) rad = Math.max(rad, Math.min(EGG_ORN_BIG_MAX, EGG_ORN_BIG_BASE + n * EGG_ORN_BIG_PER));
-  // 明滅は建物の印と同じ 1.2秒周期（0.4〜1.0）。敵ごとに少し位相をずらす
-  const pulse = 0.4 + 0.6 * (Math.sin(breathTime * Math.PI * 2 / 1.2 + (m.swayPhase ?? 0)) * 0.5 + 0.5);
-  ctx.save();
-  ctx.translate(m.wx, m.wy);
-  if (m.eggLeader) {   // 隊長の足元の金の点線の輪（遠目でも1体だけ違うと分かる）
-    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = EGG_ORN_COLORS.ring; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(0, 0, r + EGG_LEADER_RING_PAD, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  }
-  ctx.rotate(angle);   // +x が前
-  const mount = eggMountOf(def);
-  const shape = EGG_ORN_SHAPE_BY_ENEMY[def.name];
-  const aspect = shape ? shape.aspect : (mount === "side" ? EGG_ORN_SIDE_ASPECT : 1);
-  for (let k = 0; k < shown; k++) {
-    const mid = k - (shown - 1) / 2;
-    let x, y, rot = shape ? shape.rot : 0;
-    if (mount === "head") {         // 頭のてっぺん：平らな頭頂に横一列
-      x = -r * EGG_HEAD_BACK; y = mid * rad * EGG_HEAD_SPACING;
-    } else if (mount === "chest") {        // 胸の宝玉：前寄りに横一列
-      x = r * 0.32; y = mid * rad * 2.3;
-    } else if (mount === "back") {  // 背の荷：背の後ろ寄りに左右へ振り分け
-      x = -r * 0.25 - Math.floor(k / 2) * rad * 2.2; y = (k % 2 === 0 ? -1 : 1) * r * 0.42;
-      if (shown === 1) y = 0;
-    } else if (mount === "side") {  // 舷側に貼った楕円：左右の縁に前後へ並べる（長い軸は体の向き）
-      x = r * 0.25 - Math.floor(k / 2) * rad * aspect * 2; y = (k % 2 === 0 ? -1 : 1) * r * 0.78;
-    } else {                        // 紐で吊って引く：体の後ろへ垂らして揺らす
-      const sw = Math.sin(breathTime * 3 + (m.swayPhase ?? 0) + k) * EGG_HANG_SWING + mid * 0.5;
-      const ax = -r * 0.55, ay = mid * rad * 0.8, len = r * 0.5 + EGG_HANG_LEN + rad;
-      x = ax - Math.cos(sw) * len; y = ay + Math.sin(sw) * len;
-      ctx.strokeStyle = EGG_ORN_COLORS.string; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x + Math.cos(sw) * rad, y - Math.sin(sw) * rad); ctx.stroke();
-    }
-    drawOrnEgg(x, y, rad, aspect, rot, pulse);
-  }
-  ctx.restore();
-}
-
-function makeMover(def, randPoint) {
-  {
-    const waypoints = [];
-    if (def.moveType === "loop") {
-      // 外周航路: マップ縁に沿った6点の周回路
-      const marginX = 400, marginY = 320;
-      waypoints.push(
-        { x: marginX, y: marginY },
-        { x: WORLD_W * 0.5, y: marginY * 0.8 },
-        { x: WORLD_W - marginX, y: marginY },
-        { x: WORLD_W - marginX, y: WORLD_H - marginY },
-        { x: WORLD_W * 0.5, y: WORLD_H - marginY * 0.8 },
-        { x: marginX, y: WORLD_H - marginY },
-      );
-    } else if (def.moveType === "patrol") {
-      for (let p = 0; p < 4; p++) waypoints.push(randPoint());
-    } else {
-      // pingpong: 2点間往復（600〜1200px 離す）
-      const a = randPoint();
-      let b = randPoint();
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const d2ab = dist2(a.x, a.y, b.x, b.y);
-        if (d2ab > 600 * 600 && d2ab < 1200 * 1200) break;
-        b = randPoint();
-      }
-      waypoints.push(a, b);
-    }
-
-    // v1.3.1: 経路ごと開始地点の安全圏の外へ出す（スタート直後に動く敵が居ない／通らない）
-    keepPathOutOfStartZone(waypoints, def.moveType !== "pingpong");
-    const start = waypoints[Math.floor(random() * waypoints.length)];
-    return {
-      def,
-      hp: def.hp,
-      maxHp: def.hp,
-      wx: start.x + randRange(-40, 40),
-      wy: start.y + randRange(-40, 40),
-      headingX: 1,
-      headingY: 0,
-      waypoints,
-      wpIdx: Math.floor(random() * waypoints.length),
-      wpDir: 1,                 // pingpong 用の進行方向（1/-1）
-      attackTimer: random() * 2.0,
-      laserLock: 0,             // v0.76: レーザーの溜め〜照射のあいだ足を止める残り秒数
-      swayPhase: random() * Math.PI * 2,  // v0.9: 生気づけアニメの個体位相
-      alive: true,
-    };
-  }
 }
 
 // v0.27: 召喚門が湧かせたレイダーの一時置き場（updateMovers 反復後にまとめて movers へ）

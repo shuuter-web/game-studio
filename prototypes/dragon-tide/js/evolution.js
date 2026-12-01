@@ -1,0 +1,1027 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の進化ツリー（竜種・特殊個体の進化と合成）（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+const SPECIAL_CARD_DMG    = 0.60;   // 特殊個体の牙・喉・膂力 1枚の上げ幅
+const SPECIAL_CARD_HP     = 0.80;   // 特殊個体の鱗 1枚
+const SPECIAL_CARD_REVIVE = 0.75;   // 特殊個体の再起 1枚ごとの復活時間の倍率
+
+// v3.43.1: 強化カードの通常強化は効き目を倍にする（Shooter指示。再生の潮だけは据え置き）。1枚を2枚分に数える
+// v3.43.3: 大繁殖も据え置き（+25。Shooter指示）
+const GENERAL_CARD_DOUBLE = new Set();   // v3.65.0（DT-497）: 2倍はやめた（永続に戻したので）
+function genCount(id) { return upCount(id) + (GENERAL_CARD_DOUBLE.has(id) ? (stageCards[id] || 0) : 0); }
+
+// v3.2.0: 「効いている枚数」＝三択で取った枚数 ＋ 進化ツリーの効果（旧カードの枚数に換算）。
+// eff* はすべてこれを読む。取った回数そのもの（上限の判定など）は takenCount を使う。
+function upCount(id) { return (upgradeCounts[id] || 0) + (stageCards[id] || 0) + evoStack(id); }
+function takenCount(id) { return upgradeCounts[id] || 0; }
+// =================================================================
+// v3.2.0: 進化ツリー（docs/gdd/dragon-tide-run-cycle.md §5・§6・Shooter指示）
+// =================================================================
+// 竜種・特殊個体それぞれの専用強化を「進化」に一本化した。三択に出るのは
+//   今の竜種のツリー ＋ 加入中の特殊個体のツリー（＋汎用・カテゴリ威力・加入カード）。
+//
+// 骨格：L1→L2→L3→L4（無分岐・見た目そのまま）→ 分岐 A／B／C のどれか1つ → 続き2つ。
+//   C は「種またぎ進化」。特殊個体の加入数が条件を満たしたときだけ分岐に並ぶ。
+//   取った瞬間、群れ全体がその場で別の竜種の**進化形**になる。前の竜種のノードは
+//   一切引き継がない代わりに、進化形は生まれつき「進化先の L1〜L4 ＋威力+20%」を持つ。
+//
+// 効果は既存の eff* が読んでいる**旧カードの枚数（stack）**に換算して足し込む。
+// 例：「威力 +20%」＝ dmg_<攻撃の種類> を 0.2/0.15 枚。eff* の式（+15%/枚など）を
+// 変えずに進化へ載せ替えられ、竜種が変われば数え直すだけで効果が切り替わる。
+
+// 1枚あたりの効果（線形）。値は「+何割」で書き、枚数＝値÷これ
+const EVO_LINEAR = { dmg: 0.15, range: 0.15, hp: 0.20, speed: 0.08, arc: 40, aoe: 0.30,
+                     chgDmg: 0.35, chgReach: 0.30, chgGuard: 0.15 };
+// 掛け算で効く短縮（発射間隔 ×0.82/枚、溜め ×0.80/枚）。値は「何割短く」
+const EVO_GEOMETRIC = { rate: 0.82, chgRamp: 0.80 };
+
+function evoCardId(key, kind) {
+  switch (key) {
+    case "dmg":      return "dmg_" + kind;
+    case "range":    return "range_" + kind;
+    case "rate":     return "rate_" + kind;
+    case "count":    return "count_" + kind;
+    case "targets":  return "multibeam";
+    case "pierce":   return "pierce";
+    case "aoe":      return "blast";
+    case "hp":       return "scale";
+    case "speed":    return "wind";
+    case "arc":      return "breath_arc";
+    case "charge":   return "charge_unlock";
+    case "chgDmg":   return "charge_dmg";
+    case "chgReach": return "charge_reach";
+    case "chgRamp":  return "charge_ramp";
+    case "chgEase":  return "charge_ease";
+    case "chgGuard": return "charge_guard";
+  }
+  return key;   // 特殊個体の効果は旧カードidで直接書く（値＝枚数）
+}
+function evoStacksOf(key, value) {
+  if (key in EVO_LINEAR)    return value / EVO_LINEAR[key];
+  if (key in EVO_GEOMETRIC) return Math.log(1 - value) / Math.log(EVO_GEOMETRIC[key]);
+  return value;
+}
+
+/** 効果の読める説明（カードの本文）。 */
+function evoEffectText(effects, kind) {
+  const pct = (v) => Math.round(v * 100) + "%";
+  const parts = [];
+  for (const k in effects) {
+    const v = effects[k];
+    switch (k) {
+      // v3.5.1: 何がどう変わるかが読めば分かる言い方に（Shooter指示「分かりやすい文言に」）
+      case "dmg":      parts.push("攻撃の威力 +" + pct(v)); break;
+      case "range":    parts.push((kind === "bomb" || kind === "divebomb" ? "攻撃が届く範囲 +" : "攻撃が届く距離 +") + pct(v)); break;
+      // v3.43.2: 磁竜は「1つの破片が同じ相手に続けて当たれるまでの間」が縮む（案帳 DT-047。「手数が増える」では何が増えるか分からなかった）
+      case "rate":     parts.push(kind === "magnet" ? "破片が続けて当たる間隔 -" + pct(v) + "（1つの破片が当たる回数が増える）"
+                                                    : "攻撃の間隔 -" + pct(v) + "（手数が増える）"); break;
+      case "count":    parts.push((kind === "satellite" ? "周りを飛ぶ蜂 +" : kind === "chain" ? "雷が飛び移る回数 +" : kind === "homing" ? "一度に撃つレーザー +" : "一度に撒く弾 +") + v); break;
+      case "targets":  parts.push("同時に焼ける相手 +" + v); break;
+      case "pierce":   parts.push("弾が貫いて当たる数 +" + v); break;
+      case "aoe":      parts.push("爆発の広さ +" + pct(v)); break;
+      case "hp":       parts.push("竜のHP +" + pct(v)); break;
+      case "speed":    parts.push("群れの速さ +" + pct(v)); break;
+      case "arc":      parts.push("攻撃できる向きの幅 +" + v + "°"); break;
+      case "charge":   parts.push("最高速で飛ぶと突進できるようになる"); break;
+      case "chgDmg":   parts.push("突進の体当たりの威力 +" + pct(v)); break;
+      case "chgReach": parts.push("突進の体当たりが届く距離 +" + pct(v)); break;
+      case "chgRamp":  parts.push("突進が最大まで溜まる時間 -" + pct(v)); break;
+      case "chgEase":  parts.push("少し遅くても突進に入れる"); break;
+      case "chgGuard": parts.push("突進中に受けるダメージ -" + pct(v * EVO_LINEAR.chgGuard)); break;
+      default: {
+        const t = EVO_SPECIAL_EFFECT_TEXT[k];
+        if (t) parts.push(t(v));
+      }
+    }
+  }
+  return parts.join("、");
+}
+// 特殊個体の効果の書き方（値＝旧カードの枚数）
+// 特殊個体の効果の書き方（値＝旧カードの枚数）。基本値は各定数から**読むときに**引く
+// （カードの本文は表示するたびに作るので、定数を変えても文言がずれない）
+const EVO_SPECIAL_EFFECT_TEXT = {
+  mbreath_dmg:      (n) => `虹のブレスの威力 +${Math.round(30 * n)}%`,
+  mbreath_rate:     (n) => `虹のブレスを吐く間隔 -${Math.round((1 - Math.pow(0.82, n)) * 100)}%（基本 ${MOTHER_BREATH_INTERVAL}秒ごと）`,
+  sp_beacon_len:    (n) => `回る光条の長さ +${Math.round(25 * n)}%`,
+  sp_beacon_dmg:    (n) => `回る光条の威力 +${Math.round(30 * n)}%`,
+  sp_heavy_dmg:     (n) => `体当たりの威力 +${Math.round(35 * n)}%`,
+  sp_heavy_size:    (n) => `体の大きさ +${Math.round(15 * n)}%（ぶつかる範囲も広がる）`,
+  sp_deflect_cap:   (n) => `吸い込んで溜められる敵の弾 +${Math.round(8 * n)}発（基本 ${DEFLECT_CAPACITY}発）`,
+  sp_deflect_range: (n) => `敵の弾を吸い込む範囲 +${Math.round(30 * n)}%`,
+  sp_deflect_dmg:   (n) => `撃ち返す弾の威力 +${Math.round(50 * n)}%`,
+  sp_mecha_count:   (n) => `一度に撃つロケット +${Math.round(2 * n)}発（基本 ${MECHA_SALVO_BASE}発）`,
+  sp_mecha_dmg:     (n) => `ロケットの爆発の威力 +${Math.round(30 * n)}%`,
+  sp_wake_dmg:      (n) => `航跡を通った竜の、次の直接攻撃の倍率 +${(0.5 * n).toFixed(1)}（基本 ×${WAKE_HIT_MULT}）`,
+  sp_wake_life:     (n) => `航跡が消えるまでの時間 +${Math.round(35 * n)}%（長く伸びる）`,
+  sp_wedge_dmg:     (n) => `ひびの入った相手が受けるダメージの上乗せ +${Math.round(15 * n)}%（基本 +${Math.round((WEDGE_CRACK_MULT - 1) * 100)}%）`,
+  sp_wedge_time:    (n) => `ひびが残る時間 +${Math.round(30 * n)}%・ひびを入れる範囲 +${Math.round(18 * n)}%`,
+  sp_heal_revive:   (n) => `特殊個体がダウンから戻るまでの時間 -${Math.round(HEAL_REVIVE_PER * 100 * n)}%（基本 ${Math.round(HEAL_REVIVE_BASE * 100)}%・最短 ${Math.round(HEAL_REVIVE_MIN * 100)}%）`,
+  sp_heal_amt:      (n) => `1回に回復する量 +${Math.round(25 * n)}%（基本 最大HPの${Math.round(HEAL_FRAC * 100)}%）`,
+  sp_heal_rate:     (n) => `回復する間隔 -${Math.round((1 - Math.pow(0.85, n)) * 100)}%（基本 ${HEAL_INTERVAL}秒ごと）`,
+  sp_heal_range:    (n) => `回復が届く範囲 +${Math.round(20 * n)}%（基本 半径${HEAL_RADIUS}px）`,
+  sp_frost_slow:    (n) => `霧の中の敵の弾と動く敵を遅くする割合 +${Math.round(FROST_SLOW_PER * 100 * n)}%（基本 ${Math.round(FROST_SLOW * 100)}%・最大 ${Math.round(FROST_SLOW_MAX * 100)}%）`,
+  sp_frost_range:   (n) => `霧の広さ +${Math.round(20 * n)}%（基本 半径${FROST_RADIUS}px）`,
+  sp_chain_dmg:     (n) => `鉄球の威力 +${Math.round(25 * n)}%`,
+  sp_chain_len:     (n) => `鎖の長さ +${Math.round(20 * n)}%（基本 ${CHAIN_LENGTH}px）`,
+  sp_chain_ball:    (n) => `鉄球の大きさ +${Math.round(CHAIN_BALL_GROW * 100 * n)}%（基本 半径${CHAIN_BALL_R}px・当たる範囲も広がる）`,
+  flail_ball:       (n) => `鉄球の大きさ +${Math.round(CHAIN_BALL_GROW * 100 * n)}%（当たる範囲も広がる）`,
+  sp_drum_boost:    (n) => `太鼓の後の速さ +${Math.round(5 * n)}%（撃ち続ける攻撃は威力 +${Math.round(10 * n)}%）`,
+  sp_drum_len:      (n) => `速くなる時間 +${(DRUM_BOOST_EXTRA * n).toFixed(1)}秒`,
+  sp_aim_dmg:       (n) => `火の玉の威力 +${Math.round(25 * n)}%`,
+  sp_aim_charge:    (n) => `溜まる速さ +${Math.round(20 * n)}%（基本 ${AIM_CHARGE_TIME}秒で満タン）`,
+  sp_recall_dmg:    (n) => `突進と体当たりの威力 +${Math.round(25 * n)}%`,
+  sp_recall_shock:  (n) => `突進の太さと吹き飛ばしの強さ +${Math.round(20 * n)}%（基本 半径${RECALL_BODY_R_MIN}〜${RECALL_BODY_R_MAX}px）`,
+  sp_hush_time:     (n) => `撃てなくする時間 +${(HUSH_TIME_PER_UP * n).toFixed(1)}秒（基本 ${HUSH_TIME}秒）`,
+  sp_hush_reach:    (n) => `触れる範囲 +${HUSH_REACH_PER_UP * n}px（周りの建物もまとめて黙らせる）`,
+  sp_shell_guard:   (n) => `殻の中で受ける傷 さらに -${Math.round(SHELL_GUARD_PER_UP * 100 * n)}%（基本 -${Math.round((1 - SHELL_TAKEN_MULT) * 100)}%）`,
+  sp_shell_mend:    (n) => `殻の中で毎秒 最大HPの${(SHELL_MEND_PER_UP * 100 * n).toFixed(1)}%回復`,
+  sp_bundle_ram:    (n) => `束ねた群れの体当たり +${Math.round(BUNDLE_RAM_PER_UP * 100 * n)}%（基本 +${Math.round((BUNDLE_RAM_MULT - 1) * 100)}%）`,
+  sp_bundle_guard:  (n) => `弾から受ける傷 さらに -${Math.round(BUNDLE_SHOT_GUARD_PER_UP * 100 * n)}%（基本 -${Math.round((1 - BUNDLE_SHOT_TAKEN_MULT) * 100)}%）`,
+  sp_dice_luck:     (n) => `6の目（大当たり）が出やすい（重み ${1 + DICE_LUCK_PER_UP * n}／ほかの目は1）`,
+  sp_dice_big:      (n) => `目の効き目が大きい（卵 +${DICE_BIG_EGGS * n}個・勢い +${DICE_BIG_TIME * n}秒）`,
+  sp_barrier_life:  (n) => `結界が残る時間 +${BARRIER_LIFE_PER_UP * n}秒（基本 ${BARRIER_LIFE}秒）`,
+  sp_barrier_rate:  (n) => `張り直しの待ち -${Math.round((1 - Math.pow(BARRIER_RATE_PER_UP, n)) * 100)}%（基本は壁が消えたらすぐ）`,
+  sp_skybow_dmg:    (n) => `虹の矢の威力 +${Math.round(SKYBOW_DMG_PER_UP * 100 * n)}%（基本 ${SKYBOW_DAMAGE}）`,
+  sp_skybow_rate:   (n) => `虹の矢の間隔 -${Math.round((1 - Math.pow(SKYBOW_RATE_PER_UP, n)) * 100)}%（基本 ${SKYBOW_INTERVAL}秒）`,
+  sp_broadside_dmg:   (n) => `右舷の砲弾の威力 +${Math.round(BROADSIDE_DMG_PER_UP * 100 * n)}%（基本 ${BROADSIDE_DAMAGE}）`,
+  sp_broadside_range: (n) => `右舷の砲弾の届く距離 +${Math.round(BROADSIDE_RANGE_PER_UP * 100 * n)}%（基本 ${BROADSIDE_RANGE}px）`,
+  sp_scatter_wide:  (n) => `群れの広がり さらに +${Math.round(WIDEN_SPREAD_PER_UP * 100 * n)}%（基本 ×${WIDEN_SPREAD}）`,
+  sp_scatter_dodge: (n) => `広がった群れが受ける傷 -${Math.round(WIDEN_GUARD_PER_UP * 100 * n)}%（撃たれやすさを和らげる）`,
+  sp_laser_dmg:     (n) => `光線の威力 +${Math.round(30 * n)}%（基本 毎秒${SKYLANCE_DPS}）`,
+  sp_laser_time:    (n) => `光線を照らし続ける時間 +${Math.round(25 * n)}%（基本 ${SKYLANCE_FIRE_TIME}秒）`,
+  sp_laser_width:   (n) => `光線の太さ +${Math.round(20 * n)}%（基本 ${SKYLANCE_HALF_W * 2}px）`,
+};
+
+// ---- 竜種のツリー（§5.2）。[名前, 効果] / 分岐は { name, tint, scale, eff, next: [[名前, 効果] ×2] } ----
+const SPECIES_EVO_SPEC = {
+  fire: {
+    L: [["火勢", { dmg: 0.15 }], ["長い舌炎", { range: 0.15 }], ["火勢・二", { dmg: 0.15 }], ["多重照射", { targets: 1 }]],
+    A: { name: "焔竜", tint: "#ffd9a0", scale: 1.1, eff: { arc: 40, dmg: 0.20 },
+         next: [["焔の帳", { dmg: 0.20 }], ["天を焼く", { targets: 1, range: 0.15 }]] },
+    B: { name: "炉竜", tint: "#8a1a10", scale: 1.2, eff: { charge: 1, hp: 0.20 },
+         next: [["炉心", { chgDmg: 0.35 }], ["熱の角", { chgReach: 0.30, dmg: 0.20 }]] },
+  },
+  ice: {
+    L: [["氷威", { dmg: 0.15 }], ["連射機構", { rate: 0.18 }], ["遠く刺す", { range: 0.15 }], ["貫く氷", { pierce: 1 }]],
+    A: { name: "霜槍竜", tint: "#eaf6ff", scale: 1.0, eff: { pierce: 2, range: 0.20 },
+         next: [["研ぎ澄ます", { dmg: 0.25 }], ["氷柱の列", { pierce: 1, rate: 0.18 }]] },
+    B: { name: "氷河竜", tint: "#2a5cb0", scale: 1.25, eff: { hp: 0.30, charge: 1 },
+         next: [["凍てつく体", { dmg: 0.25 }], ["雪崩", { chgDmg: 0.35, rate: 0.18 }]] },
+  },
+  shadow: {
+    L: [["影炸", { dmg: 0.15 }], ["連射機構", { rate: 0.18 }], ["広域炸裂", { aoe: 0.30 }], ["深い影", { range: 0.15 }]],
+    A: { name: "冥炎竜", tint: "#3a1050", scale: 1.1, eff: { aoe: 0.40, dmg: 0.20 },
+         next: [["底なしの闇", { aoe: 0.30 }], ["冥府の門", { dmg: 0.25 }]] },
+    B: { name: "群影竜", tint: "#d8b8ff", scale: 0.9, eff: { rate: 0.25 },
+         next: [["影分身", { rate: 0.18, range: 0.20 }], ["黒い雨", { dmg: 0.20 }]] },
+  },
+  crimson: {
+    L: [["剛爪", { dmg: 0.15 }], ["硬い鱗", { hp: 0.15 }], ["剛爪・二", { dmg: 0.15 }], ["突進の牙", { chgDmg: 0.35 }]],
+    A: { name: "緋刃竜", tint: "#a00818", scale: 1.1, eff: { chgReach: 0.30, dmg: 0.20 },
+         next: [["衝角の壁", { chgGuard: 1 }], ["斬り裂く群れ", { dmg: 0.25 }]] },
+    B: { name: "血潮竜", tint: "#ff8040", scale: 0.95, eff: { speed: 0.10, chgRamp: 0.20 },
+         next: [["群れの息", { chgEase: 1 }], ["赤い奔流", { chgDmg: 0.35 }]] },
+  },
+  falcon: {
+    L: [["鋭い刃", { dmg: 0.15 }], ["長い翼", { range: 0.15 }], ["素早い羽ばたき", { rate: 0.18 }], ["鋭い刃・二", { dmg: 0.15 }]],
+    A: { name: "疾隼", tint: "#fff4c8", scale: 0.95, eff: { speed: 0.10, rate: 0.18 },
+         next: [["風切り", { dmg: 0.20 }], ["千の傷", { rate: 0.18, dmg: 0.15 }]] },
+    B: { name: "重隼", tint: "#6a7480", scale: 1.2, eff: { charge: 1, hp: 0.25 },
+         next: [["鉄の爪", { chgDmg: 0.35 }], ["急降下", { chgReach: 0.30, dmg: 0.20 }]] },
+  },
+  swallow: {
+    L: [["硬い羽根", { dmg: 0.15 }], ["散らす羽根", { count: 1 }], ["遠く散らす", { range: 0.15 }], ["連射機構", { rate: 0.18 }]],
+    A: { name: "風切燕", tint: "#40c080", scale: 1.0, eff: { count: 2, arc: 30 },
+         next: [["羽根嵐", { dmg: 0.25 }], ["渦巻く羽", { count: 1, rate: 0.18 }]] },
+    B: { name: "燕返し", tint: "#2840a0", scale: 1.0, eff: { range: 0.25, dmg: 0.20 },
+         next: [["一閃", { dmg: 0.25 }], ["返す刃", { rate: 0.18 }]] },
+  },
+  hornet: {
+    L: [["毒針", { dmg: 0.15 }], ["働き蜂", { count: 1 }], ["広い巣", { range: 0.15 }], ["毒針・二", { dmg: 0.15 }]],
+    A: { name: "女王蜂", tint: "#ffd040", scale: 1.15, eff: { count: 2, hp: 0.20 },
+         next: [["大きな巣", { range: 0.20 }], ["蜂の王国", { count: 1, dmg: 0.20 }]] },
+    B: { name: "針蜂", tint: "#303020", scale: 0.9, eff: { dmg: 0.30 },
+         next: [["痺れ毒", { dmg: 0.20 }], ["羽音", { speed: 0.10, range: 0.15 }]] },
+  },
+  gargoyle: {
+    L: [["重い拳", { dmg: 0.15 }], ["広がる衝撃", { range: 0.15 }], ["早い落下", { rate: 0.18 }], ["石の肌", { hp: 0.20 }]],
+    A: { name: "大岩", tint: "#e0dcd0", scale: 1.25, eff: { range: 0.25, dmg: 0.20 },
+         next: [["地割れ", { dmg: 0.25 }], ["落石", { range: 0.20 }]] },
+    B: { name: "石翼", tint: "#5a7a50", scale: 1.0, eff: { speed: 0.10, rate: 0.18 },
+         next: [["石の突撃", { chgDmg: 0.35 }], ["石雨", { rate: 0.18, dmg: 0.15 }]] },
+  },
+  ufo: {
+    L: [["出力上昇", { dmg: 0.15 }], ["長距離照射", { range: 0.15 }], ["多重照射", { targets: 1 }], ["出力上昇・二", { dmg: 0.15 }]],
+    A: { name: "母船", tint: "#c8ccd8", scale: 1.2, eff: { targets: 2, hp: 0.20 },
+         next: [["牽引光", { range: 0.20 }], ["殲滅光", { dmg: 0.25 }]] },
+    B: { name: "偵察機", tint: "#a8d8ff", scale: 0.9, eff: { speed: 0.10, range: 0.20 },
+         next: [["突入", { chgDmg: 0.35 }], ["焦点照射", { dmg: 0.25 }]] },
+  },
+  comet: {
+    L: [["硬い星屑", { dmg: 0.15 }], ["尾を伸ばす", { count: 1 }], ["速い瞬き", { rate: 0.18 }], ["遠い星", { range: 0.15 }]],
+    A: { name: "流星群", tint: "#ff9040", scale: 1.0, eff: { count: 2 },
+         next: [["隕石", { dmg: 0.25 }], ["星の雨", { count: 1, rate: 0.18 }]] },
+    B: { name: "箒星", tint: "#ffffff", scale: 1.1, eff: { range: 0.25, dmg: 0.20 },
+         next: [["長い尾", { range: 0.15 }], ["凶星", { dmg: 0.25 }]] },
+  },
+  bomber: {
+    L: [["火薬", { dmg: 0.15 }], ["広い爆風", { range: 0.15 }], ["早い投下", { rate: 0.18 }], ["火薬・二", { dmg: 0.15 }]],
+    A: { name: "戦略爆竜", tint: "#404448", scale: 1.25, eff: { range: 0.25, dmg: 0.20 },
+         next: [["焼夷弾", { dmg: 0.25 }], ["焦土", { range: 0.20 }]] },
+    B: { name: "急降下爆竜", tint: "#a05048", scale: 1.0, eff: { rate: 0.25 },
+         next: [["低空", { speed: 0.10 }], ["連続投下", { rate: 0.18, dmg: 0.15 }]] },
+  },
+  frog: {
+    L: [["強い舌", { dmg: 0.15 }], ["長い舌", { range: 0.15 }], ["素早い舌", { rate: 0.18 }], ["強い舌・二", { dmg: 0.15 }]],
+    A: { name: "大蝦蟇", tint: "#305028", scale: 1.25, eff: { hp: 0.30, range: 0.20 },
+         next: [["丸呑み", { dmg: 0.25 }], ["主の舌", { range: 0.15, dmg: 0.15 }]] },
+    B: { name: "毒蛙", tint: "#60ff40", scale: 0.9, eff: { rate: 0.25 },
+         next: [["毒の舌", { dmg: 0.20 }], ["跳ねる毒", { rate: 0.18, range: 0.15 }]] },
+  },
+};
+// v3.8.0: 種またぎで入る3種
+SPECIES_EVO_SPEC.shark = {
+  L: [["鋭い歯", { dmg: 0.15 }], ["突進の牙", { chgDmg: 0.35 }], ["鋭い歯・二", { dmg: 0.15 }], ["速い溜め", { chgRamp: 0.20 }]],
+  A: { name: "大白鮫", tint: "#e8f0f8", scale: 1.25, eff: { hp: 0.30, chgDmg: 0.35 },
+       next: [["顎の圧", { dmg: 0.25 }], ["血の匂い", { chgDmg: 0.35 }]] },
+  B: { name: "撞木鮫", tint: "#305070", scale: 1.0, eff: { chgReach: 0.30, speed: 0.10 },
+       next: [["広い頭", { chgReach: 0.30 }], ["群れ狩り", { dmg: 0.20, chgRamp: 0.20 }]] },
+};
+SPECIES_EVO_SPEC.tortoise = {
+  L: [["重い甲羅", { hp: 0.20 }], ["遠投", { range: 0.15 }], ["硬い弾", { dmg: 0.15 }], ["早い装填", { rate: 0.18 }]],
+  A: { name: "玄武", tint: "#304030", scale: 1.3, eff: { hp: 0.30, dmg: 0.20 },
+       next: [["不動", { hp: 0.30 }], ["岩砕き", { dmg: 0.25, range: 0.15 }]] },
+  B: { name: "連甲亀", tint: "#c08040", scale: 1.1, eff: { rate: 0.25 },
+       next: [["弾幕", { rate: 0.18 }], ["大甲羅弾", { dmg: 0.25 }]] },
+};
+SPECIES_EVO_SPEC.thunder = {
+  L: [["強い雷", { dmg: 0.15 }], ["枝分かれ", { count: 1 }], ["遠雷", { range: 0.15 }], ["連続放電", { rate: 0.18 }]],
+  A: { name: "雷神竜", tint: "#fff080", scale: 1.15, eff: { count: 2, dmg: 0.20 },
+       next: [["万雷", { count: 1 }], ["神鳴り", { dmg: 0.25 }]] },
+  B: { name: "嵐雲竜", tint: "#404880", scale: 1.05, eff: { rate: 0.25, range: 0.20 },
+       next: [["豪雨", { rate: 0.18 }], ["雷雲の目", { range: 0.20, dmg: 0.15 }]] },
+};
+// v3.29.0: 塊竜・土竜
+SPECIES_EVO_SPEC.ball = {
+  L: [["重い玉", { dmg: 0.15 }], ["よく転がる", { speed: 0.10 }], ["重い玉・二", { dmg: 0.15 }], ["固い殻", { hp: 0.20 }]],
+  A: { name: "大玉", tint: "#a05a20", scale: 1.15, eff: { dmg: 0.20, hp: 0.30 },
+       next: [["岩の殻", { hp: 0.30 }], ["地響き", { dmg: 0.25 }]] },
+  B: { name: "疾風玉", tint: "#f0c070", scale: 1.0, eff: { speed: 0.15 },
+       next: [["坂道", { speed: 0.10 }], ["勢い", { dmg: 0.20 }]] },
+};
+SPECIES_EVO_SPEC.mole = {
+  L: [["深い爪", { dmg: 0.15 }], ["長い息", { range: 0.15 }], ["深い爪・二", { dmg: 0.15 }], ["早い息継ぎ", { rate: 0.18 }]],
+  A: { name: "大土竜", tint: "#6a4a2a", scale: 1.2, eff: { dmg: 0.20, range: 0.20 },
+       next: [["岩盤割り", { dmg: 0.25 }], ["大地溝", { range: 0.20 }]] },
+  B: { name: "砂潜り", tint: "#d8b070", scale: 1.0, eff: { rate: 0.25 },
+       next: [["素早い潜行", { rate: 0.18 }], ["砂嵐", { dmg: 0.20 }]] },
+};
+// v3.31.0: 磁竜・双子竜
+SPECIES_EVO_SPEC.magnet = {
+  L: [["強い磁力", { dmg: 0.15 }], ["広い磁場", { range: 0.15 }], ["強い磁力・二", { dmg: 0.15 }], ["続けざまの破片", { rate: 0.18 }]],
+  A: { name: "大磁竜", tint: "#6050a0", scale: 1.15, eff: { dmg: 0.20, range: 0.20 },
+       next: [["鉄の嵐", { dmg: 0.25 }], ["大磁場", { range: 0.20 }]] },
+  B: { name: "雷磁竜", tint: "#d0c0ff", scale: 1.0, eff: { rate: 0.25 },
+       next: [["火花", { rate: 0.18 }], ["鋭い破片", { dmg: 0.20 }]] },
+};
+// v3.36.0: 鬼火。分岐で灯の数が変わる案（狐火16個・大鬼火6個）はまだ入れていない（効き目は威力・範囲・間隔で出す）
+// v3.40.0: 鉄鎖竜。範囲＝鎖の長さ、間隔＝振ると押す力（回るほど速くなる）
+SPECIES_EVO_SPEC.flail = {
+  L: [["重い鉄球", { dmg: 0.15 }], ["長い鎖", { range: 0.15 }], ["重い鉄球・二", { dmg: 0.15 }], ["鋭い振り", { rate: 0.18 }]],
+  A: { name: "破城竜", tint: "#5a5e66", scale: 1.15, eff: { dmg: 0.25, hp: 0.20 },
+       next: [["鉄塊", { dmg: 0.25 }], ["鋼の鱗", { hp: 0.30 }]] },
+  // v3.241.0（案帳 DT-648・Shooter「鎖が長くなると使い勝手が悪くなるので、代わりに玉を大きく」）: 分岐Bは鎖を伸ばさず鉄球を大きくする
+  B: { name: "大鉄球竜", tint: "#d8dce4", scale: 1.0, eff: { flail_ball: 1, rate: 0.15 },
+       next: [["遠心", { rate: 0.18 }], ["巨大な鉄球", { flail_ball: 1 }]] },
+};
+// v3.57.0: 鯨竜。範囲＝吸い込みの広さ、間隔＝広がる速さ
+SPECIES_EVO_SPEC.whale = {
+  L: [["深い息", { dmg: 0.15 }], ["大きな口", { range: 0.15 }], ["深い息・二", { dmg: 0.15 }], ["速い吸い込み", { rate: 0.18 }]],
+  A: { name: "大鯨竜", tint: "#2f5f88", scale: 1.15, eff: { dmg: 0.25, hp: 0.25 },
+       next: [["潮吹き", { dmg: 0.25 }], ["厚い皮", { hp: 0.30 }]] },
+  B: { name: "渦鯨竜", tint: "#a0d8f0", scale: 1.0, eff: { range: 0.25, rate: 0.15 },
+       next: [["大渦", { range: 0.20 }], ["速い渦", { rate: 0.18 }]] },
+};
+// v3.98.0（案帳 DT-530）: 飛竜。角度と射程は進化でも変えない（Shooter指示）ので range・arc は入れない。
+// A＝ブレス系（A1 連射系・A2 単発系）、B＝突進系。弾と体当たりの性質の違いは WYVERN_FIRE_FORMS・WYVERN_RAM_FORMS。
+// note は進化の選択肢に出す一言（eff の数字では伝わらない、形そのものの変化）
+SPECIES_EVO_SPEC.wyvern = {
+  L: [["火勢", { dmg: 0.15 }], ["速い息", { rate: 0.18 }], ["火勢・二", { dmg: 0.15 }], ["硬い鱗", { hp: 0.20 }]],
+  A: { name: "炎翼竜", tint: "#c8d850", scale: 1.1, eff: { dmg: 0.20, rate: 0.10 }, note: "ブレス系（次に連射か単発を選ぶ）",
+       next: [["連ね火", { rate: 0.18 }, "小さな火炎弾を倍以上の速さで連射する"],
+              ["大火球", { dmg: 0.25 }, "大きな火球をゆっくり撃つ。広く爆ぜて相手を押す"]] },
+  B: { name: "角飛竜", tint: "#1e4a24", scale: 1.2, eff: { charge: 1, hp: 0.20 }, note: "突進系（体当たりの威力 ×1.5・押す力 ×1.6）",
+       next: [["衝角", { chgDmg: 0.35 }, "体当たりの威力がさらに上がる"],
+              ["鎧翼", { hp: 0.30, chgReach: 0.30 }, "体当たりで押す力がさらに強くなる"]] },
+};
+// v3.104.0（案帳 DT-174）: 砲撃竜。A＝攻城系（砲撃の一発が重い・広く爆ぜる）、B＝連砲系（砲撃が長く・早く立て直せる）。
+// 形ごとの砲撃の性質は CANNON_FORMS（eff の数字では伝わらない分を note に書く）
+SPECIES_EVO_SPEC.cannon = {
+  L: [["重い砲弾", { dmg: 0.15 }], ["速い装填", { rate: 0.18 }], ["重い砲弾・二", { dmg: 0.15 }], ["硬い鱗", { hp: 0.20 }]],
+  A: { name: "攻城竜", tint: "#d89040", scale: 1.15, eff: { dmg: 0.20 }, note: "攻城系（砲撃の爆発が広い ×1.3）",
+       next: [["城崩し", { dmg: 0.25 }, "砲撃の一発がさらに重く、さらに広く爆ぜる"],
+              ["散弾砲", { rate: 0.15 }, "砲撃の砲弾が旗のまわりに広く散って、町の一角を焼く"]] },
+  B: { name: "連砲竜", tint: "#f0e080", scale: 1.0, eff: { rate: 0.15, hp: 0.10 }, note: "連砲系（砲撃が4秒続き、6秒で次の旗）",
+       next: [["速射砲", { rate: 0.20 }, "砲撃の撃つ間隔がさらに短くなる"],
+              ["長砲", { range: 0.20 }, "砲撃が5秒続く。ふだんの砲弾も遠くへ届く"]] },
+};
+// v3.150.0（案帳 DT-581）: 光線竜。A＝重い光（一発が重い）、B＝連なる光（撃つ間隔が短い）
+// v3.154.0（DT-581 手直し・Shooter「威力の方はより攻撃頻度を下げて高威力で長くて太いレーザーに、もう一方は連射ではなくて3方向レーザーに。角度は狭く」）:
+// A＝撃つ間隔を延ばして一発を重く、光線弾を長く太く。B＝撃つ間隔は元のまま、狭い角度の3方向に撃つ。形ごとの撃ち方は RAY_FORMS
+SPECIES_EVO_SPEC.ray = {
+  L: [["強い光", { dmg: 0.15 }], ["速い連射", { rate: 0.18 }], ["長い光", { range: 0.15 }], ["強い光・二", { dmg: 0.15 }]],
+  A: { name: "貫光竜", tint: "#c0f8ff", scale: 1.1, eff: { dmg: 0.25 }, note: "撃つ間隔が長いかわりに、一発が重く、長く太い光線弾",
+       next: [["極光線", { dmg: 0.25 }, "光線弾がさらに長く太く、一発がさらに重くなる"],
+              ["遠光", { range: 0.25 }, "光線弾がさらに遠くまで飛ぶ"]] },
+  B: { name: "連光竜", tint: "#40a8ff", scale: 1.0, eff: { dmg: 0.15 }, note: "光線弾を狭い角度の3方向に撃つ",
+       next: [["五筋の光", { dmg: 0.10 }, "光線弾を狭い角度の5方向に撃つ"],
+              ["光の鱗", { hp: 0.30 }, "体が硬くなる"]] },
+};
+// v3.172.0（案帳 DT-290）: 屍竜。A＝霧系（霧が長く残る）、B＝骨の兵系（骨の兵が強い）。形ごとの違いは BONE_FORMS
+SPECIES_EVO_SPEC.bone = {
+  L: [["濃い霧", { dmg: 0.15 }], ["速い息", { rate: 0.18 }], ["広がる霧", { range: 0.15 }], ["濃い霧・二", { dmg: 0.15 }]],
+  A: { name: "冥霧竜", tint: "#9a60e0", scale: 1.1, eff: { dmg: 0.20 }, note: "霧系（霧が残る時間 ×1.4）",
+       next: [["死の帳", { dmg: 0.25 }, "霧の威力がさらに上がる"],
+              ["墓所の霧", { range: 0.25 }, "霧がさらに遠くまで届き、広がる"]] },
+  B: { name: "骸王竜", tint: "#f4f0e0", scale: 1.0, eff: { hp: 0.20 }, note: "骨の兵系（骨の兵の叩く威力 ×1.5・1発多く耐える）",
+       next: [["骨の軍勢", { dmg: 0.10 }, "瓦礫から起き上がる骨の兵が1体ずつ多い"],
+              ["鉄の骨", { hp: 0.30 }, "骨の兵がさらに硬くなり（さらに1発多く耐える）、群れの体も硬くなる"]] },
+};
+SPECIES_EVO_SPEC.wisp = {
+  L: [["強い火", { dmg: 0.15 }], ["広い灯", { range: 0.15 }], ["早い明滅", { rate: 0.18 }], ["強い火・二", { dmg: 0.15 }]],
+  A: { name: "狐火", tint: "#c0e8ff", scale: 1.0, eff: { rate: 0.20, range: 0.10 },
+       next: [["嫁入り行列", { range: 0.15 }], ["野火", { dmg: 0.20 }]] },
+  B: { name: "大鬼火", tint: "#70b0ff", scale: 1.15, eff: { range: 0.40, hp: 0.20 },
+       next: [["祟り火", { dmg: 0.20 }], ["業火", { dmg: 0.25 }]] },
+};
+SPECIES_EVO_SPEC.twin = {
+  L: [["強い雷", { dmg: 0.15 }], ["広い列", { range: 0.15 }], ["強い雷・二", { dmg: 0.15 }], ["広い列・二", { range: 0.15 }]],
+  A: { name: "雷門竜", tint: "#fff080", scale: 1.1, eff: { dmg: 0.20, range: 0.20 },
+       next: [["大門", { range: 0.20 }], ["神鳴りの橋", { dmg: 0.25 }]] },
+  B: { name: "連星竜", tint: "#80a0ff", scale: 1.0, eff: { dmg: 0.25 },
+       next: [["双子の絆", { hp: 0.30 }], ["連なる橋", { dmg: 0.20 }]] },
+};
+// v3.249.0（案帳 DT-651）: 惑竜は追尾レーザーになったので、爆竜の写しをやめて自分のツリーにした（分岐の名前は前のまま）
+SPECIES_EVO_SPEC.wayward = {
+  L: [["強い光", { dmg: 0.15 }], ["速い連射", { rate: 0.18 }], ["遠い光", { range: 0.15 }], ["強い光・二", { dmg: 0.15 }]],
+  A: { name: "彷徨う災い", tint: "#6040a0", scale: 1.15, eff: { count: 1, dmg: 0.10 }, note: "1回に撃つレーザー +1",
+       next: [["光の嵐", { count: 1 }], ["焼き尽くす光", { dmg: 0.25 }]] },
+  B: { name: "気まぐれな雲", tint: "#f0c8ff", scale: 1.0, eff: { rate: 0.25 },
+       next: [["遠回りの光", { range: 0.20 }], ["絶え間ない光", { rate: 0.18, dmg: 0.15 }]] },
+};
+
+/** v3.197.0（DT-618）: その竜種の解放の条件の文（「ロケットマン×2 を連れてステージをクリア」）。組み合わせで解放する竜種でなければ ""。 */
+function speciesPairUnlockText(sid) {
+  if (SPECIES_UNLOCK_PLAN[sid]) return `${speciesUnlockText(sid)}（${STRINGS.unlockCostLine(speciesUnlockCost(sid))}）`;   // v3.237.0（DT-644）: 段と地域の条件・値段
+  const cx = SPECIES_PAIR_UNLOCKS.find(c => c.to === sid);
+  if (!cx) return "";
+  return STRINGS.lockedSpeciesPair(Object.keys(cx.needs)
+    .map(k => STRINGS.speciesPairNeed(SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[k]].name, cx.needs[k])).join("・"));
+}
+
+// v3.6.0: 種またぎは同じレベルのまま行き来するので、専用の「進化形」は持たない（EVOLVED_FORMS は撤去）
+
+// ---- 特殊個体のツリー（§6）。効果は旧カードidと枚数で書く ----
+const SPECIAL_EVO_SPEC = {
+  rainbow: { L: [["虹の吐息", { mbreath_dmg: 1 }], ["虹の鼓動", { mbreath_rate: 1 }], ["虹の吐息・二", { mbreath_dmg: 1 }], ["虹の鼓動・二", { mbreath_rate: 1 }]],
+             A: { name: "白夜", tint: "#ffffff", eff: { mbreath_dmg: 2 } },
+             B: { name: "連なる虹", tint: "#ff80ff", eff: { mbreath_rate: 1.8 } } },
+  beacon:  { L: [["遠く届く光", { sp_beacon_len: 1 }], ["白熱の光", { sp_beacon_dmg: 1 }], ["遠く届く光・二", { sp_beacon_len: 1 }], ["白熱の光・二", { sp_beacon_dmg: 1 }]],
+             A: { name: "灼光", tint: "#fff0a0", eff: { sp_beacon_dmg: 2 } },
+             B: { name: "長光", tint: "#ffb020", eff: { sp_beacon_len: 2 } } },
+  heavy:   { L: [["砕く角", { sp_heavy_dmg: 1 }], ["肥える体", { sp_heavy_size: 1 }], ["砕く角・二", { sp_heavy_dmg: 1 }], ["肥える体・二", { sp_heavy_size: 1 }]],
+             A: { name: "城砕き", tint: "#8a6a48", eff: { sp_heavy_dmg: 2 } },
+             B: { name: "山", tint: "#d8c8a8", eff: { sp_heavy_size: 2 } } },
+  deflect: { L: [["大食らい", { sp_deflect_cap: 1 }], ["引き込む渦", { sp_deflect_range: 1 }], ["大食らい・二", { sp_deflect_cap: 1 }], ["引き込む渦・二", { sp_deflect_range: 1 }]],
+             A: { name: "毒返し", tint: "#a0ff80", eff: { sp_deflect_dmg: 1 } },
+             B: { name: "底なし", tint: "#4080ff", eff: { sp_deflect_cap: 2 } } },
+  mecha:   { L: [["多連装填", { sp_mecha_count: 1 }], ["弾頭強化", { sp_mecha_dmg: 1 }], ["多連装填・二", { sp_mecha_count: 1 }], ["弾頭強化・二", { sp_mecha_dmg: 1 }]],
+             A: { name: "飽和攻撃", tint: "#ffb080", eff: { sp_mecha_count: 1 } },
+             B: { name: "大型弾頭", tint: "#c03010", eff: { sp_mecha_dmg: 2 } } },
+  wake:    { L: [["後押し", { sp_wake_dmg: 1 }], ["長い尾", { sp_wake_life: 1 }], ["後押し・二", { sp_wake_dmg: 1 }], ["長い尾・二", { sp_wake_life: 1 }]],
+             A: { name: "暴風", tint: "#d0a0ff", eff: { sp_wake_dmg: 2 } },
+             B: { name: "尽きぬ風", tint: "#6040c0", eff: { sp_wake_life: 2 } } },
+  wedge:   { L: [["深い割れ", { sp_wedge_dmg: 1 }], ["戻らぬ傷", { sp_wedge_time: 1 }], ["深い割れ・二", { sp_wedge_dmg: 1 }], ["戻らぬ傷・二", { sp_wedge_time: 1 }]],
+             A: { name: "砕く楔", tint: "#20806a", eff: { sp_wedge_dmg: 2 } },
+             B: { name: "広がる亀裂", tint: "#a0f0d0", eff: { sp_wedge_time: 1.67 } } },
+  // v3.8.0
+  // v3.11.6: 以前の回復の伸び（量・間隔・範囲）＋特殊個体の復活の早さ（Shooter指示）
+  heal:    { L: [["厚い癒し", { sp_heal_amt: 1, sp_heal_revive: 1 }], ["早い脈", { sp_heal_rate: 1, sp_heal_revive: 1 }],
+                 ["広い手", { sp_heal_range: 1, sp_heal_revive: 1 }], ["厚い癒し・二", { sp_heal_amt: 1, sp_heal_revive: 1 }]],
+             A: { name: "慈雨", tint: "#d0ffd8", eff: { sp_heal_amt: 2, sp_heal_revive: 2 } },
+             B: { name: "癒しの輪", tint: "#30a060", eff: { sp_heal_range: 1, sp_heal_rate: 1, sp_heal_revive: 2 } } },
+  frost:   { L: [["凍える霧", { sp_frost_slow: 1 }], ["広がる霧", { sp_frost_range: 1 }], ["凍える霧・二", { sp_frost_slow: 1 }], ["広がる霧・二", { sp_frost_range: 1 }]],
+             A: { name: "氷結", tint: "#80c8ff", eff: { sp_frost_slow: 2 } },
+             B: { name: "濃霧", tint: "#f0f0f0", eff: { sp_frost_range: 2 } } },
+  // v3.10.0: 合成個体
+  // v3.31.0
+  chain:   { L: [["重い鉄球", { sp_chain_dmg: 1 }], ["長い鎖", { sp_chain_len: 1 }], ["重い鉄球・二", { sp_chain_dmg: 1 }], ["長い鎖・二", { sp_chain_len: 1 }]],
+             A: { name: "破城鎚", tint: "#5a5e66", eff: { sp_chain_dmg: 2 } },
+             // v3.241.0（案帳 DT-648）: 鎖を伸ばす「大振り」をやめ、鉄球を大きくする
+             B: { name: "大鉄球", tint: "#d8dce4", eff: { sp_chain_ball: 2 } } },
+  drum:    { L: [["強い拍", { sp_drum_boost: 1 }], ["長い拍", { sp_drum_len: 1 }], ["強い拍・二", { sp_drum_boost: 1 }], ["長い拍・二", { sp_drum_len: 1 }]],
+             A: { name: "陣太鼓", tint: "#a05020", eff: { sp_drum_boost: 2 } },
+             B: { name: "祭囃子", tint: "#ffb060", eff: { sp_drum_len: 2 } } },
+  // v3.64.0
+  aim:     { L: [["強い火の玉", { sp_aim_dmg: 1 }], ["早い溜め", { sp_aim_charge: 1 }], ["強い火の玉・二", { sp_aim_dmg: 1 }], ["早い溜め・二", { sp_aim_charge: 1 }]],
+             A: { name: "隕火", tint: "#c03018", eff: { sp_aim_dmg: 2 } },
+             B: { name: "早撃ち", tint: "#ffb060", eff: { sp_aim_charge: 2 } } },
+  // v3.72.0
+  recall:  { L: [["重い穂先", { sp_recall_dmg: 1 }], ["広い突進", { sp_recall_shock: 1 }], ["重い穂先・二", { sp_recall_dmg: 1 }], ["広い突進・二", { sp_recall_shock: 1 }]],
+             A: { name: "破城", tint: "#3a78c0", eff: { sp_recall_dmg: 2 } },
+             B: { name: "大薙ぎ", tint: "#a0e8ff", eff: { sp_recall_shock: 2 } } },   // v3.80.0: 着いた所の輪をやめたので 地鳴り→大薙ぎ（広い突進）
+  // v3.92.0（DT-163・DT-164）
+  hush:    { L: [["長い沈黙", { sp_hush_time: 1 }], ["広い手", { sp_hush_reach: 1 }], ["長い沈黙・二", { sp_hush_time: 1 }], ["広い手・二", { sp_hush_reach: 1 }]],
+             A: { name: "封殺", tint: "#606470", eff: { sp_hush_time: 2 } },
+             B: { name: "沈黙の帳", tint: "#d0d4e0", eff: { sp_hush_reach: 2 } } },
+  shell:   { L: [["厚い殻", { sp_shell_guard: 1 }], ["癒す殻", { sp_shell_mend: 1 }], ["厚い殻・二", { sp_shell_guard: 1 }], ["癒す殻・二", { sp_shell_mend: 1 }]],
+             A: { name: "不壊の殻", tint: "#908870", eff: { sp_shell_guard: 2 } },
+             B: { name: "眠り繭", tint: "#f0e8c8", eff: { sp_shell_mend: 2 } } },
+  // v3.94.0（DT-203・DT-204）
+  bundle:  { L: [["固い塊", { sp_bundle_ram: 1 }], ["鱗の壁", { sp_bundle_guard: 1 }], ["固い塊・二", { sp_bundle_ram: 1 }], ["鱗の壁・二", { sp_bundle_guard: 1 }]],
+             A: { name: "破城の塊", tint: "#b06820", eff: { sp_bundle_ram: 2 } },
+             B: { name: "鉄の亀甲", tint: "#f0c878", eff: { sp_bundle_guard: 2 } } },
+  dice:    { L: [["幸運の賽", { sp_dice_luck: 1 }], ["大きな賽", { sp_dice_big: 1 }], ["幸運の賽・二", { sp_dice_luck: 1 }], ["大きな賽・二", { sp_dice_big: 1 }]],
+             A: { name: "黄金の賽", tint: "#fff0a0", eff: { sp_dice_luck: 2 } },
+             B: { name: "重い賽", tint: "#b08020", eff: { sp_dice_big: 2 } } },   // v3.113.0（DT-172）
+  barrier: { L: [["長い結界", { sp_barrier_life: 1 }], ["速い結界", { sp_barrier_rate: 1 }], ["長い結界・二", { sp_barrier_life: 1 }], ["速い結界・二", { sp_barrier_rate: 1 }]],
+             A: { name: "千年の結界", tint: "#d8f8ff", eff: { sp_barrier_life: 2 } },
+             B: { name: "早張りの結界", tint: "#40b0e0", eff: { sp_barrier_rate: 2 } } },   // v3.96.0（DT-211）
+  skybow:  { L: [["強い弦", { sp_skybow_dmg: 1 }], ["速い弦", { sp_skybow_rate: 1 }], ["強い弦・二", { sp_skybow_dmg: 1 }], ["速い弦・二", { sp_skybow_rate: 1 }]],
+             A: { name: "流星の弓", tint: "#fff0ff", eff: { sp_skybow_dmg: 2 } },
+             B: { name: "連ね虹", tint: "#a070e0", eff: { sp_skybow_rate: 2 } } },   // v3.95.0（DT-184）
+  broadside: { L: [["重い砲", { sp_broadside_dmg: 1 }], ["長い砲身", { sp_broadside_range: 1 }], ["重い砲・二", { sp_broadside_dmg: 1 }], ["長い砲身・二", { sp_broadside_range: 1 }]],
+             A: { name: "轟く舷", tint: "#3060b0", eff: { sp_broadside_dmg: 2 } },
+             B: { name: "遠鳴りの舷", tint: "#a8d8ff", eff: { sp_broadside_range: 2 } } },   // v3.142.0（DT-351）
+  scatter: { L: [["広い翼", { sp_scatter_wide: 1 }], ["散り身", { sp_scatter_dodge: 1 }], ["広い翼・二", { sp_scatter_wide: 1 }], ["散り身・二", { sp_scatter_dodge: 1 }]],
+             A: { name: "野火の帳", tint: "#c8f090", eff: { sp_scatter_wide: 2 } },
+             B: { name: "風の散り", tint: "#70a840", eff: { sp_scatter_dodge: 2 } } },
+  laser:   { L: [["灼く光", { sp_laser_dmg: 1 }], ["長い照射", { sp_laser_time: 1 }], ["灼く光・二", { sp_laser_dmg: 1 }], ["太い光", { sp_laser_width: 1 }]],
+             A: { name: "長閃", tint: "#ffe080", eff: { sp_laser_time: 2 } },
+             B: { name: "大穿", tint: "#ffffff", eff: { sp_laser_width: 2 } } },
+};
+
+// ---- v3.6.0: 竜のレベル・特殊個体のレベル（docs/gdd/dragon-tide-run-cycle.md §5・Shooter指示）----
+// 竜には「竜のレベル」1〜30 がある。全竜種がレベルごとの能力を持ち、種またぎしても**同じレベルのまま**行き来する
+// （火竜 Lv12 → ガーゴイル Lv12 → 火竜 Lv12）。調整しやすさのため（Shooter判断）。
+// 特殊個体も種類ごとに「特殊個体のレベル」1〜30 を持ち、別の種類に変わっても同じレベルで移る。
+//
+// レベルごとの能力は手で30行書かない。竜種ごとの「伸び方の傾き」＝旧ツリーの L1〜L4 の合計を土台に、
+//   その竜種の Lv L の能力 ＝ 傾き × (L−1)/9   （Lv10 で旧 L1〜L4 と同じ、Lv30 で約3.2倍）
+// 数で数える効果（同時照射・貫通・弾数など）は切り捨て。竜種を足すときは SPECIES_EVO_SPEC に1行足すだけ。
+//
+// 同系統の分岐は Lv10 と Lv20：Lv10 で A／B（焔竜／炉竜など）、Lv20 でその分岐の2つの型から1つ。
+// 分岐は竜種ごとに覚えておく（種またぎして戻ってきても、その竜種で選んだ分岐のまま）。
+// 種またぎは竜の Lv5・Lv15・Lv25 に固定（v3.9.7・Shooter指示）。そのレベルにいる間に条件を満たしていれば、
+// 「種またぎ進化」の画面が1回だけ出る。並ぶのは「そのままレベルアップ」と種またぎだけで、どちらかを選ぶ（v3.9.8）。
+
+const EVO_NODES = {};          // id -> カード（id / icon / rarity / max）。名前と本文は読むたびに作る
+const SPECIAL_KIND_BY_KEY = {};
+for (const k in SPECIAL_DEFS) SPECIAL_KIND_BY_KEY[SPECIAL_DEFS[k].key] = Number(k);
+
+// v3.50.0（案帳 DT-238・Shooter指示）: 細かく刻むのをやめ、以前のように**形態ごとに Lv1〜3、Lv3 で進化**する。
+//   竜も特殊個体も、形態の Lv3 に着くと「進化（分岐）・突然変異（・合成）」が選べるようになり、進化したら次の形態を Lv1 から。
+//   能力は「強さ」＝これまでに上げた回数（runSpLv）で決まり、形態が変わっても減らない。1回で実感できるくらい伸びる。
+//   v3.194.0（DT-618）: 竜の強さ（runDragonLv）はやめた。v3.197.0 から竜の伸びは選んだ分岐・型だけで決まる。
+const FORM_LV_MAX       = 3;          // 形態ごとのレベルの上限（ここで進化できる）
+const EVO_LV_MAX        = 10;         // 特殊個体の強さの上限（基本の形態→進化で6。突然変異・合成で先へ）
+const EVO_LV_PER_SLOPE  = 2;          // この回数で「傾き」1つぶん伸びる（1回で傾きの半分）
+// v3.11.0: 竜のレベルは**レベルアップのたびに自動で +1**（Shooter指示。三択では選ばない）。
+// レベルアップはラン全体で約60回なので、竜の上限を 60 にし、1レベルあたりの伸びを半分にした
+// （Lv60 で以前の Lv30 と同じ強さ）。分岐・突然変異のレベルも2倍。
+// v3.50.0: 竜の強さの上限と伸び方（1回で傾きの約0.36。基本の形態→進化→進化で強さ7、突然変異した先でも進化して15まで）
+// 1ランのレベルアップは約33回。上限が低いと突然変異した先で上げられず、後半が竜玉（経験値）ばかりになった（試算）
+// v3.194.0（案帳 DT-618・Shooter指示「B」）: 竜の「強さ」（runDragonLv）の仕組みをやめ、伸びは進化そのものに付けた。
+// v3.197.0（DT-618 2回目・Shooter「竜種進化の突然変異はカット」）: 竜の突然変異をやめたので、竜の進化は1ランで2回だけ
+//   （1回目＝分岐、2回目＝型）。v3.194.0 で「どの分岐・型でも付く共通の分」として分けて持っていた量（傾き L の 3/2.8 ずつ。
+//   もとは進化で強さ +3）は、起動時に各分岐（1回目の分）・各型（2回目の分）の能力へ足し込み、分けて持たない（foldDragonEvoSpec）。
+//   1回目・2回目の進化の後の強さは v3.196 と同じ（数で数える効果は以前どおり2回ぶんを足してから切り捨てた数）。
+const DRAGON_EVO_FOLD_UNITS      = 3;     // 進化1回で足し込む量（傾き L の 3/2.8）。以前の「進化で強さ +3」と同じ量
+const DRAGON_EVO_UNITS_PER_SLOPE = 2.8;   // この量で傾き1つぶん
+const EVO_TIER2_MULT    = 2;          // Lv20 の型は旧ツリーの続き（1段ぶん）の2倍
+const EVO_TIER2_SCALE   = 1.08;       // Lv20 の型を選ぶと少し大きくなる
+// 数で数える効果（切り捨てる）
+const EVO_INTEGER_KEYS = { targets: 1, pierce: 1, count: 1, charge: 1, chgEase: 1, sp_mecha_count: 1 };   // ロケットは2発ずつ増える
+// 3択の進化枠の重み
+const EVO_W_DRAGON_LV = 10, EVO_W_SP_LV = 10, EVO_W_SP_BRANCH = 6;
+
+function speciesKind(speciesId) { return ATTACK_DEFS[SPECIES_DEFS[speciesId].attack].kind; }
+
+// 竜種の攻撃カテゴリ（§3.1 の分類）。特殊個体の種またぎの条件に使う
+const SPECIES_CATEGORY = {
+  fire: "shot", ice: "shot", shadow: "blast", crimson: "direct", falcon: "direct", swallow: "shot",
+  hornet: "direct", gargoyle: "direct", ufo: "shot", comet: "shot", bomber: "blast", wayward: "shot", frog: "direct",   // v3.249.0: 惑竜はレーザー＝ブレス
+  shark: "direct", tortoise: "shot", thunder: "shot",   // v3.8.0（v3.9.11: 亀竜は甲羅弾＝ブレス）
+  ball: "direct", mole: "blast",   // v3.29.0
+  magnet: "direct", twin: "shot",  // v3.31.0
+  wisp: "direct",                   // v3.36.0
+  flail: "direct",                  // v3.40.0
+  whale: "blast",                   // v3.57.0
+  wyvern: "shot",                   // v3.98.0（DT-530）
+  cannon: "blast",                  // v3.104.0（DT-174）
+  ray: "shot",                      // v3.150.0（DT-581）
+  bone: "shot",                     // v3.172.0（DT-290）: 霧＝ブレス
+};
+const CATEGORY_NAMES = { direct: "直接", shot: "ブレス", blast: "爆発" };
+function flockCategory() { return SPECIES_CATEGORY[flockSpecies] || "shot"; }
+
+// 特殊個体の種またぎ：群れの攻撃カテゴリ → 変わる先
+const SPECIAL_CROSS = {
+  beacon:  { blast: "mecha",   direct: "wedge" },
+  heavy:   { direct: "wedge",  shot: "rainbow" },
+  deflect: { shot: "rainbow",  blast: "mecha", direct: "frost" },
+  mecha:   { shot: "beacon",   direct: "heavy" },
+  wake:    { direct: "heavy",  blast: "deflect" },
+  wedge:   { shot: "wake",     blast: "beacon" },
+  rainbow: { blast: "deflect", direct: "wake", shot: "heal" },
+  // v3.8.0
+  heal:    { blast: "frost",   direct: "heavy" },
+  frost:   { shot: "heal",     direct: "wedge" },
+  chain:   { shot: "drum",     blast: "heavy" },    // v3.31.0
+  drum:    { direct: "wedge",  blast: "mecha" },   // v3.40.0: 鉄鎖は竜種になったので、直接の群れでは穿つ楔へ
+  link:    { direct: "beacon", blast: "frost" },   // v3.46.0
+  // 合成個体（laser）は突然変異しない・突然変異の行き先にもならない（v3.10.0）
+};
+
+// ---- v3.10.0: 特殊個体の合成（Shooter指示）----
+// 材料 a・b を1体ずつ使って、合成個体 to を1体作る（連れ歩きの枠が1つ空く）。
+// 材料のどちらかが Lv10 以上になった次のレベルアップで「特殊個体の合成」画面を1回だけ出す。
+// 合成個体のレベルは材料2種類のレベルの合算（上限30）。材料の分岐は引き継がない。
+// 竜種の解放の条件（SPECIES_PAIR_UNLOCKS。v3.196 までは竜の突然変異の条件）では、合成個体を材料2体ぶんに数える（FUSION_PARTS）。
+const FUSION_RECIPES = [
+  { id: "beacon+rainbow", a: "beacon", b: "rainbow", to: "laser" },
+];
+const FUSION_PARTS = {};   // 合成個体の key -> { 材料 key: 頭数 }
+for (const r of FUSION_RECIPES) FUSION_PARTS[r.to] = { [r.a]: 1, [r.b]: 1 };
+
+function sumEffects(list) {
+  const out = {};
+  for (const eff of list) for (const k in eff) out[k] = (out[k] || 0) + eff[k];
+  return out;
+}
+function scaleEffects(eff, m) {
+  const out = {};
+  for (const k in eff) out[k] = eff[k] * m;
+  return out;
+}
+
+/** v3.197.0（DT-618）: 重ねた枚数 → 効果の値（evoStacksOf の逆）。 */
+function evoValueOfStacks(key, stacks) {
+  if (key in EVO_LINEAR)    return stacks * EVO_LINEAR[key];
+  if (key in EVO_GEOMETRIC) return 1 - Math.pow(EVO_GEOMETRIC[key], stacks);
+  return stacks;
+}
+
+// v3.197.0（案帳 DT-618 2回目）: 竜の分岐・型の能力を作る。
+//   分岐（1回目の進化）の後の強さ ＝ 傾き L の 3/2.8 ＋ その分岐の能力
+//   型（2回目の進化）の後の強さ   ＝ 傾き L の 6/2.8 ＋ 分岐の能力 ＋ 型の能力（型は旧ツリーの続きの EVO_TIER2_MULT 倍）
+//   傾き L の分は v3.196 までの「共通の分」と同じ量で、ここで足し込んで分けて持たない。数で数える効果は L の分を切り捨ててから足す。
+//   強さは枚数（stacks）で持つ。攻撃の間隔のように掛け算で効く効果も v3.196 と同じ枚数にするため（値で足すとずれる）。
+//   eff（カード・図鑑・竜の巣の本文）はその進化で上がる分（型なら分岐の後からの差）を値に戻したもの。
+(function foldDragonEvoSpec() {
+  const toStacks = (parts) => {
+    const out = {};
+    for (const eff of parts) for (const k in eff) out[k] = (out[k] || 0) + evoStacksOf(k, eff[k]);
+    return out;
+  };
+  const toEff = (stacks, before) => {
+    const out = {};
+    for (const k in stacks) { const d = stacks[k] - ((before && before[k]) || 0); if (d > 1e-9) out[k] = evoValueOfStacks(k, d); }
+    return out;
+  };
+  for (const sid in SPECIES_EVO_SPEC) {
+    const spec = SPECIES_EVO_SPEC[sid];
+    const slope = sumEffects(spec.L.map(l => l[1]));
+    const slopePart = (evos) => {
+      const m = DRAGON_EVO_FOLD_UNITS * evos / DRAGON_EVO_UNITS_PER_SLOPE;
+      const out = {};
+      for (const k in slope) { const v = slope[k] * m; out[k] = EVO_INTEGER_KEYS[k] ? Math.floor(v + 1e-9) : v; }
+      return out;
+    };
+    const first = slopePart(1), second = slopePart(2);
+    for (const br of ["A", "B"]) {
+      const b = spec[br];   // 惑竜の分岐は爆竜の分岐の写し（Object.assign）なので、それぞれの写しに書く
+      if (!b) continue;
+      const own = b.eff;
+      b.stacks = toStacks([first, own]);
+      b.eff = toEff(b.stacks);
+      b.types = (b.next || []).map(([, eff]) => {
+        const stacks = toStacks([second, sumEffects([own, scaleEffects(eff, EVO_TIER2_MULT)])]);
+        return { stacks, eff: toEff(stacks, b.stacks) };
+      });
+    }
+  }
+})();
+
+const SPECIAL_SLOPE = {};
+for (const key in SPECIAL_EVO_SPEC) SPECIAL_SLOPE[key] = sumEffects(SPECIAL_EVO_SPEC[key].L.map(l => l[1]));
+
+/** レベル L の能力（効果の単位。数で数える効果は切り捨て）。 */
+function levelEffects(slope, L, max = EVO_LV_MAX, perSlope = EVO_LV_PER_SLOPE) {
+  const m = (Math.max(1, Math.min(max, L)) - 1) / perSlope;
+  const out = {};
+  for (const k in slope) {
+    const v = slope[k] * m;
+    out[k] = EVO_INTEGER_KEYS[k] ? Math.floor(v + 1e-9) : v;
+  }
+  return out;
+}
+/** L → L+1 で増える分（カードの本文用。増えない項目は落とす）。 */
+function levelGain(slope, L, max = EVO_LV_MAX, perSlope = EVO_LV_PER_SLOPE) {
+  const a = levelEffects(slope, L, max, perSlope), b = levelEffects(slope, L + 1, max, perSlope);
+  const out = {};
+  for (const k in b) { const d = b[k] - (a[k] || 0); if (d > 1e-9) out[k] = d; }
+  return out;
+}
+
+// 2回目の進化の型（分岐 X の続き2つから作る。能力は foldDragonEvoSpec で作った b.types）
+function tier2Options(sid, t10) {
+  const b = SPECIES_EVO_SPEC[sid]?.[t10];
+  if (!b || !b.next) return [];
+  return b.next.map(([name, , note], i) => ({ id: `${t10}${i + 1}`, name: `${b.name}・${name}`, note,   // v3.98.0: note（形そのものの変化の一言）
+    eff: b.types[i].eff, stacks: b.types[i].stacks, tint: b.tint, scale: (b.scale || 1) * EVO_TIER2_SCALE }));
+}
+
+function initEvoForRun() {
+  runFormLv = 1;
+  runSpFormLv = {};
+  runSpeciesBranch = {};
+  runSpLv = {};
+  runSpBranch = {};
+  runFuseOffered = {};
+  pendingOfferMark = null;
+  dragonLvPendingApplied = false;
+  invalidateEvo();
+}
+
+function speciesBranch(sid) { return runSpeciesBranch[sid] || (runSpeciesBranch[sid] = {}); }
+function spLevel(key) { return runSpLv[key] || 1; }
+function spFormLv(key) { return runSpFormLv[key] || 1; }
+
+/** 今の竜の分岐・型の後の強さ（枚数。v3.197.0: 型を選んでいれば型の、分岐だけなら分岐の stacks。foldDragonEvoSpec）。 */
+function dragonEvoStacksOf(sid) {
+  const br = runSpeciesBranch[sid];
+  if (!br || !br.t10) return null;
+  if (br.t20) { const o = tier2Options(sid, br.t10).find(o => o.id === br.t20); if (o) return o.stacks; }
+  return SPECIES_EVO_SPEC[sid][br.t10].stacks;
+}
+
+let evoStackCache = null;
+/** 進化の数え直しが必要になった（カード取得・竜種変更・リセット・再開）。 */
+function invalidateEvo() { evoStackCache = null; }
+
+function computeEvoStacks() {
+  const out = {};
+  const add = (eff, kind) => {
+    if (!eff) return;
+    for (const k in eff) {
+      const cid = evoCardId(k, kind);
+      out[cid] = (out[cid] || 0) + evoStacksOf(k, eff[k]);
+    }
+  };
+  const sid = flockSpecies;
+  const dragonStacks = SPECIES_EVO_SPEC[sid] ? dragonEvoStacksOf(sid) : null;
+  if (dragonStacks) {
+    const kind = speciesKind(sid);
+    for (const k in dragonStacks) { const cid = evoCardId(k, kind); out[cid] = (out[cid] || 0) + dragonStacks[k]; }
+  }
+  for (const kind of new Set(runSpecials)) {
+    const key = SPECIAL_DEFS[kind]?.key;
+    if (!SPECIAL_SLOPE[key]) continue;
+    add(levelEffects(SPECIAL_SLOPE[key], spLevel(key)), null);
+    const br = runSpBranch[key];
+    if (br) add(SPECIAL_EVO_SPEC[key][br].eff, null);
+  }
+  return out;
+}
+function evoStack(id) {
+  if (!evoStackCache) evoStackCache = computeEvoStacks();
+  return evoStackCache[id] || 0;
+}
+
+/** 加入中の特殊個体が needs（key→頭数）を満たすか。 */
+function specialsSatisfy(needs) {
+  for (const key in needs) {
+    const kind = SPECIAL_KIND_BY_KEY[key];
+    let have = 0;
+    for (const k of runSpecials) {
+      if (k === kind) have++;
+      // v3.10.0: 合成個体は材料2体ぶんに数える（合成しても竜種の解放の道が閉じないように）
+      const parts = FUSION_PARTS[SPECIAL_DEFS[k]?.key];
+      if (parts && parts[key]) have += parts[key];
+    }
+    if (have < needs[key]) return false;
+  }
+  return true;
+}
+
+// ---- カード（名前・本文は状態から作る）----
+function defineEvoCard(id, props) {
+  // getter（今の竜種で変わる名前・色など）を値に潰さないよう、記述子ごと移す
+  const node = Object.defineProperties({ id, max: 1, evo: true }, Object.getOwnPropertyDescriptors(props));
+  EVO_NODES[id] = node;
+  STRINGS.cards[id] = {
+    get name() { return typeof node.label === "function" ? node.label() : node.label; },
+    get desc() { return typeof node.desc === "function" ? node.desc() : node.desc; },
+  };
+  return node;
+}
+function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
+
+(function buildEvoCards() {
+  // 竜のレベル（1枚を使い回す。今の竜種・分岐の名前で出る）
+  defineEvoCard("evo.dlv", {
+    tag: "species", rarity: "common", weight: EVO_W_DRAGON_LV,
+    get icon() { return sp().icon; },
+    get color() { return flockEvoVisual()?.tint || sp().color; },
+    get lv() { return runFormLv + 1; }, lvCount: FORM_LV_MAX,
+    label: () => `${currentFormName()} Lv${runFormLv + 1}`,
+    // v3.194.0（DT-618）: 強さの仕組みをやめたので、形態のレベルを進めるだけ（伸びは進化のときに付く）
+    desc: () => `竜種のレベルアップ（Lv${FORM_LV_MAX} で進化できる）／ 進化への段だけ進む`,
+  });
+  // 同系統の分岐（Lv10: A/B、Lv20: 型）
+  for (const sid in SPECIES_EVO_SPEC) {
+    const def = SPECIES_DEFS[sid];
+    if (!def) continue;
+    const kind = speciesKind(sid);
+    for (const br of ["A", "B"]) {
+      const b = SPECIES_EVO_SPEC[sid][br];
+      defineEvoCard(`evo.br.${sid}.${br}`, { sid, tier: 10, opt: br, icon: "\u{1F409}", rarity: "star", tag: "branch", color: b.tint,
+        label: `${def.ja}→【${b.name}】`, desc: () => "姿が変わる ／ " + (b.note ? b.note + "、" : "") + evoEffectText(b.eff, kind) });
+      for (const o of tier2Options(sid, br)) {
+        defineEvoCard(`evo.br.${sid}.${o.id}`, { sid, tier: 20, opt: o.id, parent: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
+          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => "型が決まる ／ " + (o.note ? o.note + "、" : "") + evoEffectText(o.eff, kind) });
+      }
+    }
+  }
+  // v3.197.0（DT-618）: 竜の突然変異（種またぎ）のカードはやめた。その組み合わせは竜種の解放の条件（SPECIES_PAIR_UNLOCKS）
+  // 特殊個体：レベル・分岐（Lv10）・種またぎ（Lv5・15・25）
+  for (const key in SPECIAL_EVO_SPEC) {
+    const kindNum = SPECIAL_KIND_BY_KEY[key];
+    if (kindNum === undefined) continue;
+    const def = SPECIAL_DEFS[kindNum];
+    const icon = CARD_DEFS.find(c => c.specialJoin === kindNum)?.icon || "✨";
+    defineEvoCard(`evo.slv.${key}`, { special: kindNum, key, icon, rarity: "common", tag: "special", tagOwner: def.name,
+      weight: EVO_W_SP_LV, get color() { return runSpBranch[key] ? SPECIAL_EVO_SPEC[key][runSpBranch[key]].tint : def.color; },
+      get lv() { return spFormLv(key) + 1; }, lvCount: FORM_LV_MAX,
+      label: () => `${spFormName(key)} Lv${spFormLv(key) + 1}`,
+      desc: () => `特殊個体のレベルアップ（Lv${FORM_LV_MAX} で進化できる）／ ` +
+                  (evoEffectText(levelGain(SPECIAL_SLOPE[key], spLevel(key)), null) || "強さは上限（進化への段だけ進む）") });
+    for (const br of ["A", "B"]) {
+      const b = SPECIAL_EVO_SPEC[key][br];
+      defineEvoCard(`evo.sbr.${key}.${br}`, { special: kindNum, key, opt: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
+        color: b.tint, weight: EVO_W_SP_BRANCH, label: `${def.name}→【${b.name}】`,
+        desc: () => "色が変わる ／ " + evoEffectText(b.eff, null) });
+    }
+    for (const cat in (SPECIAL_CROSS[key] || {})) {
+      const toKey = SPECIAL_CROSS[key][cat];
+      const toKind = SPECIAL_KIND_BY_KEY[toKey];
+      if (toKind === undefined) continue;
+      defineEvoCard(`evo.scx.${key}.${toKey}`, { special: kindNum, key, becomesSpecial: toKey, needsCategory: cat,
+        icon: CARD_DEFS.find(c => c.specialJoin === toKind)?.icon || "✨", rarity: "star", tag: "cross",
+        color: SPECIAL_DEFS[toKind].color, weight: EVO_W_SP_BRANCH,
+        label: () => `${def.name}→【${SPECIAL_DEFS[toKind].name}】`,
+        desc: `特殊個体の突然変異（${CATEGORY_NAMES[cat]}の群れ）。この種類が全員${SPECIAL_DEFS[toKind].name}になり、Lv1 から。強さは引き継ぐ` });
+    }
+  }
+  // v3.10.0: 特殊個体の合成
+  for (const r of FUSION_RECIPES) {
+    const A = SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[r.a]], B = SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[r.b]];
+    const T = SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[r.to]];
+    defineEvoCard(`evo.fuse.${r.id}`, { fuse: r, icon: "\u{1F52F}", rarity: "star", tag: "fuse", color: T.color,
+      label: () => `${A.name}＋${B.name}→【${T.name}】`,
+      desc: () => `特殊個体の合成。${A.name}1体と${B.name}1体が、1体の${T.name}になる（連れ歩きの枠が1つ空く）。` +
+                  `強さは2体の合算・Lv1 から・材料の分岐は引き継がない` });
+  }
+})();
+
+/** 合成したときのレベル（材料2種類のレベルの合算・上限30）。 */
+function fusionLevel(r) { return Math.min(EVO_LV_MAX, spLevel(r.a) + spLevel(r.b)); }
+/** 合成する：材料を1体ずつ使い、合成個体を1体作る。 */
+function doFusion(r) {
+  const ka = SPECIAL_KIND_BY_KEY[r.a], kb = SPECIAL_KIND_BY_KEY[r.b], kt = SPECIAL_KIND_BY_KEY[r.to];
+  const lv = fusionLevel(r);
+  const ia = runSpecials.indexOf(ka); if (ia >= 0) runSpecials.splice(ia, 1);
+  const ib = runSpecials.indexOf(kb); if (ib >= 0) runSpecials.splice(ib, 1);
+  runSpecials.push(kt);
+  // 群れの中の体：a の1体が合成個体に、b の1体は普通の竜に戻る（＝群れの数は変わらない）
+  const pick = (kind) => {
+    let alt = -1;
+    for (let i = 0; i < N; i++) if (boidSpecial[i] === kind) { if (!boidDead[i] && !boidDowned[i]) return i; if (alt < 0) alt = i; }
+    return alt;
+  };
+  const sa = pick(ka);
+  if (sa >= 0) markSpecial(sa, kt);
+  const sb = pick(kb);
+  if (sb >= 0) { boidSpecial[sb] = SPECIAL_NONE; boidHp[sb] = Math.min(boidHp[sb], effBoidMaxHpFor(sb)); }
+  runSpLv[r.to] = lv;
+  runSpFormLv[r.to] = 1;   // v3.50.0: 合成個体は Lv1 から
+  // 加入カードの「取った回数」を戻す（抜けたぶんはまた加入させられる）
+  for (const k of [r.a, r.b]) if (upgradeCounts["sp_" + k] > 0) upgradeCounts["sp_" + k]--;
+  recordEvoSeen(`fz:${r.to}`, EVO_NODES[`evo.fuse.${r.id}`]);
+  if (sa >= 0) pushWorldText(px[sa], py[sa] - 24, SPECIAL_DEFS[kt].name + " 誕生", SPECIAL_DEFS[kt].color);
+}
+
+/** 竜が分岐のレベルに着いていて、まだ選んでいなければ、その選択肢。 */
+function dragonBranchOptions() {
+  const sid = flockSpecies;
+  if (!SPECIES_EVO_SPEC[sid] || runFormLv < FORM_LV_MAX) return [];   // v3.50.0: 形態の Lv3 で進化できる
+  const br = speciesBranch(sid);
+  if (!br.t10) return ["A", "B"].map(o => EVO_NODES[`evo.br.${sid}.${o}`]);
+  if (!br.t20) return tier2Options(sid, br.t10).map(o => EVO_NODES[`evo.br.${sid}.${o.id}`]).filter(Boolean);
+  return [];
+}
+
+const JOIN_OFFER_FEW_WHEN = 3;     // ほかの選択肢がこの数以上なら加入は1つだけ
+function levelUpOptions() {
+  const dragon = [];
+  if (SPECIES_EVO_SPEC[flockSpecies]) {
+    if (runFormLv < FORM_LV_MAX) dragon.push(EVO_NODES["evo.dlv"]);
+    if (runFormLv >= FORM_LV_MAX) dragon.push(...dragonBranchOptions());
+  }
+  const special = [];
+  for (const kind of new Set(runSpecials)) {
+    const key = SPECIAL_DEFS[kind]?.key;
+    if (!SPECIAL_EVO_SPEC[key]) continue;
+    if (spFormLv(key) < FORM_LV_MAX) {
+      special.push(EVO_NODES[`evo.slv.${key}`]);   // 強さが上限でも形態のレベルは上げられる
+      continue;
+    }
+    if (!runSpBranch[key]) special.push(EVO_NODES[`evo.sbr.${key}.A`], EVO_NODES[`evo.sbr.${key}.B`]);
+    const toKey = SPECIAL_CROSS[key]?.[flockCategory()];
+    if (toKey && EVO_NODES[`evo.scx.${key}.${toKey}`]) special.push(EVO_NODES[`evo.scx.${key}.${toKey}`]);
+    for (const r of FUSION_RECIPES) {
+      if (r.a !== key && r.b !== key) continue;
+      const other = r.a === key ? r.b : r.a;
+      if (runSpecials.includes(SPECIAL_KIND_BY_KEY[other]) && !special.includes(EVO_NODES[`evo.fuse.${r.id}`])) special.push(EVO_NODES[`evo.fuse.${r.id}`]);
+    }
+  }
+  const joinPool = specialJoinPool();
+  // v3.50.1（Shooter指示）: 特殊個体の加入は最大3つまで。ほかの選択肢がすでに3つ以上あるときは1つだけ（引くのはランの乱数）
+  const others = [...dragon, ...special.filter(Boolean)];
+  const joinCount = Math.min(joinPool.length, others.length >= JOIN_OFFER_FEW_WHEN ? 1 : JOIN_OFFER_MAX);
+  const joins = [];
+  while (joins.length < joinCount) joins.push(joinPool.splice(Math.floor(random() * joinPool.length), 1)[0]);
+  return [...others, ...joins];
+}
+/** 旧：3択の進化枠（検証・図鑑の互換のため残す） */
+function evoCandidates() {
+  const all = levelUpOptions();
+  return { dragon: all.filter(d => d.tag === "species" || (d.evo && d.sid)), special: all.filter(d => d.special !== undefined || d.fuse) };
+}
+
+/** 群れの見た目（今の竜種で選んだ分岐の色と大きさ）。分岐前なら null。 */
+function flockEvoVisual() {
+  const br = runSpeciesBranch[flockSpecies];
+  if (!br || !br.t10) return null;
+  const b = SPECIES_EVO_SPEC[flockSpecies][br.t10];
+  if (br.t20) { const o = tier2Options(flockSpecies, br.t10).find(o => o.id === br.t20); if (o) return { tint: o.tint, scale: o.scale }; }
+  return { tint: b.tint, scale: b.scale || 1 };
+}
+/** 特殊個体の見た目（分岐の色）。 */
+function specialEvoVisual(kind) {
+  const key = SPECIAL_DEFS[kind]?.key;
+  const br = key && runSpBranch[key];
+  return br ? { tint: SPECIAL_EVO_SPEC[key][br].tint, scale: 1 } : null;
+}
+/** 今の竜の名前（分岐していれば分岐の名前）。 */
+function currentFormName() {
+  const br = runSpeciesBranch[flockSpecies];
+  if (br && br.t10) {
+    if (br.t20) { const o = tier2Options(flockSpecies, br.t10).find(o => o.id === br.t20); if (o) return o.name; }
+    return SPECIES_EVO_SPEC[flockSpecies][br.t10].name;
+  }
+  return sp().ja;
+}
+function spFormName(key) {
+  const br = runSpBranch[key];
+  return br ? SPECIAL_EVO_SPEC[key][br].name : SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[key]].name;
+}
+
+/** 進化カードを取った。ステージ中のその場で効かせる（変身は群れ全体）。 */
+function applyEvoNode(node, oldMaxHp) {
+  let flashTint = null;
+  if (node.fuse) {             // v3.10.0: 特殊個体の合成
+    doFusion(node.fuse);
+    flashTint = node.color;
+  } else if (node.id === "evo.dlv") {
+    runFormLv = Math.min(FORM_LV_MAX, runFormLv + 1);
+  } else if (node.tier) {
+    const br = speciesBranch(node.sid);
+    if (node.tier === 10) br.t10 = node.opt; else br.t20 = node.opt;
+    runFormLv = 1;
+    recordEvoSeen(`d:${node.sid}.${node.opt}`, node);
+    flashTint = node.color;
+    soundMelodyEvent("evolve");   // DT-624 手直し: 10・20の大きな進化で竜の主題
+  } else if (node.special !== undefined && node.id.startsWith("evo.slv.")) {
+    runSpLv[node.key] = Math.min(EVO_LV_MAX, spLevel(node.key) + 1);
+    runSpFormLv[node.key] = Math.min(FORM_LV_MAX, spFormLv(node.key) + 1);
+  } else if (node.becomesSpecial) {
+    convertSpecialType(node.special, SPECIAL_KIND_BY_KEY[node.becomesSpecial]);
+    runSpFormLv[node.becomesSpecial] = 1;
+    runSpLv[node.becomesSpecial] = Math.min(EVO_LV_MAX, spLevel(node.becomesSpecial) + EVO_STRENGTH_STEP);
+    recordEvoSeen(`sx:${node.becomesSpecial}`, node);
+    flashTint = node.color;
+  } else if (node.special !== undefined && node.opt) {
+    runSpBranch[node.key] = node.opt;
+    runSpFormLv[node.key] = 1;
+    runSpLv[node.key] = Math.min(EVO_LV_MAX, spLevel(node.key) + EVO_STRENGTH_STEP);
+    recordEvoSeen(`s:${node.key}.${node.opt}`, node);
+    flashTint = node.color;
+  }
+  invalidateEvo();
+  // HP は新しい最大値の比率で引き上げる／下げる（取った瞬間に体感がある）
+  const newMax = effBoidMaxHp();
+  const ratio  = oldMaxHp > 0 ? newMax / oldMaxHp : 1;
+  if (ratio !== 1) for (let i = 0; i < N; i++) {
+    if (!boidDead[i] && !boidDowned[i] && boidSpecial[i] === SPECIAL_NONE) boidHp[i] = Math.min(newMax, boidHp[i] * ratio);
+  }
+  if (flashTint) {
+    let fx = 0;
+    for (let i = 0; i < N && fx < 14; i++) {
+      if (boidDead[i] || boidDowned[i]) continue;
+      if (fxRandom() < 0.5) { spawnDragonAppearEffect(px[i], py[i]); fx++; }
+    }
+    triggerFlash(hexToRgba(flashTint, 0.45), 0.35);
+    hapticPulse(120);
+    const c = calcFriendlyCentroid();
+    pushWorldText(c.x, c.y - 30, STRINGS.cards[node.id].name, flashTint);
+  }
+  updateHUDWeapon();
+}
+
+/** 特殊個体の種またぎ：その種類を全員、別の種類に変える（頭数とレベルがそのまま移る）。 */
+function convertSpecialType(fromKind, toKind) {
+  for (let k = 0; k < runSpecials.length; k++) if (runSpecials[k] === fromKind) runSpecials[k] = toKind;
+  for (let i = 0; i < N; i++) if (boidSpecial[i] === fromKind) markSpecial(i, toKind);
+  const fromKey = SPECIAL_DEFS[fromKind].key, toKey = SPECIAL_DEFS[toKind].key;
+  runSpLv[toKey] = Math.max(spLevel(toKey), spLevel(fromKey));
+}
+
+// v3.4.0: 進化図鑑（§9-B）。v3.6.0: 分岐の姿（Lv10・Lv20）、種またぎで出会った竜種、特殊個体の分岐・種またぎ
+const EVO_SEEN_REWARD       = 10;
+const EVO_SEEN_REWARD_CROSS = 30;
+function evoCodexEntries() {
+  const out = [];
+  for (const sid in SPECIES_EVO_SPEC) {
+    if (!SPECIES_DEFS[sid]) continue;
+    for (const br of ["A", "B"]) {
+      out.push(`d:${sid}.${br}`);
+      for (const o of tier2Options(sid, br)) out.push(`d:${sid}.${o.id}`);
+    }
+  }
+  for (const key in SPECIAL_EVO_SPEC) { out.push(`s:${key}.A`, `s:${key}.B`); }
+  for (const key in SPECIAL_CROSS) for (const cat in SPECIAL_CROSS[key]) {
+    const e = "sx:" + SPECIAL_CROSS[key][cat];
+    if (!out.includes(e)) out.push(e);
+  }
+  for (const r of FUSION_RECIPES) out.push(`fz:${r.to}`);   // v3.10.0: 合成
+  return out;
+}
+function recordEvoSeen(entry, node) {
+  if (!profile || inValhalla()) return;   // v3.231.0: ヴァルハラでは進化図鑑にも記録しない（竜晶が入るため）
+  if (!profile.evoSeen) profile.evoSeen = {};
+  if (profile.evoSeen[entry]) return;
+  profile.evoSeen[entry] = true;
+  const cross = node.tag === "cross";
+  awardCrystals(cross ? EVO_SEEN_REWARD_CROSS : EVO_SEEN_REWARD);   // saveProfile 済み
+  showUnlockToast(STRINGS.evoRecorded(STRINGS.cards[node.id].name, cross ? EVO_SEEN_REWARD_CROSS : EVO_SEEN_REWARD));
+  evaluateChallenges();
+}
+function evoSeenCount() { return evoCodexEntries().filter(e => profile.evoSeen && profile.evoSeen[e]).length; }
+/** 踏破表で★が付いたマスの数。 */
+function mapClearedCount() {
+  let n = 0;
+  for (let era = 0; era < CONTINENT_DEFS.length; era++)
+    for (const sh of codexMapShapes()) if (panelBestStars(era, sh) > 0) n++;
+  return n;
+}
+
+/** 竜種を恒久解放する（次のランから竜種選択に出る）。v3.197.0 からはデバッグの竜種選択だけが使う（ふつうは evaluateUnlocks）。 */
+function unlockSpeciesForever(speciesId) {
+  if (!profile || inValhalla()) return;
+  if (!profile.unlocks) profile.unlocks = { species: {}, specials: {}, regions: {} };
+  if (!profile.unlocks.species) profile.unlocks.species = {};
+  if (profile.unlocks.species[speciesId]) return;
+  profile.unlocks.species[speciesId] = true;
+  saveProfile();
+  showUnlockToast(STRINGS.speciesUnlocked(SPECIES_DEFS[speciesId].ja));
+}
+
+// v3.11.7: 合成の画面を出している最中か（選んだら「出した」に記録する。v3.197.0: 竜の突然変異はやめた）
+let pendingOfferMark = null;
+
+// =====================================================================
+// v3.55.0（案帳 DT-238・Shooter指示）: ステージとステージの間の店「竜の巣」
+// =====================================================================
+// ステージ中のレベルアップをやめ、貯めた経験値を通貨にして、ここで加入と進化を買う（balatro の店の感じ）。
+// ・特殊個体の加入：解放済みの特殊個体から3体を抽選して並べる。引き直しは通貨を払う（引くたびに高くなる）
+// ・竜の進化（分岐・型）：レベルを刻まず、いきなり進化する（v3.197.0: 竜の突然変異はやめた。DT-618）
+// ・特殊個体の進化（分岐）・突然変異・合成：同じくいきなり
+// 買うとその場で効き、途中セーブにも残る。「次へ」で地域3択へ進む。
+const EVO_STRENGTH_STEP = 3;   // 特殊個体の進化1回で上がる強さ（以前の形態 Lv1〜3 とその進化ぶん）。竜は分岐・型の能力に足し込んだ（DT-618）

@@ -1,0 +1,349 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の画面：恒常強化ツリー（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+const TREE_CATEGORIES = [
+  { id: "choice", label: "選択", icon: "\u{1F3B4}" },
+  { id: "map",    label: "地図", icon: "\u{1F5FA}" },
+  { id: "nest",   label: "巣",   icon: "\u{1FAB9}" },
+];
+
+// v0.99: ノードの絵札。ツリーを絵で読めるようにするための見た目専用データ
+// （TREE_DEFS を汚さないように別表にしている。未登録の id は ◆ で出る）。
+const TREE_ICONS = {
+  v3_reroll1: "\u{1F3B2}", v3_reroll2: "\u{1F3B2}", v3_reroll3: "\u{1F3B2}",
+  v3_banish1: "\u{1F6AB}", v3_banish2: "\u{1F6AB}",
+  v3_widemap: "\u{1F5FA}",
+  v3_egg1: "\u{1F95A}", v3_egg2: "\u{1F423}",
+};
+function treeNodeIcon(id) { return TREE_ICONS[id] || "\u25C6"; }
+
+// ---- ツリー画面（タイトルから開く全画面オーバーレイ）----
+// v0.99: 縦に並べただけの列を廃し、**幹から枝が伸びるグラフィカルなツリー**にした。
+// 前提関係（prereq）を枝で描くので「何を買うと何が開くか」が一目で分かる。
+// 座標は TREE_DEFS から毎回計算する ＝ ノードを足しても手で座標を直す必要がない。
+
+// 配置の寸法。横幅は branchX + (最大深さ)*(nodeW+colGap) + nodeW で決まる。
+// 深さ2段・nodeW132 で 348px ＝ iPhone 幅(390) の内側に収まるよう選んである。
+const TREE_LAYOUT = {
+  nodeW: 132, nodeH: 62,
+  colGap: 24,     // 深さ（前提の段）どうしの横の隙間
+  rowPitch: 80,   // 兄弟ノードの縦の間隔
+  trunkX: 14,     // 幹（全分類を貫く縦線）の x
+  stemX: 38,      // 分類ごとの小枝（縦線）の x
+  branchX: 60,    // 深さ0のノードの左端
+  catHead: 36,    // 分類ラベルぶんの高さ
+  catGap: 20,     // 分類どうしの隙間
+  padTop: 10,
+};
+
+// 前提チェーンの長さ＝ツリーの段。TREE_DEFS は循環しない前提なので素直に再帰する。
+const treeDepthCache = new Map();
+function treeDepth(id) {
+  if (treeDepthCache.has(id)) return treeDepthCache.get(id);
+  const node = TREE_DEFS.find(n => n.id === id);
+  const d = (!node || node.prereq.length === 0) ? 0 : 1 + Math.max(...node.prereq.map(treeDepth));
+  treeDepthCache.set(id, d);
+  return d;
+}
+
+// ノード座標（左上）と分類ごとの節位置をまとめて計算する。
+// 行の割り当ては「子を先に置き、親を子の中央に寄せる」方式。
+// こうすると枝が交差せず、親から子へ素直に開いて見える。
+function buildTreeLayout() {
+  const L = TREE_LAYOUT;
+  const pos = new Map();   // id -> {x, y}
+  const cats = [];
+  let cursorY = L.padTop;
+  let maxRight = 0;
+
+  for (const cat of TREE_CATEGORIES) {
+    const nodes = TREE_DEFS.filter(n => n.cat === cat.id);
+    if (nodes.length === 0) continue;
+    const catTop = cursorY + L.catHead;
+    const rowOf = new Map();
+    let nextRow = 0;
+
+    const placeSubtree = (n) => {
+      const kids = nodes.filter(c => c.prereq.includes(n.id));
+      if (kids.length === 0) {
+        rowOf.set(n.id, nextRow);
+        nextRow += 1;
+        return rowOf.get(n.id);
+      }
+      const kidRows = kids.map(placeSubtree);
+      const mid = (Math.min(...kidRows) + Math.max(...kidRows)) / 2;
+      rowOf.set(n.id, mid);
+      return mid;
+    };
+    // 分類内で前提を持たないノード＝この枝の根。
+    const roots = nodes.filter(n => !n.prereq.some(p => nodes.some(x => x.id === p)));
+    for (const r of roots) placeSubtree(r);
+    // 保険：前提が別分類にあるなどで置き漏れたノードは末尾に積む。
+    for (const n of nodes) if (!rowOf.has(n.id)) { rowOf.set(n.id, nextRow); nextRow += 1; }
+
+    let rowsUsed = 1;
+    for (const n of nodes) {
+      const d = treeDepth(n.id);
+      const r = rowOf.get(n.id);
+      const x = L.branchX + d * (L.nodeW + L.colGap);
+      const y = catTop + r * L.rowPitch;
+      pos.set(n.id, { x, y });
+      rowsUsed = Math.max(rowsUsed, r + 1);
+      maxRight = Math.max(maxRight, x + L.nodeW);
+    }
+    const owned = nodes.filter(n => treeNodeState(n.id) === "owned").length;
+    cats.push({ cat, nodes, roots, junctionY: cursorY + L.catHead / 2, owned, total: nodes.length });
+    cursorY = catTop + rowsUsed * L.rowPitch + L.catGap;
+  }
+  return { pos, cats, width: maxRight + 4, height: cursorY + 4 };
+}
+
+// 枝のS字カーブ。始点・終点で水平に入るよう制御点を x 方向にだけ振る。
+function treeEdgePath(x1, y1, x2, y2) {
+  const mx = x1 + (x2 - x1) * 0.5;
+  return `M ${x1} ${y1} C ${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
+}
+
+// 枝の色は「その枝の先のノードの状態」で決める（買えば緑、OFFなら枯れ色、未解放は点線）。
+function treeEdgeClass(id) {
+  const state = treeNodeState(id);
+  if (state === "owned") {
+    const st = profile.tree[id];
+    return (st && st.enabled) ? "e-on" : "e-off";
+  }
+  return state === "available" ? "e-avail" : "e-locked";
+}
+
+let treeSelectedId = null;   // 詳細シートに出しているノード（null なら非表示）
+
+function openTree() {
+  leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから（竜晶の買い物が保存されるように）
+  treeSelectedId = null;
+  treeOverlayEl.classList.add("visible");   // 先に出す＝拡大率の計算で幅を測れる
+  renderTree();
+}
+
+function closeTree() {
+  treeOverlayEl.classList.remove("visible");
+  refreshTitleMenu();   // 竜晶残高のボタン表示を更新
+}
+
+// 選択中ノードの詳細シート。購入は必ずここのボタン経由にしてある
+// （ノード直タップで買えると、狭い画面で誤爆して高額ノードに竜晶が溶ける）。
+function treeSheetHtml() {
+  if (!treeSelectedId) return `<div class="tree-sheet"></div>`;
+  const node = TREE_DEFS.find(n => n.id === treeSelectedId);
+  if (!node) return `<div class="tree-sheet"></div>`;
+  const state = treeNodeState(node.id);
+  const st = profile.tree[node.id];
+  const catLabel = (TREE_CATEGORIES.find(c => c.id === node.cat) || { label: "" }).label;
+
+  let actCls = "", actText = "";
+  if (state === "owned") {
+    actText = st && st.enabled ? "OFF にする（効果を切る）" : "ON にする（効果を戻す）";
+  } else if (state === "available") {
+    if (profile.crystals >= node.cost) { actCls = "buy"; actText = `\u{1F537} ${node.cost} で解放`; }
+    else { actCls = "poor"; actText = `\u{1F537} ${node.cost}（あと ${node.cost - profile.crystals}）`; }
+  } else {
+    actCls = "locked";
+    actText = "\u{1F512} 前提の強化が必要";
+  }
+  const reqNames = node.prereq.map(p => (TREE_DEFS.find(n => n.id === p) || { name: p }).name);
+  const req = reqNames.length ? `<div class="ts-req">要: ${reqNames.join("・")}</div>` : "";
+
+  return (
+    `<div class="tree-sheet visible"><div class="ts-card">` +
+      `<div class="ts-top">` +
+        `<div class="ts-icon">${treeNodeIcon(node.id)}</div>` +
+        `<div><div class="ts-name">${node.name}</div><div class="ts-cat">${catLabel}</div></div>` +
+        `<button class="ts-x">\u2715</button>` +
+      `</div>` +
+      `<div class="ts-desc">${node.desc}</div>` +
+      req +
+      `<button class="ts-act ${actCls}">${actText}</button>` +
+    `</div></div>`
+  );
+}
+
+// 案帳 DT-631（11/29 Shooter「竜種のアンロックは、ここでもできるようにします。アンロック可能な竜種のみ表示」「ヴァルハラは竜昌でアンロック」）:
+// 強化の木の上の「解放」の欄。竜種は条件を満たした（isSpeciesReady）ものだけを、竜を選ぶ画面と同じ並び・同じ払い方（spendToUnlockSpecies）で出す。
+// ヴァルハラは解放するまで1行出す。解放するものが何も無いときは欄ごと出さない
+function treeUnlockRowHtml(attr, icon, name, desc, cost) {
+  const short = cost - profile.crystals;
+  return `<button class="tree-unlock-row${short > 0 ? " poor" : ""}" ${attr}>` +
+      `<span class="tu-icon">${icon}</span>` +
+      `<span class="tu-body"><span class="tu-name">${name}</span><span class="tu-desc">${desc}</span></span>` +
+      `<span class="tu-cost">${short > 0 ? STRINGS.shopUnlockPoor(cost, short) : STRINGS.shopUnlockBuy(cost)}</span>` +
+    `</button>`;
+}
+function treeUnlockSectionHtml() {
+  const ready = speciesChoicesByUnlockEase().map(ch => ch.species).filter(isSpeciesReady);
+  const showValhalla = !isValhallaUnlocked();
+  if (ready.length === 0 && !showValhalla) return "";
+  let html = `<div class="tree-unlock"><div class="tree-unlock-head">${STRINGS.shopUnlockHead}</div>`;
+  for (const sid of ready) {
+    const s = SPECIES_DEFS[sid];
+    const hidden = sid === "ufo";   // 竜を選ぶ画面と同じく、UFO は解放するまで名前を伏せる
+    html += treeUnlockRowHtml(`data-unlock-species="${sid}"`, hidden ? "🔓" : s.icon,
+      hidden ? "？？？" : `<span style="color:${s.color}">${speciesName(s)}</span>`, speciesUnlockText(sid), speciesUnlockCost(sid));
+  }
+  if (ready.length > 0) html += `<div class="tree-unlock-note">${STRINGS.shopSpeciesNote}</div>`;
+  if (showValhalla) html += treeUnlockRowHtml("data-unlock-valhalla", "⚔", STRINGS.shopValhallaName, STRINGS.shopValhallaDesc, VALHALLA_UNLOCK_COST);
+  return html + `</div>`;
+}
+function bindTreeUnlockSection() {
+  for (const row of treeOverlayEl.querySelectorAll("[data-unlock-species]")) {
+    uiTap(row, (e) => {
+      e.stopPropagation();
+      const sid = row.getAttribute("data-unlock-species");
+      if (spendToUnlockSpecies(sid)) { showUnlockToast(STRINGS.speciesUnlockedNow(speciesName(SPECIES_DEFS[sid]))); renderTree(); }
+    });
+  }
+  const vRow = treeOverlayEl.querySelector("[data-unlock-valhalla]");
+  if (vRow) uiTap(vRow, (e) => {
+    e.stopPropagation();
+    if (spendToUnlockValhalla()) { showUnlockToast(STRINGS.valhallaUnlockedNow); renderTree(); }
+  });
+}
+
+function renderTree() {
+  const L = TREE_LAYOUT;
+  const layout = buildTreeLayout();
+  // 再描画でスクロール位置が飛ばないように控えておく（購入・ON/OFF のたびに作り直すため）。
+  const prevScroll = treeOverlayEl.querySelector(".tree-scroll");
+  const keepTop  = prevScroll ? prevScroll.scrollTop : 0;
+  const keepLeft = prevScroll ? prevScroll.scrollLeft : 0;
+
+  const ownedTotal = TREE_DEFS.filter(n => treeNodeState(n.id) === "owned").length;
+
+  // 見える幅にツリーを合わせる。寸法はスマホ幅基準で決めてあるので、
+  // 広い画面では拡大してやらないと中央に細い帯が残るだけになる。
+  const availW = Math.max(240, (treeOverlayEl.clientWidth || window.innerWidth) - 28);
+  // 下限 0.78 = 320px 幅（旧iPhone SE）でも横スクロールなしで全体が入る縮小率。
+  const scale = Math.max(0.78, Math.min(1.7, availW / layout.width));
+
+  // ---- 枝（SVG）----
+  let paths = "";
+  if (layout.cats.length > 0) {
+    const first = layout.cats[0], last = layout.cats[layout.cats.length - 1];
+    paths += `<path class="e-trunk" d="M ${L.trunkX} ${first.junctionY} L ${L.trunkX} ${last.junctionY}" />`;
+  }
+  for (const c of layout.cats) {
+    const rootCys = c.roots.map(r => layout.pos.get(r.id).y + L.nodeH / 2).sort((a, b) => a - b);
+    if (rootCys.length === 0) continue;
+    // 幹 → 分類の小枝（節から最初の根の高さへ）
+    paths += `<path class="e-stem" d="${treeEdgePath(L.trunkX, c.junctionY, L.stemX, rootCys[0])}" />`;
+    // 小枝の縦線（根が複数あるときだけ伸びる）
+    if (rootCys.length > 1) {
+      paths += `<path class="e-stem" d="M ${L.stemX} ${rootCys[0]} L ${L.stemX} ${rootCys[rootCys.length - 1]}" />`;
+    }
+    // 小枝 → 各根
+    for (const r of c.roots) {
+      const p = layout.pos.get(r.id);
+      paths += `<path class="${treeEdgeClass(r.id)}" d="${treeEdgePath(L.stemX, p.y + L.nodeH / 2, p.x, p.y + L.nodeH / 2)}" />`;
+    }
+    paths += `<circle class="tj-dot" cx="${L.trunkX}" cy="${c.junctionY}" r="4" />`;
+  }
+  // 親 → 子（前提の枝）
+  for (const node of TREE_DEFS) {
+    const child = layout.pos.get(node.id);
+    if (!child) continue;
+    for (const pid of node.prereq) {
+      const parent = layout.pos.get(pid);
+      if (!parent) continue;
+      paths += `<path class="${treeEdgeClass(node.id)}" d="${treeEdgePath(
+        parent.x + L.nodeW, parent.y + L.nodeH / 2, child.x, child.y + L.nodeH / 2)}" />`;
+    }
+  }
+
+  // ---- 分類ラベル ----
+  let catsHtml = "";
+  for (const c of layout.cats) {
+    catsHtml +=
+      `<div class="tree-cat" style="left:${L.trunkX + 12}px;top:${c.junctionY}px">` +
+        `<span class="tc-icon">${c.cat.icon || ""}</span>${c.cat.label}` +
+        `<span class="tc-count">${c.owned}/${c.total}</span>` +
+      `</div>`;
+  }
+
+  // ---- ノード ----
+  let nodesHtml = "";
+  for (const node of TREE_DEFS) {
+    const p = layout.pos.get(node.id);
+    if (!p) continue;
+    const state = treeNodeState(node.id);
+    const st = profile.tree[node.id];
+    const on = !!(st && st.enabled);
+    const cls = ["tree-node", "st-" + state];
+    if (state === "owned") cls.push(on ? "on" : "off");
+    if (node.id === treeSelectedId) cls.push("sel");
+    const badge = state === "owned" ? (on ? "ON" : "OFF")
+                : state === "available" ? `\u{1F537}${node.cost}`
+                : "\u{1F512}";
+    nodesHtml +=
+      `<button class="${cls.join(" ")}" data-id="${node.id}" ` +
+        `style="left:${p.x}px;top:${p.y}px;width:${L.nodeW}px;height:${L.nodeH}px">` +
+        `<div class="tn-icon">${treeNodeIcon(node.id)}</div>` +
+        `<div class="tn-body"><div class="tn-name">${node.name}</div>` +
+        `<div class="tn-badge">${badge}</div></div>` +
+      `</button>`;
+  }
+
+  treeOverlayEl.innerHTML =
+    `<div class="tree-head">` +
+      `<div class="tree-title">${STRINGS.treeTitle}</div>` +
+      `<div class="tree-crystals">\u{1F537} ${profile.crystals}</div>` +
+      `<button class="tree-close">\u2715</button>` +
+    `</div>` +
+    `<div class="tree-scroll">` + treeUnlockSectionHtml() +   // 案帳 DT-631: 竜種・ヴァルハラの解放の欄を強化の木の上に
+      `<div class="tree-hint">ノードをタップ → 下の詳細から解放／ON・OFF　(解放 ${ownedTotal}/${TREE_DEFS.length})</div>` +
+      `<div class="tree-fit" style="height:${Math.ceil(layout.height * scale)}px">` +
+      `<div class="tree-canvas" style="width:${layout.width}px;height:${layout.height}px;transform:translateX(-50%) scale(${scale})">` +
+        `<svg class="tree-edges" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}">${paths}</svg>` +
+        catsHtml + nodesHtml +
+      `</div></div></div>` +
+    treeSheetHtml();
+
+  const scroll = treeOverlayEl.querySelector(".tree-scroll");
+  scroll.scrollTop = keepTop;
+  scroll.scrollLeft = keepLeft;
+  bindTreeUnlockSection();
+
+  uiTap(treeOverlayEl.querySelector(".tree-close"), (e) => {
+    e.stopPropagation();
+    closeTree();
+  });
+  treeOverlayEl.querySelectorAll(".tree-node").forEach((btn) => {
+    uiTap(btn, (e) => {
+      e.stopPropagation();
+      // タップは「選ぶ」だけ。実行は詳細シートのボタン。
+      treeSelectedId = btn.dataset.id;
+      renderTree();
+    });
+  });
+  const sheetClose = treeOverlayEl.querySelector(".tree-sheet .ts-x");
+  if (sheetClose) {
+    uiTap(sheetClose, (e) => {
+      e.stopPropagation();
+      treeSelectedId = null;
+      renderTree();
+    });
+  }
+  const act = treeOverlayEl.querySelector(".tree-sheet .ts-act");
+  if (act) {
+    uiTap(act, (e) => {
+      e.stopPropagation();
+      const node = TREE_DEFS.find(n => n.id === treeSelectedId);
+      if (!node) return;
+      const state = treeNodeState(node.id);
+      if (state === "owned") toggleTreeNode(node);
+      else if (state === "available") purchaseTreeNode(node);
+      // locked と竜晶不足は何もしない（ボタンは状態表示を兼ねている）
+    });
+  }
+}

@@ -1,0 +1,785 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の描画：演出（爆発・文字・傷の数字・火の粉・経験値の粒・賽子・やられ・陥落）（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+// ---- v2.5.0: 衝撃の共通システム（**押す攻撃を足すときはまずここを読む**）（続き。この節の説明は combat.js）----
+/**
+ * 受け止めた衝撃の描画。**面で跳ね返る**形にしてある（当たった先へ広がるのではなく、
+ * 行き場を失って発生源の側へ戻ってくる）＝「押せなかった」が形で読める。
+ * 竜より下・建物より上。
+ */
+function drawImpactFx() {
+  if (impactFxList.length === 0) return;
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const fx of impactFxList) {
+    const k = 1 - fx.life / IMPACT_FX_DURATION;       // 0→1
+    const e = 1 - (1 - k) * (1 - k) * (1 - k);        // 最初に一気に開いて止まる
+    const fade = (1 - k) * (1 - k);                   // 後半は素早く消す
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+    ctx.rotate(fx.ang);                               // +x が衝撃の向き（面の奥）
+
+    // ① 跳ね返る波。発生源の側（-x）へ開く弧を2枚、位相をずらして重ねる
+    for (let w = 0; w < 2; w++) {
+      const ee = Math.max(0, e - w * 0.22);
+      if (ee <= 0) continue;
+      ctx.globalAlpha = fade * (w === 0 ? 0.95 : 0.45);
+      ctx.strokeStyle = w === 0 ? "#ffffff" : KNOCKBACK_MARK_COLOR;
+      ctx.lineWidth = (w === 0 ? 4.0 : 2.4) * (0.55 + 0.45 * fade);
+      ctx.beginPath();
+      ctx.ellipse(-fx.r * 0.18 * ee, 0, fx.r * 0.55 * ee, fx.r * 0.95 * ee,
+                  0, Math.PI * 0.38, Math.PI * 1.62);
+      ctx.stroke();
+    }
+
+    // ② 面に沿って左右へ逃げる筋（行き場を失った力の抜け道）
+    ctx.globalAlpha = fade * 0.85;
+    ctx.strokeStyle = KNOCKBACK_MARK_COLOR;
+    ctx.lineWidth = 1 + 2.0 * fade;
+    for (let j = 0; j < 6; j++) {
+      const side = j % 2 === 0 ? 1 : -1;
+      const t = Math.floor(j / 2);
+      const ang = side * (Math.PI * 0.5 + t * 0.30) + Math.sin(fx.seed + j) * 0.07;
+      const r0 = fx.r * 0.30 * e;
+      const r1 = r0 + fx.r * (0.55 + 0.18 * Math.sin(fx.seed + j * 2.1)) * e;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+      ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+      ctx.stroke();
+    }
+
+    // ③ 当たった点の白熱（最初だけ強く、すぐ落とす）
+    if (k < 0.5) {
+      const f = 1 - k / 0.5;
+      ctx.globalAlpha = f * 0.35;
+      ctx.fillStyle = KNOCKBACK_MARK_COLOR;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3 + fx.r * 0.11 * f, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = f * 0.95;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 1.5 + fx.r * 0.045 * f, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+// ---- v3.9.0: 爆発のエフェクト（Shooter指示「爆発は爆炎と煙が出る感じに。ゲーム全体で」）（続き。この節の説明は fx.js）----
+const EXPL_SPRITE_PX   = 64;
+
+let explSprites = null;   // { fire, smoke, dust }
+
+function makeSoftDot(stops) {
+  const c = document.createElement("canvas");
+  c.width = c.height = EXPL_SPRITE_PX;
+  const g = c.getContext("2d");
+  const h = EXPL_SPRITE_PX / 2;
+  const grd = g.createRadialGradient(h, h, 0, h, h, h);
+  for (const [t, col] of stops) grd.addColorStop(t, col);
+  g.fillStyle = grd;
+  g.fillRect(0, 0, EXPL_SPRITE_PX, EXPL_SPRITE_PX);
+  return c;
+}
+// v3.9.1: 丸の縁はぼかすので、**はっきり見えるのは画像の内側 EXPL_SOLID まで**。
+// 粒の半径は「はっきり見える半径」で持ち、描くときにこれで割って大きく描く
+// （Shooter判定「外側は半透明でダメージがあるように見えない」＝見た目が当たり判定より小さく見えていた）。
+const EXPL_SOLID = 0.72;
+function getExplSprites() {
+  if (!explSprites) explSprites = {
+    fire:  makeSoftDot([[0, "rgba(255,240,190,0.95)"], [0.35, "rgba(255,180,70,0.85)"], [EXPL_SOLID, "rgba(240,100,25,0.6)"], [1, "rgba(180,30,0,0)"]]),
+    smoke: makeSoftDot([[0, "rgba(70,64,60,0.8)"], [EXPL_SOLID, "rgba(60,56,54,0.55)"], [1, "rgba(50,48,46,0)"]]),
+    dust:  makeSoftDot([[0, "rgba(150,128,96,0.8)"], [EXPL_SOLID, "rgba(130,112,84,0.55)"], [1, "rgba(120,100,76,0)"]]),
+    // v3.9.2: 燃え残りの赤黒い炎。炎の後半に通常合成で重ね、「光って消える」ではなく「燃えて燻る」にする
+    ember: makeSoftDot([[0, "rgba(200,70,20,0.9)"], [0.45, "rgba(150,40,10,0.7)"], [EXPL_SOLID, "rgba(90,25,8,0.45)"], [1, "rgba(60,15,5,0)"]]),
+    // v3.9.3: 敵の爆発は紫紅（Shooter「敵と味方の爆発が重なると訳がわからない」）。
+    // 竜の爆発（橙）と色相を大きく離し、縁に赤い輪を付けて「当たると痛い範囲」として読ませる
+    efire:  makeSoftDot([[0, "rgba(255,210,240,0.9)"], [0.35, "rgba(255,80,160,0.75)"], [EXPL_SOLID, "rgba(170,30,140,0.5)"], [1, "rgba(90,10,90,0)"]]),
+    eember: makeSoftDot([[0, "rgba(120,20,90,0.85)"], [0.45, "rgba(80,10,70,0.65)"], [EXPL_SOLID, "rgba(50,5,50,0.4)"], [1, "rgba(30,0,30,0)"]]),
+  };
+  return explSprites;
+}
+
+/** 煙を先に（通常合成）、炎を後に（加算合成）描く。 */
+function drawExplosionFx() {
+  if (explCount === 0) return;
+  const spr = getExplSprites();
+  ctx.save();
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.globalCompositeOperation = pass === 0 ? "source-over" : "lighter";
+    for (let k = 0; k < EXPL_MAX; k++) {
+      const kind = explKind[k];
+      if (!kind || explAge[k] < 0) continue;
+      const t = explAge[k] / explLife[k];
+      const rad = (explR0[k] + (explR1[k] - explR0[k]) * (1 - (1 - t) * (1 - t))) / EXPL_SOLID;
+      if (kind === 1 || kind === 4) {
+        if (pass === 0) {
+          // 燃え残り（通常合成）：後半に赤黒く残ってから消える
+          const ea = t < 0.25 ? 0 : Math.sin(Math.PI * (t - 0.25) / 0.75);
+          if (ea <= 0) continue;
+          ctx.globalAlpha = explA[k] * 0.55 * ea;
+          ctx.drawImage(kind === 1 ? spr.ember : spr.eember, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
+        } else {
+          // 光る炎（加算）：明るさを保ってから落ちる（1−t³）。明るい色ほど早く引く
+          ctx.globalAlpha = explA[k] * (1 - t * t * t) * (1 - t * 0.5);
+          ctx.drawImage(kind === 1 ? spr.fire : spr.efire, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
+        }
+        continue;
+      }
+      if (pass !== 0) continue;
+      // 煙は少し遅れて濃くなってから薄れる
+      ctx.globalAlpha = explA[k] * Math.min(1, t * 4) * (1 - t);
+      ctx.drawImage(kind === 2 ? spr.smoke : spr.dust, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
+    }
+  }
+  ctx.restore();
+}
+
+const CHAIN_FX_DURATION = 0.28;
+const CHAIN_FX_PAL_ENEMY = [[6, "#a0d8ff", 0.30], [2.2, "#eaf6ff", 0.95]];
+
+/** 連鎖電撃。竜から竜へ数珠つなぎの折れ線を描く＝「固めていると全部に通る」が一目で分かる。 */
+function drawChainFx() {
+  if (chainFxList.length === 0) return;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const fx of chainFxList) {
+    const a = Math.max(0, fx.life / CHAIN_FX_DURATION);
+    for (const [w, col, alpha] of (fx.pal || CHAIN_FX_PAL_ENEMY)) {   // v3.8.0: 雷雲竜の雷は黄色
+      ctx.globalAlpha = alpha * a;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      for (const sg of fx.segs) {
+        // 稲妻らしく中点を折る（見た目だけの乱数なので fxRandom）
+        const mxs = (sg[0] + sg[2]) * 0.5 + (fxRandom() - 0.5) * 9;
+        const mys = (sg[1] + sg[3]) * 0.5 + (fxRandom() - 0.5) * 9;
+        ctx.moveTo(sg[0], sg[1]);
+        ctx.lineTo(mxs, mys);
+        ctx.lineTo(sg[2], sg[3]);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+const WORLD_TEXT_FX_DURATION = 2.2;
+
+/** ワールド座標に浮かぶ短い文字。今は町の陥落だけが使う。 */
+const WORLD_TEXT_FONT_PX = 26;   // 画面上の字の大きさ（px）。v3.39.0: 15→26（陥落の文字をもう少し大きく・案帳 DT-063 Shooter判定）
+function drawWorldTextFx() {
+  if (worldTextFx.length === 0) return;
+  ctx.save();
+  ctx.textAlign = "center";
+  for (const fx of worldTextFx) {
+    const t = 1 - fx.life / (fx.dur ?? WORLD_TEXT_FX_DURATION);   // 0→1
+    const rise = 26 * t;
+    const alpha = t < 0.15 ? t / 0.15 : (t > 0.7 ? (1 - t) / 0.3 : 1);
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.font = `bold ${Math.max(10, Math.round(WORLD_TEXT_FONT_PX / cam.scale))}px monospace`;
+    ctx.lineWidth = Math.max(2, 4 / cam.scale);
+    ctx.strokeStyle = "rgba(0,0,0,0.65)";
+    // 画面に寄せる表示は、寄せた位置（スクリーン座標）をワールド座標へ戻して描く
+    let tx = fx.x, ty = fx.y;
+    if (fx.pin && fx.sx !== undefined) {
+      const w = screenToWorld(fx.sx, fx.sy);
+      tx = w.x; ty = w.y;
+      // 本来の場所が離れていれば、そちらを指す小さな矢印を添える
+      const real = worldToScreen(fx.x, fx.y);
+      const ddx = real.x - fx.sx, ddy = real.y - fx.sy;
+      if (ddx * ddx + ddy * ddy > 30 * 30) {
+        const a = Math.atan2(ddy, ddx), r = 40 / cam.scale, sz = 9 / cam.scale;
+        const ax = tx + Math.cos(a) * r, ay = ty - rise + Math.sin(a) * r - 9 / cam.scale;
+        ctx.fillStyle = fx.color;
+        ctx.beginPath();
+        ctx.moveTo(ax + Math.cos(a) * sz, ay + Math.sin(a) * sz);
+        ctx.lineTo(ax + Math.cos(a + 2.4) * sz, ay + Math.sin(a + 2.4) * sz);
+        ctx.lineTo(ax + Math.cos(a - 2.4) * sz, ay + Math.sin(a - 2.4) * sz);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.strokeText(fx.text, tx, ty - rise);
+    ctx.fillStyle = fx.color;
+    ctx.fillText(fx.text, tx, ty - rise);
+    // 広がる輪（町全体が落ちたことを面で見せる）
+    ctx.globalAlpha = Math.max(0, alpha) * 0.30;
+    ctx.strokeStyle = fx.color;
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, 40 + 220 * t, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---- v0.99: 敵に与えたダメージを敵の位置に数字で出す（続き。この節の説明は fx.js）----
+const DMG_NUM_RISE  = 22;    // 上へ流れる速さ（論理px/秒）
+const DMG_NUM_FONT  = 11;    // 文字の基準サイズ（論理px）
+const DMG_NUM_BIG   = 40;    // これ以上は「大きい一撃」として色と大きさを変える
+
+const DRAGON_DMG_NUM_COLOR   = "#ff5f57";  // 竜が受けたダメージの色
+const DRAGON_DMG_NUM_SCALE   = 0.9;        // 敵の数字より少し小さく（主役は与えたダメージ）
+
+/** プール1つぶんを描く。onDragon=true は竜の被ダメージ（赤・「−」付き・下へ沈む）。 */
+function drawDamageNumberPool(pool, onDragon) {
+  // v3.224.0（DT-066）: 重いのが続いた最後の段だけ、小さい数字を半分にする（大きい数字は残す）
+  const thinSmall = gfxLevel >= GFX_AUTO.maxLevel;
+  for (let i = 0; i < pool.size; i++) {
+    if (!pool.active[i]) continue;
+    const n = Math.round(pool.val[i]);
+    if (n < 1) continue;                     // 端数だけの間は出さない
+    if (thinSmall && (i & 1) && (onDragon || n < DMG_NUM_BIG)) continue;
+    const t    = pool.age[i] / DMG_NUM_LIFE;   // 0..1
+    // 出た瞬間だけ少し大きい（弾んで出る）
+    const pop  = t < 0.14 ? 1 + (1 - t / 0.14) * 0.35 : 1;
+    const big  = !onDragon && n >= DMG_NUM_BIG;
+    const size = DMG_NUM_FONT * (onDragon ? DRAGON_DMG_NUM_SCALE : big ? 1.35 : 1) * pop;
+    // 後半でフェード
+    ctx.globalAlpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
+    ctx.font = `bold ${size}px "Segoe UI", system-ui, sans-serif`;
+    const x = pool.x[i] + pool.drift[i] * t;
+    // 敵の数字は上へ浮き、竜の数字は下へ沈む（向きでも見分けられるように）
+    const y = onDragon ? pool.y[i] + 8 + DMG_NUM_RISE * t
+                       : pool.y[i] - 10 - DMG_NUM_RISE * t;
+    const text = onDragon ? "\u2212" + n : n;
+    ctx.lineWidth   = Math.max(2, size * 0.30);
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.strokeText(text, x, y);
+    if (onDragon) {
+      ctx.fillStyle = DRAGON_DMG_NUM_COLOR;
+    } else {
+      // v1.1.2: ひびが入っている相手への数字は楔竜の色で出す。
+      // 「余計に通っている」ことは**数字が大きくなること**でしか分からないので、
+      // どの数字がひびのぶんなのかを色で結びつける。
+      const tgt = pool.target[i];
+      const onCracked = tgt && tgt._crackUntil > breathTime;
+      ctx.fillStyle = onCracked ? SPECIAL_DEFS[SPECIAL_WEDGE].color
+                    : big ? "#ffd05a" : "#ffffff";
+    }
+    ctx.fillText(text, x, y);
+  }
+}
+
+/** ワールド座標系で描く（カメラ変換の内側）。竜の数字を先に描き、敵の数字を上に重ねる。 */
+function drawDamageNumbers() {
+  const showEnemy = optDamageNumbers(), showDragon = optDragonDamageNumbers();
+  if (!showEnemy && !showDragon) return;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  if (showDragon) drawDamageNumberPool(dragonDmgNums, true);
+  if (showEnemy)  drawDamageNumberPool(enemyDmgNums, false);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// ---- v0.10: 炎上システム — 破壊した建物が数秒燃え、火の粉と煙柱を上げる。（続き。この節の説明は fx.js）----
+// ember描画（カメラ変換内・ワールド座標）。竜より下の地上レイヤーで呼ぶ。
+function drawEmbers() {
+  // v3.224.0（DT-066）: 重い端末では煙・火の粉を n 個に1個だけ描く（どれを描くかは番号で決める＝乱数を使わない）
+  const smokeStride = gfxStride("smoke"), emberStride = gfxStride("ember");
+  for (let i = 0; i < MAX_EMBERS; i++) {
+    if (!emberActive[i]) continue;
+    if (i % (emberType[i] === 1 ? smokeStride : emberStride) !== 0) continue;
+    const t = emberLife[i] / emberMaxLife[i];   // 1→0
+    if (emberType[i] === 1) {
+      // 煙: 灰、寿命で膨張＆フェード（アルファ抑えめでユニット視認性を守る）
+      const r = 4 + (1 - t) * 14;
+      ctx.globalAlpha = t * 0.26;
+      ctx.fillStyle = "#4a4a4a";
+      ctx.beginPath();
+      ctx.arc(emberX[i], emberY[i], r, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // 火の粉: 橙〜黄、小さく明るい
+      const r = 1 + t * 2.2;
+      const g = (120 + 120 * t) | 0;
+      ctx.globalAlpha = Math.min(1, t * 1.4);
+      ctx.fillStyle = `rgb(255,${g},40)`;
+      ctx.beginPath();
+      ctx.arc(emberX[i], emberY[i], r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1.0;
+}
+
+const HEAT_STEAM_FROM   = 0.8;         // 上限のこの割合から湯気を出す
+const HEAT_GLOW_ALPHA   = 0.2;         // 上限のときの竜の赤い光の濃さ
+const HEAT_GLOW_R       = 9;           // 竜の赤い光の半径（px）
+
+/** 熱に合わせて群れの竜をうっすら赤く光らせ、上限近くで湯気を出す（見た目だけ。乱数は使わず時刻と番号で揺らす） */
+function drawHeatGlow() {
+  if (heatSec <= 0 || heatCards() <= 0) return;
+  const frac = heatSec / heatMaxSec();
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = "#ff3a1a";
+  ctx.globalAlpha = HEAT_GLOW_ALPHA * frac;
+  ctx.beginPath();
+  for (let i = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i]) continue;
+    ctx.moveTo(px[i] + HEAT_GLOW_R, py[i]);
+    ctx.arc(px[i], py[i], HEAT_GLOW_R, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  if (frac >= HEAT_STEAM_FROM) {
+    // 湯気：竜3匹に1匹、頭の上へ白い粒が昇っては消える（1.2秒周期を番号でずらす）
+    const k = (frac - HEAT_STEAM_FROM) / (1 - HEAT_STEAM_FROM);
+    ctx.fillStyle = "#f4f0ea";
+    for (let i = 0; i < N; i += 3) {
+      if (boidDead[i] || boidDowned[i]) continue;
+      const ph = (breathTime / 1.2 + i * 0.37) % 1;
+      ctx.globalAlpha = 0.45 * k * (1 - ph);
+      ctx.beginPath();
+      ctx.arc(px[i] + Math.sin(i * 1.7 + ph * 3) * 4, py[i] - 6 - ph * 18, 2.5 + ph * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// ---- v0.6: XPジェム（破壊対象から飛び出し群れへ吸い込まれる光の粒）（続き。この節の説明は progression.js）----
+/**
+ * XPジェムを描画する。カメラ変換内（ワールド座標系）で呼ぶこと。
+ * 青白いダイヤ型＝XP。金色の卵と色で明確に区別する。
+ */
+function drawXpGems() {
+  ctx.save();
+  for (let g = 0; g < MAX_GEMS; g++) {
+    if (!gemActive[g]) continue;
+    // 額面でサイズを変える: 1→2.5px, 5→3.5px, 25→5px
+    const r = gemVal[g] >= 25 ? 5 : (gemVal[g] >= 5 ? 3.5 : 2.5);
+    const pulse = 0.75 + 0.25 * Math.sin(breathTime * 6 + g * 1.7);
+    const wx = gemX[g], wy = gemY[g];
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle   = gemVal[g] >= 25 ? "#a0ecff" : "#60c8ff";
+    ctx.beginPath();
+    ctx.moveTo(wx, wy - r);
+    ctx.lineTo(wx + r * 0.7, wy);
+    ctx.lineTo(wx, wy + r);
+    ctx.lineTo(wx - r * 0.7, wy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = pulse * 0.9;
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx.lineWidth   = 0.8;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1.0;
+  ctx.restore();
+}
+
+// ---- v3.113.0: 賽振り（案帳 DT-172 博打竜・Shooter「サイコロの効果を1〜6まで考えて」→ 案のとおり採用）----
+// 町が陥落するたびに、陥落した町の上で大きなサイコロを振る（何匹連れていても1つ）。DICE_ROLL_TIME 秒転がってから目が出て、その目の効き目が出る。
+// 陥落の報酬が毎回同じ量で単調、という問題に「何が出るか」の山で効かせる。目の期待値はふつうの陥落の報酬より少し上
+//   1＝おまけ（竜晶が少し。次の1回は1が出ない。v3.117.0 までは何も起きない外れ）／2＝卵／3＝ひと息（全回復・倒れた竜もすぐ起きる）／
+//   4＝一斉崩し（その町の焼け残りが一斉に崩れる）／5＝勢い（群れの攻撃×1.5）／6＝大当たり（卵と竜晶・金の柱）
+// サイコロの目は random()（ゲームの乱数）で決める＝?seed で同じ目が出る。転がる絵の目は fxRandom()（見た目だけ）
+const DICE_ROLL_TIME    = 0.9;    // 転がる時間（秒）
+const DICE_SHOW_TIME    = 2.4;    // 目が出てから消えるまで（v3.117.0: 1.6→2.4。説明の一行を読めるように。陥落の文字（3.4秒）より先に消える）
+
+// v3.117.0（DT-172 手直し・Shooter「サイコロの上に陥落の文字が出てサイコロが隠れる。文字と同じ階層に、マップ追従も含めて」）:
+// サイコロは陥落の文字と同じ層・同じ寄せ方（画面の外なら画面の端に寄せる）で描き、陥落の文字の下にサイコロ→目の名前→説明の順に並べる
+const DICE_LABEL_PX     = 20;     // 目の名前の字の大きさ（画面上のpx）
+const DICE_DESC_PX      = 14;     // 説明の字の大きさ
+const DICE_GAP_PX       = 10;     // 陥落の文字とサイコロ・目の名前の間
+
+const DICE_FACE_COLORS  = ["", "#9aa0aa", "#ffe08a", "#7ad89a", "#ffe08a", "#ff9a40", "#ffd040"];   // 目ごとの色（1＝灰・2/4＝卵色・3＝緑・5＝橙・6＝金）
+const DICE_PIPS = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+                   [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]];
+
+/** サイコロ（転がっている間は目が入れ替わる）・6の金の柱・5の勢いの間の群れの金の炎 */
+function drawDiceRolls() {
+  if (diceRolls.length === 0 && diceAttackTimer <= 0) return;
+  ctx.save();
+  if (diceAttackTimer > 0) {   // 勢い：群れの竜に金の炎（数を間引いて軽く）
+    const step = Math.max(1, Math.floor(N / 60));
+    ctx.fillStyle = "#ffb030";
+    for (let i = 0; i < N; i += step) {
+      if (boidDead[i] || boidDowned[i]) continue;
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(breathTime * 10 + i);
+      ctx.beginPath(); ctx.arc(px[i], py[i], 9 + 2 * Math.sin(breathTime * 13 + i * 1.7), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  for (const d of diceRolls) {
+    const rolling = d.t < DICE_ROLL_TIME;
+    const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
+    if (!rolling && d.face === 6) {   // 大当たり：金の柱（町の上の地面から立つ）
+      const u = Math.min(1, (d.t - DICE_ROLL_TIME) / 0.3);
+      const g = ctx.createLinearGradient(d.x, d.y - 220, d.x, d.y);
+      g.addColorStop(0, "rgba(255,220,90,0)"); g.addColorStop(1, "rgba(255,220,90,0.55)");
+      ctx.globalAlpha = (1 - out) * u; ctx.fillStyle = g;
+      ctx.fillRect(d.x - 22, d.y - 220, 44, 220);
+    }
+  }
+  ctx.restore();
+}
+/** v3.117.0（DT-172 手直し）: サイコロと目の名前・説明。陥落の文字と同じ層（drawWorldTextFx の直後）で、陥落の文字の下に
+ *  サイコロ→目の名前→説明の順に縦に並べる。陥落の文字と同じく画面の外なら画面の端へ寄せて出す（マップに追従）。
+ *  文字と同じ大きさで見せたいので画面の座標で描く。下に入りきらない（文字が画面の下の端に寄っている）ときは文字の上に並べる */
+function drawDiceOnTextLayer() {
+  if (diceRolls.length === 0) return;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.textAlign = "center";
+  for (const d of diceRolls) {
+    if (d.sx === undefined) continue;
+    const rolling = d.t < DICE_ROLL_TIME;
+    const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
+    const face = rolling ? 1 + Math.floor(fxRandom() * 6) : d.face;
+    const col = DICE_FACE_COLORS[face];
+    // 陥落の文字（寄せた位置＋浮き上がり）の画面の位置
+    const fx = d.label;
+    const riseT = fx ? 1 - fx.life / (fx.dur ?? WORLD_TEXT_FX_DURATION) : Math.min(1, d.t / WORLD_TEXT_PIN_DURATION);
+    const anchorX = fx && fx.sx !== undefined ? fx.sx : d.sx;
+    const anchorY = (fx && fx.sy !== undefined ? fx.sy : d.sy) - 26 * riseT * cam.scale;   // 陥落の文字のベースライン
+    const desc = rolling ? "" : STRINGS.diceFaceDesc[d.face](d.value);
+    // 並べる高さ：サイコロ・目の名前・説明
+    const blockH = DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX + 6 + DICE_DESC_PX;
+    const below = anchorY + DICE_GAP_PX + blockH <= viewH - 8;
+    let y = below ? anchorY + DICE_GAP_PX : anchorY - WORLD_TEXT_FONT_PX - DICE_GAP_PX - blockH;
+    // 説明が画面の左右からはみ出さないように、横の位置だけ内側へ寄せる
+    ctx.font = `bold ${DICE_DESC_PX}px sans-serif`;
+    const halfW = Math.max(DICE_SIZE, desc ? ctx.measureText(desc).width : 0) / 2 + 8;
+    const x = Math.max(halfW, Math.min(viewW - halfW, anchorX));
+    ctx.globalAlpha = 1 - out;
+    // サイコロ
+    ctx.save();
+    const hop = rolling ? Math.abs(Math.sin(d.t * 14)) * 10 * (1 - d.t / DICE_ROLL_TIME) : 0;
+    ctx.translate(x, y + DICE_GAP_PX + DICE_SIZE / 2 - hop);
+    ctx.rotate(rolling ? d.t * 11 : 0);
+    const S = DICE_SIZE * (rolling ? 1 : 1 + 0.15 * Math.max(0, 1 - (d.t - DICE_ROLL_TIME) * 4));
+    ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6;
+    ctx.fillStyle = d.face === 1 && !rolling ? "#d8dce2" : "#fff8e8"; ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-S / 2, -S / 2, S, S, S * 0.18); else ctx.rect(-S / 2, -S / 2, S, S);
+    ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = face === 1 ? "#c03020" : "#3a2a18";
+    for (const [px0, py0] of DICE_PIPS[face]) { ctx.beginPath(); ctx.arc(px0 * S * 0.27, py0 * S * 0.27, S * (face === 1 ? 0.12 : 0.085), 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    if (rolling) continue;
+    // 目の名前と説明の一行（サイコロの下）
+    y += DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX;
+    ctx.strokeStyle = "rgba(0,0,0,0.7)";
+    ctx.font = `bold ${DICE_LABEL_PX}px monospace`;
+    ctx.lineWidth = 4;
+    ctx.strokeText(STRINGS.diceFaceText[d.face], x, y);
+    ctx.fillStyle = DICE_FACE_COLORS[d.face];
+    ctx.fillText(STRINGS.diceFaceText[d.face], x, y);
+    if (desc) {
+      y += DICE_DESC_PX + 6;
+      ctx.font = `bold ${DICE_DESC_PX}px sans-serif`;
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(desc, x, y);
+      ctx.fillStyle = "#fff8e8";
+      ctx.fillText(desc, x, y);
+    }
+  }
+  ctx.restore();
+}
+
+const DOWN_FX_SPOKES   = 7;    // 放射する光条の本数
+// v0.61: やられFXを目立たせる（Shooter指示）。
+// 旧: 0.40秒・半径40の**しぼむ暗いリング**＋灰の火花5〜7個＝画面の中で埋もれていた。
+// 新: **白熱の爆発リングが外へ広がる**＋光条＋赤白の火花＝1体落ちたことが必ず目に入る。
+// 出現FX（金色・弾ける）とは色で対になる（やられ＝白→赤）。
+const DOWN_FX_RING_MAX = 62;   // 広がりきったときの半径
+
+/**
+ * やられリングを描画する。カメラ変換内（ワールド座標系）で呼ぶこと。
+ * 出現FXとは逆に「しぼむ」ように内側に向かって半径が縮まる演出。
+ * 色は暗赤〜灰系で「失った」感を出す。
+ */
+function drawDownEffects() {
+  for (let i = 0; i < MAX_DOWN_FX; i++) {
+    if (!downFxActive[i]) continue;
+    const progress = 1.0 - downFxLife[i] / DOWN_FX_DURATION; // 0→1
+    const wx = downFxWx[i];
+    const wy = downFxWy[i];
+
+    ctx.save();
+
+    // --- (1) 白熱の爆発リング: 外へ広がりながら消える（v0.61の主役）---
+    // 旧FXは「しぼむ暗いリング」で、群れの中で落ちると全く見えなかった。
+    // 広がる明るい輪にすると、周りの竜より外側へ抜けるので必ず視界に入る。
+    {
+      const p = Math.min(1, progress / 0.75);            // 0.75 まで広がりきる
+      const r = DOWN_FX_RING_MAX * (0.18 + p * 0.82);
+      const a = Math.max(0, 1 - p * p);
+      ctx.globalAlpha = a * 0.95;
+      ctx.strokeStyle = "#fff2e8";
+      ctx.lineWidth   = Math.max(0.6, 4.2 * (1 - p));
+      ctx.beginPath();
+      ctx.arc(wx, wy, Math.max(0.5, r), 0, Math.PI * 2);
+      ctx.stroke();
+      // 少し遅れる赤い輪（白の外側に残光を作る）
+      ctx.globalAlpha = a * 0.65;
+      ctx.strokeStyle = "#ff4020";
+      ctx.lineWidth   = Math.max(0.5, 6.0 * (1 - p));
+      ctx.beginPath();
+      ctx.arc(wx, wy, Math.max(0.5, r * 0.82), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // --- (2) 放射する光条: 最初の 0.25 だけ。爆ぜた向きを作る ---
+    if (progress < 0.25) {
+      const p = progress / 0.25;
+      const inner = DOWN_FX_RING_MAX * 0.20;
+      const outer = DOWN_FX_RING_MAX * (0.55 + p * 0.75);
+      ctx.globalAlpha = (1 - p) * 0.85;
+      ctx.strokeStyle = "#ffd9c0";
+      ctx.lineWidth   = 2.0;
+      ctx.beginPath();
+      for (let k = 0; k < DOWN_FX_SPOKES; k++) {
+        const a = (k / DOWN_FX_SPOKES) * Math.PI * 2 + wx * 0.01;
+        const c = Math.cos(a), sn = Math.sin(a);
+        ctx.moveTo(wx + c * inner, wy + sn * inner);
+        ctx.lineTo(wx + c * outer, wy + sn * outer);
+      }
+      ctx.stroke();
+    }
+
+    // --- (3) 中心の閃光: ごく短く、真っ白に飛ばす ---
+    if (progress < 0.35) {
+      const p = progress / 0.35;
+      ctx.globalAlpha = (1 - p) * 0.9;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(wx, wy, Math.max(0.5, 13 * (1 - p)), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // --- (4) しぼむ暗い輪: 旧FXの「力が抜ける」読み味を残す ---
+    if (progress > 0.15) {
+      const p = (progress - 0.15) / 0.85;
+      ctx.globalAlpha = Math.max(0, 1 - p) * 0.5;
+      ctx.strokeStyle = "#802018";
+      ctx.lineWidth   = Math.max(0.5, 2.0 * (1 - p));
+      ctx.beginPath();
+      ctx.arc(wx, wy, Math.max(0.5, DOWN_FX_RING_MAX * 0.5 * (1 - p * 0.7)), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---- 変更2: 竜出現エフェクト — 卵回収で竜+1したときの弾けるエフェクト（続き。この節の説明は fx.js）----
+const APPEAR_FX_RING_MAX = 76;   // リングの最大半径（論理px）: 38→76 で倍の広がり
+
+/**
+ * 竜出現エフェクトを描画する。カメラ変換内（ワールド座標系）で呼ぶこと。
+ * 3重リング＋中心閃光で「嬉しい瞬間」を派手に祝う。
+ * リングはイーズアウトで減速しながら拡大し、progress二乗でフェードアウト。
+ */
+function drawAppearEffects() {
+  for (let i = 0; i < MAX_APPEAR_FX; i++) {
+    if (!appearFxActive[i]) continue;
+    const progress = 1.0 - appearFxLife[i] / APPEAR_FX_DURATION; // 0→1
+    // フェードアウト: 前半は不透明を保ち、後半で急速に消える（より存在感を出す）
+    const alpha    = Math.max(0, 1.0 - progress * progress * progress);
+    const wx       = appearFxWx[i];
+    const wy       = appearFxWy[i];
+
+    ctx.save();
+
+    // ---- 中心閃光: 最初の20%だけ表示する小さな白い光球 ----
+    if (progress < 0.20) {
+      const flashP = progress / 0.20; // 0→1（最初の20%区間内）
+      // 始まりに強く光り、すぐ消える（エネルギーが放出される感じ）
+      const flashAlpha = Math.max(0, 1.0 - flashP * flashP) * 0.90;
+      const flashR     = 10 + flashP * 6; // 10→16px
+      ctx.globalAlpha  = flashAlpha;
+      const grd = ctx.createRadialGradient(wx, wy, 0, wx, wy, flashR);
+      grd.addColorStop(0, "#ffffff");
+      grd.addColorStop(0.4, "#fff8c0");
+      grd.addColorStop(1.0, "rgba(255,220,80,0)");
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(wx, wy, flashR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ---- 外側リング（金）: 最大半径まで広がるメインリング ----
+    const outerRadius = APPEAR_FX_RING_MAX * progress;
+    ctx.globalAlpha   = alpha * 0.90;
+    ctx.strokeStyle   = "#ffe060";
+    ctx.lineWidth     = Math.max(0.5, 3.5 * (1 - progress));
+    ctx.beginPath();
+    ctx.arc(wx, wy, Math.max(0.5, outerRadius), 0, Math.PI * 2);
+    ctx.stroke();
+
+    // ---- 中間リング（白）: 外側の75%の位置に追随 ----
+    const midRadius   = APPEAR_FX_RING_MAX * 0.75 * progress;
+    ctx.globalAlpha   = alpha * 0.65;
+    ctx.strokeStyle   = "#ffffff";
+    ctx.lineWidth     = Math.max(0.5, 2.0 * (1 - progress));
+    ctx.beginPath();
+    ctx.arc(wx, wy, Math.max(0.5, midRadius), 0, Math.PI * 2);
+    ctx.stroke();
+
+    // ---- 内側リング（薄橙）: 外側の45%の位置、やや遅れて展開する感じ ----
+    // progress が 0.1 を過ぎてから表示（展開の「タメ」を演出）
+    if (progress > 0.08) {
+      const innerProgress = Math.min(1.0, (progress - 0.08) / 0.92);
+      const innerRadius   = APPEAR_FX_RING_MAX * 0.45 * innerProgress;
+      ctx.globalAlpha     = alpha * 0.50;
+      ctx.strokeStyle     = "#ffb040";
+      ctx.lineWidth       = Math.max(0.5, 1.5 * (1 - innerProgress));
+      ctx.beginPath();
+      ctx.arc(wx, wy, Math.max(0.5, innerRadius), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
+
+// ---- v0.8: 緋竜の斬撃インパクトFX（体当たり命中時の深紅の斬閃）（続き。この節の説明は fx.js）----
+/** 斬閃を描画する。カメラ変換内（ワールド座標系）で呼ぶこと。 */
+function drawSlashFx() {
+  for (const fx of slashFxList) {
+    const progress = 1 - fx.life / SLASH_FX_DURATION;
+    const alpha = Math.max(0, 1 - progress * progress);
+    const len = 16 + progress * 22;   // 斬閃が伸びる
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+    ctx.rotate(fx.angle + Math.PI / 4); // 進行方向に対して斜めの斬り筋
+    ctx.lineCap = "round";
+    // 外側の色（v0.35: 竜種ごとに変えられるよう fx.color。既定は緋竜の深紅）
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.strokeStyle = fx.color ?? "#ff3020";
+    ctx.lineWidth = 4 * (1 - progress * 0.6);
+    ctx.beginPath();
+    ctx.moveTo(-len, 0);
+    ctx.lineTo(len, 0);
+    ctx.stroke();
+    // 内側の白いコア
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "rgba(255,240,230,0.95)";
+    ctx.lineWidth = 1.6 * (1 - progress * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.8, 0);
+    ctx.lineTo(len * 0.8, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1.0;
+}
+
+// ---- v3.36.0: 陥落の手応え（案帳 DT-063）— ①守りが崩れる輪 ③警戒度へ飛ぶ光の粒（②逃げ出す住民は v3.…（続き。この節の説明は fx.js）----
+const FALL_COLORS = { ring: "rgba(255,236,190,0.75)", dust: "rgba(140,120,96,0.35)", smoke: "rgba(170,170,170,0.55)", spark: "#ffe08a" };
+
+/** HUD の警戒度の表示（画面の上の段）の真ん中の画面座標 */
+function fallHudTarget() {
+  const el = document.getElementById("h-alert");   // DT-501: 警戒度の表示は #h-alert
+  if (!el) return { x: viewW * 0.5, y: 30 };
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+}
+
+function drawFallFx() {
+  if (fallFx.length === 0) return;
+  ctx.save();
+  for (const f of fallFx) {
+    if (f.t < 0) continue;
+    if (f.kind === "ring") {
+      const k = Math.min(1, f.t / FALL_RING_TIME), rr = f.r * (1 - (1 - k) * (1 - k));
+      const fade = f.t > FALL_RING_TIME ? 1 - (f.t - FALL_RING_TIME) / (f.life - FALL_RING_TIME) : 1;
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = FALL_COLORS.dust; ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = f.color || FALL_COLORS.ring; ctx.lineWidth = f.color ? 6 : 3;   // v3.101.0: 逆鱗は赤い太い輪
+      ctx.beginPath(); ctx.arc(f.x, f.y, rr, 0, Math.PI * 2); ctx.stroke();
+    } else if (f.kind === "smoke") {
+      const k = f.t / f.life;
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = FALL_COLORS.smoke;
+      for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(f.x + j * 4 - 4, f.y - 6 - k * 22 - j * 3, 4 + k * 8, 0, Math.PI * 2); ctx.fill(); }
+    } else if (f.kind === "spark") {
+      const k = f.t / f.life, e = k * k;
+      const tgt = fallHudTarget(), tw = screenToWorld(tgt.x, tgt.y);
+      const mx = (f.x + tw.x) / 2 + f.bend, my = (f.y + tw.y) / 2 - Math.abs(f.bend);
+      const x = (1 - e) * (1 - e) * f.x + 2 * (1 - e) * e * mx + e * e * tw.x;
+      const y = (1 - e) * (1 - e) * f.y + 2 * (1 - e) * e * my + e * e * tw.y;
+      ctx.globalAlpha = 0.9; ctx.fillStyle = FALL_COLORS.spark;
+      ctx.beginPath(); ctx.arc(x, y, 3.5 / cam.scale, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawParticles() {
+  ctx.save();
+  const sparkStride = gfxStride("spark");   // v3.224.0（DT-066）
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    if (!partActive[i]) continue;
+    if (i % sparkStride !== 0) continue;
+    if (partType[i] === 1) {
+      // 出現エフェクト火花: 金〜白〜薄橙。寿命が長いので基準を0.55秒にする
+      const lifeRatio = Math.max(0, partLife[i] / 0.55);
+      const alpha  = Math.max(0, lifeRatio * lifeRatio); // 後半で急速フェード
+      // 輝く白→金→薄橙へ変化（序盤は白っぽく、末期は橙）
+      const g = (200 + (55 * lifeRatio)) | 0; // 200→255（白寄り→金）
+      const radius = Math.max(0.5, 1.0 + lifeRatio * 3.5); // 最大4.5px
+      ctx.fillStyle = `rgba(255, ${g}, ${(80 * (1 - lifeRatio)) | 0}, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(partX[i], partY[i], radius, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (partType[i] === 3) {
+      // v0.8 緋竜の斬撃火花: 深紅→白熱のスパーク（大きめ・速い）
+      const lifeRatio = Math.max(0, partLife[i] / 0.35);
+      const alpha = Math.max(0, lifeRatio);
+      const g = (40 + 180 * lifeRatio) | 0;   // 白熱（若いほど白い）→深紅へ
+      const radius = Math.max(0.5, 1.2 + lifeRatio * 3.0);
+      ctx.fillStyle = `rgba(255, ${g}, ${(30 * lifeRatio) | 0}, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(partX[i], partY[i], radius, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (partType[i] === 2) {
+      // 死亡FX: v0.61 で**白熱→赤**へ（旧: 灰〜暗赤で背景に沈んでいた）。
+      // 出現FX(金)と色で対になり、かつ暗い地面の上でも必ず読める明るさにする。
+      const lifeRatio = Math.max(0, partLife[i] / 0.62);
+      const alpha  = Math.max(0, lifeRatio);
+      // 若いほど白熱(255,240,220)、末期は赤(255,60,40)へ落ちる
+      const g = (60  + 180 * lifeRatio) | 0;
+      const b = (40  + 180 * lifeRatio) | 0;
+      const radius = Math.max(0.5, 1.2 + lifeRatio * 3.2);
+      ctx.fillStyle = `rgba(255, ${g}, ${b}, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(partX[i], partY[i], radius, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // ブレスパーティクル: 火花色（橙〜赤）
+      const lifeRatio = partLife[i] / 0.30;
+      const alpha = Math.max(0, lifeRatio);
+      const radius = 1.5 + lifeRatio * 2;
+      ctx.fillStyle = `rgba(255, ${(180 * lifeRatio) | 0}, 40, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(partX[i], partY[i], radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawFlash() {
+  if (flashTimer <= 0) return;
+  ctx.fillStyle = flashColor;
+  ctx.fillRect(0, 0, viewW, viewH);
+}
