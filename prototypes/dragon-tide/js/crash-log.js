@@ -133,6 +133,7 @@ function crashLogSnapshot() {
       for (const s of settlements) { if (s.isBoss || s._isWall) continue; total++; if (!s.fallen) alive++; }
       snapshot.buildings = `${alive}/${total}`;
       snapshot.autoplay = !!autoplayActive;
+      snapshot.valhalla = inValhalla();   // DT-672 手直し: ヴァルハラは「つづきから」のセーブを書かないので、落ちたのがヴァルハラかを残す
     }
   } catch (_) { /* 起動の途中で無い変数があっても、取れた分だけ残す */ }
   return snapshot;
@@ -232,6 +233,7 @@ function crashLogDescribeBeat(beat) {
   if (beat.flock !== undefined) parts.push(`群れ ${beat.flock} Lv.${beat.level}`);
   if (beat.buildings) parts.push(`建物 ${beat.buildings}`);
   if (beat.movers !== undefined) parts.push(`敵 ${beat.movers}`);
+  if (beat.valhalla) parts.push("ヴァルハラ");
   if (beat.autoplay) parts.push("オートプレイ");
   if (beat.heapMB !== undefined) parts.push(`JSヒープ ${beat.heapMB}/${beat.heapLimitMB}MB`);
   if (beat.tiles !== undefined) parts.push(`地図の絵 ${beat.tiles}枚≒${beat.tilesMB}MB`);

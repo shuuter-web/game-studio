@@ -169,9 +169,14 @@ let pointerWorldY = 0;
 const TRAIL_LIFETIME = 1.2;
 const trailPoints    = [];
 
-function addTrailPoint(sx, sy, now) {
+// v3.264.x（案帳 DT-074 手直し・Shooter「一度指を離してからタップした時に、前回の最後の点から線が繋がるのはやめたい。
+// 実際にはこの線を引いたようには動いてないですよね？」）: 軌跡は前の線の点が消えきる前（1.2秒）に次の線を引くと、
+// 前の線の最後の点から新しい線の最初の点までをつないで描いていた。群れの道（pathBuf）は触り直すと pathClear で作り直すので、
+// つないだ部分を群れがなぞることは無い（群れは今いる所から新しい線の始点へ向かう）。見た目を動きに合わせ、
+// 線の最初の点に strokeStart を付けて、そこへは前の点からつながない
+function addTrailPoint(sx, sy, now, strokeStart = false) {
   if (trailPoints.length >= 400) trailPoints.shift();
-  trailPoints.push({ x: sx, y: sy, bornAt: now });
+  trailPoints.push({ x: sx, y: sy, bornAt: now, strokeStart });
 }
 
 const SWIPE_SAMPLES_MAX = 24;   // v3.33.0: スワイプを測るために残す指の動きの数
@@ -210,7 +215,7 @@ function beginDraw(sx, sy, now) {
   magnetOnInputStart();   // v3.33.0: 磁竜はもう一度タップすると近くの破片が戻ってくる
   moleRecordStroke(w.x, w.y, true);
   wispRecordStroke(w.x, w.y, true);   // v3.36.0   // v3.29.0: 土竜は描いた一筆に沿って割る
-  addTrailPoint(w.x, w.y, now);
+  addTrailPoint(w.x, w.y, now, true);   // DT-074 手直し: 新しい線の始まり（前の線とつながない）
   // 変更3: 指のワールド座標を保持（静止保持でも誘導継続するため）
   pointerWorldX = w.x;
   pointerWorldY = w.y;

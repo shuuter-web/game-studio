@@ -38,7 +38,19 @@ const minimapCtx = minimapCanvas.getContext("2d");
 // ここを1枚に戻してはいけない。
 const LAYER_TILE         = 1200;   // WORLD_W/H の約数にしておくと端に無駄が出ない
 const LAYER_PAINT_MARGIN = 300;    // 可視範囲をこれだけ広げた範囲まで先に焼く
-const LAYER_KEEP_MARGIN  = 1500;   // これを超えて離れたタイルは破棄してメモリを返す
+const LAYER_KEEP_MARGIN  = 1500;   // これを超えて離れたタイルは破棄してメモリを返す（カメラが寄っている＝scale 1 のときの幅）
+// v3.264.x（案帳 DT-672 手直し・Shooter「ヴァルハラモードで落ちた。かなり色々表示されていたのでメモリで落ちたのだと思う」）:
+// タイル1枚は 1200×1200×RGBA ≒ 5.5MB で、引いたカメラ（scale 0.6）では2つの層で24枚（約130MB）まで抱えていた。
+// スマホのタブがメモリで落とされにくいよう、(1) 引いているほど残す幅を縮め、(2) 層ごとの枚数に上限を付けて、
+// 長く使っていないタイルから捨てる。タイルはワールドの 1px＝1px で焼くので、端末の devicePixelRatio によらず1枚の大きさは同じ。
+// 見えている範囲（＋LAYER_PAINT_MARGIN）のタイルは必ず残す（上限より多く要る大きな画面では、要る枚数＋予備まで持つ）。
+// 捨てたタイルは戻ってきたときに焼き直すだけなので、見た目もゲームの進み方も変わらない
+const LAYER_KEEP_MARGIN_MIN   = 600;   // 引いたときに残す幅の下限（ワールド px）
+const LAYER_TILE_BUDGET_MB    = 48;    // 1つの層に持つタイルの目安（1200角なら8枚。地面と建物の2層で約88MB）
+const LAYER_SPARE_TILES       = 1;     // 見えている分より多く持っておく枚数の最低（端をまたぐたびに焼き直さないため）
+const LAYER_TILE_BYTES        = LAYER_TILE * LAYER_TILE * 4;
+const LAYER_BYTES_PER_MB      = 1048576;
+const LAYER_TILE_BUDGET_COUNT = Math.max(1, Math.floor(LAYER_TILE_BUDGET_MB * LAYER_BYTES_PER_MB / LAYER_TILE_BYTES));
 
 
 let groundTiledLayer   = null;
@@ -56,7 +68,8 @@ function makeTiledLayer(name, paint) {
     paint,
     cols:  Math.ceil(WORLD_W / LAYER_TILE),
     rows:  Math.ceil(WORLD_H / LAYER_TILE),
-    tiles: new Map(),   // key = row * cols + col → { canvas, ctx, col, row, x, y }
+    tiles: new Map(),   // key = row * cols + col → { canvas, ctx, col, row, x, y, lastUsed }
+    useStamp: 0,        // updateTiledLayer を呼んだ回数。タイルの lastUsed と比べて、長く使っていないものから捨てる
   };
 }
 
@@ -98,7 +111,7 @@ function acquireLayerTile(layer, col, row) {
   // ワールド座標のまま描けるように原点をタイル左上へずらす
   tileCtx.setTransform(1, 0, 0, 1, -x, -y);
 
-  const tile = { canvas: tileCanvas, ctx: tileCtx, col, row, x, y };
+  const tile = { canvas: tileCanvas, ctx: tileCtx, col, row, x, y, lastUsed: layer.useStamp || 0 };
   layer.tiles.set(key, tile);
   layer.paint(tileCtx, { x0: x, y0: y, x1: x + LAYER_TILE, y1: y + LAYER_TILE });
   return tile;
@@ -160,21 +173,43 @@ function repaintTiledLayer(layer) {
 function updateTiledLayer(layer) {
   if (!layer) return;
 
+  const stamp = ++layer.useStamp;
   const paintRect = viewWorldRect(LAYER_PAINT_MARGIN);
   const range = layerTileRange(layer, paintRect.x0, paintRect.y0, paintRect.x1, paintRect.y1);
   for (let row = range.r0; row <= range.r1; row++) {
-    for (let col = range.c0; col <= range.c1; col++) acquireLayerTile(layer, col, row);
+    for (let col = range.c0; col <= range.c1; col++) acquireLayerTile(layer, col, row).lastUsed = stamp;
   }
+  const neededCount = (range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1);
 
-  const keepRect = viewWorldRect(LAYER_KEEP_MARGIN);
+  // DT-672 手直し: 引いているほど（scale が小さいほど）残す幅を縮める。見えている範囲そのものは scale に合わせて広がっているので、
+  // 寄っているときと同じ幅を足すと、引いたときだけ遠くのタイルを大量に抱えることになる
+  const keepMargin = Math.max(LAYER_KEEP_MARGIN_MIN, Math.min(LAYER_KEEP_MARGIN, LAYER_KEEP_MARGIN * cam.scale));
+  const keepRect = viewWorldRect(keepMargin);
   for (const [key, tile] of layer.tiles) {
     if (tile.x + LAYER_TILE < keepRect.x0 || tile.x > keepRect.x1 ||
         tile.y + LAYER_TILE < keepRect.y0 || tile.y > keepRect.y1) {
-      tile.canvas.width  = 0;
-      tile.canvas.height = 0;
-      layer.tiles.delete(key);
+      releaseLayerTile(layer, key, tile);
     }
   }
+
+  // DT-672 手直し: 枚数の上限。超えたら、いま見えていないタイルを長く使っていない順に捨てる
+  const cap = Math.max(neededCount + LAYER_SPARE_TILES, LAYER_TILE_BUDGET_COUNT);
+  while (layer.tiles.size > cap) {
+    let oldestKey = -1, oldest = null;
+    for (const [key, tile] of layer.tiles) {
+      if (tile.lastUsed === stamp) continue;   // 見えている分は捨てない
+      if (!oldest || tile.lastUsed < oldest.lastUsed) { oldest = tile; oldestKey = key; }
+    }
+    if (!oldest) break;
+    releaseLayerTile(layer, oldestKey, oldest);
+  }
+}
+
+/** タイルを捨てる。width=0 でバックストアを即座に解放する（Map から消すだけでは GC 任せになる） */
+function releaseLayerTile(layer, key, tile) {
+  tile.canvas.width  = 0;
+  tile.canvas.height = 0;
+  layer.tiles.delete(key);
 }
 
 /**

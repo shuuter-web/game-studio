@@ -2619,6 +2619,7 @@ function codexFillShotCanvases() {
 
 const titleHintEl = document.getElementById("title-hint");
 const titleMenuEl = document.getElementById("title-menu");
+const titleCrashEl = document.getElementById("title-crash");   // 案帳 DT-672 手直し
 
 // 案帳 DT-631（11/29 Shooter「タイトル画面での説明は次のプレイと竜昌強化への誘導に絞りましょう。「はじめる」と竜昌強化に吹き出しをつけて…
 // 吹き出しは出しっぱなしで、項目を一度選ぶと消える」）: 項目ごとに「一度選んだ」印をプロファイル（saveProfile が try で包んで localStorage へ）に残す
@@ -2644,6 +2645,12 @@ function appendTitleBubble(key, text) {
 // 2回目以降：メニューボタン（つづきから／はじめる）。背景タップは無効。
 function refreshTitleMenu() {
   const first = isFirstEverRun();
+  // 案帳 DT-672: 前回プレイ中に落ちた（タブが落ちた・エラー）ときの知らせ。詳しくは 📝 の報告の文に入る。
+  // DT-672 手直し: メニューの中に置くと、メニューを出さない画面（初めてのラン・言語選び）で出なかったので、メニューの外の専用の枠に出す
+  // 案帳 DT-631: 📝 はデバッグのときだけ出すので、📝 へ誘うこの知らせもデバッグのときだけ（記録そのものは続ける）
+  const crashNotice = DEBUG_FEATURES_ENABLED ? crashLogTitleNotice() : "";
+  titleCrashEl.textContent = crashNotice;
+  titleCrashEl.style.display = crashNotice ? "" : "none";
   titleHintEl.textContent = STRINGS.titleHint;
   titleMenuEl.innerHTML = "";
   // v3.226.0（案帳 DT-633・Shooter「初回プレイ時の開始ボタンを二つ用意して選べるように」）:
@@ -2665,15 +2672,6 @@ function refreshTitleMenu() {
   if (first) { titleMenuEl.style.display = "none"; return; }
   titleMenuEl.style.display = "flex";
 
-  // 案帳 DT-672: 前回プレイ中に落ちた（タブが落ちた・エラー）ときの知らせ。詳しくは 📝 の報告の文に入る
-  // 案帳 DT-631: 📝 はデバッグのときだけ出すので、📝 へ誘うこの知らせもデバッグのときだけ（記録そのものは続ける）
-  const crashNotice = DEBUG_FEATURES_ENABLED ? crashLogTitleNotice() : "";
-  if (crashNotice) {
-    const noticeEl = document.createElement("div");
-    noticeEl.className = "title-note title-crash-note";
-    noticeEl.textContent = crashNotice;
-    titleMenuEl.appendChild(noticeEl);
-  }
   const save = loadRunSave();
   if (save) {
     const cont = document.createElement("button");

@@ -891,7 +891,7 @@
 
   /* v3.33.0: つづきからの下の一言（何が起きるか） */
   .title-note { font-size: 11px; line-height: 1.4; color: rgba(255,255,255,0.6); max-width: 280px; text-align: center; margin: -4px auto 6px; }
-  .title-note.title-crash-note { color: #ffc070; margin: 0 auto; }   /* 案帳 DT-672: 前回落ちたときの知らせ */
+  .title-note.title-crash-note { color: #ffc070; margin: 8px auto 0; }   /* 案帳 DT-672: 前回落ちたときの知らせ */
   /* v0.19: タイトルメニュー（2回目以降のラン。はじめる／つづきから） */
   #title-menu {
     display: none;
@@ -1491,6 +1491,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
     <div id="title-sub">DRAGON TIDE</div>
   </div>
   <div id="title-best"></div>
+  <div id="title-crash" class="title-note title-crash-note" style="display:none"></div>   <!-- 案帳 DT-672: 前回落ちたときの知らせ -->
   <div id="title-hint">TAP TO START</div>
   <div id="title-menu"></div>
 </div>
