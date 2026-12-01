@@ -1528,7 +1528,7 @@ function drawMovers() {
       }
 
       ctx.drawImage(
-        enemyImg,
+        postFxRimEnemySprite(spriteKey, enemyImg, def.radius * meta.drawScale),   // v3.277.0（案帳 DT-674 案D）: 暗い縁を焼いた絵（元の絵と同じ大きさ）
         -enemyImg.naturalWidth  * s * meta.px,
         -enemyImg.naturalHeight * s * meta.py,
         drawW, drawH,

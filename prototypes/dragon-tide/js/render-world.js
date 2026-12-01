@@ -169,6 +169,7 @@ function render(now) {
   drawTongueFx();            // v0.37.1: 蛙竜の舌（竜の上に描く）
   drawProjectiles();
   drawParticles();
+  drawPostFx();            // v3.277.0（案帳 DT-674）: 画面の仕上げ（光るもののにじみ・色の味付け・周辺減光）。文字・引いた線・数字はこの上に描いて沈めない
   drawTownFrontMarkers();  // v0.80: 街の向きの仮表示（デバッグメニューで消せる）
   if (!autoplayHidesUi()) drawWorldTextFx();    // v3.121.0: オートプレイは文字を出さない。 v0.79/81: 陥落・逃走の表示（建物の上・竜の下）
   drawDiceOnTextLayer(); // v3.117.0（DT-172 手直し）: 賽振りのサイコロは陥落の文字と同じ層に、文字に重ならないよう下に並べる
