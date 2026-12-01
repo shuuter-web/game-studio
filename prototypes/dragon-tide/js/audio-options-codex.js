@@ -1696,6 +1696,11 @@ function codexDragonCanvas(species, form) {
     if (gem && gem.tailTip) for (const [tx, ty, ta, sc] of tips) drawGemTailTip(c, gem.tailTip, tx, ty, ta, unit, sc);   // v3.233.0（DT-609）
   }
   c.drawImage(frame, -box / 2, -box / 2, box, box);
+  const turret = dragonTurretArt(dragonPartsKey(gem ? gem.look : def.element), box / DRAGON_SPRITE_LOGICAL);   // DT-663: 砲撃竜の砲塔（前向き）
+  if (turret) {
+    c.scale(box / DRAGON_SPRITE_LOGICAL, box / DRAGON_SPRITE_LOGICAL);
+    drawDragonTurret(c, turret, 0);
+  }
   return cv;
 }
 /** 図鑑の竜種の行の下に並べる進化の姿（分岐 A・B と、その先の型）。進化の無い竜種は "" */
@@ -2616,6 +2621,25 @@ const titleHintEl = document.getElementById("title-hint");
 const titleMenuEl = document.getElementById("title-menu");
 const titleCrashEl = document.getElementById("title-crash");   // 案帳 DT-672 手直し
 
+// 案帳 DT-631（11/29 Shooter「タイトル画面での説明は次のプレイと竜昌強化への誘導に絞りましょう。「はじめる」と竜昌強化に吹き出しをつけて…
+// 吹き出しは出しっぱなしで、項目を一度選ぶと消える」）: 項目ごとに「一度選んだ」印をプロファイル（saveProfile が try で包んで localStorage へ）に残す
+const TITLE_BUBBLE_KEYS = ["start", "tree"];
+function titleBubbleSeen(key) { return !!(profile && profile.titleBubbleSeen && profile.titleBubbleSeen[key]); }
+function markTitleBubbleSeen(key) {
+  if (!profile || titleBubbleSeen(key)) return;
+  if (!profile.titleBubbleSeen || typeof profile.titleBubbleSeen !== "object") profile.titleBubbleSeen = {};
+  profile.titleBubbleSeen[key] = true;
+  saveProfile();
+}
+/** タイトルのメニューの直前のボタンの下に、上向きの吹き出しを付ける（その項目をまだ選んでいなければ） */
+function appendTitleBubble(key, text) {
+  if (!TITLE_BUBBLE_KEYS.includes(key) || titleBubbleSeen(key)) return;
+  const bubble = document.createElement("div");
+  bubble.className = "title-bubble";
+  bubble.textContent = text;
+  titleMenuEl.appendChild(bubble);
+}
+
 // タイトルのメニュー内容を状況に合わせて組み直す。
 // 初回ラン：ヒント「TAP TO START」＋背景タップで即開始。
 // 2回目以降：メニューボタン（つづきから／はじめる）。背景タップは無効。
@@ -2623,7 +2647,8 @@ function refreshTitleMenu() {
   const first = isFirstEverRun();
   // 案帳 DT-672: 前回プレイ中に落ちた（タブが落ちた・エラー）ときの知らせ。詳しくは 📝 の報告の文に入る。
   // DT-672 手直し: メニューの中に置くと、メニューを出さない画面（初めてのラン・言語選び）で出なかったので、メニューの外の専用の枠に出す
-  const crashNotice = crashLogTitleNotice();
+  // 案帳 DT-631: 📝 はデバッグのときだけ出すので、📝 へ誘うこの知らせもデバッグのときだけ（記録そのものは続ける）
+  const crashNotice = DEBUG_FEATURES_ENABLED ? crashLogTitleNotice() : "";
   titleCrashEl.textContent = crashNotice;
   titleCrashEl.style.display = crashNotice ? "" : "none";
   titleHintEl.textContent = STRINGS.titleHint;
@@ -2659,37 +2684,32 @@ function refreshTitleMenu() {
     note.textContent = STRINGS.continueNote;
     titleMenuEl.appendChild(note);
   }
+  // 案帳 DT-631（11/29 Shooter「最初に出ているメニューを絞ります。はじめる、竜昌強化、チャレンジ、図鑑、オプション のみ」
+  // 「オートプレイは通常プレイとヴァルハラがあり役割がないのでカット」）: 眺めるオートプレイはタイトルから外した（デバッグのパネルの
+  // 「👀 オートプレイ」から開ける。ヘッドレスの道具は startAutoplay を直に呼ぶので変わらない）
   const startBtn = document.createElement("button");
-  startBtn.className = "title-btn";
+  startBtn.className = "title-btn title-btn-start";
   startBtn.textContent = STRINGS.startRun;
-  uiTap(startBtn, (e) => { onTitleStart(); });
+  uiTap(startBtn, (e) => { markTitleBubbleSeen("start"); onTitleStart(); });
   titleMenuEl.appendChild(startBtn);
+  appendTitleBubble("start", STRINGS.titleBubbleStart);
 
-  // v3.120.0（案帳 DT-538）: オートプレイ（解放済みの竜からランダムに選び、AIが進むのを眺める）
-  if (!autoplayActive) {
-    const autoBtn = document.createElement("button");
-    autoBtn.className = "title-btn";
-    autoBtn.textContent = STRINGS.autoplayStart;
-    // v3.123.0（DT-538 手直し・Shooter「やはり竜種は選べるように。竜種でランダムも選べますし」）: 竜の一覧から選んで始める
-    uiTap(autoBtn, (e) => { showSpeciesSelect(true); });
-    titleMenuEl.appendChild(autoBtn);
-    // v3.229.0（案帳 DT-642 2回目）: ヴァルハラ（ランを終えた群れを眺める）。1つでも残っていれば出す
-    const vh = loadValhalla();
-    if (vh.length > 0) {
-      const vBtn = document.createElement("button");
-      vBtn.className = "title-btn";
-      vBtn.textContent = STRINGS.valhallaOpen(vh.length);
-      uiTap(vBtn, (e) => { openValhalla(); });
-      titleMenuEl.appendChild(vBtn);
-    }
+  // v3.229.0（案帳 DT-642 2回目）: ヴァルハラ（ランを終えた群れを眺める）。DT-631: 竜晶を使う画面で解放したら出す（群れがまだ無くても入れる）
+  if (!autoplayActive && isValhallaUnlocked()) {
+    const vBtn = document.createElement("button");
+    vBtn.className = "title-btn";
+    vBtn.textContent = STRINGS.valhallaOpen(loadValhalla().length);
+    uiTap(vBtn, (e) => { openValhalla(); });
+    titleMenuEl.appendChild(vBtn);
   }
 
-  // v0.20: 恒常強化ツリー（竜晶を持っていなくても開けて、何が伸ばせるか見せる）
+  // v0.20: 恒常強化ツリー（竜晶を持っていなくても開けて、何が伸ばせるか見せる）。DT-631: 「竜晶を使う」（竜種・ヴァルハラの解放もここ）
   const treeBtn = document.createElement("button");
-  treeBtn.className = "title-btn";
+  treeBtn.className = "title-btn title-btn-tree";
   treeBtn.textContent = STRINGS.openTree(profile.crystals);
-  uiTap(treeBtn, (e) => { openTree(); });
+  uiTap(treeBtn, (e) => { markTitleBubbleSeen("tree"); openTree(); });
   titleMenuEl.appendChild(treeBtn);
+  appendTitleBubble("tree", STRINGS.titleBubbleTree);
 
   // v0.25: チャレンジ一覧（達成数を表示）
   const chRate = challengeCompletion();
