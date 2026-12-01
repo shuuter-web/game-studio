@@ -740,7 +740,7 @@ const SPECIES_DEFS = {
   // ふだんは近い相手へ弱い砲弾。群れ全員が砲撃竜なので、組む竜種で効き目が変わる問題が無い（案帳で特殊個体から竜種に直した理由）
   cannon: {
     ja: "砲撃竜", en: "Bombard Dragon", icon: "\u{1F3AF}", color: "#e8c050", element: "cannon",
-    attack: "cannonshell", spriteTint: "#c8a040",
+    attack: "cannonshell",   // DT-663: 専用の絵（真鍮の鎧の胴と回る砲塔）ができたので仮の色寄せ（spriteTint）を外した
     ramDmgMult: 0.5,   // v3.105.0（DT-174 手直し・Shooter「体当たりの威力も弱く」）: 竜種の体当たり（特殊個体には掛けない）
     desc: "線を描かずにたたくと旗が立ち、群れ全員が旗へ山なりの砲弾を3秒撃ち込む（8秒ごと）。ふだんの弾は弱い。標準の動き",
     move: {},

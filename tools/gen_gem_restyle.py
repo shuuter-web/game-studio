@@ -1,8 +1,8 @@
 """Dragon Tide（DT-609）: いまの竜の絵を下絵に渡し、形を保ったまま材質だけ「原石」「全身カットの宝石」に描き直す。
 
-  python3 tools/gen_gem_restyle.py <竜種> <rough|sparkle> <body|wing|body_air> ["<材質の描写>"]
+  python3 tools/gen_gem_restyle.py <竜種> <rough|sparkle> <body|wing|body_air|turret> ["<材質の描写>"]
   python3 tools/gen_gem_restyle.py mole <rough|sparkle> <body|wing> --local   （画像生成を使わず手続きで描く。DT-657）
-  （body_air は蛙竜の跳んでいるときの胴。v3.235.0）
+  （body_air は蛙竜の跳んでいるときの胴。v3.235.0。turret は砲撃竜の砲塔。DT-663）
 
   例: python3 tools/gen_gem_restyle.py falcon sparkle body
       → prototypes/dragon-tide/assets/dragon_falcon_sparkle_body.png
@@ -51,6 +51,10 @@ GEMS = {
     "ball": "mandarin spessartite garnet gemstone: vivid juicy tangerine orange, bright and fiery (NOT brown)",
     "flail": "steel-grey spinel gemstone: cool silvery gunmetal grey with bright mirror-like silver reflections, like polished steel turned into a gem",
     "whale": "London blue topaz gemstone: deep slate ocean blue, with the pale belly in milky white moonstone",
+    # DT-663（11/29）: 砲撃竜（真鍮の鎧の砲兵）。インペリアル・トパーズ（爆竜）・シトリン（蜂竜）・ヘリオドール（雷雲竜）・サンストーン（彗星竜）と重ならない、
+    # 青銅・真鍮の色に近い茶水晶（ウイスキー色のスモーキー・クォーツ）。砲塔（turret）は砲身を黒いスピネル・砲口の帯を赤いガーネットのまま（EXTRA）
+    "cannon": ("warm whisky-coloured smoky quartz gemstone: translucent golden-brown to cognac bronze with glowing amber-gold "
+               "highlights, like polished bronze and brass turned into a gem (NOT grey, NOT dull, NOT dark chocolate, NOT orange)"),
     # DT-664（11/28 Shooter「全身を宝石化するのではなく、水晶の部分が増えて光る方向で。メカっぽさは残す」）: 光線竜は石の種類ではなく水晶の量
     "ray": "glowing clear cyan quartz crystal",
     # DT-657（11/29）: 土竜は土の色をした、でも鮮やかな石。コニャック色のマデイラ・シトリン（爪は白い水晶・鼻は桃色のローズクォーツ・背の土くれは煙水晶）
@@ -104,6 +108,13 @@ EXTRA = {
               "divisions, the spiked pauldrons and the helmeted head). VERY IMPORTANT: the thick diagonal CHAIN across the back must stay "
               "clearly visible as a chain of big separate links, cut from dark polished black hematite with bright silver edges, contrasting "
               "with the grey spinel body. Do NOT dissolve or remove the chain."),
+    # DT-663: 砲撃竜の胴は台座の輪・鎧の区切りを面の区切りに。砲塔は砲身を黒く残す（11/29 Shooter「砲身の色が体と同化しすぎ」で黒くした）
+    "cannon": (" The dragon's OWN armoured body is the gem at FULL SIZE, filling the input silhouette edge to edge: keep the armour plate "
+               "divisions, the rivets and the round turret-mount ring on the back as the facet layout. Do NOT draw a smaller dragon on top "
+               "of a gem block, no second inner outline, and do NOT add a cannon or turret on the mount ring."),
+    "cannon_turret": (" Keep the THREE colours of the input: the round turret dome is {gem}, the short thick cannon BARREL stays very DARK "
+                      "(polished jet-black spinel with steel-blue glints and thin white facet edges, clearly darker than the dome), "
+                      "and the band at the muzzle end stays BRIGHT RED (cut red garnet). Do NOT turn the barrel brown or gold."),
     "whale": (" The whale dragon's OWN body is the gem at FULL SIZE, filling the input silhouette edge to edge: the facets follow its "
               "anatomy (wide head, blowhole, spine knobs, pale belly edges, flipper legs). Do NOT draw a smaller whale on top of a gem block, no second inner outline."),
     # DT-657: 鮫竜の「大きな宝石の上に小さな鮫」と同じ崩れを先に防ぐ。大きな前足・爪・丸い鼻はモグラの特徴なので残す
@@ -120,6 +131,9 @@ EXTRA_ROUGH = {
     "ufo": " It is a round flying-saucer disc seen from straight above: keep the perfect circle, the rim ring, the concentric panels, the central dome and the little rim lights.",
     "flail": " Keep the thick diagonal CHAIN across the back clearly visible as big separate links of rough dark hematite ore.",
     "ball": " Keep the big armour bands and the curled tail; the ore chunks are big and simple.",
+    "cannon": " Keep the armour plate divisions and the round turret-mount ring on the back; do NOT add a cannon or turret on it.",
+    "cannon_turret": (" The dome is rough {gem} ore, the short thick cannon BARREL stays very DARK (rough black hematite / black spinel ore, "
+                      "clearly darker than the dome) and the band at the muzzle end stays BRIGHT RED (rough red garnet)."),
     "mole": (" Keep the mole's features: the pointed snout with the small round pink nose (rough pink rose quartz), the two huge "
              "shovel front paws with long claws (rough white quartz), the stones along the spine. Warm glowing amber colour, NOT mud brown. "
              "Do not add a star-shaped nose or tentacles."),
@@ -162,6 +176,9 @@ PART_HINTS = {
     "wing": "The input is ONLY ONE SINGLE DETACHED WING seen from above (no head, no body, no tail, no legs): draw ONLY that one wing. ",
     "body": "The input is the body WITHOUT wings: do not add wings. ",
     "body_air": "The input is the body WITHOUT wings, legs stretched out in a jump: do not add wings. ",
+    # DT-663: 砲撃竜の砲塔（胴とは別の絵。丸い砲塔と前へ短く太い砲身を上から見た形）
+    "turret": ("The input is ONLY a detached round tank TURRET seen from straight above (a round domed turret with a hatch and a short "
+               "thick cannon barrel pointing up): draw ONLY that turret, no dragon, no body, no wings. "),
 }
 
 
@@ -436,7 +453,8 @@ def main():
     sb = bbox(src_a)
     best = None
     for attempt in range(TRIES):
-        extra = (EXTRA if stage == "sparkle" else EXTRA_ROUGH).get(species, "").format(gem=gem)
+        table = EXTRA if stage == "sparkle" else EXTRA_ROUGH
+        extra = (table.get(f"{species}_{part}") or table.get(species, "")).format(gem=gem)   # DT-663: 部位ごとの注意（砲塔）
         stage_prompt = (SPECIES_STAGE_PROMPTS_WING if part == "wing" else SPECIES_STAGE_PROMPTS).get((species, stage)) \
             or STAGE_PROMPTS[stage].format(gem=gem)
         raw = generate(PART_HINTS.get(part, "") + stage_prompt + extra + " " + common, canvas)
