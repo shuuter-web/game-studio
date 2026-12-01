@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide のランサイクル・世界図（案帳 DT-639 で index.html から分けた）
+// Dragon Tide のランサイクル・世界図（案帳 DT-671 で役割ごとに並べ直した）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -1499,33 +1499,68 @@ const INITIAL_REGIONS     = [SHAPE_CONTINENT, SHAPE_RIVERLINE, SHAPE_CITADEL, SH
                              SHAPE_FOREST, SHAPE_METRO, SHAPE_PLATEAU, SHAPE_HEROLAND, SHAPE_WASTELAND,
                              SHAPE_SKYLAND, SHAPE_SERPENT, SHAPE_SWORD, SHAPE_MUSHROOM, SHAPE_BOMB, SHAPE_FLOWER, SHAPE_BEACH, SHAPE_HILLS,
                              ];   // v3.236.0: 星形の巨城は外した（ヴァルハラ専用・案帳 DT-034 手直し）   // v3.218.0: 星形の巨城も最初から（案帳 DT-034）   // v3.193.0: 烽火の連なる丘陵も最初から（案帳 DT-611）   // v3.169.0: 宿借りの浜も最初から（案帳 DT-293）   // v3.147.0: 竜食い花の園も最初から（案帳 DT-339）   // v3.146.0: 爆弾玉の国も最初から（案帳 DT-333）   // v3.130.0: 増えるキノコの里も最初から（案帳 DT-551）   // v3.122.0: 剣の道の国も最初から（案帳 DT-535）   // v3.102.0: 蛇神の国も最初から（案帳 DT-180）   // v3.78.0: 浮き城の空も最初から（案帳 DT-124）   // v3.77.0: 巨岩信仰の荒地も最初から（案帳 DT-509）／v3.34.0: 光線の高原も最初から／v3.35.0: 英雄の国も   // v3.22.0: 大都会も最初から   // v3.17.0: 大樹海も最初から（列車以外は最初から全部の方針どおり）
-// 全滅で戻された直後の無敵。戻った先で即また落ちる連鎖を切るため
-const WIPE_GRACE_SECONDS  = 2;
 
 let runStageIndex  = 0;          // 0..RUN_STAGES-1（＝時代）。v3.185.0（DT-610）: 選んだ国の時代（ステージの番号とは別）
-let runStageNumber = 1;          // v3.185.0（DT-610）: このランの何ステージ目か（1から）
+
 let runWorldOrder  = [];         // v3.185.0: 滅ぼした国の id を順に（シードとこれで世界図を作り直せる＝途中セーブはこれだけ持つ）
-let runWorldTarget = null;       // v3.185.0: いま攻めている国の id（首都を落としたら滅ぼす）
-let worldMapPending = false;     // v3.185.0: ステージクリアの後、世界図で次の国を選ぶ番
-let worldMapShowing = false;
-let runLives       = RUN_LIVES;
-let runSeedBase    = 0;          // ランのシード。各ステージの地形と地域3択はここから作る
-let regionChoices  = [];         // 地域3択を出している最中だけ中身がある
-let runHistory     = [];         // v3.12.0: クリアしたステージ（{ shape, stars }）。地域3択の上の「道のり」に出す
+
 let regionPicking  = false;
-let wipeGraceTimer = 0;
-// v3.12.2: 全滅したら、その場の全滅の様子を数秒見せてからスタート地点へ戻す（Shooter指示）。
-// 見せている間は竜を復活させない（ダウンの時間を進めない）。
-const WIPE_SHOW_SECONDS = 3.0;
+
 let wipeShowTimer = 0;
-let stageStartTime = 0;          // このステージを始めた時刻（★とアンロック条件に使う）
-// v3.3.0: 竜晶で買う「選択肢を広げる」強化の残り回数
-let runRerollsLeft  = 0;         // 三択の引き直し（ステージごとに戻る）
-let runBanishesLeft = 0;         // 三択の封印（ラン通し）
-const runBanished   = new Set(); // 封印したカードid（そのランでは二度と出ない）
-let banishArmed     = false;     // 「封印」を押した後、次に触ったカードを封印する
 
 function isRegionUnlocked(shape) {
   if (INITIAL_REGIONS.includes(shape)) return true;
   return !!(profile && profile.unlocks && profile.unlocks.regions && profile.unlocks.regions[shape]);
+}
+
+/**
+ * ステージ stageIdx の地形の種。ランのシードから作るので、
+ * ゲーム中に random() を何回引いたかに左右されない（同じ ?seed なら同じ地形）。
+ */
+function stageWorldSeed(stageIdx) {
+  return (runSeedBase ^ Math.imul(stageIdx + 1, 0x9E3779B1)) >>> 0;
+}
+
+/**
+ * 地域の3択を引く。解放済みから重複なしで、直前のステージと同じ地域は出さない。
+ * v3.115.2（案帳 DT-536・Shooter「一度のランに同じ地域が2回以上出ないように」）: このランでもう遊んだ地域
+ * （runHistory＝クリアしたステージ）も出さない。解放済みの地域はステージ数（8）より多いので普段は足りるが、
+ * 万一残りが3択に足りなければ、残りだけを出す（0になるときだけ、直前以外の地域から引く）。
+ * 専用の乱数で引くので、同じシードなら遊び方に関係なく同じ3択になる。
+ */
+function rollRegionChoices(stageIdx, previousShape) {
+  const nextRegionRandom = makeRandomGenerator((stageWorldSeed(stageIdx) ^ 0x5BD1E995) >>> 0);
+  let pool = [];
+  for (let sh = 0; sh < STAGE_SHAPES.length; sh++) if (isRegionUnlocked(sh)) pool.push(sh);
+  if (previousShape != null && pool.length > 1) pool = pool.filter(sh => sh !== previousShape);
+  const visited = new Set(runHistory.map(h => h.shape));
+  const unvisited = pool.filter(sh => !visited.has(sh));
+  if (unvisited.length > 0) pool = unvisited;
+  for (let i = pool.length - 1; i > 0; i--) {   // Fisher–Yates
+    const j = Math.floor(nextRegionRandom() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, REGION_CHOICE_COUNT + permaBuff.regionExtra);   // v3.3.0: 広い地図
+}
+
+/** v3.185.0（DT-610）: ランのシードと滅ぼした順から世界図を作り直す */
+function worldMapSeed() { return (runSeedBase ^ 0x57A11D) >>> 0; }
+function rebuildRunWorld() {
+  WORLD_MAP.newWorld(worldMapSeed(), { eggRegion: currentRunIsFirst ? "continent" : null });   // 最初のランの導入は大陸のまま
+  for (const id of runWorldOrder) WORLD_MAP.destroy(id);
+}
+/** いま攻めている国の名前（世界図の名前。ステージの見出しに出す）。世界図の外（デバッグ）なら地域の名前 */
+function runNationName() {
+  const region = runWorldTarget !== null && WORLD_MAP.world ? WORLD_MAP.regionById(runWorldTarget) : null;
+  return region && worldRegionShape(region.region) === runShape ? WORLD_MAP.regionName(region.region) : STRINGS.shapeNames[runShape];
+}
+/** 世界図で国を選んだ：その国の時代・地域でステージを始める */
+function worldMapAttack(regionId) {
+  const region = WORLD_MAP.regionById(regionId);
+  if (!region || !WORLD_MAP.choosableIds().has(regionId)) return;
+  runWorldTarget = regionId;
+  runStageIndex = Math.max(0, Math.min(RUN_STAGES - 1, region.era - 1));
+  worldMapPending = false;
+  dismissRegionPick();
+  startStage(worldRegionShape(region.region));
 }

@@ -1,0 +1,143 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の描画：蛇神の国（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+const SERPENT_KEYS        = { head: "serpent_head", body: "serpent_body" };
+const SERPENT_HEAD_ART    = 1.55;   // 頭の絵の幅＝胴の太さ×これ
+const SERPENT_SEG_ART     = 1.5;    // 胴の絵1枚の長さ＝点の間×これ（重ねて継ぎ目を隠す）
+const SERPENT_TAPER_PTS   = 12;     // 尾の先の細くなる点の数
+const SERPENT_TAPER_MIN   = 0.3;
+
+const SERPENT_KNOCK_BODY    = 10;     // 頭からこの数の胴の点まで、たわみを薄めながら伝える
+
+const SERPENT_WARN_COLOR  = "rgba(255,214,90,0.85)";   // 輪が閉じる前の予告（黄の点線）
+const SERPENT_SQUEEZE_FILL = "rgba(255,60,40,0.16)";
+
+/** 胴と頭を描く（尾から頭へ。頭が一番上） */
+function drawSerpents() {
+  if (serpents.length === 0) return;
+  const vb = getViewBoundsWorld(120);
+  const bodyImg = enemyImages[SERPENT_KEYS.body], headImg = enemyImages[SERPENT_KEYS.head];
+  for (const S of serpents) {
+    const alpha = S.state === "flee" ? Math.max(0, 1 - S.t / COIL_FLEE_TIME)
+                : S.state === "dying" ? Math.max(0, 1 - S.t / CRAWL_DIE_TIME) : 1;
+    if (alpha <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // 輪を作っている間は、閉じたら締められる範囲を黄の点線で予告。締めている間は内側を赤く
+    if (S.kind === "crawl" && (S.state === "encircle" || S.state === "squeeze")) {
+      ctx.beginPath(); ctx.arc(S.ccx, S.ccy, Math.max(4, S.R - S.w * 0.5), 0, Math.PI * 2);
+      if (S.state === "squeeze") { ctx.fillStyle = SERPENT_SQUEEZE_FILL; ctx.fill(); }
+      else { ctx.strokeStyle = SERPENT_WARN_COLOR; ctx.lineWidth = 2.5; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]); }
+    }
+    const n = S.pts.length;
+    // v3.114.2: 押されたたわみ（頭が一番大きく、首から胴へ薄くなる）
+    const kx = S.kx || 0, ky = S.ky || 0, bent = kx !== 0 || ky !== 0;
+    const bend = (k) => (k < SERPENT_KNOCK_BODY ? 1 - (k + 1) / (SERPENT_KNOCK_BODY + 1) : 0);
+    for (let k = n - 1; k >= 0; k--) {
+      const p = S.pts[k];
+      if (p.x < vb.minX || p.x > vb.maxX || p.y < vb.minY || p.y > vb.maxY) continue;
+      const q = k === 0 ? { x: S.hx + kx, y: S.hy + ky } : S.pts[k - 1];
+      const fp = bent ? bend(k) : 0, fq = bent && k > 0 ? bend(k - 1) : 0;   // k=0 の先は頭（q にたわみ込み済み）
+      const ang = Math.atan2(q.y + ky * fq - (p.y + ky * fp), q.x + kx * fq - (p.x + kx * fp));
+      const fromTail = n - 1 - k;
+      const w = S.w * (fromTail < SERPENT_TAPER_PTS ? SERPENT_TAPER_MIN + (1 - SERPENT_TAPER_MIN) * fromTail / SERPENT_TAPER_PTS : 1);
+      ctx.save();
+      ctx.translate(p.x + kx * fp, p.y + ky * fp); ctx.rotate(ang + Math.PI / 2);
+      if (bodyImg) ctx.drawImage(bodyImg, -w / 2, -S.gap * SERPENT_SEG_ART / 2, w, S.gap * SERPENT_SEG_ART);
+      else { ctx.fillStyle = MOVER_DEFS.serpent_crawl.color; ctx.beginPath(); ctx.arc(0, 0, w / 2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    // v3.103.0: 蛇神の伸ばした首（輪の付け根から頭まで）
+    if (S.neck && S.neck.length > 0 && bodyImg) {
+      for (let k = S.neck.length - 1; k >= 0; k--) {
+        const p = S.neck[k];
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(S.ang + Math.PI / 2);
+        ctx.drawImage(bodyImg, -S.w * 0.4, -S.gap * SERPENT_SEG_ART / 2, S.w * 0.8, S.gap * SERPENT_SEG_ART);
+        ctx.restore();
+      }
+    }
+    if (S.m.alive && S.m.submerged) ctx.globalAlpha = alpha * 0.6;   // v3.103.0: 内側の輪の頭は外の輪がほどけるまで潜っている
+    if (S.hx >= vb.minX && S.hx <= vb.maxX && S.hy >= vb.minY && S.hy <= vb.maxY) {
+      const hw = S.w * SERPENT_HEAD_ART;
+      ctx.save();
+      ctx.translate(S.hx + kx, S.hy + ky); ctx.rotate(S.ang + Math.PI / 2);
+      if (headImg) {
+        const hh = hw * headImg.naturalHeight / headImg.naturalWidth;
+        ctx.drawImage(headImg, -hw / 2, -hh * 0.62, hw, hh);   // 首の付け根が胴の先に重なるよう、少し前へずらす
+      } else {
+        ctx.fillStyle = MOVER_DEFS.serpent_crawl.color; ctx.beginPath(); ctx.ellipse(0, 0, hw * 0.45, hw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = MOVER_DEFS.serpent_crawl.glowColor;
+        for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * hw * 0.2, -hw * 0.12, hw * 0.07, 0, Math.PI * 2); ctx.fill(); }
+      }
+      ctx.restore();
+      if (S.m.alive && !S.m.submerged) {
+        const ratio = Math.max(0, S.m.hp / S.m.maxHp), barW = S.m.def.radius * 2.4;
+        const bx = S.hx + kx - barW / 2, by = S.hy + ky - S.m.def.radius - 22;
+        ctx.globalAlpha = 0.9 * alpha;
+        ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, by - 1, barW + 2, 7);
+        ctx.fillStyle = ratio > 0.5 ? S.m.def.glowColor : (ratio > 0.25 ? "#e0c040" : "#e04040");
+        ctx.fillRect(bx, by, barW * ratio, 5);
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// ---- v3.103.0（案帳 DT-180・2回目）: 毒吐き蛇と首都の蛇神（続き。この節の説明は map-regions.js）----
+const SPIT_RADIUS         = 7;
+
+const SPIT_COLOR          = "#e8e040";   // 敵の弾は黄
+
+const POISON_RING_COLOR   = "rgba(190,230,60,0.75)";
+const SPITTER_ART_W       = 20;     // 毒吐き蛇の頭の絵の幅
+
+function drawPoison() {
+  if (!boidPoison) return;
+  if (poisonGlobs.length === 0) {
+    let any = false;
+    for (let i = 0; i < N && !any; i++) if (boidPoison[i] > 0) any = true;
+    if (!any) return;
+  }
+  ctx.save();
+  for (const g of poisonGlobs) {
+    ctx.fillStyle = SPIT_COLOR; ctx.strokeStyle = "rgba(60,70,10,0.9)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(g.x, g.y, SPIT_RADIUS, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.strokeStyle = POISON_RING_COLOR; ctx.lineWidth = 2;
+  for (let i = 0; i < N; i++) {
+    if (boidPoison[i] <= 0 || boidDead[i] || boidDowned[i]) continue;
+    ctx.globalAlpha = Math.min(1, boidPoison[i] / 0.6);
+    ctx.beginPath(); ctx.arc(px[i], py[i], 9, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// -----------------------------------------------------------------
+
+/** 毒吐き蛇：潜っている間は草むらの小さな渦、首をもたげると短い胴と頭（大蛇と同じ絵を小さく） */
+function drawSpitter(m) {
+  const s = m._spit || { rise: 0, look: 0 };
+  const headImg = enemyImages[SERPENT_KEYS.head], bodyImg = enemyImages[SERPENT_KEYS.body];
+  ctx.save();
+  ctx.translate(m.wx, m.wy);
+  ctx.fillStyle = "rgba(40,80,30,0.85)";   // 草むら
+  ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+  const lift = s.rise;
+  ctx.rotate(s.look + Math.PI / 2);
+  const w = SPITTER_ART_W * (0.55 + 0.45 * lift);
+  ctx.globalAlpha = 0.45 + 0.55 * lift;
+  if (bodyImg) for (let k = 2; k >= 0; k--) ctx.drawImage(bodyImg, -w * 0.32, 4 + k * 6 - lift * 6, w * 0.64, 9);
+  if (headImg) { const hh = w * headImg.naturalHeight / headImg.naturalWidth; ctx.drawImage(headImg, -w / 2, -hh * 0.7 - lift * 8, w, hh); }
+  else { ctx.fillStyle = m.def.color; ctx.beginPath(); ctx.arc(0, -lift * 8, w * 0.4, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+  if (m.hp < m.maxHp) {
+    const ratio = Math.max(0, m.hp / m.maxHp), barW = 22;
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(m.wx - barW / 2 - 1, m.wy - 23, barW + 2, 6);
+    ctx.fillStyle = ratio > 0.5 ? m.def.glowColor : "#e04040"; ctx.fillRect(m.wx - barW / 2, m.wy - 22, barW * ratio, 4);
+  }
+}

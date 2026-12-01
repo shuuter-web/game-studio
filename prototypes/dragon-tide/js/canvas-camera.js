@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide のCanvas の準備・静的レイヤー（地面と建物のタイル）・カメラ（案帳 DT-639 で index.html から分けた）
+// Dragon Tide のCanvas の準備・静的レイヤー（地面と建物のタイル）・カメラ（案帳 DT-671 で役割ごとに並べ直した）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -315,3 +315,5 @@ function updateCamera(dt, followDt = dt) {
   const targetScale = calcTargetCamScale(aliveCount) * (flockWeapon === "arc" ? TWIN_CAM_SCALE : 1);   // v3.32.0
   cam.scale += (targetScale - cam.scale) * Math.min(1, dt * 1.5);
 }
+
+const TWIN_CAM_SCALE    = 0.8;   // 双子竜はカメラを引き気味にする（2列とアーチが画面に収まるように）

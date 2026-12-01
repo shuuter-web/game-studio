@@ -1,0 +1,743 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の描画：竜の群れ・ブレス・卵・引いた線（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+// ---- Boids SoA — 自軍（ワールド座標で管理）（続き。この節の説明は dragon-flock.js）----
+const OVERFLOW_DRAW_MAX        = 350;    // 見た目だけの竜を描く最大数（描画の重さの上限）
+
+// v0.24.1: 母竜ブレスの残像FX。発射線をしばらく残し、ネオン虹色をゆっくりフェードアウトさせる。
+const MBREATH_FX_LIFE = 0.7;   // フェードアウトにかける秒数
+
+const TRAIL_LIFETIME = 1.2;
+
+// ---- Simulation step — 自軍Boids（続き。この節の説明は dragon-flock.js）----
+const VECTOR_BEARING_FADE = 0.7;  // 消える前のフェード時間（秒）
+
+const VECTOR_AIM_LEN      = 150;  // 照準中の矢印の長さ（px）
+const VECTOR_BEARING_LEN  = 96;   // 確定後に出しっぱなしにする矢印の長さ（px）
+
+const ROLL_DRAGON_DRAW_SCALE = 0.72;  // 玉に貼り付いた竜の描く大きさ（竜が大きいと玉に見えない）
+
+// -----------------------------------------------------------------
+// ブレス（レーザー）描画
+// 口元から建物まで: 根元太く → 先端細く、sin波揺らぎ、橙〜赤グラデーション
+// -----------------------------------------------------------------
+// v0.24.1: 母竜ブレスの残像。発射線を MBREATH_FX_LIFE 秒かけてネオン虹色でフェードアウト。
+function drawMotherBreathFx() {
+  if (motherBreathFx.length === 0) return;
+  const now = performance.now();
+  ctx.save();
+  ctx.lineCap = "round";
+  for (let i = motherBreathFx.length - 1; i >= 0; i--) {
+    const fx  = motherBreathFx[i];
+    const age = (now - fx.born) / 1000;
+    if (age >= MBREATH_FX_LIFE) { motherBreathFx.splice(i, 1); continue; }
+    const t = 1 - age / MBREATH_FX_LIFE;   // 1→0（線形フェード）
+    // 外側グロー（ネオン・太い・薄い）
+    ctx.globalAlpha = t * 0.35;
+    ctx.strokeStyle = `hsl(${fx.hue}, 100%, 60%)`;
+    ctx.lineWidth = 3 + 14 * t;
+    ctx.beginPath(); ctx.moveTo(fx.x0, fx.y0); ctx.lineTo(fx.x1, fx.y1); ctx.stroke();
+    // 内側コア（白く光る芯）
+    ctx.globalAlpha = t * 0.9;
+    ctx.strokeStyle = `hsl(${fx.hue}, 100%, 88%)`;
+    ctx.lineWidth = 1 + 4 * t;
+    ctx.beginPath(); ctx.moveTo(fx.x0, fx.y0); ctx.lineTo(fx.x1, fx.y1); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function drawBreathAttacks(now) {
+  if (activeBreaths.length === 0) return;
+
+  ctx.save();
+  ctx.lineCap = "round";
+
+  for (let k = 0; k < activeBreaths.length; k++) {
+    const breath = activeBreaths[k];
+    const bIdx = breath.boidIdx;
+    if (boidDead[bIdx]) continue;
+
+    // ブレスは体の中心でなく顔の前（口元）から出す。
+    // 竜の描画原点は画像の質量重心（DRAGON_PART_SPRITES[el].bodyPivot、中心ではない）なので、
+    // 鼻先までの距離もその重心基準で再計算する。
+    // fire胴体画像（613x1138）: 鼻先(alpha検出上端、y=16)は重心cy=545.3から
+    //   元画像px換算で 545.3-16 = 529.3px前方
+    //   → bodyDrawH=27論理px換算で 529.3 * (27/1138) ≈ 12.56論理px
+    //   （胴体・翼分離に伴い胴体画像が変わったため再計算。preview_evalで実測確認済み）。
+    // 旧ベクター比率（8 / 9.62 ≈ 0.832、口先よりわずかに手前から出す意図）を踏襲し
+    // 12.56 * 0.832 ≈ 10.4 → 10 に再計算。
+    const headAngle = Math.atan2(vy[bIdx], vx[bIdx]);
+    const MOUTH_OFFSET = 10;
+    const fromX = px[bIdx] + Math.cos(headAngle) * MOUTH_OFFSET;
+    const fromY = py[bIdx] + Math.sin(headAngle) * MOUTH_OFFSET;
+    const toX   = breath.targetWx;
+    const toY   = breath.targetWy;
+
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+    // sin波の揺らぎ（炎っぽさ）
+    // 法線方向に ±2px の振動
+    const normalX = -dy / dist;
+    const normalY =  dx / dist;
+    const wobble  = Math.sin(breathTime * 18 + bIdx * 2.3) * 2.0;
+
+    // 制御点（中間点にオフセット）
+    const midX = fromX + dx * 0.5 + normalX * wobble;
+    const midY = fromY + dy * 0.5 + normalY * wobble;
+
+    // グラデーション: 根元 橙(#ff8020) → 先端 深紅(#ff1000)
+    const grad = ctx.createLinearGradient(fromX, fromY, toX, toY);
+    grad.addColorStop(0.0, "rgba(255, 200, 60, 0.95)");   // 口元: 明るい橙
+    grad.addColorStop(0.35, "rgba(255, 100, 20, 0.90)");  // 中間: 橙
+    grad.addColorStop(1.0, "rgba(220, 20, 0, 0.80)");     // 先端: 深紅
+
+    // v0.8: 通常攻撃の派手化 — グロー太め・コア強め・命中点にフレア
+    // 外側グロー（薄く太め）
+    ctx.strokeStyle = "rgba(255, 80, 0, 0.28)";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.quadraticCurveTo(midX, midY, toX, toY);
+    ctx.stroke();
+
+    // メインレーザー
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.quadraticCurveTo(midX, midY, toX, toY);
+    ctx.stroke();
+
+    // コア（白く輝く中心線）
+    ctx.strokeStyle = "rgba(255, 255, 210, 0.85)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.quadraticCurveTo(midX, midY, toX, toY);
+    ctx.stroke();
+
+    // 命中点のフレア（脈動する二重光点）
+    const flare = 1 + 0.35 * Math.sin(breathTime * 20 + bIdx * 3.1);
+    ctx.fillStyle = "rgba(255, 160, 40, 0.45)";
+    ctx.beginPath();
+    ctx.arc(toX, toY, 6.5 * flare, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 200, 80, 0.90)";
+    ctx.beginPath();
+    ctx.arc(toX, toY, 3.2 * flare, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+    ctx.beginPath();
+    ctx.arc(toX, toY, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// -----------------------------------------------------------------
+// 虹竜＝極光（v0.18 では「母竜」だったもの）
+// v0.93 で「群れの長」の扱い（スロット0固定）は廃止し、ほかと同じ特殊個体の1種になった。
+// v3.10.0: 体格の成長も撤去（Shooter「極光だけの特別扱いはすべてやめる」）
+// -----------------------------------------------------------------
+//
+// **v0.93 でスロット0固定を廃止し、特殊個体の1種（虹竜）に統合した。**
+// v0.92 まではスロット0の竜が**ブレスの有無に関わらず常に育っていた**が、
+// ★カードを引くまでは何の特殊能力も無い竜が1匹だけ大きい状態で、
+// **プレイヤーから見ると意味不明**だった（Shooter判定 2026-09-20）。
+// 今は虹竜が群れに居るときだけ育つ。**常時成長に戻さないこと。**
+//
+// ダウン中は能力ごと消える（復帰するまで体格成長もブレスもかからない）。
+// これは v0.18 から変わっていない。
+
+// v3.10.0: 極光（旧母竜・虹竜）専用の体格成長・「最初の1体」探しは撤去した（他の特殊個体と同じ扱い）。
+
+/**
+ * v3.67.0（DT-497）: 上限超えの竜は当たり判定も動きの計算も持たない、絵だけの竜。
+ * v3.152.0（DT-583 案A・Shooter「ダンゴ状になってしまってあまり嬉しくない」）: 動く竜と同じ大きさ・濃さで隙間に詰めると
+ * ダンゴに見えたので、「下の層を飛ぶ小さく暗く薄い竜」にして、群れの進む向きの後ろへ流す。
+ * 数が増えるほど群れは「濃く」ではなく「長く」なる。伸ばす長さは動く竜の広がりの1倍まで（それより先は当たらない竜が目立つ）。
+ * 付いていく竜（a）と後ろへの量は番号から決める（乱数を使わない）。向きと流れの強さは描画だけの値で、指紋は変わらない。
+ */
+const OVERFLOW_SIZES       = [0.5, 0.62, 0.75];   // 動く竜に対する大きさ（3段階）
+// v3.154.0（DT-583 手直し・Shooter「追加の竜が影に見える。位置関係が一様で動きが完全同期していて見た目も影っぽい」「処理負荷の少ない方法で」）:
+// 暗く薄い絵は影に見えたので、濃さを上げ暗さを下げ、少し空の色（OVERFLOW_HAZE）に寄せて「遠くを飛ぶ竜」にする。
+// v3.155.0（DT-583 手直し2・Shooter「わちゃわちゃしすぎ」「前のやつの、羽ばたきの速さを変えるだけで良かったのでは」「尻尾がない」）:
+// 漂い・向きの揺れはやめて v3.152.0 の並び方（付いていく竜の向きのまま）に戻し、羽ばたきの速さだけ竜ごとに変える（OVERFLOW_FLAP_*）。
+// 尻尾は v3.67.0 から描いていなかったので、付いていく竜の尻尾の曲がり（boidAngleHistory）を借りた短い尾を足す。
+// 尾は大きさ3段階ごとに1本の道にまとめて3回だけ塗る（350体でも stroke は3回。乱数なし・描画だけ）
+const OVERFLOW_ALPHA       = 0.72;                // 濃さ（動く竜は 0.85。v3.152.0 は 0.45）
+const OVERFLOW_SHADE       = 0.22;                // 絵に重ねる暗さ（黒を乗せる割合。v3.152.0 は 0.5）
+const OVERFLOW_HAZE        = 0.18;                // 絵に重ねる空の色の割合（遠くにいる感じ。影の黒と見分ける）
+const OVERFLOW_HAZE_COLOR  = "#b8c8d8";   // overflowTailColor の haze と同じ色
+const OVERFLOW_FLAP_MIN    = 0.75;                // 羽ばたきの速さ（動く竜に対する倍率）の下限・上限
+const OVERFLOW_FLAP_MAX    = 1.35;
+const OVERFLOW_TAIL_SEGS   = 3;                   // 上限超えの竜の尻尾の節の数（動く竜は TAIL_SEGS=5。小さいので短く）
+const OVERFLOW_TAIL_ROOT   = 10;                  // 尻尾の根元＝胴の重心から後ろへこれ×大きさ（動く竜の TAIL_ROOT_OFFSET と同じ実測値）
+const OVERFLOW_TAIL_CURL   = 0.6;                 // 付いていく竜の尻尾の曲がりをどれだけ借りるか
+const OVERFLOW_TAIL_WIDTH  = 0.65;                // 尻尾の太さ＝動く竜の根元の太さ×大きさ×これ（先細りの代わりの平均）
+const OVERFLOW_TAIL_MULT   = 1.0;                 // 後ろへ伸ばす長さ＝動く竜の広がり（重心からの平均距離）×これ
+const OVERFLOW_TAIL_FULL   = 250;                 // 上限超えの竜がこの数で、伸ばす長さがいっぱいになる
+const OVERFLOW_SIDE_MULT   = 0.35;                // 横への散らばり＝広がり×これ（後ろへ行くほど細る）
+const OVERFLOW_FLOW_EASE   = 3;                   // 向き・流れの強さを追う速さ（/秒。止まったとき尾が群れへ巻き取られる）
+const overflowShadeCache = new WeakMap();
+let overflowHeadX = 1, overflowHeadY = 0, overflowFlow = 0, overflowLastT = 0;
+function overflowShadedSprites(sprites) {
+  let out = overflowShadeCache.get(sprites);
+  if (out) return out;
+  out = sprites.map(src => {
+    const c = document.createElement("canvas");
+    c.width = src.width; c.height = src.height;
+    const g = c.getContext("2d");
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.globalAlpha = OVERFLOW_SHADE;
+    g.fillStyle = "#06080c";
+    g.fillRect(0, 0, c.width, c.height);
+    g.globalAlpha = OVERFLOW_HAZE;
+    g.fillStyle = OVERFLOW_HAZE_COLOR;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  });
+  overflowShadeCache.set(sprites, out);
+  return out;
+}
+function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody, sparkle, turretArt = null) {
+  if (N < 2) return;
+  const count = Math.min(flockOverflow, OVERFLOW_DRAW_MAX);
+  // 群れの重心・広がり・進む向き（平均の速度）と、向きのそろい具合（0＝ばらばら・回っている／1＝一方向）
+  let cx = 0, cy = 0, mvx = 0, mvy = 0, sumSpeed = 0, alive = 0;
+  for (let i = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i]) continue;
+    cx += px[i]; cy += py[i]; mvx += vx[i]; mvy += vy[i]; sumSpeed += Math.hypot(vx[i], vy[i]); alive++;
+  }
+  if (alive < 1) return;
+  cx /= alive; cy /= alive;
+  let spread = 0;
+  for (let i = 0; i < N; i++) if (!boidDead[i] && !boidDowned[i]) spread += Math.hypot(px[i] - cx, py[i] - cy);
+  spread = Math.max(20, spread / alive);
+  const meanSpeed = Math.hypot(mvx, mvy);
+  const coherence = sumSpeed > 0 ? meanSpeed / sumSpeed : 0;
+  const dtVis = Math.min(0.1, Math.max(0, breathTime - overflowLastT));
+  overflowLastT = breathTime;
+  const ease = 1 - Math.exp(-OVERFLOW_FLOW_EASE * dtVis);
+  if (meanSpeed > 1e-3) {
+    overflowHeadX += (mvx / meanSpeed - overflowHeadX) * ease;
+    overflowHeadY += (mvy / meanSpeed - overflowHeadY) * ease;
+    const hl = Math.hypot(overflowHeadX, overflowHeadY) || 1;
+    overflowHeadX /= hl; overflowHeadY /= hl;
+  }
+  overflowFlow += (coherence - overflowFlow) * ease;
+  const tail = spread * OVERFLOW_TAIL_MULT * Math.min(1, count / OVERFLOW_TAIL_FULL) * overflowFlow;
+  const sideW = spread * OVERFLOW_SIDE_MULT;
+  const hx = overflowHeadX, hy = overflowHeadY;
+  const shaded = overflowShadedSprites(sprites);
+  const tailPaths = tailBody ? OVERFLOW_SIZES.map(() => new Path2D()) : null;   // 尻尾の無い竜種（円盤）は null
+  ctx.save();
+  ctx.globalAlpha = OVERFLOW_ALPHA;
+  for (let k = 0; k < count; k++) {
+    const a = (k * 7919 + 13) % N;
+    if (boidDead[a] || boidDowned[a]) continue;   // 付いていく竜が倒れたら描かない
+    const back = Math.pow((k * 0.6180339) % 1, 0.8);         // 0＝付いていく竜のそば／1＝尾の先（組ごとに固定）
+    const side = (((k * 0.4142136) % 1) - 0.5) * 2 * sideW * (1 - 0.5 * back);
+    const u3 = (k * 0.8191725) % 1;
+    const wx = px[a] - hx * tail * back - hy * side;
+    const wy = py[a] - hy * tail * back + hx * side;
+    const angle = Math.atan2(vy[a], vx[a]);
+    const flapMul = OVERFLOW_FLAP_MIN + (OVERFLOW_FLAP_MAX - OVERFLOW_FLAP_MIN) * u3;
+    const phase = breathTime * DRAGON_FLAP_SPEED * flapMul + ((k * 0.7548777) % 1) * Math.PI * 2;
+    const frameIdx = Math.floor((Math.sin(phase) * 0.5 + 0.5) * DRAGON_FLAP_FRAMES) % DRAGON_FLAP_FRAMES;
+    const sizeIdx = k % OVERFLOW_SIZES.length;
+    const sc = evoScale * OVERFLOW_SIZES[sizeIdx];
+    if (tailPaths) {
+      // 付いていく竜の尻尾の曲がりを借りる（向きが同じなので曲がり方もそろうが、羽ばたきがずれるので同期して見えにくい）
+      const path = tailPaths[sizeIdx];
+      const base = a * TAIL_SEGS;
+      let sx = wx - Math.cos(angle) * OVERFLOW_TAIL_ROOT * sc, sy = wy - Math.sin(angle) * OVERFLOW_TAIL_ROOT * sc;
+      path.moveTo(sx, sy);
+      for (let seg = 0; seg < OVERFLOW_TAIL_SEGS; seg++) {
+        let diff = boidAngleHistory[base + Math.min(seg, TAIL_SEGS - 1)] - angle;
+        if (diff > Math.PI) diff -= Math.PI * 2; else if (diff < -Math.PI) diff += Math.PI * 2;
+        const segAngle = angle + Math.PI + diff * OVERFLOW_TAIL_CURL;
+        sx += Math.cos(segAngle) * TAIL_SEG_LEN * sc;
+        sy += Math.sin(segAngle) * TAIL_SEG_LEN * sc;
+        path.lineTo(sx, sy);
+      }
+    }
+    ctx.save();
+    ctx.translate(wx, wy);
+    ctx.rotate(angle);
+    ctx.scale(sc, sc);
+    ctx.drawImage(shaded[frameIdx], 0, 0, shaded[frameIdx].width, shaded[frameIdx].height, -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
+    // v3.188.0（DT-609）: 宝石のきらめき。付いていく竜と向きは同じだが、組の番号 k と位置で光る面がずれるので一斉には光らない。
+    // 絵に重ねた暗さのぶんきらめきも弱める（遠くの竜が本物より明るく光らないように）
+    if (sparkle) {
+      const sparkleAlpha = OVERFLOW_ALPHA * (1 - OVERFLOW_SHADE) * sparkle.gloss;
+      const layer = sparkleAlpha > GEM_SPARKLE_MIN_ALPHA ? gemSparkleLayer(sparkle, gemSparkleHeading(angle, wx, wy, k, 1)) : null;
+      if (layer) {
+        ctx.globalAlpha = sparkleAlpha;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.drawImage(layer, 0, 0, spritePx, spritePx, -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
+      }
+    }
+    if (turretArt) {   // DT-663: 砲撃竜の砲塔（見た目だけの竜は前向きのまま。小さいので暗くは重ねない）
+      ctx.globalAlpha = OVERFLOW_ALPHA;
+      ctx.globalCompositeOperation = "source-over";
+      drawDragonTurret(ctx, turretArt, 0);
+    }
+    ctx.restore();
+  }
+  if (tailPaths) {
+    // 尾は胴体の後に塗っても、胴体の絵の後ろ端から外へ伸びるだけなので重なりは目立たない
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = overflowTailColor(tailBody);
+    for (let t = 0; t < tailPaths.length; t++) {
+      ctx.lineWidth = Math.max(0.4, TAIL_WIDTH0 * OVERFLOW_TAIL_WIDTH * evoScale * OVERFLOW_SIZES[t]);
+      ctx.stroke(tailPaths[t]);
+    }
+  }
+  ctx.restore();
+}
+// 尾の色：胴体の絵に重ねたのと同じ暗さ・空の色を、竜種の胴の色（palette.body）に重ねる
+const overflowTailColorCache = new Map();
+function overflowTailColor(body) {
+  let out = overflowTailColorCache.get(body);
+  if (out) return out;
+  const m = body.match(/\d+(\.\d+)?/g) || ["255", "140", "40"];
+  const haze = [0xb8, 0xc8, 0xd8], dark = [6, 8, 12];
+  const ch = [0, 1, 2].map(c => {
+    const shaded = Number(m[c]) * (1 - OVERFLOW_SHADE) + dark[c] * OVERFLOW_SHADE;
+    return Math.round(shaded * (1 - OVERFLOW_HAZE) + haze[c] * OVERFLOW_HAZE);
+  });
+  out = `rgb(${ch[0]}, ${ch[1]}, ${ch[2]})`;
+  overflowTailColorCache.set(body, out);
+  return out;
+}
+
+function drawBoids() {
+  satellitesDrawnWithBoids = false;   // 案帳 DT-626: 下で竜ごとに蜂を描いたときだけ立てる（途中で戻る場面は drawSatellites がまとめて描く）
+  if (wispActive()) { drawWisp(); return; }   // v3.36.0: 鬼火は竜の絵を描かず、灯で描く
+  // プリレンダスプライトのDPR（createDragonSprites で使ったものと一致させる）
+  const spriteDpr     = Math.min(window.devicePixelRatio || 1, 2);
+  const spritePx      = Math.ceil(DRAGON_SPRITE_LOGICAL * spriteDpr);
+  const halfLogical   = DRAGON_SPRITE_LOGICAL / 2;
+  // v0.34: 竜種のスプライト＋パレット。群れは今は単一種なのでループ外で1回引く。
+  // ★混成群れ（個体ごとに種が違う）にするときは、この2行を個体ループの内側へ移し、
+  //   getSpeciesSprites(boidSpecies[i]) を引く形にすればよい（キャッシュは複数種対応済み）。
+  const element       = sp().element ?? "fire";
+  // v3.2.0: 進化の分岐・進化形の色と大きさ
+  const evoVis        = flockEvoVisual();
+  const evoScale      = evoVis ? evoVis.scale : 1;
+  // v3.195.0（DT-620）: 鯨竜のように大きく描く竜種は細かく焼いた絵を使う（巨竜化・一番槍は1匹だけなのでふつうの絵のまま）
+  const flockRes      = spriteResForScale((sp().bodyScale || 1) * evoScale);
+  const sprites       = evoVis ? tintedSprites(flockSpecies + "#" + flockRes, getSpeciesSprites(flockSpecies, undefined, flockRes), evoVis.tint)
+                               : getSpeciesSprites(flockSpecies, undefined, flockRes);
+  // v0.47.1: 跳躍ポーズの列（持っている竜種＝蛙竜だけ）。滞空中の個体はこちらを使う。
+  const partsKeyNow   = dragonPartsKey(element);
+  const hasAirPose    = !!(partsKeyNow && DRAGON_PART_SPRITES[partsKeyNow].bodyAir);
+  const spritesAir    = !hasAirPose ? null
+                      : evoVis ? tintedSprites(flockSpecies + ":air#" + flockRes, getSpeciesSprites(flockSpecies, "air", flockRes), evoVis.tint)
+                      : getSpeciesSprites(flockSpecies, "air", flockRes);
+  const paletteFlock  = DRAGON_ELEMENT_COLORS[element] ?? DRAGON_ELEMENT_COLORS.fire;
+  // v3.188.0（DT-609）: 宝石のきらめき（GEM_SPARKLE_SPECIES にある竜種だけ。進化の段階で量が変わる）
+  const sparkleFlock  = gemSparkleForSpecies(flockSpecies);
+  // v3.261.0（DT-656「2進化では竜ごとに色を変えて、塊がカラフルに」）: variants のある段階は、竜の番号の順に色の並びの違う絵ときらめきを割り当てる。
+  // 見た目だけ（番号で決まるので乱数を引かない）
+  const variantLooks  = sparkleFlock && sparkleFlock.variants;
+  const variantSprites = !variantLooks ? null : variantLooks.map((look) => {
+    const frames = getSpeciesSprites(flockSpecies, undefined, flockRes, look);
+    return evoVis ? tintedSprites(flockSpecies + "@" + look + "#" + flockRes, frames, evoVis.tint) : frames;
+  });
+  const variantSparkles = !variantLooks ? null : variantLooks.map((look) => ({ ...sparkleFlock, look }));
+
+  // スプライトがまだ生成されていない場合はフォールバック描画しない（ちらつき防止）
+  if (!sprites || sprites.length === 0) return;
+  // DT-663: 砲撃竜の砲塔（いまの段階の絵が砲塔を持つときだけ）。旗を立てて砲撃している間、旗に届く竜は旗へ砲塔を回す。
+  // それ以外は前向き（ふだんの弾は前の扇の中の相手を狙うので）。見た目だけで、ゲームの状態は読むだけ
+  const turretArt     = dragonTurretArt(dragonPartsKey(sparkleFlock ? sparkleFlock.look : element), sprites[0].width / DRAGON_SPRITE_LOGICAL);
+  const turretToFlag  = !!turretArt && flockWeapon === "shell" && cannon.flagT > 0;
+  // v3.29.0: 地中の土竜は竜の代わりに土の盛り上がりを描く
+  if (moleUnderground()) { drawMoleMounds(); return; }
+  const onBall = rollBallActive();   // v3.29.0: 塊竜の玉に貼り付いた竜（v3.30.0: 裏側も薄く小さく描く）
+
+  // ---- 尻尾の緩和チェーン更新 ----
+  // 先頭セグメントは現在の進行方向へ、後続は1つ前のセグメントへ、指数平滑で寄せる。
+  // これにより尻尾は遅れて柔らかくしなる（生の履歴シフトのカクつきを排除）。
+  // ヒットストップ中は vx/vy が凍結されるので尻尾はゆっくりまっすぐに落ち着く。
+  const speciesNoTail = !!sp().noTail;   // v0.46: 円盤（UFO）は尻尾を持たない
+  // v0.98: 円盤（尾無し）の群れでも、専用絵を持つ特殊個体は尾を引くので履歴を回す
+  for (let i = 0; i < N; i++) {
+    if (speciesNoTail && boidSpecial[i] === SPECIAL_NONE) continue;
+    if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
+    // 変更2: ダウン中でフェード完了かつ復帰フェードイン未開始は更新不要
+    if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0) continue;
+    const base = i * TAIL_SEGS;
+    const head = Math.atan2(vy[i], vx[i]);
+    boidAngleHistory[base] = easeAngle(boidAngleHistory[base], head, TAIL_EASE_HEAD);
+    for (let s = 1; s < TAIL_SEGS; s++) {
+      boidAngleHistory[base + s] = easeAngle(boidAngleHistory[base + s], boidAngleHistory[base + s - 1], TAIL_EASE_SEG);
+    }
+  }
+
+  if (flockOverflow > 0 && !onBall) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
+
+  // v3.170.0（案帳 DT-604・Shooter「特殊個体は通常竜種より優先表示」）: 群れが密になると特殊個体が通常の竜の下に埋もれて
+  // 見えなくなるので、1周目で通常の竜、2周目で特殊個体を描く（特殊個体が必ず上）。竜は数百〜1000体いるので
+  // 毎フレーム並べ替えはせず、同じ配列を2回なめるだけ。特殊個体がいなければ2周目はしない
+  let hasSpecialToDraw = false;
+  // 案帳 DT-626: 蜂竜の衛星蜂は竜を1匹描くたびにすぐ描く（後の竜の本体が前の竜の蜂より上、自分の蜂は自分の上）
+  const satCount = flockWeapon === "satellite" ? effSatCount() : 0;
+  satellitesDrawnWithBoids = satCount > 0;
+  for (let pass = 0; pass < 2; pass++) {
+  if (pass === 1 && !hasSpecialToDraw) break;
+  for (let i = 0; i < N; i++) {
+    if ((boidSpecial[i] !== SPECIAL_NONE) !== (pass === 1)) { if (pass === 0) hasSpecialToDraw = true; continue; }
+    // dead かつフェード完了 → スキップ（従来通り）
+    if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
+    // 変更2: ダウン中でフェードアウト完了（boidFadeTimer=0）かつ復帰フェードイン未開始 → 非表示
+    if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0) continue;
+
+    let alpha = 0.85;
+    if (boidDowned[i] && boidFadeTimer[i] > 0) {
+      // ダウン開始直後: フェードアウト
+      alpha = (boidFadeTimer[i] / FADE_DURATION) * 0.85;
+    } else if (boidReviveTimer[i] > 0) {
+      // 復帰フェードイン: 0→0.85 へ
+      alpha = (1.0 - boidReviveTimer[i] / BOID_REVIVE_DURATION) * 0.85;
+    } else if (boidDead[i]) {
+      // 従来の dead フェードアウト（ダウンモデル移行後はほぼ使われない）
+      alpha = (boidFadeTimer[i] / FADE_DURATION) * 0.85;
+    }
+
+    if (onBall && !boidDowned[i] && rollDepth[i] < 0) alpha *= ROLL_BACK_ALPHA;   // v3.30.0: 玉の裏側は薄く
+
+    const wx    = px[i], wy = py[i];
+    const angle = Math.atan2(vy[i], vx[i]);
+    // 体格（巌竜の巨体など）。当たり判定と共通の boidBodyScale
+    const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1);   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
+
+    // ---- 羽ばたきフレーム選択 ----
+    // breathTime（毎フレーム dt 加算済み）に個体ごとの位相オフセットを加算
+    // → 群れが一斉でなくバラバラに羽ばたく
+    const phase     = breathTime * DRAGON_FLAP_SPEED + BOID_FLAP_PHASE[i] * Math.PI * 2;
+    // sin を 0〜1 に正規化してフレームインデックスへ
+    const tNorm     = (Math.sin(phase) * 0.5 + 0.5);
+    const frameIdx  = Math.floor(tNorm * DRAGON_FLAP_FRAMES) % DRAGON_FLAP_FRAMES;
+    // 滞空している蛙竜は「後脚を伸ばした」ポーズへ差し替える＝跳ぶたびに脚が動いて見える
+    // v0.98: 特殊個体は**群れの竜種の絵を上書きして**専用スプライトで描く。
+    // 足元リングだけだと群れの中で見失うので、本体ごと差し替える。
+    const spKind    = boidSpecial[i];
+    const spVis     = spKind !== SPECIAL_NONE ? specialEvoVisual(spKind) : null;
+    // v3.195.0（DT-620）: 止まらぬ鉄塊は育つほど大きく描くので、その大きさに合わせて細かく焼いた絵を使う
+    const spRes     = spKind === SPECIAL_HEAVY ? spriteResForScale(effHeavyScale()) : 1;
+    const spSprites = spKind === SPECIAL_NONE ? null
+                    : spVis ? tintedSprites("sp:" + spKind + "#" + spRes, getSpecialSprites(spKind, spRes), spVis.tint)
+                    : getSpecialSprites(spKind, spRes);
+    const sprite    = spSprites ? spSprites[frameIdx]
+                    : (spritesAir && boidHopAir[i] > 0.15) ? spritesAir[frameIdx]
+                    : variantSprites ? variantSprites[i % variantSprites.length][frameIdx] : sprites[frameIdx];
+    // 尾は毎フレーム描くので、胴体を差し替えたら尾の色も合わせる
+    const palette   = spSprites
+      ? (DRAGON_ELEMENT_COLORS[SPECIAL_DEFS[spKind].key] ?? paletteFlock)
+      : paletteFlock;
+
+    // ---- 尻尾（動的描画）----
+    // 進行方向後方に TAIL_SEGS セグメントをカーブさせる。
+    // 各セグメントは「過去の角度履歴」を逆方向に使い、旋回に遅れて追従する。
+    // 速度が速いほど角度差が小さくなりまっすぐ伸び、急旋回ほど大きくしなる。
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineCap     = "round";
+    ctx.lineJoin    = "round";
+
+    // 尻尾の根元：胴体後端（進行方向の逆側）。
+    // 分離方式の竜種は DRAGON_PART_SPRITES[el].bodyPivot（重心）が描画原点。
+    // 胴体後端（画像内ではごく短い尻尾スタブ）までの距離を実測で再計算した。
+    // 実際にプリレンダされたcanvas（spritePx=52、flapFactor=1.0）をgetImageDataで
+    // 解析すると、不透明ピクセルは重心から約10論理px止まりだった
+    // （preview_eval で火竜の12コマ目を実測して確認済み。v0.34以降は
+    //   getSpeciesSprites("fire")[12] で同じものが取れる）。
+    // 尻尾の根本が実際の見た目上の胴体終端と自然につながるよう、実測に合わせて採用。
+    const TAIL_ROOT_OFFSET = 10 * unitScale;
+    const tailRootOffX = -Math.cos(angle) * TAIL_ROOT_OFFSET;
+    const tailRootOffY = -Math.sin(angle) * TAIL_ROOT_OFFSET;
+    let segX = wx + tailRootOffX;
+    let segY = wy + tailRootOffY;
+
+    const base = i * TAIL_SEGS;
+    // 速度の大きさで「尻尾のまっすぐ度」を調整（速いと旋回が少なくまっすぐ）
+    const speed    = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]);
+    const maxSpeed = mv().maxSpeed || 120;
+    // speedRatio: 0（低速）〜1（最高速）。低速ほどしなりを強調
+    const speedRatio = Math.min(1, speed / maxSpeed);
+    // 時間ベースの微小揺れ（個体ごとに位相をずらす）
+    const wobble = Math.sin(breathTime * 1.5 + BOID_FLAP_PHASE[i] * Math.PI * 2) * TAIL_WOBBLE;
+
+    const gemTailAt = sparkleFlock && sparkleFlock.tailTip ? sparkleFlock.tailAt : null;   // v3.234.0: 尾の飾りを付ける節（v3.260.0〜 場所の配列）
+    let gemTailCount = 0;   // gemTailScratch に書いた場所の数（竜ごと・毎フレームなので配列を作らない）
+    for (let s = 0; s < (speciesNoTail && !spSprites ? 0 : TAIL_SEGS); s++) {
+      // s番目のセグメントは「s個前の角度履歴」の逆方向（後方）を使う
+      // 旋回差：現在角度と履歴角度の差をセグメント方向に加える
+      const histAngle  = boidAngleHistory[base + Math.min(s, TAIL_SEGS - 1)];
+      // 旋回差を -π〜+π に正規化
+      let   angleDiff  = histAngle - angle;
+      while (angleDiff >  Math.PI) angleDiff -= Math.PI * 2;
+      while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      // しなり量：低速時に大きく、高速時に小さく。さらに時間揺れを足す
+      const curl       = angleDiff * (1 - speedRatio * 0.6) + wobble * (1 - s / TAIL_SEGS);
+      // セグメント方向：進行方向の逆 + 旋回差による横ずれ
+      const segAngle   = angle + Math.PI + curl;
+      const nextX      = segX + Math.cos(segAngle) * TAIL_SEG_LEN * unitScale;
+      const nextY      = segY + Math.sin(segAngle) * TAIL_SEG_LEN * unitScale;
+
+      // テーパリング：根元太く先細り
+      const taper      = (1 - (s + 1) / (TAIL_SEGS + 1));
+      const lineW      = Math.max(0.4, TAIL_WIDTH0 * taper * unitScale);
+      // 先端に向けて少し透明に
+      const tailAlpha  = alpha * (0.75 + 0.25 * taper);
+
+      ctx.globalAlpha  = tailAlpha;
+      ctx.lineWidth    = lineW;
+      ctx.strokeStyle  = palette.body;
+      ctx.beginPath();
+      ctx.moveTo(segX, segY);
+      ctx.lineTo(nextX, nextY);
+      ctx.stroke();
+
+      if (gemTailAt) {
+        for (let k = 0; k < gemTailAt.length; k++) {
+          const at = gemTailAt[k];
+          if (at.seg !== s) continue;
+          const o = gemTailCount++ * 4;
+          gemTailScratch[o] = segX + (nextX - segX) * at.along;
+          gemTailScratch[o + 1] = segY + (nextY - segY) * at.along;
+          gemTailScratch[o + 2] = segAngle;
+          gemTailScratch[o + 3] = at.scale;
+        }
+      }
+      segX = nextX;
+      segY = nextY;
+    }
+    // v3.233.0（DT-609 手直し）: 宝石の竜の2回目の進化で、尾の飾りを動く尻尾（v3.234.0〜 先か途中の節）に付ける竜種
+    if (gemTailAt && !spSprites && !(speciesNoTail && !spSprites)) {
+      ctx.globalAlpha = alpha;
+      for (let k = 0; k < gemTailCount; k++) {
+        const o = k * 4;
+        drawGemTailTip(ctx, sparkleFlock.tailTip, gemTailScratch[o], gemTailScratch[o + 1], gemTailScratch[o + 2], unitScale, gemTailScratch[o + 3]);
+      }
+    }
+
+    ctx.globalAlpha = 1.0;
+    ctx.restore();
+
+    // ---- v0.37: 跳躍中は「浮いている」ぶん大きく描き、真下に影を落とす ----
+    // トップビューなので高さは大きさでしか表せない。影は地面（=論理座標そのもの）に残す。
+    const hopAir = boidHopAir[i];
+    if (hopAir > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.28 * hopAir;
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.ellipse(wx, wy, 7, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ---- drawImage（rotate→translate。毎フレームパスを引かない） ----
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(wx, wy);
+    // v0.46: 円盤は進行方向を向かない（向く顔が無い）。代わりに一定速度で自転させる。
+    ctx.rotate(speciesNoTail && sp().spin && !spSprites
+      ? breathTime * sp().spin + BOID_FLAP_PHASE[i] * Math.PI * 2
+      : angle);
+    if (unitScale !== 1) ctx.scale(unitScale, unitScale);  // v0.15: リーダーの体格成長
+    if (evoScale !== 1 && !spSprites) ctx.scale(evoScale, evoScale);   // v3.2.0: 進化の分岐の大きさ
+    if (hopAir > 0.01) {
+      const hopScale = 1 + HOP_DRAW_SCALE * hopAir;
+      ctx.scale(hopScale, hopScale);
+    }
+    // スプライト中心が竜の重心に来るよう -halfLogical オフセット
+    ctx.drawImage(
+      sprite,
+      0, 0, sprite.width, sprite.height,    // ソース（物理px。DT-620: 大きく描く竜は細かく焼いてあるので絵の大きさそのまま）
+      -halfLogical, -halfLogical,             // デスト位置（論理px）
+      DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL, // デストサイズ（論理px）
+    );
+    // ---- v3.188.0（DT-609）: 宝石のきらめき。向きと位置で決まる。光る面の無い竜は重ねない（1匹あたり drawImage +1 まで） ----
+    // 特殊個体は自分の絵で描くので、きらめきも特殊個体の key で引く（極光だけがきらめく）
+    const sparkle = spSprites ? gemSparkleForSpecial(SPECIAL_DEFS[spKind].key) : variantSparkles ? variantSparkles[i % variantSparkles.length] : sparkleFlock;
+    if (sparkle && alpha * sparkle.gloss > GEM_SPARKLE_MIN_ALPHA) {
+      const layer = gemSparkleLayer(sparkle, gemSparkleHeading(angle, wx, wy, i, 0), !!(spritesAir && boidHopAir[i] > 0.15));   // 跳んでいる絵を使う竜は、きらめきも跳んでいる絵の形で
+      if (layer) {
+        ctx.globalAlpha = alpha * sparkle.gloss;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.drawImage(layer, 0, 0, spritePx, spritePx,
+          -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
+      }
+    }
+    if (turretArt && !spSprites) {   // DT-663: 砲塔（きらめきの上。黒い砲身をきらめきで白く飛ばさない）
+      const toFlag = turretToFlag && dist2(wx, wy, cannon.x, cannon.y) <= CANNON_BARRAGE_RANGE * CANNON_BARRAGE_RANGE;
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = "source-over";
+      drawDragonTurret(ctx, turretArt, toFlag ? Math.atan2(cannon.y - wy, cannon.x - wx) - angle : 0);
+    }
+    ctx.globalAlpha = 1.0;
+    ctx.restore();
+    if (satCount > 0) drawSatellitesOf(i, satCount);   // 案帳 DT-626: この竜の衛星蜂（体のすぐ上・HPバーの下）
+
+    // ---- HPバー（既存ロジックを維持。v0.6: 硬鱗カード分を含む実効最大HP基準。v0.22: 母竜は motherHp 込み） ----
+    const boidMaxHpNow = effBoidMaxHpFor(i);
+    if (!boidDead[i] && boidHp[i] < boidMaxHpNow) {
+      const hpRatio = Math.max(0, boidHp[i] / boidMaxHpNow);
+      const barW = 14;
+      ctx.fillStyle = "rgba(0,0,0,0.5)";
+      ctx.fillRect(wx - barW / 2, wy - 18, barW, 3);
+      ctx.fillStyle = hpRatio > 0.5 ? "#4adf80" : "#f0604a";
+      ctx.fillRect(wx - barW / 2, wy - 18, barW * hpRatio, 3);
+    }
+  }
+  }
+}
+
+function drawEggs() {
+  ctx.save();
+  if (parentCallState.active) {   // v3.129.0（DT-546）: 呼ばれている卵と群れの間に薄い金の点線
+    ctx.strokeStyle = PARENT_CALL_COLOR; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    for (let e = 0; e < MAX_EGGS; e++) {
+      if (!eggActive[e] || !eggCalled[e]) continue;
+      ctx.moveTo(eggWx[e], eggWy[e]); ctx.lineTo(parentCallState.cx, parentCallState.cy);
+    }
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+  const wobbleT = performance.now() / 1000;
+  for (let e = 0; e < MAX_EGGS; e++) {
+    if (!eggActive[e]) continue;
+    // 呼ばれて転がっている卵は左右に揺れる（見た目だけ。位置は変えない）
+    const wob = eggCalled[e] ? Math.sin(wobbleT * 14 + e) * 2 : 0;
+    ctx.fillStyle = "rgba(255, 200, 40, 0.90)";
+    ctx.strokeStyle = "rgba(255, 240, 120, 0.60)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(eggWx[e] + wob, eggWy[e], 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTrail(now) {
+  if (trailPoints.length < 2) return;
+  const cutoff = now - TRAIL_LIFETIME * 1000;
+  while (trailPoints.length > 0 && trailPoints[0].bornAt < cutoff) {
+    trailPoints.shift();
+  }
+  if (trailPoints.length < 2) return;
+
+  for (let i = 1; i < trailPoints.length; i++) {
+    const p    = trailPoints[i];
+    if (p.strokeStart) continue;   // DT-074 手直し: 新しい線の始まりは前の線の最後の点とつながない
+    const prev = trailPoints[i - 1];
+    const ageRatio = (now - p.bornAt) / (TRAIL_LIFETIME * 1000);
+    const alpha    = Math.max(0, 1 - ageRatio) * 0.35;
+    ctx.strokeStyle = `rgba(140, 200, 255, ${alpha.toFixed(3)})`;
+    ctx.lineWidth   = 2.5;
+    ctx.lineCap     = "round";
+    ctx.beginPath();
+    ctx.moveTo(prev.x, prev.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+}
+
+/**
+ * v0.38: 矢印操作の表示。ワールド座標（カメラ変換の内側）で群れの重心に描く。
+ *  - 照準中：太い明るい矢印＋現在の進路（薄い矢印）を同時に出して「どう変わるか」を見せる
+ *  - 確定後：進路を細い矢印で出しっぱなしにする（今どっちへ飛んでいるかが常に分かる）
+ */
+function drawVectorAim() {
+  if (mv().controlScheme !== "vector") return;
+  const showBearing = vectorBearing !== null && vectorShowTimer > 0;
+  if (!showBearing && !vectorAiming) return;
+  const c = calcFriendlyCentroid();
+
+  const arrow = (angle, len, width, color, alpha) => {
+    const ex = c.x + Math.cos(angle) * len, ey = c.y + Math.sin(angle) * len;
+    const headLen = Math.min(22, len * 0.32), headHalf = headLen * 0.55;
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle   = color;
+    ctx.lineWidth   = width;
+    ctx.lineCap     = "round";
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.lineTo(ex - Math.cos(angle) * headLen * 0.8, ey - Math.sin(angle) * headLen * 0.8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - Math.cos(angle) * headLen + Math.cos(angle + Math.PI / 2) * headHalf,
+               ey - Math.sin(angle) * headLen + Math.sin(angle + Math.PI / 2) * headHalf);
+    ctx.lineTo(ex - Math.cos(angle) * headLen - Math.cos(angle + Math.PI / 2) * headHalf,
+               ey - Math.sin(angle) * headLen - Math.sin(angle + Math.PI / 2) * headHalf);
+    ctx.closePath();
+    ctx.fill();
+  };
+
+  ctx.save();
+  // 確定した進路。確定直後だけ強く光り、VECTOR_BEARING_SHOW 秒でフェードして消える
+  // （出しっぱなしだと画面に常駐して邪魔になる。進路は群れの向きそのものが語る）。
+  if (showBearing) {
+    const boost = vectorCommitFx / VECTOR_COMMIT_FX;                        // 1→0
+    const fade  = Math.min(1, vectorShowTimer / VECTOR_BEARING_FADE);       // 消える直前に1→0
+    arrow(vectorBearing, VECTOR_BEARING_LEN * (1 + 0.35 * boost), 3 + 3 * boost,
+          "#ffb060", (0.3 + 0.6 * boost) * fade);
+  }
+  // 照準中の予告（明るい）
+  if (vectorAiming) {
+    arrow(vectorAimAngle, VECTOR_AIM_LEN, 5, "#ffe0a0", 0.9);
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawTouchRing() {
+  if (!touchRing.active) return;
+  ctx.strokeStyle = "rgba(200, 230, 255, 0.30)";
+  ctx.lineWidth   = 1.5;
+  ctx.beginPath();
+  ctx.arc(touchRing.x, touchRing.y, 20, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+// プリレンダ設定
+const DRAGON_FLAP_FRAMES = 16;     // 羽ばたき1サイクルのフレーム数。
+                                   // 羽ばたきを遅くした分コマ割りが粗く見えるため倍に増やして滑らかに。
+                                   // プリレンダ枚数=属性数×本数（fireのみで16枚≈672KB）。
+const DRAGON_FLAP_SPEED  = 1.6;   // 羽ばたきサイクル毎秒（breathTime に掛ける係数）。
+                                  // 低いほどゆったり滑空する。速いと虫のように見えるため抑えめ。
+
+// v0.37: 跳躍の頂点で竜をどれだけ大きく描くか（1.0 + これ ＝ 最大倍率）。
+// トップビューでは高さを大きさでしか表せないので、影とセットで「浮いている」を作る。
+const HOP_DRAW_SCALE = 0.35;
+
+const gemTailScratch = new Float64Array(64);   // v3.260.0: 尾の飾りの場所（x, y, 向き, 大きさ）を竜ごとに書く作業場（GEM_TAIL_TIPS の chain は16か所まで）
+
+const GEM_SPARKLE_MIN_ALPHA     = 0.01;  // これより薄いときは重ねない
+
+const TAIL_SEG_LEN  = 4.5;  // 1セグメントの長さ（論理px）
+const TAIL_WIDTH0   = 2.2;  // 根元の線幅（px）
+const TAIL_WOBBLE   = 0.07; // 時間ベースの微小揺れ振幅（ラジアン）。過剰にならない値
+// 尻尾は「緩和チェーン」で柔らかく追従させる。各フレーム、先頭は現在の進行方向へ、
+// 後続セグメントは1つ前のセグメントへ、指数平滑で少しずつ寄っていく（バネ/鞭のしなり）。
+// 係数が小さいほど遅れて柔らかくしなる。生の履歴をそのまま使うとカクつくため平滑化する。
+const TAIL_EASE_HEAD = 0.18; // 先頭セグメントが現在の進行方向へ寄る速さ
+const TAIL_EASE_SEG  = 0.16; // 後続セグメントが前セグメントへ寄る速さ

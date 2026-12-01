@@ -1,0 +1,453 @@
+"use strict";
+
+// -----------------------------------------------------------------
+// Dragon Tide の描画：浮き城の空（案帳 DT-671 で役割ごとに並べ直した）
+// index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
+// -----------------------------------------------------------------
+
+const SKY_GRASS_COLOR       = "#69985a";
+const SKY_GRASS_RIM         = "#a9cf8a";
+const SKY_CLIFF_LIGHT       = "#9a7a56";
+const SKY_CLIFF_DARK        = "#64482f";
+const SKY_SHADOW_COLOR      = "rgba(64, 92, 132, 0.30)";
+const SKY_SHADOW_SOFT_COLOR = "rgba(64, 92, 132, 0.12)";
+const SKY_SHADOW_DX         = 34;          // 島の影は雲海の下へ、右下にずれて落ちる
+const SKY_SHADOW_DY         = 62;
+const SKY_CLIFF_DEPTH       = 16;          // 島の下の岩肌の厚み（真俯瞰で「浮いている」を見せる）
+const SKY_RIM_WIDTH         = 5;
+const SKY_STONE_COLOR       = "#cfd3d6";   // 天空城の石の台座
+const SKY_STONE_EDGE        = "#8d949c";
+
+const SKY_SHADOW_SPRITE     = 160;         // 雲の影の絵のサイズ
+
+const SKY_CLOUD_SHADOW_ALPHA = 0.20;
+const SKY_CLOUD_SHADOW_SPEED = 34;         // px/秒（ゆっくり。竜の数分の一）
+const SKY_CLOUD_SHADOW_WRAP  = 1400;       // ワールドの外までこれだけ余分に流して折り返す
+
+const SKY_WIND_X            = 0.96;        // 風の向き（雲の影も風の筋も同じ向きに流れる）
+const SKY_WIND_Y            = 0.28;
+
+const SKY_WIND_PAD          = 200;
+const SKY_WIND_PARALLAX     = 0.6;         // カメラが動くと風の筋は少しだけ遅れてついてくる（空中に浮いて見える）
+
+let skyShadowSprite   = null;
+
+// ---- v3.87.0: 浮き砦（案帳 DT-124・2回目。Shooter判定「空母みたいに飛べない動く敵を載せてくる形。かな…（続き。この節の説明は region-skyland.js）----
+const SKY_HULL_HALF_W     = 58;
+
+const SKY_CARRIER_COLORS = {
+  hull: "#6e5236", hullDark: "#4a3624", deck: "#b48c5c", plank: "rgba(80,56,32,0.35)", stripe: "rgba(255,248,230,0.75)",
+  rim: "#3a2a1c", gun: "#2c2f36", tower: "#8a929c", towerDark: "#5c636c", flag: "#d04a3a", prop: "rgba(230,236,244,0.55)",
+  keepWall: "#9aa0a6", keepWallDark: "#5e646c", keepRoof: "#a8452e", keepRoofDark: "#6e2a1c", keepCrack: "rgba(30,24,20,0.75)",
+  gate: "#ffd890",
+};
+
+const SKY_KEEP_CRACK_BELOW = 0.5;   // 体力がこれを下回ったら建物にひびを描く（削れているのが見えるように）
+
+const SKY_GATE_FX_TIME      = 0.8;    // 門が開いて光って見える秒数（見た目だけ）
+
+/** 船体の形（舳先が +x）。inset だけ内側へ縮める */
+function skyHullPath(g, inset) {
+  const L = SKY_HULL_HALF_LEN - inset, W = SKY_HULL_HALF_W - inset;
+  g.beginPath();
+  g.moveTo(L, 0);
+  g.quadraticCurveTo(L * 0.78, -W, L * 0.45, -W);
+  g.lineTo(-L * 0.92, -W);
+  g.quadraticCurveTo(-L, -W, -L, -W * 0.8);
+  g.lineTo(-L, W * 0.8);
+  g.quadraticCurveTo(-L, W, -L * 0.92, W);
+  g.lineTo(L * 0.45, W);
+  g.quadraticCurveTo(L * 0.78, W, L, 0);
+  g.closePath();
+}
+
+/** 浮き砦の船体（drawMovers のベクター描画の中。ctx は砦の中心へ移して砦の向きへ回してある） */
+function drawSkyCarrierBody(m, angle, alpha = 1) {
+  const C = SKY_CARRIER_COLORS;
+  // 雲海に落ちる影（世界の右下へずらす）と、浮いて見える船底の厚み
+  ctx.save();
+  ctx.rotate(-angle); ctx.translate(SKY_SHADOW_DX * 1.4 * SKY_CARRIER_SCALE, SKY_SHADOW_DY * 1.4 * SKY_CARRIER_SCALE); ctx.rotate(angle);
+  ctx.scale(SKY_CARRIER_SCALE, SKY_CARRIER_SCALE);
+  ctx.globalAlpha = alpha; ctx.fillStyle = SKY_SHADOW_COLOR; skyHullPath(ctx, -6); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.rotate(-angle); ctx.translate(0, SKY_CLIFF_DEPTH * 1.3 * SKY_CARRIER_SCALE); ctx.rotate(angle);
+  ctx.scale(SKY_CARRIER_SCALE, SKY_CARRIER_SCALE);
+  ctx.globalAlpha = alpha; ctx.fillStyle = C.hullDark; skyHullPath(ctx, 4); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.scale(SKY_CARRIER_SCALE, SKY_CARRIER_SCALE);   // v3.117.0: 船体の絵は元の寸法で描いて、まとめて大きくする
+  ctx.globalAlpha = alpha;
+  // 横の砲（両舷に5門ずつ）
+  ctx.fillStyle = C.gun;
+  for (let k = 0; k < 5; k++) {
+    const x = -SKY_HULL_HALF_LEN * 0.7 + k * SKY_HULL_HALF_LEN * 0.32;
+    ctx.fillRect(x - 4, -SKY_HULL_HALF_W - 9, 8, 12); ctx.fillRect(x - 4, SKY_HULL_HALF_W - 3, 8, 12);
+  }
+  // 船体と甲板
+  ctx.fillStyle = C.hull; skyHullPath(ctx, 0); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = C.rim; ctx.stroke();
+  ctx.fillStyle = C.deck; skyHullPath(ctx, 12); ctx.fill();
+  ctx.strokeStyle = C.plank; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = -SKY_HULL_HALF_LEN + 24; x < SKY_HULL_HALF_LEN * 0.6; x += 16) { ctx.moveTo(x, -SKY_HULL_HALF_W + 12); ctx.lineTo(x, SKY_HULL_HALF_W - 12); }
+  ctx.stroke();
+  // 甲板の中央の白い線（空母の飛行甲板に見せる）
+  ctx.setLineDash([14, 10]); ctx.strokeStyle = C.stripe; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-SKY_HULL_HALF_LEN + 20, 0); ctx.lineTo(SKY_HULL_HALF_LEN * 0.7, 0); ctx.stroke();
+  ctx.setLineDash([]);
+  // 船尾の2つのプロペラ（回って見える）
+  const spin = breathTime * 14;
+  ctx.strokeStyle = C.prop; ctx.lineWidth = 4;
+  for (const sy of [-SKY_HULL_HALF_W * 0.5, SKY_HULL_HALF_W * 0.5]) {
+    const cx = -SKY_HULL_HALF_LEN - 6;
+    ctx.beginPath();
+    for (let b = 0; b < 3; b++) {
+      const a = spin + b * Math.PI * 2 / 3;
+      ctx.moveTo(cx, sy); ctx.lineTo(cx + Math.cos(a) * 4, sy + Math.sin(a) * 18);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawSkyKeep(m, angle, alpha);
+}
+
+/** v3.127.0（DT-124 手直し）: 甲板の真ん中の砦の建物。石の外壁（狭間つき）の中に赤い屋根の櫓と旗。
+ *  大きさは当たりの半径から決める（ここだけが攻撃を受ける）。体力が減るとひびが入る。ctx は船の中心・船の向き */
+function drawSkyKeep(m, angle, alpha) {
+  const C = SKY_CARRIER_COLORS, H = MOVER_DEFS.sky_carrier.radius * SKY_KEEP_DRAW_FRAC;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // 甲板に落ちる建物の影（世界の右下へ）
+  ctx.save(); ctx.rotate(-angle); ctx.translate(14, 18); ctx.rotate(angle);
+  ctx.fillStyle = "rgba(20,14,8,0.35)"; ctx.fillRect(-H, -H, H * 2, H * 2);
+  ctx.restore();
+  // 外壁と狭間（四辺に凸凹）
+  ctx.fillStyle = C.keepWallDark; ctx.fillRect(-H, -H, H * 2, H * 2);
+  ctx.fillStyle = C.keepWall; ctx.fillRect(-H + 6, -H + 6, H * 2 - 12, H * 2 - 12);
+  const step = H / 3, mw = step * 0.55;
+  ctx.fillStyle = C.keepWallDark;
+  for (let t = -H + step * 0.5; t < H; t += step) {
+    ctx.fillRect(t - mw / 2, -H - 7, mw, 9); ctx.fillRect(t - mw / 2, H - 2, mw, 9);
+    ctx.fillRect(-H - 7, t - mw / 2, 9, mw); ctx.fillRect(H - 2, t - mw / 2, 9, mw);
+  }
+  // v3.159.0（DT-588）: 船首側の壁の門。兵が出てきた直後は開いて明るく光る
+  const gateK = m._gateAt !== undefined ? Math.max(0, 1 - (breathTime - m._gateAt) / SKY_GATE_FX_TIME) : 0;
+  ctx.fillStyle = C.rim; ctx.fillRect(H - 8, -14, 14, 28);
+  if (gateK > 0) { ctx.globalAlpha = alpha * gateK; ctx.fillStyle = C.gate; ctx.fillRect(H - 6, -11, 12, 22); ctx.globalAlpha = alpha; }
+  // 四隅の砲塔（v3.159.0 DT-588: 回る砲身つき。順番は updateSkyTurrets の corners と同じ）
+  const corners = [[1, -1], [1, 1], [-1, 1], [-1, -1]];
+  for (let k = 0; k < 4; k++) {
+    const sx = corners[k][0], sy = corners[k][1];
+    ctx.fillStyle = C.keepWallDark; ctx.beginPath(); ctx.arc(sx * H, sy * H, 15, 0, Math.PI * 2); ctx.fill();
+    const aim = (m._turrets ? m._turrets[k].aim : angle) - angle;
+    ctx.strokeStyle = C.gun; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(sx * H, sy * H); ctx.lineTo(sx * H + Math.cos(aim) * SKY_TURRET_BARREL, sy * H + Math.sin(aim) * SKY_TURRET_BARREL); ctx.stroke();
+    ctx.lineCap = "butt";
+    ctx.fillStyle = C.towerDark; ctx.beginPath(); ctx.arc(sx * H, sy * H, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.rim; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // 真ん中の櫓（上から見た四角錐の屋根：明るい面と暗い面）
+  const R = H * 0.6;
+  ctx.fillStyle = C.keepRoofDark; ctx.fillRect(-R, -R, R * 2, R * 2);
+  ctx.fillStyle = C.keepRoof;
+  ctx.beginPath(); ctx.moveTo(-R, -R); ctx.lineTo(R, -R); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-R, -R); ctx.lineTo(-R, R); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = C.rim; ctx.lineWidth = 2; ctx.strokeRect(-R, -R, R * 2, R * 2);
+  ctx.beginPath(); ctx.moveTo(-R, -R); ctx.lineTo(R, R); ctx.moveTo(R, -R); ctx.lineTo(-R, R); ctx.stroke();
+  // 旗（てっぺん）
+  const wave = Math.sin(breathTime * 6 + (m.swayPhase ?? 0)) * 6;
+  ctx.fillStyle = C.flag; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-34, -8 + wave); ctx.lineTo(0, -16); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C.rim; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+  // 削れてきたらひび（体力の割合で本数が増える）
+  const ratio = m.maxHp ? m.hp / m.maxHp : 1;
+  if (ratio < SKY_KEEP_CRACK_BELOW) {
+    const n = 2 + Math.floor((SKY_KEEP_CRACK_BELOW - ratio) / SKY_KEEP_CRACK_BELOW * 4);
+    ctx.strokeStyle = C.keepCrack; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let k = 0; k < n; k++) {
+      const a = k * 2.39996, x0 = Math.cos(a) * H * 0.95, y0 = Math.sin(a) * H * 0.95;
+      ctx.moveTo(x0, y0); ctx.lineTo(x0 * 0.55 + y0 * 0.12, y0 * 0.55 - x0 * 0.12); ctx.lineTo(x0 * 0.25, y0 * 0.3);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 落ちていく浮き砦：縮みながら薄れて雲海へ沈む */
+function drawSkyCarrierFalls() {
+  for (const f of skyCarrierFalls) {
+    const k = f.t / SKY_CARRIER_FALL_TIME;
+    ctx.save();
+    ctx.translate(f.x, f.y + k * 40);
+    ctx.rotate(f.angle + k * 0.25);
+    ctx.scale(1 - 0.45 * k, 1 - 0.45 * k);
+    drawSkyCarrierBody({ swayPhase: 0 }, f.angle + k * 0.25, 1 - k);
+    ctx.restore();
+  }
+}
+
+// ---- 風乗りの兵（案帳 DT-124）（続き。この節の説明は region-skyland.js）----
+/** 風乗りの絵（真俯瞰）。+x が進む向き。三角の凧の翼・翼の下の兵・尾の帯・投げる腕。 */
+function drawWindRider(m, angle) {
+  const w = m.wr, t = breathTime * 5 + (m.swayPhase ?? 0);
+  ctx.save(); ctx.rotate(-angle); ctx.globalAlpha = 0.20; ctx.fillStyle = "#1c2a44";
+  ctx.beginPath(); ctx.ellipse(10, 24, 16, 22, angle, 0, Math.PI * 2); ctx.fill(); ctx.restore();   // 雲海に落ちる影
+  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.2;   // 風を切る筋
+  ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(-44, -12); ctx.moveTo(-18, 12); ctx.lineTo(-44, 12); ctx.stroke();
+  ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 2;   // 尾の帯
+  ctx.beginPath(); ctx.moveTo(-10, 0);
+  ctx.quadraticCurveTo(-24, Math.sin(t) * 5, -36, Math.sin(t + 1.4) * 7); ctx.stroke();
+  const flap = 1 + Math.sin(t * 1.3) * 0.04;   // 翼がたわんで風をはらむ
+  ctx.fillStyle = "#f3e9cf"; ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-13, -27 * flap); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#d4604a";
+  ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-13, 27 * flap); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 1.6;   // 骨
+  ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-5, 0); ctx.stroke();
+  if (w && w.throwT > 0) {   // 槍を投げる腕（投げた向きへ振り出す）
+    const local = w.aim - angle, k = w.throwT / WIND_RIDER_THROW_FX;
+    ctx.strokeStyle = "#c8a070"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(local) * 13 * k, Math.sin(local) * 13 * k); ctx.stroke();
+  }
+  ctx.fillStyle = m.def.color; ctx.strokeStyle = "#3a4458"; ctx.lineWidth = 1.2;   // 翼にぶら下がる兵
+  ctx.beginPath(); ctx.arc(2, 0, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#b8bcc8"; ctx.beginPath(); ctx.arc(3, 0, 2.4, 0, Math.PI * 2); ctx.fill();   // 兜
+}
+
+// ---------------------------------------------------------------------
+// 描画
+// ---------------------------------------------------------------------
+/** 島の円の和を、ずらして塗る。arc ごとに moveTo して、円どうしを線でつながない。 */
+function skyFillLobes(bctx, isl, dx, dy, grow, style) {
+  bctx.fillStyle = style;
+  bctx.beginPath();
+  for (const lobe of isl.lobes) {
+    bctx.moveTo(lobe.x + dx + lobe.r + grow, lobe.y + dy);
+    bctx.arc(lobe.x + dx, lobe.y + dy, lobe.r + grow, 0, Math.PI * 2);
+  }
+  bctx.fill();
+}
+
+/** 雲海：ステージ全体に敷く柔らかい雲の塊（白とやや青い影）。ステージ生成時に決めた patches を使う。 */
+function drawSkyCloudSea(bctx, bounds) {
+  for (let k = 0; k < groundDetailPatches.length; k++) {
+    const p = groundDetailPatches[k];
+    const reach = Math.max(p.rx, p.ry) * 1.3;
+    if (!layerBoundsHitCircle(bounds, p.x, p.y, reach)) continue;
+    bctx.save();
+    bctx.translate(p.x, p.y); bctx.rotate(p.rot); bctx.scale(1, p.ry / p.rx);
+    const grad = bctx.createRadialGradient(0, 0, 0, 0, 0, p.rx);
+    if (p.light) { grad.addColorStop(0, "rgba(255,255,255,0.78)"); grad.addColorStop(0.6, "rgba(255,255,255,0.34)"); grad.addColorStop(1, "rgba(255,255,255,0)"); }
+    else         { grad.addColorStop(0, "rgba(120,150,190,0.30)"); grad.addColorStop(1, "rgba(120,150,190,0)"); }
+    bctx.fillStyle = grad;
+    bctx.beginPath(); bctx.arc(0, 0, p.rx, 0, Math.PI * 2); bctx.fill();
+    bctx.restore();
+  }
+  bctx.fillStyle = "rgba(255,255,255,0.45)";   // 雲のちぎれ（細かい白の横長）
+  for (let k = 0; k < groundDetailSpeckles.length; k++) {
+    const s = groundDetailSpeckles[k];
+    if (!s.light || !layerBoundsHitCircle(bounds, s.x, s.y, 20)) continue;
+    bctx.beginPath(); bctx.ellipse(s.x, s.y, s.size * 7, s.size * 2.2, 0, 0, Math.PI * 2); bctx.fill();
+  }
+}
+
+/** 浮島を地面レイヤーに焼く：影（雲海に落ちる）→ 岩肌 → 芝の縁 → 芝 → むら・木。天空城の島には石の台座。 */
+function drawSkyIslands(bctx, bounds) {
+  for (const isl of skyIslands) {
+    if (!layerBoundsHitCircle(bounds, isl.cx + SKY_SHADOW_DX * 0.5, isl.cy + SKY_SHADOW_DY * 0.5,
+                              isl.bound + SKY_SHADOW_DY + SKY_CLIFF_DEPTH + SKY_RIM_WIDTH)) continue;
+    skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY, 14, SKY_SHADOW_SOFT_COLOR);
+    skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY, 0, SKY_SHADOW_COLOR);
+    skyFillLobes(bctx, isl, 0, SKY_CLIFF_DEPTH, 0, SKY_CLIFF_DARK);
+    skyFillLobes(bctx, isl, 0, SKY_CLIFF_DEPTH * 0.5, 0, SKY_CLIFF_LIGHT);
+    skyFillLobes(bctx, isl, 0, 0, SKY_RIM_WIDTH, SKY_GRASS_RIM);
+    skyFillLobes(bctx, isl, 0, 0, 0, SKY_GRASS_COLOR);
+    for (const p of isl.patches) {
+      bctx.fillStyle = p.light ? "rgba(190,225,140,0.22)" : "rgba(30,70,30,0.18)";
+      bctx.beginPath(); bctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); bctx.fill();
+    }
+    for (const t of isl.trees) {
+      bctx.fillStyle = "rgba(20,50,25,0.28)";
+      bctx.beginPath(); bctx.arc(t.x + 3, t.y + 4, t.r, 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = t.shade < 0.5 ? "#3f7440" : "#4d8a48";
+      bctx.beginPath(); bctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = "rgba(200,240,160,0.30)";
+      bctx.beginPath(); bctx.arc(t.x - t.r * 0.3, t.y - t.r * 0.3, t.r * 0.45, 0, Math.PI * 2); bctx.fill();
+    }
+    if (isl.kind === "capital") {   // 天空城：白い石の台座（城壁の輪の内側）
+      bctx.fillStyle = SKY_STONE_EDGE; bctx.beginPath(); bctx.arc(isl.cx, isl.cy, WALL_OUTER_RING_RADIUS - 28, 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = SKY_STONE_COLOR; bctx.beginPath(); bctx.arc(isl.cx, isl.cy, WALL_OUTER_RING_RADIUS - 40, 0, Math.PI * 2); bctx.fill();
+      bctx.strokeStyle = "rgba(120,128,136,0.45)"; bctx.lineWidth = 3;
+      for (const r of [150, 260, 360]) { bctx.beginPath(); bctx.arc(isl.cx, isl.cy, r, 0, Math.PI * 2); bctx.stroke(); }
+    }
+  }
+}
+
+/** 大きな雲の影を1枚だけ焼いた絵（半透明の放射グラデーション）。 */
+function skyShadowSpriteCanvas() {
+  if (skyShadowSprite) return skyShadowSprite;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = SKY_SHADOW_SPRITE;
+  const c = cv.getContext("2d"), h = SKY_SHADOW_SPRITE / 2;
+  const grad = c.createRadialGradient(h, h, 0, h, h, h);
+  grad.addColorStop(0, "rgba(34,52,92,0.95)"); grad.addColorStop(0.55, "rgba(34,52,92,0.55)"); grad.addColorStop(1, "rgba(34,52,92,0)");
+  c.fillStyle = grad; c.fillRect(0, 0, SKY_SHADOW_SPRITE, SKY_SHADOW_SPRITE);
+  skyShadowSprite = cv;
+  return cv;
+}
+
+/**
+ * 雲の影：風の向きにゆっくり流れる大きな柔らかい影。町・地面・地上の敵の上に落ちる（竜の下）。
+ * 影は10枚だけで、画面に掛かるものだけ描く（1枚は円3〜4個ぶんの drawImage）。
+ */
+function drawSkylandCloudShadows() {
+  if (worldShape !== SHAPE_SKYLAND || skyCloudShadows.length === 0) return;
+  const sprite = skyShadowSpriteCanvas();
+  const vb = getViewBoundsWorld(0);
+  const span = WORLD_W + SKY_CLOUD_SHADOW_WRAP * 2, spanY = WORLD_H + SKY_CLOUD_SHADOW_WRAP * 2;
+  const drift = breathTime * SKY_CLOUD_SHADOW_SPEED;
+  ctx.save();
+  ctx.globalAlpha = SKY_CLOUD_SHADOW_ALPHA;
+  for (const s of skyCloudShadows) {
+    const x = (((s.x + SKY_WIND_X * drift + SKY_CLOUD_SHADOW_WRAP) % span) + span) % span - SKY_CLOUD_SHADOW_WRAP;
+    const y = (((s.y + SKY_WIND_Y * drift + SKY_CLOUD_SHADOW_WRAP) % spanY) + spanY) % spanY - SKY_CLOUD_SHADOW_WRAP;
+    if (x + s.reach < vb.minX || x - s.reach > vb.maxX || y + s.reach < vb.minY || y - s.reach > vb.maxY) continue;
+    for (const b of s.blobs) ctx.drawImage(sprite, x + b.dx - b.r, y + b.dy - b.r, b.r * 2, b.r * 2);
+  }
+  ctx.restore();
+}
+
+/** 風の筋：画面に重ねる白い細い線（画面座標）。風の向きに流れ、カメラが動くと少しだけ遅れてついてくる。 */
+function drawSkylandWind() {
+  if (worldShape !== SHAPE_SKYLAND || skyWindStreaks.length === 0) return;
+  const w = viewW + SKY_WIND_PAD * 2, h = viewH + SKY_WIND_PAD * 2;
+  const camX = cam.x * cam.scale * SKY_WIND_PARALLAX, camY = cam.y * cam.scale * SKY_WIND_PARALLAX;
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const s of skyWindStreaks) {
+    const along = breathTime * s.speed;
+    const x = (((s.u * w + SKY_WIND_X * along - camX) % w) + w) % w - SKY_WIND_PAD;
+    const y = (((s.v * h + SKY_WIND_Y * along - camY) % h) + h) % h - SKY_WIND_PAD;
+    const tx = x - SKY_WIND_X * s.len, ty = y - SKY_WIND_Y * s.len;
+    ctx.globalAlpha = s.alpha; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = s.width;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.quadraticCurveTo((x + tx) / 2 - SKY_WIND_Y * 8, (y + ty) / 2 + SKY_WIND_X * 8, tx, ty);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** ミニマップの下地に島を緑で描く。 */
+function drawSkyIslandsOnMinimap(mctx, scaleX, scaleY) {
+  mctx.fillStyle = "rgba(105,152,90,0.9)";
+  for (const isl of skyIslands) for (const lobe of isl.lobes) {
+    mctx.beginPath(); mctx.arc(lobe.x * scaleX, lobe.y * scaleY, Math.max(1, lobe.r * scaleX), 0, Math.PI * 2); mctx.fill();
+  }
+}
+
+/** 凧の絵（菱形・尾）。上に雷雲（charge＝0〜1で暗くなる） */
+function drawKiteShape(x, y, charge, flash, phase) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(breathTime * 2 + phase) * 0.2);
+  ctx.fillStyle = "#d84040"; ctx.strokeStyle = "#f0e8d8"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 0); ctx.lineTo(0, 13); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, 13); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke();
+  ctx.strokeStyle = "#f0e8d8"; ctx.beginPath(); ctx.moveTo(0, 13); ctx.quadraticCurveTo(5, 20, 0, 27); ctx.stroke();
+  ctx.restore();
+  if (charge > 0) {
+    ctx.globalAlpha = 0.25 + 0.55 * charge;
+    ctx.fillStyle = charge > 0.7 && Math.sin(breathTime * 30) > 0.6 ? "#9aa0b8" : "#3a3e52";
+    for (const [ox, oy, r] of [[-14, -22, 13], [4, -26, 15], [18, -20, 11], [0, -16, 12]]) { ctx.beginPath(); ctx.arc(x + ox, y + oy, r * (0.7 + 0.3 * charge), 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+  if (flash > 0) {
+    ctx.globalAlpha = Math.min(1, flash * 3);
+    ctx.strokeStyle = "#fff6a0"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, KITE_SPLASH_R, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 6, y - 40); ctx.lineTo(x - 4, y - 18); ctx.lineTo(x + 4, y - 14); ctx.lineTo(x - 2, y); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+/** 糸（ふだんは白い細線・雷のときは黄色のジグザグ）と凧。動く敵の後に世界座標で描く */
+function drawKites() {
+  ctx.save();
+  for (const m of movers) {
+    if (!m.alive || !m.def.kite) continue;
+    const kp = kitePos(m), k = m.kt;
+    if (k && k.phase === "strike") {
+      ctx.strokeStyle = "#fff6a0"; ctx.lineWidth = 3; ctx.shadowColor = "#ffe060"; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(m.wx, m.wy);
+      const n = 9, dx = kp.x - m.wx, dy = kp.y - m.wy, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      for (let j = 1; j < n; j++) { const off = (fxRandom() - 0.5) * 14; ctx.lineTo(m.wx + dx * j / n - dy / len * off, m.wy + dy * j / n + dx / len * off); }
+      ctx.lineTo(kp.x, kp.y); ctx.stroke(); ctx.shadowBlur = 0;
+    } else {
+      ctx.strokeStyle = "rgba(240,240,250,0.7)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(m.wx, m.wy); ctx.quadraticCurveTo((m.wx + kp.x) / 2 + 8, (m.wy + kp.y) / 2 + 8, kp.x, kp.y); ctx.stroke();
+    }
+    const charge = !k ? 0 : k.phase === "charge" ? 1 - k.t / KITE_CHARGE : k.phase === "strike" ? 1 : 0;
+    drawKiteShape(kp.x, kp.y, charge, k && k.phase === "strike" ? k.t : 0, m.swayPhase ?? 0);
+  }
+  for (const f of freeKites) drawKiteShape(f.x, f.y, Math.max(0, 1 - f.next / KITE_FREE_EVERY), f.flash, f.phase);
+  ctx.restore();
+}
+
+/** 浮き機雷の絵（真俯瞰）：雲海に落ちる影・とげ・鉄の球・赤い灯（竜が近いと速く点滅） */
+function drawSkyMine(m, angle) {
+  ctx.save(); ctx.rotate(-angle);
+  ctx.globalAlpha = 0.22; ctx.fillStyle = "#1c2a44";
+  ctx.beginPath(); ctx.ellipse(9, 16, 12, 8, 0, 0, Math.PI * 2); ctx.fill();   // 雲海に落ちる影（浮いて見せる）
+  ctx.globalAlpha = 1;
+  const spin = (m.mine ? m.mine.ph : 0) * 0.6;
+  ctx.strokeStyle = "#3a4458"; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let k = 0; k < 8; k++) {
+    const a = spin + k * Math.PI / 4;
+    ctx.moveTo(Math.cos(a) * 8, Math.sin(a) * 8); ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14);
+  }
+  ctx.stroke();
+  ctx.fillStyle = m.def.color; ctx.strokeStyle = "#2a3040"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.beginPath(); ctx.arc(-3, -3, 3.5, 0, Math.PI * 2); ctx.fill();
+  const near = m.mine ? m.mine.near : 0;
+  const on = Math.sin(breathTime * (near ? 16 : 4) + (m.mine ? m.mine.ph * 3 : 0)) > 0;
+  ctx.fillStyle = on ? "#ff4040" : "#701818";
+  ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+  if (on && near) { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
+/** 移動敵の描画（本体＋HPバー＋衝撃波リング）。ワールド座標系で呼ぶ。 */
+/** 案帳 DT-239 手直し: 鎌付き戦車を車体と鎌の2枚の絵で組み立てる（ctx は車体の位置・進む向き(+x)に回してある）。
+ *  鎌の軸を右の車輪に付け、刃の上を光が走る（見た目だけ）。絵が無ければ false */
+function drawScytheChariotSprite(m) {
+  const body = enemyImages.scythe_chariot_body, blade = enemyImages.scythe_blade;
+  if (!body || !blade) return false;
+  const A = SCYTHE_ART, g = scytheGeomFor(m.def);
+  ctx.save();
+  ctx.rotate(Math.PI / 2);   // 絵は前が上
+  ctx.drawImage(body, -A.bodyPx * g.bodyW, -A.bodyPy * g.bodyH, g.bodyW, g.bodyH);
+  ctx.drawImage(blade, g.bladeX, g.bladeY, g.bladeW, g.bladeH);
+  // 光：刃の内側の縁（絵の実測を2次曲線で近似）を付け根から切っ先へ走る
+  const ph = ((breathTime + (m.swayPhase ?? 0)) % A.glintPeriod) / A.glintPeriod;
+  const RUN = 0.45;   // 1周期のうち光が走っている割合
+  if (ph < RUN) {
+    const k = ph / RUN, a = Math.sin(Math.PI * k), u = 1 - k;
+    const ex = u * u * 0.19 + 2 * u * k * 0.75 + k * k * 0.97;
+    const ey = u * u * 0.69 + 2 * u * k * 0.73 + k * k * 0.06;
+    const gx = g.bladeX + ex * g.bladeW, gy = g.bladeY + ey * g.bladeH;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.3 * a;
+    ctx.drawImage(blade, g.bladeX, g.bladeY, g.bladeW, g.bladeH);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = "#ffffff";
+    const r = 1.2 + 4.5 * a;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - r); ctx.lineTo(gx + r * 0.22, gy - r * 0.22); ctx.lineTo(gx + r, gy); ctx.lineTo(gx + r * 0.22, gy + r * 0.22);
+    ctx.lineTo(gx, gy + r); ctx.lineTo(gx - r * 0.22, gy + r * 0.22); ctx.lineTo(gx - r, gy); ctx.lineTo(gx - r * 0.22, gy - r * 0.22);
+    ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  return true;
+}

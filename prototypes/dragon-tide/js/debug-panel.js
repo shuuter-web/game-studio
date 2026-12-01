@@ -1,8 +1,9 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide のデバッグパネル（案帳 DT-639 で index.html から分けた）
+// Dragon Tide のデバッグパネルとデバッグ表示（敵の名札・群れの計測）・ボタンの押し方の共通部分（dbgTap・uiTap）（案帳 DT-671 で役割ごとに並べ直した）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
+// 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
 // -----------------------------------------------------------------
@@ -788,4 +789,206 @@ if (DEBUG_FEATURES_ENABLED) {   // v3.90.0（DT-517）: デバッグの入口は
   window.addEventListener("keydown", (e) => {
     if (e.key === "n" || e.key === "N") debugAdvanceStage();
   });
+}
+
+const DEBUG_RECOIL_STEPS = [null, 0, 40, 100, 240];
+
+/**
+ * v0.44: デバッグ用の敵ラベル。名前・HP・状態（潜航中／盾の向き）を頭上に出す。
+ * 見た目が似た敵（スプライトを流用している）を**現場で見分けられない**問題への対応。
+ * カメラ変換の内側（ワールド座標）で呼ぶ。
+ */
+function drawEnemyDebugLabels() {
+  if (!debugShowEnemyLabels) return;
+  ctx.save();
+  ctx.font = "10px monospace";
+  ctx.textAlign = "center";
+  for (const m of movers) {
+    if (!m.alive) continue;
+    const name = enemyLabel(m.def.name);
+    const state = m.submerged ? " [潜航中/無敵]" : "";
+    const text = `${name} ${Math.max(0, Math.ceil(m.hp))}/${m.maxHp}${state}`;
+    const y = m.wy - m.def.radius - 12;
+    const w = ctx.measureText(text).width + 8;
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(m.wx - w / 2, y - 10, w, 13);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = m.submerged ? "#ffd080" : "#e8f4ff";
+    ctx.fillText(text, m.wx, y);
+    // 盾持ちは弾かれる向きが分かるように扇を出す
+    if (m.def.shieldArc !== undefined) {
+      const ang = Math.atan2(m.headingY, m.headingX);
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = "#9fd8ff";
+      ctx.beginPath();
+      ctx.moveTo(m.wx, m.wy);
+      ctx.arc(m.wx, m.wy, m.def.radius + 26, ang - m.def.shieldArc, ang + m.def.shieldArc);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+}
+
+/** ワールド座標: 重心の十字・速度の矢印・広がりの楕円。カメラ変換の内側で呼ぶ。 */
+function drawFlockMetricsWorld() {
+  if (!debugShowFlockMetrics) return;
+  const m = flockMetrics;
+  if (m.count === 0) return;
+
+  const hx = Math.cos(m.heading), hy = Math.sin(m.heading);
+
+  ctx.save();
+
+  // 広がりの楕円（進行方向 = 長軸側に描くので、槍か壁かが形で分かる）
+  ctx.strokeStyle = "rgba(120, 230, 255, 0.55)";
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  ctx.ellipse(m.cx, m.cy, Math.max(4, m.spreadLong), Math.max(4, m.spreadLat), m.heading, 0, Math.PI * 2);
+  ctx.stroke();
+  // 最も外れている個体までの円（薄く）
+  ctx.globalAlpha = 0.35;
+  ctx.setLineDash([3, 9]);
+  ctx.beginPath();
+  ctx.arc(m.cx, m.cy, Math.max(4, m.radiusMax), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+
+  // 重心の十字
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(m.cx - 9, m.cy); ctx.lineTo(m.cx + 9, m.cy);
+  ctx.moveTo(m.cx, m.cy - 9); ctx.lineTo(m.cx, m.cy + 9);
+  ctx.stroke();
+
+  // 速度の矢印（長さは速さに比例。maxSpeed で 90px になるよう正規化）
+  const maxSp = mv().maxSpeed || 160;
+  const len = 18 + 72 * Math.min(1.4, m.speed / maxSp);
+  const tipX = m.cx + hx * len, tipY = m.cy + hy * len;
+  ctx.strokeStyle = "rgba(255, 210, 90, 0.95)";
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(m.cx, m.cy); ctx.lineTo(tipX, tipY);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255, 210, 90, 0.95)";
+  ctx.beginPath();
+  ctx.moveTo(tipX + hx * 9, tipY + hy * 9);
+  ctx.lineTo(tipX - hy * 6, tipY + hx * 6);
+  ctx.lineTo(tipX + hy * 6, tipY - hx * 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // 旋回度の弧（回っているときだけ。向きが符号で分かる）
+  if (Math.abs(flockMetricsSmooth.swirl) > 0.12) {
+    const sw = flockMetricsSmooth.swirl;
+    const r  = Math.max(12, m.spread);
+    const a0 = m.heading;
+    const a1 = a0 + Math.sign(sw) * Math.min(Math.PI * 1.6, Math.abs(sw) * Math.PI * 1.6);
+    ctx.strokeStyle = sw > 0 ? "rgba(140, 255, 170, 0.9)" : "rgba(255, 150, 200, 0.9)";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(m.cx, m.cy, r, a0, a1, sw < 0);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+/** スクリーン座標: 数値パネル。カメラ変換の外（ctx.restore の後）で呼ぶ。 */
+function drawFlockMetricsPanel() {
+  if (!debugShowFlockMetrics) return;
+  const m = flockMetrics;
+  const s = flockMetricsSmooth;
+  const deg = (m.heading * 180 / Math.PI + 360) % 360;
+
+  const rows = [
+    ["重心速度", `${s.speed.toFixed(2)} px/s  ${deg.toFixed(0)}°`],
+    ["旋回",     `${(s.turnRate * 180 / Math.PI).toFixed(0)} °/s`],
+    ["広がり",   `σ ${s.spread.toFixed(0)}  max ${m.radiusMax.toFixed(0)} px`],
+    ["縦横",     `${s.aspect.toFixed(2)}  (縦${m.spreadLong.toFixed(0)} / 横${m.spreadLat.toFixed(0)})`],
+    ["整列度",   s.polar.toFixed(2)],
+    ["旋回度",   s.swirl.toFixed(2)],
+    ["最近接",   `平均 ${s.nnMean.toFixed(1)}  最小 ${m.nnMin.toFixed(1)} px`],
+    ["速さのばらつき", `±${m.speedSd.toFixed(0)} px/s`],
+    // v0.87: この2行が突進のしきい値を詰めるための本体。
+    // 速度比がしきい値に届いているかを目で見て判断する
+    ["速度比",   `${(chargeSpeedFrac * 100).toFixed(1)}% / 入 ${(effChargeEnterFrac() * 100).toFixed(1)}%`],
+    ["突進",     !isChargeUnlocked()
+       ? "未解禁（★一斉突撃）"
+       : chargeCount > 0
+         ? `${chargeActive ? "群れON" : "個体のみ"} ${chargeCount}/${countAliveBoids()}体  ` +
+           `溜め ${(chargeLevel * 100).toFixed(0)}%  ×${(1 + (effChargeDamageMult() - 1) * chargeLevel).toFixed(2)}`
+         : `OFF 最高${(chargePeakLevel * 100).toFixed(0)}%`],
+    ["ブレス角", effBreathArcDeg() >= BREATH_ARC_FULL_DEG
+       ? "全方位（制限なし）"
+       : `${effBreathArcDeg().toFixed(0)}°  (初期 ${sp().breathArcDeg}°)`],
+    ["被ダメ軽減", !isChargeUnlocked()
+       ? "—"
+       : hasChargeGuard()
+         ? `-${(chargeDamageReductionNow() * 100).toFixed(0)}%  (最大 -${(effChargeDamageReduction() * 100).toFixed(0)}%)`
+         : "なし（衝角波は尖った形）"],
+  ];
+
+  // パネルは canvas に描くが HUD は DOM なので、重なると HUD に隠される。
+  // v2.8.0: HUDの行数・位置が変わっても追随するよう、左上HUDの実寸から下端を取る
+  // （定数で96pxと書いていたら HUD を1行増やした時点で重なった）。
+  const hudBottom = document.getElementById("hud-left").getBoundingClientRect().bottom;
+  const x = 8, y = Math.round(hudBottom) + 8, w = 224, lh = 15, pad = 7;
+  const barBlock = 20;   // 末尾の整列度・旋回度バーの分
+  const h = pad * 2 + 14 + rows.length * lh + barBlock;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(6, 12, 20, 0.72)";
+  ctx.strokeStyle = chargeCount > 0 ? "rgba(255, 230, 150, 0.95)" : "rgba(120, 230, 255, 0.45)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = "bold 10px ui-monospace, Menlo, Consolas, monospace";
+  ctx.fillStyle = "rgba(120, 230, 255, 0.95)";
+  ctx.textBaseline = "top";
+  ctx.fillText(`FLOCK METRICS  n=${m.count}`, x + pad, y + pad);
+
+  ctx.font = "10px ui-monospace, Menlo, Consolas, monospace";
+  let ry = y + pad + 15;
+  for (const [label, value] of rows) {
+    ctx.fillStyle = "rgba(190, 205, 220, 0.85)";
+    ctx.fillText(label, x + pad, ry);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.fillText(value, x + pad + 84, ry);
+    ry += lh;
+  }
+
+  // 整列度と旋回度はバーでも出す（0..1 / -1..1 の読み取りは数字より棒が速い）
+  const barX = x + pad, barW = w - pad * 2;
+  drawMetricBar(barX, ry + 3, barW, 4, s.polar, 0, 1, "rgba(120,230,255,0.9)");
+  drawMetricBar(barX, ry + 11, barW, 4, s.swirl, -1, 1,
+                s.swirl > 0 ? "rgba(140,255,170,0.9)" : "rgba(255,150,200,0.9)");
+  ctx.restore();
+}
+
+/** パネル内の小さな横棒。min..max を枠、value を塗りで示す（0 が中央の場合も扱う）。 */
+function drawMetricBar(x, y, w, h, value, min, max, color) {
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.fillRect(x, y, w, h);
+  const t = Math.max(0, Math.min(1, (value - min) / (max - min)));
+  ctx.fillStyle = color;
+  if (min < 0) {
+    const mid = x + w * (-min / (max - min));
+    const px2 = x + w * t;
+    ctx.fillRect(Math.min(mid, px2), y, Math.abs(px2 - mid), h);
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillRect(mid - 0.5, y - 1, 1, h + 2);
+  } else {
+    ctx.fillRect(x, y, w * t, h);
+  }
 }
