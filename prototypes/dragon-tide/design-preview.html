@@ -92,11 +92,12 @@ code{font-size:12px}
   // 右の翼だけ 0.6 倍で描く（ゲームに入れるとき、翼の大きさを左右で変える仕組みと、2列の片方を鏡写しにする仕組みを足す）
 </pre></details></section>
 <section id="wisp"><h2>鬼火（wisp）— 竜ではなく本当の鬼火に（11/30 DT-660 やり直し）</h2><p class="d">Shooter「鬼火は竜ではありません。マジの鬼火です」「今は単なる円なので、もう少し鬼火らしくしたいです」（11/29）。ゲーム中の鬼火は竜の絵を使わず、群れを<strong>灯</strong>（線に沿って並ぶ光の玉。竜が多い灯ほど大きい）で描いている。その灯を<strong>人魂の形の鬼火</strong>にする案：<strong>丸い頭が進む向きの先</strong>、<strong>細る尾が来た道へ S 字に揺れながらたなびき</strong>、尾の縁から<strong>小さな炎の舌がちぎれて後ろへ流れて消える</strong>。芯は白、外へ水色・青と重ね、頭のまわりに淡い青のにじみ（宝石とは違う光らせ方）。取り憑かれた建物の屋根の火も同じ鬼火を上向きに立てる。灯の並び・大きさ・灯るときの輪・当たりは今のまま（<strong>描き方だけの違い</strong>）。</p>
+<p class="d"><strong>12/2 直し</strong>（Shooter「真ん中にコアとなる丸は欲しい」「ぼかしが入った分以前より小さく見えており、脈動みたいな拡大縮小のダイナミズムが弱まっています。もう少し大小つけて」）：①頭の真ん中に<strong>縁のくっきりした白いコアの丸と細い輪</strong>を入れた（まわりの炎は白から水色に下げて、コアが溶けないように）。②頭を灯の大きさの1.3倍→<strong>1.75倍</strong>にして、にじみまで含めて丸い灯より大きく見えるようにした。③脈動を丸い灯の 0.85〜1.0 倍から<strong>0.7〜1.3 倍</strong>に広げた（速さは同じ）。④大きくなった鬼火どうしが重なって真っ白に飛ばないよう、足し合わせずに1つずつ重ね、先頭から最後尾へ描く（どの灯も頭とコアが前の灯の尾の上に来る）。</p>
 <p class="d">下の動く見本は、ゲームの <code>js/render-dragon-species.js</code>（数値は <code>js/dragon-species.js</code>）の描く関数そのもの（<code>drawWispOrb</code>＝いま・<code>drawWispFlame</code>＝案）を読み込んで描いている。左がいま（丸い灯）、右が案。上段はゲームと同じ大きさ（灯の間 30px・竜1体の灯の半径 7px）、下段は3倍に拡大。<strong>ゲームはまだ丸い灯のまま</strong>で、OK なら <code>WISP_LOOK</code> を <code>"orb"</code> から <code>"flame"</code> に替えるだけで入る。</p>
 <canvas id="wispCanvas" width="720" height="430" style="max-width:100%;height:auto;border-radius:8px;background:#1f3a1c"></canvas>
 <div class="row"><figure><img src="assets/design_candidates/preview_wisp_flame.png" alt=""><figcaption>止めた絵（同じ見本の1コマ。左いま・右案）</figcaption></figure></div>
 <div class="row"><figure><img src="assets/design_candidates/preview_wisp_game_orb.png" alt=""><figcaption>ゲームの画面（いま：丸い灯。オートプレイ・シード4242・約24秒）</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_wisp_game_flame.png" alt=""><figcaption>ゲームの画面（案：WISP_LOOK を "flame" にした写しで同じ場面）</figcaption></figure></div>
+<figure><img src="assets/design_candidates/preview_wisp_game_flame.png" alt=""><figcaption>ゲームの画面（案：WISP_LOOK を "flame" にした写しで同じ場面・12/2 の直し入り）</figcaption></figure></div>
 <div class="row"><figure class="tiny"><div><img src="assets/design_candidates/preview_wisp_now.png" alt=""></div><figcaption>くらべ：11/28 の時点の図鑑の絵（借りている氷竜の絵）。11/28 に作った竜の絵は<a href="#spirit">霊竜（spirit）</a>に移した</figcaption></figure></div></section>
 <section id="spirit"><h2>霊竜（spirit・新しい竜種の候補）</h2><p class="d">11/28 に鬼火の本デザインとして作った竜の絵を、Shooter「鬼火は竜ではありません。マジの鬼火です。作ってくれた竜のデザイン自体は何かに使えそうなので別途保存の上別チケットにして下さい。ひとまず名前は霊竜で」（11/29）のとおり、<strong>新しい竜種「霊竜」の候補</strong>として別に取っておく（ゲームには入れていない。絵の名前も dragon_wisp_* から dragon_spirit_* に変えた）。青白い炎でできた霊の竜：背と後頭部から炎のたてがみ・うつろに光る白い目・炎に溶けて消える尻尾（鬼火用に作ったので尻尾は絵の中。竜種にするときに尻尾をゲームが描くか決める）。翼は後ろへたなびく青い炎の舌</p><div class="row">
 <figure><img src="assets/design_candidates/preview_spirit_new.png" alt=""><figcaption>霊竜のデザイン（11/28 に鬼火用に作った絵）</figcaption></figure>
@@ -213,9 +214,10 @@ const MAX_BOIDS = 0, TARGET_NONE = "none", TARGET_AIM = "aim";
     const lamps = [];
     for (let k = 0; k < n; k++) { const d = front - (n - 1 - k) * GAP; const p = path(d, 0, 0, sx, sy); lamps.push({ x: p.x, y: p.y, born: (hop - (n - 1 - k)) * HOP }); }
     c.save(); c.translate(ox, oy); c.scale(zoom, zoom); c.globalCompositeOperation = "lighter";
-    for (let k = 0; k < n; k++) {
+    for (let i = 0; i < n; i++) {
+      const k = flame ? n - 1 - i : i;   // 案はゲームと同じく先頭から最後尾へ描く（頭が前の灯の尾の上に来る）
       const L = lamps[k], cnt = cnts[k % cnts.length];
-      const grow = Math.min(1, (t - L.born) / 0.15), flick = 0.85 + 0.15 * Math.sin(t * 9 + k * 1.7);
+      const grow = Math.min(1, (t - L.born) / 0.15), flick = flame ? wispFlamePulse(t, k) : 0.85 + 0.15 * Math.sin(t * 9 + k * 1.7);
       const R = WISP_LAMP_R * Math.sqrt(cnt) * flick * (0.4 + 0.6 * grow);
       if (flame) { const a = k > 0 ? lamps[k - 1] : L, b = k > 0 ? L : lamps[1]; drawWispFlame(c, L.x, L.y, Math.atan2(b.y - a.y, b.x - a.x), R, t, k + hop); }
       else drawWispOrb(c, L.x, L.y, R);
