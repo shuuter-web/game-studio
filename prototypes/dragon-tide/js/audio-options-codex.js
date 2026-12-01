@@ -99,7 +99,7 @@ function soundBgmVolume() { const v = soundOptions().bgmVolume; return typeof v 
 const SOUND_TITLE_SONG = "title";
 /** いま鳴らすべき曲の id（地図があって地域が決まっていればその地域の曲） */
 function soundWantedSongId() {
-  if (gameState === "title" || !settlements.length) return SOUND_TITLE_SONG;
+  if (gameState === "title" || onTitleBgRun() || !settlements.length) return SOUND_TITLE_SONG;   // v3.271.0: タイトルの裏のランもタイトルの曲
   const shape = STAGE_SHAPES[worldShape];
   return shape && soundMusicBase && soundMusicBase.songs[shape.id] ? shape.id : SOUND_TITLE_SONG;
 }
@@ -655,7 +655,7 @@ function optDamageNumbers() { return optGet("damageNumbers"); }
 function optDragonDamageNumbers() { return optGet("dragonDamageNumbers"); }
 
 const optionsOverlayEl = document.getElementById("options-overlay");
-function openOptions()  { renderOptions(); optionsOverlayEl.classList.add("visible"); }
+function openOptions()  { leaveTitleBgRun(); renderOptions(); optionsOverlayEl.classList.add("visible"); }   // v3.271.0: 裏のランを止めてから（保存が効くように）
 function closeOptions() { optionsOverlayEl.classList.remove("visible"); refreshTitleMenu(); }
 
 function renderOptions() {
@@ -778,7 +778,7 @@ function renderOptions() {
 
 const codexOverlayEl = document.getElementById("codex-overlay");
 let codexTab = "enemy";   // "enemy" | "building" | "region" | "shot" | "dragon" | "misc" | "special" | "card" | "lore"
-function openCodex()  { codexTab = "enemy"; renderCodex(); codexOverlayEl.classList.add("visible"); }
+function openCodex()  { leaveTitleBgRun(); codexTab = "enemy"; renderCodex(); codexOverlayEl.classList.add("visible"); }
 function closeCodex() { codexOverlayEl.classList.remove("visible"); refreshTitleMenu(); }
 
 function renderCodex() {
@@ -2644,6 +2644,9 @@ function appendTitleBubble(key, text) {
 // 初回ラン：ヒント「TAP TO START」＋背景タップで即開始。
 // 2回目以降：メニューボタン（つづきから／はじめる）。背景タップは無効。
 function refreshTitleMenu() {
+  // v3.271.0（DT-642 5回目）: タイトルの上の画面（竜晶・チャレンジ・図鑑・オプション・竜選び）を閉じてタイトルに戻ったら、裏のランをまた回す。
+  // 閉じる処理はタイトルを出す前にここを呼ぶものもあるので、その処理が終わってから確かめる（開いている画面があれば始めない）
+  queueMicrotask(startTitleBgRun);
   const first = isFirstEverRun();
   // 案帳 DT-672: 前回プレイ中に落ちた（タブが落ちた・エラー）ときの知らせ。詳しくは 📝 の報告の文に入る。
   // DT-672 手直し: メニューの中に置くと、メニューを出さない画面（初めてのラン・言語選び）で出なかったので、メニューの外の専用の枠に出す
@@ -2695,11 +2698,12 @@ function refreshTitleMenu() {
   appendTitleBubble("start", STRINGS.titleBubbleStart);
 
   // v3.229.0（案帳 DT-642 2回目）: ヴァルハラ（ランを終えた群れを眺める）。DT-631: 竜晶を使う画面で解放したら出す（群れがまだ無くても入れる）
-  if (!autoplayActive && isValhallaUnlocked()) {
+  // v3.271.0（DT-642 5回目）: 入ると裏のランの上にヴァルハラのメニュー
+  if ((!autoplayActive || titleBgRun) && isValhallaUnlocked()) {
     const vBtn = document.createElement("button");
     vBtn.className = "title-btn";
     vBtn.textContent = STRINGS.valhallaOpen(loadValhalla().length);
-    uiTap(vBtn, (e) => { openValhalla(); });
+    uiTap(vBtn, (e) => { enterValhalla(); });
     titleMenuEl.appendChild(vBtn);
   }
 
@@ -2793,6 +2797,7 @@ function stageStartFlockCount() {
 // v3.0.0: 1ラン＝8ステージ。竜種を選んでから、ステージごとに地域を3択で選ぶ（Shooter指示）。
 // 初回だけは竜種も地域も選ばせず、火竜×大陸で即開始する。
 function onTitleStart() {
+  leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから
   if (gameState !== "title") return;
   if (isFirstEverRun()) beginRun("fire");
   else showSpeciesSelect();

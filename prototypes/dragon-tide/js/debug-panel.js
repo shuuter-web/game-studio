@@ -777,6 +777,7 @@ function renderDebugPanel() {
 function toggleDebugPanel(force) {
   if (!DEBUG_FEATURES_ENABLED) return;   // v3.90.0（DT-517）: 製品版では開かない
   debugPanelOpen = (typeof force === "boolean") ? force : !debugPanelOpen;
+  if (debugPanelOpen) leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから（デバッグの操作が裏のランに効かないように）
   if (debugPanelOpen) { renderDebugPanel(); debugPanelEl.classList.add("visible"); }
   else debugPanelEl.classList.remove("visible");
 }

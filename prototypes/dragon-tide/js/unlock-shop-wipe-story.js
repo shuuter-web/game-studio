@@ -1062,6 +1062,7 @@ function speciesChoicesByUnlockEase() {
 // 竜種選択メニュー（レベルアップ用オーバーレイを流用）。
 let speciesSelectForAutoplay = false;   // v3.123.0（DT-538 手直し）: 竜の一覧をオートプレイの竜選びとして開いているか
 function showSpeciesSelect(forAutoplay = false) {
+  leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから
   if (gameState !== "title") return;
   speciesSelecting = true;
   speciesSelectForAutoplay = forAutoplay;
@@ -1306,6 +1307,7 @@ document.addEventListener("visibilitychange", () => {
 
 // タイトルの「つづきから」。保存済みステージ開始状態を復元して再開する。
 function resumeRun() {
+  leaveTitleBgRun();   // v3.271.0（DT-642 5回目）
   if (gameState !== "title") return;
   const save = loadRunSave();
   if (!save) { refreshTitleMenu(); return; }

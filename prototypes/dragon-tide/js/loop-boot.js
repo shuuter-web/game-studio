@@ -433,7 +433,9 @@ function tick() {
   updateGfxAuto(dtMs);   // v3.224.0（DT-066）: 重さが続いたら見た目だけの演出を減らす
   render(now);
   // v3.71.0（案帳 DT-505）: タイトル画面では上部の UI を隠す。切り替わった時だけ class を触る
-  const onTitle = gameState === "title";
+  const onTitle = gameState === "title" || titleBgRun;   // v3.271.0（DT-642 5回目）: タイトルの裏のランもタイトルの見え方（HUD・地図を出さない）
+  // ランの中の処理（世界図・ステージの始まり）はタイトルを隠すので、裏のランの間は出し直す
+  if (titleBgRun && !titleOverlayEl.classList.contains("visible")) titleOverlayEl.classList.add("visible");
   if (onTitle !== hudHiddenForTitle) { hudHiddenForTitle = onTitle; document.body.classList.toggle("on-title", onTitle); }
   if (!onTitle) drawMinimap();   // 隠れている地図は描かない
   updateHUD();
@@ -484,6 +486,8 @@ async function boot() {
   refreshTitleBest();
   refreshTitleMenu();
   titleOverlayEl.classList.add("visible");
+  migrateValhallaAiToFlocks();   // v3.271.0（DT-642 5回目）: AI の値を群れごとへ（1回だけ）
+  startTitleBgRun();             // v3.271.0: 最後にヴァルハラで選んだ群れがいれば、タイトルの裏でランを回す
   setInterval(tick, BASE_CFG.fixedStepMs);
   hideBootSplash();
 }
