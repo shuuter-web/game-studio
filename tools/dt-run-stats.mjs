@@ -272,7 +272,7 @@ if (hasResume() && outPath && fs.existsSync(path.resolve(outPath))) {
   process.stderr.write(`resume: ${results.filter(Boolean).length}/${jobs.length} ランは前の記録を使う\n`);
 }
 function hasResume() { return args.includes("--resume"); }
-// 表と進み具合は、始めた竜種で分ける（突然変異で竜種が変わっても、どの竜種で始めたランかで比べたいため）。終わりの竜種が違えば「→」で添える
+// 表と進み具合は、始めた竜種で分ける。終わりの竜種が違えば（デバッグで切り替えたときなど）「→」で添える
 const runLabel = (r) => {
   const start = r.startSpeciesName || r.startSpecies || r.species;
   // ランが終わるとタイトルに戻って竜種が火竜に戻るので、終わりの竜種は最後の記録（30秒ごと）から取る

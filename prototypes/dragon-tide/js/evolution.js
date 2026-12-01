@@ -25,10 +25,7 @@ function takenCount(id) { return upgradeCounts[id] || 0; }
 // 竜種・特殊個体それぞれの専用強化を「進化」に一本化した。三択に出るのは
 //   今の竜種のツリー ＋ 加入中の特殊個体のツリー（＋汎用・カテゴリ威力・加入カード）。
 //
-// 骨格：L1→L2→L3→L4（無分岐・見た目そのまま）→ 分岐 A／B／C のどれか1つ → 続き2つ。
-//   C は「種またぎ進化」。特殊個体の加入数が条件を満たしたときだけ分岐に並ぶ。
-//   取った瞬間、群れ全体がその場で別の竜種の**進化形**になる。前の竜種のノードは
-//   一切引き継がない代わりに、進化形は生まれつき「進化先の L1〜L4 ＋威力+20%」を持つ。
+// 骨格：L1→L2→L3→L4（無分岐・見た目そのまま）→ 分岐 A／B のどちらか1つ → 続き2つ。
 //
 // 効果は既存の eff* が読んでいる**旧カードの枚数（stack）**に換算して足し込む。
 // 例：「威力 +20%」＝ dmg_<攻撃の種類> を 0.2/0.15 枚。eff* の式（+15%/枚など）を
@@ -244,7 +241,7 @@ const SPECIES_EVO_SPEC = {
          next: [["毒の舌", { dmg: 0.20 }], ["跳ねる毒", { rate: 0.18, range: 0.15 }]] },
   },
 };
-// v3.8.0: 種またぎで入る3種
+// v3.8.0: 鮫竜・亀竜・雷雲竜
 SPECIES_EVO_SPEC.shark = {
   L: [["鋭い歯", { dmg: 0.15 }], ["突進の牙", { chgDmg: 0.35 }], ["鋭い歯・二", { dmg: 0.15 }], ["速い溜め", { chgRamp: 0.20 }]],
   A: { name: "大白鮫", tint: "#e8f0f8", scale: 1.25, eff: { hp: 0.30, chgDmg: 0.35 },
@@ -384,8 +381,6 @@ function speciesPairUnlockText(sid) {
     .map(k => STRINGS.speciesPairNeed(SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[k]].name, cx.needs[k])).join("・"));
 }
 
-// v3.6.0: 種またぎは同じレベルのまま行き来するので、専用の「進化形」は持たない（EVOLVED_FORMS は撤去）
-
 // ---- 特殊個体のツリー（§6）。効果は旧カードidと枚数で書く ----
 const SPECIAL_EVO_SPEC = {
   rainbow: { L: [["虹の吐息", { mbreath_dmg: 1 }], ["虹の鼓動", { mbreath_rate: 1 }], ["虹の吐息・二", { mbreath_dmg: 1 }], ["虹の鼓動・二", { mbreath_rate: 1 }]],
@@ -467,37 +462,28 @@ const SPECIAL_EVO_SPEC = {
 };
 
 // ---- v3.6.0: 竜のレベル・特殊個体のレベル（docs/gdd/dragon-tide-run-cycle.md §5・Shooter指示）----
-// 竜には「竜のレベル」1〜30 がある。全竜種がレベルごとの能力を持ち、種またぎしても**同じレベルのまま**行き来する
-// （火竜 Lv12 → ガーゴイル Lv12 → 火竜 Lv12）。調整しやすさのため（Shooter判断）。
-// 特殊個体も種類ごとに「特殊個体のレベル」1〜30 を持ち、別の種類に変わっても同じレベルで移る。
+// 特殊個体は種類ごとに「特殊個体のレベル」を持ち、突然変異で別の種類に変わっても同じレベルで移る。
 //
 // レベルごとの能力は手で30行書かない。竜種ごとの「伸び方の傾き」＝旧ツリーの L1〜L4 の合計を土台に、
 //   その竜種の Lv L の能力 ＝ 傾き × (L−1)/9   （Lv10 で旧 L1〜L4 と同じ、Lv30 で約3.2倍）
 // 数で数える効果（同時照射・貫通・弾数など）は切り捨て。竜種を足すときは SPECIES_EVO_SPEC に1行足すだけ。
 //
 // 同系統の分岐は Lv10 と Lv20：Lv10 で A／B（焔竜／炉竜など）、Lv20 でその分岐の2つの型から1つ。
-// 分岐は竜種ごとに覚えておく（種またぎして戻ってきても、その竜種で選んだ分岐のまま）。
-// 種またぎは竜の Lv5・Lv15・Lv25 に固定（v3.9.7・Shooter指示）。そのレベルにいる間に条件を満たしていれば、
-// 「種またぎ進化」の画面が1回だけ出る。並ぶのは「そのままレベルアップ」と種またぎだけで、どちらかを選ぶ（v3.9.8）。
+// 分岐は竜種ごとに覚えておく。
 
 const EVO_NODES = {};          // id -> カード（id / icon / rarity / max）。名前と本文は読むたびに作る
 const SPECIAL_KIND_BY_KEY = {};
 for (const k in SPECIAL_DEFS) SPECIAL_KIND_BY_KEY[SPECIAL_DEFS[k].key] = Number(k);
 
 // v3.50.0（案帳 DT-238・Shooter指示）: 細かく刻むのをやめ、以前のように**形態ごとに Lv1〜3、Lv3 で進化**する。
-//   竜も特殊個体も、形態の Lv3 に着くと「進化（分岐）・突然変異（・合成）」が選べるようになり、進化したら次の形態を Lv1 から。
+//   竜も特殊個体も、形態の Lv3 に着くと「進化（分岐）」が選べるようになり（特殊個体は突然変異・合成も）、進化したら次の形態を Lv1 から。
 //   能力は「強さ」＝これまでに上げた回数（runSpLv）で決まり、形態が変わっても減らない。1回で実感できるくらい伸びる。
 //   v3.194.0（DT-618）: 竜の強さ（runDragonLv）はやめた。v3.197.0 から竜の伸びは選んだ分岐・型だけで決まる。
 const FORM_LV_MAX       = 3;          // 形態ごとのレベルの上限（ここで進化できる）
 const EVO_LV_MAX        = 10;         // 特殊個体の強さの上限（基本の形態→進化で6。突然変異・合成で先へ）
 const EVO_LV_PER_SLOPE  = 2;          // この回数で「傾き」1つぶん伸びる（1回で傾きの半分）
-// v3.11.0: 竜のレベルは**レベルアップのたびに自動で +1**（Shooter指示。三択では選ばない）。
-// レベルアップはラン全体で約60回なので、竜の上限を 60 にし、1レベルあたりの伸びを半分にした
-// （Lv60 で以前の Lv30 と同じ強さ）。分岐・突然変異のレベルも2倍。
-// v3.50.0: 竜の強さの上限と伸び方（1回で傾きの約0.36。基本の形態→進化→進化で強さ7、突然変異した先でも進化して15まで）
-// 1ランのレベルアップは約33回。上限が低いと突然変異した先で上げられず、後半が竜玉（経験値）ばかりになった（試算）
 // v3.194.0（案帳 DT-618・Shooter指示「B」）: 竜の「強さ」（runDragonLv）の仕組みをやめ、伸びは進化そのものに付けた。
-// v3.197.0（DT-618 2回目・Shooter「竜種進化の突然変異はカット」）: 竜の突然変異をやめたので、竜の進化は1ランで2回だけ
+// v3.197.0（DT-618 2回目）: 竜の進化は1ランで2回だけ
 //   （1回目＝分岐、2回目＝型）。v3.194.0 で「どの分岐・型でも付く共通の分」として分けて持っていた量（傾き L の 3/2.8 ずつ。
 //   もとは進化で強さ +3）は、起動時に各分岐（1回目の分）・各型（2回目の分）の能力へ足し込み、分けて持たない（foldDragonEvoSpec）。
 //   1回目・2回目の進化の後の強さは v3.196 と同じ（数で数える効果は以前どおり2回ぶんを足してから切り捨てた数）。
@@ -512,7 +498,7 @@ const EVO_W_DRAGON_LV = 10, EVO_W_SP_LV = 10, EVO_W_SP_BRANCH = 6;
 
 function speciesKind(speciesId) { return ATTACK_DEFS[SPECIES_DEFS[speciesId].attack].kind; }
 
-// 竜種の攻撃カテゴリ（§3.1 の分類）。特殊個体の種またぎの条件に使う
+// 竜種の攻撃カテゴリ（§3.1 の分類）。特殊個体の突然変異の行き先に使う
 const SPECIES_CATEGORY = {
   fire: "shot", ice: "shot", shadow: "blast", crimson: "direct", falcon: "direct", swallow: "shot",
   hornet: "direct", gargoyle: "direct", ufo: "shot", comet: "shot", bomber: "blast", wayward: "shot", frog: "direct",   // v3.249.0: 惑竜はレーザー＝ブレス
@@ -530,7 +516,7 @@ const SPECIES_CATEGORY = {
 const CATEGORY_NAMES = { direct: "直接", shot: "ブレス", blast: "爆発" };
 function flockCategory() { return SPECIES_CATEGORY[flockSpecies] || "shot"; }
 
-// 特殊個体の種またぎ：群れの攻撃カテゴリ → 変わる先
+// 特殊個体の突然変異：群れの攻撃カテゴリ → 変わる先
 const SPECIAL_CROSS = {
   beacon:  { blast: "mecha",   direct: "wedge" },
   heavy:   { direct: "wedge",  shot: "rainbow" },
@@ -552,7 +538,7 @@ const SPECIAL_CROSS = {
 // 材料 a・b を1体ずつ使って、合成個体 to を1体作る（連れ歩きの枠が1つ空く）。
 // 材料のどちらかが Lv10 以上になった次のレベルアップで「特殊個体の合成」画面を1回だけ出す。
 // 合成個体のレベルは材料2種類のレベルの合算（上限30）。材料の分岐は引き継がない。
-// 竜種の解放の条件（SPECIES_PAIR_UNLOCKS。v3.196 までは竜の突然変異の条件）では、合成個体を材料2体ぶんに数える（FUSION_PARTS）。
+// 竜種の解放の条件（SPECIES_PAIR_UNLOCKS）では、合成個体を材料2体ぶんに数える（FUSION_PARTS）。
 const FUSION_RECIPES = [
   { id: "beacon+rainbow", a: "beacon", b: "rainbow", to: "laser" },
 ];
@@ -759,8 +745,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
       }
     }
   }
-  // v3.197.0（DT-618）: 竜の突然変異（種またぎ）のカードはやめた。その組み合わせは竜種の解放の条件（SPECIES_PAIR_UNLOCKS）
-  // 特殊個体：レベル・分岐（Lv10）・種またぎ（Lv5・15・25）
+  // 特殊個体：レベル・分岐・突然変異
   for (const key in SPECIAL_EVO_SPEC) {
     const kindNum = SPECIAL_KIND_BY_KEY[key];
     if (kindNum === undefined) continue;
@@ -955,7 +940,7 @@ function applyEvoNode(node, oldMaxHp) {
   updateHUDWeapon();
 }
 
-/** 特殊個体の種またぎ：その種類を全員、別の種類に変える（頭数とレベルがそのまま移る）。 */
+/** 特殊個体の突然変異：その種類を全員、別の種類に変える（頭数とレベルがそのまま移る）。 */
 function convertSpecialType(fromKind, toKind) {
   for (let k = 0; k < runSpecials.length; k++) if (runSpecials[k] === fromKind) runSpecials[k] = toKind;
   for (let i = 0; i < N; i++) if (boidSpecial[i] === fromKind) markSpecial(i, toKind);
@@ -963,7 +948,7 @@ function convertSpecialType(fromKind, toKind) {
   runSpLv[toKey] = Math.max(spLevel(toKey), spLevel(fromKey));
 }
 
-// v3.4.0: 進化図鑑（§9-B）。v3.6.0: 分岐の姿（Lv10・Lv20）、種またぎで出会った竜種、特殊個体の分岐・種またぎ
+// v3.4.0: 進化図鑑（§9-B）。竜の分岐の姿、特殊個体の分岐・突然変異
 const EVO_SEEN_REWARD       = 10;
 const EVO_SEEN_REWARD_CROSS = 30;
 function evoCodexEntries() {
@@ -1013,7 +998,7 @@ function unlockSpeciesForever(speciesId) {
   showUnlockToast(STRINGS.speciesUnlocked(SPECIES_DEFS[speciesId].ja));
 }
 
-// v3.11.7: 合成の画面を出している最中か（選んだら「出した」に記録する。v3.197.0: 竜の突然変異はやめた）
+// v3.11.7: 合成の画面を出している最中か（選んだら「出した」に記録する）
 let pendingOfferMark = null;
 
 // =====================================================================
@@ -1021,7 +1006,7 @@ let pendingOfferMark = null;
 // =====================================================================
 // ステージ中のレベルアップをやめ、貯めた経験値を通貨にして、ここで加入と進化を買う（balatro の店の感じ）。
 // ・特殊個体の加入：解放済みの特殊個体から3体を抽選して並べる。引き直しは通貨を払う（引くたびに高くなる）
-// ・竜の進化（分岐・型）：レベルを刻まず、いきなり進化する（v3.197.0: 竜の突然変異はやめた。DT-618）
+// ・竜の進化（分岐・型）：レベルを刻まず、いきなり進化する
 // ・特殊個体の進化（分岐）・突然変異・合成：同じくいきなり
 // 買うとその場で効き、途中セーブにも残る。「次へ」で地域3択へ進む。
 const EVO_STRENGTH_STEP = 3;   // 特殊個体の進化1回で上がる強さ（以前の形態 Lv1〜3 とその進化ぶん）。竜は分岐・型の能力に足し込んだ（DT-618）

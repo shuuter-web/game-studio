@@ -235,7 +235,7 @@ function pickLevelUpCards() {
   const picks = [];
   const candidates = pool.slice();
   const weightOf = (def) => def.weight ?? CARD_RARITY_WEIGHT[def.rarity];
-  // v3.6.0: 1枠目は竜（レベル・種またぎ）、2枠目は特殊個体（レベル・分岐・種またぎ）。残りが通常の強化
+  // v3.6.0: 1枠目は竜（進化）、2枠目は特殊個体（レベル・分岐・突然変異）。残りが通常の強化
   const drawFrom = (list) => {
     let total = 0;
     for (const d of list) total += weightOf(d);

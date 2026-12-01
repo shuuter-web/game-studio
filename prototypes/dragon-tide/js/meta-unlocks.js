@@ -7,9 +7,8 @@
 // -----------------------------------------------------------------
 
 // ---- 特殊個体の組み合わせで解放する竜種。needs は特殊個体の key → 頭数 ----
-// v3.5.0〜v3.196: 竜の突然変異（種またぎ進化）の条件だった。条件は特殊個体2体まで
-// v3.197.0（案帳 DT-618・Shooter指示「A」）: 竜の突然変異をやめ、同じ組み合わせを解放の条件にした。
-//   needs の特殊個体を連れてステージをクリアすると、その竜種が解放される（次のランから竜種選択で選べる。evaluateUnlocks）
+// SPECIES_UNLOCK_PLAN（下）に地域・特別な条件が無い竜種は、needs の特殊個体を連れて段の難しさ以上の地域を滅ぼすと
+// 解放の条件を満たす（その後、竜を選ぶ画面で竜晶を払って解放する）。条件は特殊個体2体まで
 const SPECIES_PAIR_UNLOCKS = [
   { to: "shadow",   needs: { mecha: 2 },             from: "any" },
   { to: "bomber",   needs: { mecha: 1, heavy: 1 },   from: "any" },
@@ -42,7 +41,7 @@ const SPECIES_PAIR_UNLOCKS = [
 // v3.3.0: アンロック（docs/gdd/dragon-tide-run-cycle.md §7・Shooter指示）
 // -----------------------------------------------------------------
 // 竜種は最初から（INITIAL_SPECIES）か、条件（UNLOCK_DEFS）で解放する。
-// v3.197.0（DT-618）: 竜の突然変異でだけ出会えた竜種は、その特殊個体の組み合わせを連れてステージをクリアで解放（SPECIES_PAIR_UNLOCKS）。
+// 条件で解放する竜種は、条件を満たしてから竜晶を払って解放する（SPECIES_UNLOCK_PLAN）。
 const INITIAL_SPECIES  = ["fire", "wyvern"];   // v3.98.0: 飛竜（DT-530）も最初から
 // v3.5.0: 今の7体は全部最初から（Shooter「最初の要素が少なすぎる」）。解放条件は今後足す特殊個体に使う
 const INITIAL_SPECIALS = [SPECIAL_RAINBOW, SPECIAL_BEACON, SPECIAL_HEAVY, SPECIAL_DEFLECT, SPECIAL_MECHA, SPECIAL_WAKE, SPECIAL_WEDGE,
@@ -61,7 +60,6 @@ const UNLOCK_DEFS = [
   // v3.7.0: 地域の解放は列車だけ。4ステージ目をクリア＝5ステージ目の地域3択の直前に開く
   { kind: "region", id: SHAPE_RAILWAY, text: "ステージ5に到達", done: (c) => c.clearedIdx >= 3 },
 ];
-// v3.197.0（案帳 DT-618・Shooter指示「A」）: 竜の突然変異の条件だった特殊個体の組み合わせを連れてステージをクリアすると、その竜種を解放する。
 // ステージクリアと完走の evaluateUnlocks だけが clearedIdx を渡す（加入のたびの呼び出しでは開かない）
 // v3.237.0（案帳 DT-644・11/26 Shooter「条件を満たす → 竜晶で買うの2段に」「時代ではなく難易度で」「特殊個体条件だけでなく地域条件も混ぜて」
 //   「竜は買うものではない（ゲームの中で「買う」は使わない）」「ステージ・国は「地域」、落とすは「滅ぼす」」）:
