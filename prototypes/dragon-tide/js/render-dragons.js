@@ -291,7 +291,9 @@ function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody,
     if (turretArt) {   // DT-663: 砲撃竜の砲塔（見た目だけの竜は前向きのまま。小さいので暗くは重ねない）
       ctx.globalAlpha = OVERFLOW_ALPHA;
       ctx.globalCompositeOperation = "source-over";
-      drawDragonTurret(ctx, turretArt, 0);
+      // DT-663 手直し: 砲塔も胴と同じ濃さできらめかせる
+      drawDragonTurret(ctx, turretArt, 0, sparkle, sparkle ? gemSparkleHeading(angle, wx, wy, k, 1) : 0,
+        sparkle ? OVERFLOW_ALPHA * (1 - OVERFLOW_SHADE) * sparkle.gloss : 0);
     }
     ctx.restore();
   }
@@ -584,11 +586,13 @@ function drawBoids() {
           -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
       }
     }
-    if (turretArt && !spSprites) {   // DT-663: 砲塔（きらめきの上。黒い砲身をきらめきで白く飛ばさない）
+    if (turretArt && !spSprites) {   // DT-663: 砲塔（胴のきらめきの上）
       const toFlag = turretToFlag && dist2(wx, wy, cannon.x, cannon.y) <= CANNON_BARRAGE_RANGE * CANNON_BARRAGE_RANGE;
       ctx.globalAlpha = alpha;
       ctx.globalCompositeOperation = "source-over";
-      drawDragonTurret(ctx, turretArt, toFlag ? Math.atan2(cannon.y - wy, cannon.x - wx) - angle : 0);
+      // DT-663 手直し（12/2 Shooter「砲塔が光ってないので車体同様光らせましょう」）: 砲塔にも胴と同じきらめきを、砲塔の絵の面で重ねる
+      drawDragonTurret(ctx, turretArt, toFlag ? Math.atan2(cannon.y - wy, cannon.x - wx) - angle : 0,
+        sparkle, sparkle ? gemSparkleHeading(angle, wx, wy, i, 0) : 0, sparkle ? alpha * sparkle.gloss : 0);
     }
     ctx.globalAlpha = 1.0;
     ctx.restore();

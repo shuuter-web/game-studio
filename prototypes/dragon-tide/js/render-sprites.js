@@ -1953,6 +1953,7 @@ const GEM_SPARKLE_CACHE_MAX     = 900;   // 作り置きの層の数の上限（
 const GEM_SPARKLE_POS_TURN      = 520;   // 位置：地図の上をこれだけ進むと光る向きが1回りする（px）
 const GEM_SPARKLE_POS_AXIS      = 0.6;   // 位置の物差しの向き（ラジアン。斜めにして、縦・横にまっすぐ飛ぶどちらでも変わるように）
 const GEM_SPARKLE_HEADING_SPREAD = 7 * Math.PI / 180;  // 1匹ずつの光る向きのずれ（±）。竜の番号で決まる
+const GEM_TURRET_SPARKLE_MIN_ALPHA = 0.01;  // これより薄いときは砲塔にきらめきを重ねない
 
 const GEM_GLINT_BELLY_FADE = 0.06;               // belly の手前この割合で段々に消す（切り口を見せない）
 // v3.170.0（DT-597 手直し・Shooter「照り返しが竜をはみ出している」「足側がはみ出てるのが気になる。腹までに収めて」）:
@@ -2072,7 +2073,7 @@ function drawGemTailTip(c, tip, x, y, angle, unit, scale = 1) {
 // 絵は描く細かさ（論理1px あたりの画素）ごとに1回だけ縮めて作り置く（大きな元の絵を毎フレーム縮めない）。
 // 見た目だけ。ゲームの状態は読むだけで、乱数も使わない
 // -----------------------------------------------------------------
-const dragonTurretArtCache = new Map();   // "絵のキー|細かさ" → { canvas, w, h, px, py, x, y }
+const dragonTurretArtCache = new Map();   // "絵のキー|細かさ" → { canvas, w, h, px, py, x, y, glint }
 /** 絵 partsKey の砲塔の作り置き（砲塔の無い絵・読み込み前は null）。x, y＝竜の重心から見た台座の位置（論理px。+x が前）、px, py＝回る中心 */
 function dragonTurretArt(partsKey, pxPerLogical) {
   const spec = partsKey ? DRAGON_PART_SPRITES[partsKey] : null;
@@ -2095,15 +2096,36 @@ function dragonTurretArt(partsKey, pxPerLogical) {
   // 胴の絵は鼻先が上で、竜の絵（コマ）は鼻先が +x になるよう 90°回してある（renderDragonFrame）。台座の位置も同じように写す
   art = { canvas, w, h, px: spec.turretPivot.x * k, py: spec.turretPivot.y * k,
           x: -(spec.turretAt.y - spec.bodyPivot.cy) * kBody, y: (spec.turretAt.x - spec.bodyPivot.cx) * kBody };
+  // DT-663 手直し（12/2 Shooter「砲塔が光ってないので車体同様光らせましょう」）: 砲塔にも胴と同じきらめきを重ねる。
+  // 鉄鎖竜の鉄球と同じ gemSparkleImageLayer（砲塔の絵を面に区切り、向きに合った面だけ虹色に光らせる）。層は砲塔の絵の真ん中の
+  // 正方形（一辺＝絵の長い辺）で、画面で胴のきらめきと同じ細かさになる大きさに作る。面の大きさは胴（GEM_SPARKLE_FACET_SIZE）と画面で揃える
+  const crop = Math.max(img.naturalWidth, img.naturalHeight);
+  art.glint = { img, look: partsKey + ":turret", crop, facetSize: GEM_SPARKLE_FACET_SIZE / spec.turretScale,
+    layerPx: Math.max(1, Math.ceil(crop * k * pxPerLogical)), maskPxPerLogical: 1 / k,
+    x: -art.px + (img.naturalWidth - crop) / 2 * k, y: -art.py + (img.naturalHeight - crop) / 2 * k, size: crop * k };
   dragonTurretArtCache.set(cacheKey, art);
   return art;
 }
-/** 竜の重心を原点・鼻先を +x にした座標（論理px）の c に、砲塔を竜の向きから aimLocal（ラジアン）だけ回して描く */
-function drawDragonTurret(c, art, aimLocal) {
+/**
+ * 竜の重心を原点・鼻先を +x にした座標（論理px）の c に、砲塔を竜の向きから aimLocal（ラジアン）だけ回して描く。
+ * sparkle（gemSparkleForSpecies の設定）があれば、胴と同じきらめきを砲塔にも重ねる（DT-663 手直し）。
+ * sparkleHeading は胴のきらめきと同じ決め方の向き（gemSparkleHeading）で、砲塔を回したぶんも足す（回すと光る面が変わる）。sparkleAlpha はその濃さ
+ */
+function drawDragonTurret(c, art, aimLocal, sparkle = null, sparkleHeading = 0, sparkleAlpha = 0) {
   c.save();
   c.translate(art.x, art.y);
   c.rotate(aimLocal + Math.PI / 2);   // 砲塔の絵は砲身が上（-y）
   c.drawImage(art.canvas, -art.px, -art.py, art.w, art.h);
+  if (sparkle && sparkleAlpha > GEM_TURRET_SPARKLE_MIN_ALPHA) {
+    const gl = art.glint;
+    const layer = gemSparkleImageLayer(sparkle, gl.look, gl.img, sparkleHeading + aimLocal,
+      gl.facetSize, gl.maskPxPerLogical, gl.crop, gl.layerPx);
+    if (layer) {
+      c.globalAlpha = sparkleAlpha;
+      c.globalCompositeOperation = "lighter";
+      c.drawImage(layer, gl.x, gl.y, gl.size, gl.size);
+    }
+  }
   c.restore();
 }
 
