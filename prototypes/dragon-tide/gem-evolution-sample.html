@@ -188,7 +188,7 @@
     <h2>砲撃竜（茶水晶・回る砲塔）</h2>
     <p class="about">DT-663（11/29）で本デザイン（戦車のようなずんぐりした真鍮の鎧の竜・背に回る砲塔）をゲームに入れた。Shooter「砲身の色が体と同化しすぎて見えなさそう」で、<strong>砲身は黒い鋼・砲口の帯は朱</strong>に塗り直してある。砲塔は胴・翼とは別の絵で、ゲームでは旗を立てて砲撃している間は旗の方へ回る（ふだんは前向き。この見本では左右に振って見せる）。
       宝石は青銅・真鍮の色に近い<strong>茶水晶（ウイスキー色のスモーキー・クォーツ）</strong>。砲塔も段階ごとの絵で、砲身は黒いスピネル・砲口の帯は赤いガーネットのまま。2回目の進化は<strong>竜を戦車に見立てた飾り</strong>：腰の左右から後ろ・外へ突き出す黒い鋼の排気筒（金の輪・口の中が赤く灯る）・砲塔の後ろの甲板に乗る砲弾3本（金の薬莢・孔雀石の弾頭）・尾の先の緋色の燕尾の軍旗（金の星。動く尻尾の先に付ける）・砲塔の砲口の前の金の砲口制退器と丸い所の孔雀石と金の星の紋。
-      <strong>原石・全身カットの絵は仮</strong>（画像生成の前払いが尽きていたので、手順で面を切った絵。生成が使えるようになったら描き直す）。</p>
+      <strong>原石・全身カットの絵は仮</strong>（画像生成の前払いが尽きていたので、手順で面を切った絵。生成が使えるようになったら描き直す）。<br><strong>12/2</strong>（Shooter「砲塔が光ってないので車体同様光らせましょう」）：1回目・2回目の進化で、<strong>砲塔にも胴と同じきらめき</strong>（砲塔の絵の面が向きと位置で虹色に光る。砲塔を回すと光る面も変わる）を重ねた。</p>
     <div class="stages" id="row-cannon"></div>
   </section>
 
@@ -460,7 +460,9 @@ async function main() {
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
         ctx.scale(px / logical, px / logical);
-        api.drawDragonTurret(ctx, turret, state.spin ? Math.sin(time * TURRET_SWING_SPEED + cell.index) * TURRET_SWING : 0);
+        // DT-663 手直し: 砲塔にも胴と同じきらめき（ゲームと同じ）
+        api.drawDragonTurret(ctx, turret, state.spin ? Math.sin(time * TURRET_SWING_SPEED + cell.index) * TURRET_SWING : 0,
+          gem, api.gemSparkleHeading(angle, 0, 0, cell.index, 1), gem.gloss);
       }
       ctx.restore();
     }
