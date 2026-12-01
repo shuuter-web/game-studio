@@ -39,8 +39,8 @@ const STRINGS = {
     // 7回目で足した地域（名前は index.html の STRINGS.shapeNames と同じ）
     sanctuary: "四方の祠の結界", beach: "宿借りの浜",
     plateau: "光線の塔が立つ高原", skyland: "雲海に浮かぶ浮き城の空", heroland: "英雄が守る王国", swordway: "剣の道の国",
-    // 8回目で新しく足した地域（ゲーム本体にはまだ無い。光線の塔・浮き城に変わる元）
-    beacon: "烽火の連なる丘陵", peaks: "雲を突く峰の国",
+    // 8回目で新しく足した地域（光線の塔に変わる元）
+    beacon: "烽火の連なる丘陵",   // v3.273.0（案帳 DT-612）: 雲を突く峰の国は没にした
     // 9回目で新しく足した地域（ゲーム本体にはまだ無い。無人列車の走る軌道に変わる元）
     mine: "トロッコの走る鉱山の谷",
     // 13回目（v3.218.0・案帳 DT-034）で足した地域
@@ -51,7 +51,7 @@ const STRINGS = {
     continent: "平原", riverline: "大河", citadel: "城塞都市", frontline: "長城", forest: "大樹海", badlands: "荒地",
     serpent: "蛇神の密林", mushroom: "キノコの里", flower: "花の園", metro: "大都会", railway: "軌道", bomb: "爆弾玉の国", asteroids: "小惑星帯",
     sanctuary: "祠の結界", beach: "宿借りの浜", plateau: "光線の高原", skyland: "浮き城", heroland: "英雄の王国", swordway: "剣の道",
-    beacon: "烽火の丘", peaks: "峰の国", mine: "鉱山の谷", starfort: "星形の巨城",
+    beacon: "烽火の丘", mine: "鉱山の谷", starfort: "星形の巨城",
   },
   // 地図のひな形の名前（サンプルの設定に出すだけ）
   templateNames: { broad: "横に広い大陸", isthmus: "地峡でつながる二つの大陸", slant: "斜めにのびる島", tall: "縦に長い大陸", round: "丸みのある大きな島" },
@@ -162,9 +162,10 @@ const STRINGS = {
       { title: "光の網の高原", lore: "塔と塔を光線の網が結び、高原の空は夜も明るい。" },
     ],
     skyland: [
-      { title: "浮き城の空", lore: "峰を離れて浮かび上がった城が、雲海の上を漂っている。" },
-      { title: "浮き城の空", lore: "峰を離れて浮かび上がった城が、雲海の上を漂っている。" },
-      { title: "浮き城の空", lore: "峰を離れて浮かび上がった城が、雲海の上を漂っている。" },
+      // v3.273.0（案帳 DT-612）: 峰の国から育つのをやめ、最初の時代から世界図に出るので、時代ごとの文を書き分けた
+      { title: "浮き島の村", lore: "雲海に浮かぶ島々に村が開かれ、人は島の端から雲の下をのぞいて暮らす。" },
+      { title: "浮き城の空", lore: "島の上に城が築かれ、城は島ごと雲海の上を漂っている。" },
+      { title: "浮き城の空", lore: "島と島を風に乗る兵が行き交い、浮き城は雲海の上に国をなしていく。" },
       { title: "雲上の王国", lore: "浮き城はいくつにも増え、雲海の上に一つの国をなしている。" },
     ],
     heroland: [
@@ -185,12 +186,6 @@ const STRINGS = {
       { title: "烽火台の国", lore: "丘ごとに火炎台が立ち、ふもとへ火を浴びせて町を守る。" },
       { title: "炉の砲台の丘陵", lore: "火炎台は大きな炉の砲台になり、白く熱い火を吐く。" },
       { title: "光の丘陵", lore: "炉の火はいつしか光に変わり、丘の上の台は光の塔になりかけている。" },
-    ],
-    peaks: [
-      { title: "峰の集落", lore: "雲より高い峰に小屋を構え、雲海を見下ろして暮らす。" },
-      { title: "峰の城", lore: "峰の頂に城が築かれ、城は雲海に浮かぶ島のように見える。" },
-      { title: "雲上の城塞", lore: "峰と峰に橋が架かり、城塞は雲の上でつながっている。" },
-      { title: "雲上の城塞", lore: "峰と峰に橋が架かり、城塞は雲の上でつながっている。" },
     ],
     // 9回目で新しく足した地域
     mine: [
@@ -213,7 +208,6 @@ const STRINGS = {
   // 地域ごとの変わり方の文（無い地域は grewInto / absorbedChanged の決まった文）。7回目で足した
   grewIntoSpecial: {
     plateau: "烽火台に火の代わりの光が灯り、丘は光線の塔が立つ高原になった。",
-    skyland: "峰の城はついに峰を離れ、雲海に浮かぶ浮き城の空となった。",
     railway: "トロッコのレールは谷を出て国じゅうに延び、やがて人の乗らない列車が走り出した。",
   },
   absorbedChangedSpecial: {},
@@ -458,7 +452,7 @@ const REGION_COLORS = {
   badlands: "#d6b77c", serpent: "#9fbb7a", mushroom: "#d4a7a2", flower: "#c8a6c4",
   metro: "#b8b8b0", railway: "#c99d74", bomb: "#c9a066", asteroids: "#3b3554",
   sanctuary: "#c2b6cc", beach: "#e2d0a0", plateau: "#b9aa96", skyland: "#c3d5dd", heroland: "#cfab9c", swordway: "#aeb6be",
-  beacon: "#c7b98e", peaks: "#b4bcc0", mine: "#b9a68a", starfort: "#b7b2a2",
+  beacon: "#c7b98e", mine: "#b9a68a", starfort: "#b7b2a2",
 };
 const INK = "#4a321c";
 const INK_SOFT = "rgba(74, 50, 28, 0.55)";
@@ -490,7 +484,8 @@ const WORLD_RULES = {
 
 // 土台の地域（8回目）：ここからシードで8つ引く。英雄が守る王国・剣の道の国は土台にした（無理に変化で出さない）
 const BASE_REGIONS = ["continent", "riverline", "citadel", "frontline", "forest", "badlands", "serpent", "mushroom", "flower",
-  "sanctuary", "beach", "heroland", "swordway", "beacon", "peaks", "mine"];
+  "sanctuary", "beach", "heroland", "swordway", "beacon", "skyland", "mine"];
+  // v3.273.0（案帳 DT-612・12/1 Shooter「峰の国は没にして、浮き城の空は最初から出るように」）: 峰の国を外し、その場所に浮き城の空を土台として入れた
   // v3.236.0（DT-034 手直し・11/26 Shooter「通常のステージからはカットして下さい」）: 星形の巨城は土台から外した（ヴァルハラの「挑む場所」だけ）
 
 // ④ 特殊な地域に変わる表。candidates は前から順に、そのランでまだ出ていないものを使う（1ランに同じ地域は1度）
@@ -501,7 +496,6 @@ const SPECIAL_RULES = {
   grow: [
     { from: ["continent", "riverline"], atEra: 5, candidates: ["metro"] },   // 工業の時代に、平原や川沿いの街が大都会へ
     { from: ["beacon"], atEra: 6, candidates: ["plateau"] },                 // 電気の時代に、烽火台が光線の塔へ
-    { from: ["peaks"], atEra: 6, candidates: ["skyland"] },                  // 峰の城が峰を離れて浮き城へ
     { from: ["mine"], atEra: 5, candidates: ["railway"] },                   // 9回目：工業の時代に、鉱山のトロッコが無人列車の軌道へ
     { from: ["skyland", "metro"], atEra: 8, candidates: ["asteroids"], space: true },   // 空の国・大都会が空の果てへ
   ],
@@ -1149,12 +1143,6 @@ function terrainMarks(regionKey, cellIndex) {
         return t;
       });
       break;
-    case "peaks":
-      // 雪をかぶった高い峰と、峰を取り巻く雲
-      each(7, (x, y, i) => (i % 3 === 2
-        ? `<path d="M${x - 7},${y + 2} q1,-4 5,-3 q2,-4 6,-1 q4,-1 4,4Z" fill="#f4f6f4" stroke="#7d97a2" stroke-width="0.6"/>`
-        : `<path d="M${x - 7},${y + 4} l7,-12 l7,12Z" fill="#8f979b" stroke="${INK}" stroke-width="0.7"/><path d="M${x - 2.6},${y - 3.5} l2.6,-4.5 l2.6,4.5 l-1.3,-0.8 l-1.3,1 l-1.3,-1Z" fill="#f4f6f4"/>`));
-      break;
     // ---- 9回目で新しく足した地域 ----
     case "mine": {
       // 岩山と坑道の口、谷を下るトロッコのレール
@@ -1495,7 +1483,7 @@ return {
 
 // 世界図の地域 → ゲームの地域（STAGE_SHAPES の id）。名前の違うものだけ書く
 const WORLD_REGION_SHAPE_IDS = { badlands: "wasteland", flower: "flowergarden", bomb: "bombland" };
-// ゲームにまだ無い地域（烽火の連なる丘陵・雲を突く峰の国・トロッコの走る鉱山の谷）は、いったん大陸で遊ぶ
+// ゲームにまだ無い地域（トロッコの走る鉱山の谷など）は、いったん大陸で遊ぶ
 // （11/23 Shooter「まだないステージは、チケット化して下さい。また、一旦大陸が出るようにしておいて下さい」）
 function worldRegionShape(key) {
   const id = WORLD_REGION_SHAPE_IDS[key] || key;
