@@ -677,7 +677,7 @@ const SPECIES_DEFS = {
   // 土竜（もぐら）: 描いている間は地中（burrow）。指を離すと描いた線に沿って地割れ
   mole: {
     ja: "土竜", en: "Mole Dragon", icon: "\u26CF\uFE0F", color: "#b08850", element: "mole",
-    attack: "erupt", spriteTint: "#8a6a40", burrow: true,
+    attack: "erupt", burrow: true,   // 案帳 DT-657: 専用の絵ができたので spriteTint（緋竜の絵の色寄せ）を消した
     desc: "描いている間は地中を進んで撃たれない。指を離すと、描いた線ぜんぶに沿って地面が割れる",
     move: { maxSpeed: 165, accel: 320, turnRate: 2.2, pathEndMode: "stop" },
   },

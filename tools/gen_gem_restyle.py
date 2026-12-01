@@ -1,6 +1,7 @@
 """Dragon Tide（DT-609）: いまの竜の絵を下絵に渡し、形を保ったまま材質だけ「原石」「全身カットの宝石」に描き直す。
 
   python3 tools/gen_gem_restyle.py <竜種> <rough|sparkle> <body|wing|body_air|turret> ["<材質の描写>"]
+  python3 tools/gen_gem_restyle.py mole <rough|sparkle> <body|wing> --local   （画像生成を使わず手続きで描く。DT-657）
   （body_air は蛙竜の跳んでいるときの胴。v3.235.0。turret は砲撃竜の砲塔。DT-663）
 
   例: python3 tools/gen_gem_restyle.py falcon sparkle body
@@ -15,12 +16,13 @@ v3.205.0 の影竜・緋竜・飛竜は手元で同じ手順で作った。v3.20
 import base64
 import io
 import json
+import math
 import os
 import sys
 import urllib.request
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, "..", "prototypes", "dragon-tide", "assets"))
@@ -55,6 +57,10 @@ GEMS = {
                "highlights, like polished bronze and brass turned into a gem (NOT grey, NOT dull, NOT dark chocolate, NOT orange)"),
     # DT-664（11/28 Shooter「全身を宝石化するのではなく、水晶の部分が増えて光る方向で。メカっぽさは残す」）: 光線竜は石の種類ではなく水晶の量
     "ray": "glowing clear cyan quartz crystal",
+    # DT-657（11/29）: 土竜は土の色をした、でも鮮やかな石。コニャック色のマデイラ・シトリン（爪は白い水晶・鼻は桃色のローズクォーツ・背の土くれは煙水晶）
+    "mole": ("cognac Madeira citrine gemstone: rich warm glowing golden-amber to cognac brown like dark honey held to the light "
+             "(warm, luminous and saturated, NOT dull mud brown, NOT grey); the big claws are clear white quartz, the little round nose "
+             "is pink rose quartz, the clods and pebbles on the back are dark smoky quartz"),
 }
 
 # 専用の絵が無く、別の竜種の絵を借りている竜種（index.html の DRAGON_PARTS_ALIAS と同じ）。宝石の絵はその輪郭のまま作る
@@ -111,6 +117,13 @@ EXTRA = {
                       "and the band at the muzzle end stays BRIGHT RED (cut red garnet). Do NOT turn the barrel brown or gold."),
     "whale": (" The whale dragon's OWN body is the gem at FULL SIZE, filling the input silhouette edge to edge: the facets follow its "
               "anatomy (wide head, blowhole, spine knobs, pale belly edges, flipper legs). Do NOT draw a smaller whale on top of a gem block, no second inner outline."),
+    # DT-657: 鮫竜の「大きな宝石の上に小さな鮫」と同じ崩れを先に防ぐ。大きな前足・爪・丸い鼻はモグラの特徴なので残す
+    # 翼にも同じ注意が付くので、部位を問わない言い方にする（翼は膜・骨・縁の岩と土・手首の爪）
+    "mole": (" The input's OWN shape is the gem at FULL SIZE, filling the input silhouette edge to edge, and the facets follow its "
+             "anatomy (on the body: pointed snout with the small round pink nose, the two huge shovel-like front paws with long claws, "
+             "the stubby back legs, the row of stones along the spine; on a wing: the bones, the membrane, the rocks crusted on the "
+             "edge, the wrist claw). Do NOT draw a smaller creature on top of a gem block, no second inner outline. "
+             "Do not add a star-shaped nose or tentacles."),
 }
 # v3.258.0: 原石にも効かせる注意（骨のすき間を埋めない・円盤のまま）
 EXTRA_ROUGH = {
@@ -121,6 +134,9 @@ EXTRA_ROUGH = {
     "cannon": " Keep the armour plate divisions and the round turret-mount ring on the back; do NOT add a cannon or turret on it.",
     "cannon_turret": (" The dome is rough {gem} ore, the short thick cannon BARREL stays very DARK (rough black hematite / black spinel ore, "
                       "clearly darker than the dome) and the band at the muzzle end stays BRIGHT RED (rough red garnet)."),
+    "mole": (" Keep the mole's features: the pointed snout with the small round pink nose (rough pink rose quartz), the two huge "
+             "shovel front paws with long claws (rough white quartz), the stones along the spine. Warm glowing amber colour, NOT mud brown. "
+             "Do not add a star-shaped nose or tentacles."),
 }
 MAGENTA_BG = {"frog", "tortoise"}
 
@@ -215,7 +231,205 @@ def bbox(alpha, thresh=40):
     return Image.fromarray((alpha > thresh).astype(np.uint8) * 255).getbbox()
 
 
+# ---------------------------------------------------------------- 画像生成を使わない描き直し（DT-657・11/29）
+# 11/29 に画像生成が 402（前払いのクレジット切れ）で使えなかったので、土竜は同じ決まり（輪郭・ポーズ・大きさを変えない＝下絵のアルファのまま、
+# 材質だけ描き直す）で手続きで描いた: python3 tools/gen_gem_restyle.py mole <rough|sparkle> <body|wing> --local
+# クレジットが戻ったら --local を外して生成で作り直してよい（DRAGON_PART_SPRITES の寸法は同じ）。乱数は決まった種の numpy の乱数だけ（毎回同じ絵）:
+#   1. 下絵の色から部位を分ける（墨の線・体・爪（象牙）・桃色の所（鼻・手のひら）・墨の線で囲まれた小さな島＝背の石・土くれ・翼の縁の岩）。
+#   2. 部位ごとの石の色（PALETTES）へ、下絵の明るさ（ぼかした明るさ＝大きな陰影）で塗り替える。
+#   3. sparkle＝ずらした格子を三角に切った面ごとに明るさと傾きを変え、面の境に白い縁の光、白い星を少し。
+#      rough＝ずらした点の Voronoi の塊ごとに丸く盛り上がった鈍い塊、塊の境に暗い割れ目。
+#   4. 下絵の墨の線（輪郭・背の石・爪の区切り）を上に戻して、竜の形が読めるようにする。
+# 石の色（暗い→明るいの4色の階調）。竜種ごとに部位→石
+PALETTES = {
+    # コニャック色のマデイラ・シトリン（土の色だが光を通す鮮やかな琥珀の茶）
+    "citrine": ((58, 20, 4), (148, 62, 12), (222, 132, 40), (255, 216, 140)),
+    "rose": ((140, 40, 80), (214, 92, 132), (246, 160, 188), (255, 230, 240)),     # ローズクォーツ（鼻・手のひら）
+    "quartz": ((120, 116, 138), (196, 196, 214), (238, 240, 250), (255, 255, 255)),  # 白い水晶（爪）
+    "smoky": ((34, 22, 18), (86, 62, 50), (150, 120, 100), (220, 200, 182)),       # 煙水晶（背の土くれ・翼の縁の岩）
+}
+LOCAL_SPECIES = {
+    "mole": dict(body="citrine", claw="quartz", pink="rose", clod="smoky", seed=657),
+}
+FACET = {"body": 30, "wing": 30}    # sparkle の面の大きさ（下絵の画素）
+CHUNK = {"body": 15, "wing": 16}    # rough の塊の大きさ
+STONE_AREA = (12, 700)              # 背の石・土くれとみなす島の画素数（小さすぎる島は毛の筆致のすき間）
+STONE_EDGE_LUM = 75                 # 島の境とみなす暗さ（墨の線より少し明るい所まで。背の石の輪郭が途切れないように）
+STONE_LUM_MAX = 170                 # 島の平均の明るさがこれ未満なら石（茶）。爪・角（象牙）は明るい
+LIGHT = (-0.55, -0.83)              # 光の来る向き（左上）
+
+
+def classify(rgb):
+    """部位：0 体・1 爪（象牙の白）・2 桃色（鼻・手のひら）・3 土くれ（暗い茶）・4 墨の線"""
+    r, g, b = (rgb[..., i].astype(np.float32) for i in range(3))
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    mx, mn = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    sat = (mx - mn) / np.maximum(mx, 1)
+    cls = np.zeros(r.shape, np.uint8)
+    cls[(lum > 185) & (sat < 0.3)] = 1
+    cls[(r > 150) & (r - g > 28) & (b > g * 0.82) & (sat > 0.18)] = 2   # 桃：赤が強く、青が緑に近い（茶は青が緑よりずっと低い）
+    cls[(lum < 95) & (lum >= 45)] = 3
+    cls[lum < 45] = 4
+    return cls, lum
+
+
+def small_islands(mask, area, keep=None):
+    """mask の中の4近傍のつながり（島）のうち、画素数が area の範囲で keep(ys, xs) が真のものだけ True"""
+    h, w = mask.shape
+    seen = np.zeros_like(mask)
+    out = np.zeros_like(mask)
+    m = mask.tolist()
+    for y0 in range(h):
+        for x0 in range(w):
+            if not m[y0][x0] or seen[y0, x0]:
+                continue
+            stack, comp = [(y0, x0)], []
+            seen[y0, x0] = True
+            while stack:
+                y, x = stack.pop()
+                comp.append((y, x))
+                for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                    if 0 <= yy < h and 0 <= xx < w and m[yy][xx] and not seen[yy, xx]:
+                        seen[yy, xx] = True
+                        stack.append((yy, xx))
+            if area[0] <= len(comp) <= area[1]:
+                ys, xs = zip(*comp)
+                if keep is None or keep(list(ys), list(xs)):
+                    out[list(ys), list(xs)] = True
+    return out
+
+
+def smooth_label(cls, label, size):
+    m = Image.fromarray(((cls == label) * 255).astype(np.uint8)).filter(ImageFilter.ModeFilter(size))
+    return np.array(m) > 127
+
+
+def ramp(pal, t):
+    """t（0〜1）を4色の階調に"""
+    stops = np.array(pal, np.float32)
+    t = np.clip(t, 0, 1) * 3
+    i = np.clip(np.floor(t).astype(int), 0, 2)
+    f = (t - i)[..., None]
+    return stops[i] * (1 - f) + stops[i + 1] * f
+
+
+def facet_map(w, h, step, rng, tri=True):
+    """面の番号の絵。tri=True はずらした格子を三角に切る（カット）、False はずらした点の Voronoi（塊）"""
+    if tri:
+        nx, ny = w // step + 3, h // step + 3
+        pts = np.zeros((ny, nx, 2))
+        for j in range(ny):
+            for i in range(nx):
+                pts[j, i] = ((i - 1 + (0.5 if j % 2 else 0)) * step + rng.uniform(-0.3, 0.3) * step,
+                             (j - 1) * step + rng.uniform(-0.3, 0.3) * step)
+        img = Image.new("I", (w, h), 0)
+        d = ImageDraw.Draw(img)
+        k = 1
+        for j in range(ny - 1):
+            for i in range(nx - 1):
+                a, b, c, e = pts[j, i], pts[j, i + 1], pts[j + 1, i], pts[j + 1, i + 1]
+                for poly in (((a, b, e), (a, e, c)) if (i + j) % 2 else ((a, b, c), (b, e, c))):
+                    d.polygon([tuple(p) for p in poly], fill=k)
+                    k += 1
+        return np.array(img), k
+    n = int(w * h / (step * step)) + 8
+    seeds = np.stack([rng.uniform(0, w, n), rng.uniform(0, h, n)], 1)
+    ys, xs = np.mgrid[0:h, 0:w]
+    best = np.full((h, w), np.inf)
+    lab = np.zeros((h, w), np.int32)
+    for k, (sx, sy) in enumerate(seeds):
+        dd = (xs - sx) ** 2 + (ys - sy) ** 2
+        upd = dd < best
+        best[upd] = dd[upd]
+        lab[upd] = k + 1
+    return lab, n + 1
+
+
+def edges_of(lab):
+    e = np.zeros(lab.shape, bool)
+    e[:, 1:] |= lab[:, 1:] != lab[:, :-1]
+    e[1:, :] |= lab[1:, :] != lab[:-1, :]
+    return e
+
+
+def star(arr, x, y, r):
+    """白い4本の光の星（縁を足して加える）"""
+    h, w = arr.shape[:2]
+    for yy in range(max(0, int(y - r)), min(h, int(y + r) + 1)):
+        for xx in range(max(0, int(x - r)), min(w, int(x + r) + 1)):
+            dx, dy = abs(xx - x), abs(yy - y)
+            v = max(0.0, 1 - (dx * dy) ** 0.5 / 2.2 - max(dx, dy) / r) + max(0.0, 1 - math.hypot(dx, dy) / 2.6)
+            if v > 0:
+                arr[yy, xx, :3] = arr[yy, xx, :3] + (255 - arr[yy, xx, :3]) * min(1.0, v)
+
+
+def local_main(species, stage, part):
+    spec = LOCAL_SPECIES[species]
+    rng = np.random.default_rng(spec["seed"] + (0 if stage == "rough" else 1) * 10 + (0 if part == "body" else 1))
+    src = Image.open(os.path.join(ASSETS, f"dragon_{species}_{part}.png")).convert("RGBA")
+    a = np.array(src)
+    alpha = a[..., 3]
+    h, w = alpha.shape
+    cls, lum = classify(a[..., :3])
+    claw = smooth_label(cls, 1, 3)
+    pink = smooth_label(cls, 2, 3)
+    ink = (cls == 4)
+    # 背の石・土くれ・翼の縁の岩：墨の線で囲まれた小さな島（暗い茶の色では陰の体と分けられないので、形で拾う）
+    # 爪（象牙）・手首の角は明るいので、島の平均の明るさで外す
+    clod = small_islands((lum >= STONE_EDGE_LUM) & (alpha > 200), STONE_AREA, keep=lambda ys, xs: lum[ys, xs].mean() < STONE_LUM_MAX) & ~claw & ~pink
+    # 大きな陰影：明るさをぼかす（毛の筆致を消して面で塗る）
+    shade = np.array(Image.fromarray(lum.astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))).astype(np.float32) / 255
+    lab, n = facet_map(w, h, (FACET if stage == "sparkle" else CHUNK)[part], rng, tri=(stage == "sparkle"))
+    tilt = rng.uniform(-1, 1, n)                 # 面ごとの明るさのずれ
+    ang = rng.uniform(0, math.tau, n)            # 面ごとの照りの向き
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    step = (FACET if stage == "sparkle" else CHUNK)[part]
+    cnt = np.maximum(1, np.bincount(lab.ravel(), None, n))
+    mx = np.bincount(lab.ravel(), xs.ravel(), n) / cnt     # 面・塊の真ん中
+    my = np.bincount(lab.ravel(), ys.ravel(), n) / cnt
+    # 面の中の傾き（面の真ん中からのずれ。面ごとに向きが違う）
+    grad = 0.5 + ((xs - mx[lab]) * np.cos(ang[lab]) + (ys - my[lab]) * np.sin(ang[lab])) / step
+    out = np.zeros((h, w, 3), np.float32)
+    for mask, key in ((np.ones_like(claw), "body"), (clod, "clod"), (pink, "pink"), (claw, "claw")):
+        pal = PALETTES[spec[key]]
+        if stage == "sparkle":
+            t = 0.26 + shade * 0.5 + tilt[lab] * 0.24 + (grad - 0.5) * 0.3
+        else:
+            # 原石：塊ごとに丸く盛り上がった鈍い塊（光の側が明るい）。明るさの元は塊の平均の陰影
+            mean_shade = np.bincount(lab.ravel(), shade.ravel(), n) / cnt
+            dome = ((xs - mx[lab]) * LIGHT[0] + (ys - my[lab]) * LIGHT[1]) / step
+            t = 0.2 + mean_shade[lab] * 0.6 + tilt[lab] * 0.1 + dome * 0.22
+        out[mask] = ramp(pal, t)[mask]
+    e = edges_of(lab)
+    eg = np.array(Image.fromarray((e * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))).astype(np.float32) / 255
+    inside = alpha > 200
+    if stage == "sparkle":
+        # 面の境に白い縁の光（明るい面ほど強く）
+        k = (eg * (0.55 + 0.3 * (tilt[lab] > 0)))[..., None] * inside[..., None]
+        out = out + (255 - out) * k
+        # 明るい面の一部に白い星（決まった種の乱数で場所を選ぶ）
+        cand = np.argwhere(inside & (tilt[lab] > 0.7) & ~ink)
+        if len(cand):
+            for y, x in cand[rng.choice(len(cand), size=min(7, len(cand)), replace=False)]:
+                star(out, float(x), float(y), 7.0)
+    else:
+        # 原石：塊の境に暗い割れ目、塊の上側に鈍い照り
+        out = out * (1 - eg[..., None] * 0.55)
+        hi = (np.roll(lab, 2, axis=0) != lab) & ~e
+        out[hi & inside] = out[hi & inside] + (255 - out[hi & inside]) * 0.18
+    # 墨の線を戻す（輪郭・背の石・爪の区切り）
+    inkf = np.array(Image.fromarray((ink * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.4))).astype(np.float32) / 255
+    out = out * (1 - inkf[..., None]) + np.array((24, 12, 4), np.float32) * inkf[..., None]
+    res = np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8)
+    dest = os.path.join(ASSETS, f"dragon_{species}_{stage}_{part}.png")
+    Image.fromarray(res, "RGBA").save(dest, optimize=True)
+    print(dest, src.size)
+
+
+
 def main():
+    if "--local" in sys.argv:   # DT-657: 画像生成を使わず手続きで描く
+        return local_main(*[a for a in sys.argv[1:] if a != "--local"][:3])
     species, stage, part = sys.argv[1:4]
     gem = sys.argv[4] if len(sys.argv) > 4 else GEMS[species]
     src = Image.open(os.path.join(ASSETS, f"dragon_{SOURCE.get(species, species)}_{part}.png")).convert("RGBA")

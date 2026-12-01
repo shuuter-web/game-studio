@@ -1361,6 +1361,54 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 30,
   },
+  // 案帳 DT-657（11/29 Shooter OK）: 土竜の本デザイン（ホシバナモグラから鼻をふつうの丸い鼻にした版。tools/sprite_meta.py の実測）。
+  // 肩は手で測った値（自動の値は大きな前足の所に付く。tools/compose_design_preview.py の SHOULDER_FIX）。
+  // *_rough・*_sparkle は同じ輪郭（tools/gen_gem_restyle.py の --local）なので同じ寸法。*_jewel は星形の鼻（上 42）・腰の結晶（左右 40）・尾の晶洞（下 64）の余白ぶんずらす
+  mole: {
+    body: "assets/dragon_mole_body.png",
+    wing: "assets/dragon_mole_wing.png",
+    bodyPivot:  { cx: 104.4, cy: 155.3, w: 210, h: 320 },
+    shoulder:   { left: { x: 45, y: 140 }, right: { x: 157, y: 140 } },
+    wingAnchor: { x: 319, y: 85.8 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+  },
+  mole_rough: {
+    body: "assets/dragon_mole_rough_body.png",
+    wing: "assets/dragon_mole_rough_wing.png",
+    bodyPivot:  { cx: 104.4, cy: 155.3, w: 210, h: 320 },
+    shoulder:   { left: { x: 45, y: 140 }, right: { x: 157, y: 140 } },
+    wingAnchor: { x: 319, y: 85.8 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+  },
+  mole_sparkle: {
+    body: "assets/dragon_mole_sparkle_body.png",
+    wing: "assets/dragon_mole_sparkle_wing.png",
+    bodyPivot:  { cx: 104.4, cy: 155.3, w: 210, h: 320 },
+    shoulder:   { left: { x: 45, y: 140 }, right: { x: 157, y: 140 } },
+    wingAnchor: { x: 319, y: 85.8 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+  },
+  mole_jewel: {
+    body: "assets/dragon_mole_jewel_body.png",
+    wing: "assets/dragon_mole_sparkle_wing.png",
+    bodyPivot:  { cx: 144.4, cy: 197.3, w: 290, h: 426 },
+    shoulder:   { left: { x: 85, y: 182 }, right: { x: 197, y: 182 } },
+    wingAnchor: { x: 319, y: 85.8 },
+    bodyDrawH: 35.94,
+    wingDrawW: 30,
+  },
+  mole_jewelt: {
+    body: "assets/dragon_mole_jewelt_body.png",
+    wing: "assets/dragon_mole_sparkle_wing.png",
+    bodyPivot:  { cx: 144.4, cy: 197.3, w: 290, h: 362 },
+    shoulder:   { left: { x: 85, y: 182 }, right: { x: 197, y: 182 } },
+    wingAnchor: { x: 319, y: 85.8 },
+    bodyDrawH: 30.54,
+    wingDrawW: 30,
+  },
   // v3.258.0（案帳 DT-652〜655）: UFO（ムーンストーン）・彗星竜（サンストーン）・爆竜（インペリアル・トパーズ）・屍竜（白いオパールの骨＋タンザナイトの膜）。
   // 4竜種とも専用の絵の輪郭のまま描き直した（tools/gen_gem_restyle.py）ので *_rough・*_sparkle は元の寸法。*_jewel は飾りの余白ぶんずらす（tools/gen_gem_ornaments.py の出力）。
   // UFO は翼が無く、円盤を高さ 15 で描く（ufo と同じ）。*_jewel は火蛋白石の羽根がはみ出す余白（上下左右 74）ぶん大きい
@@ -1697,7 +1745,7 @@ const DRAGON_PARTS_ALIAS = {
   // v3.168.0（DT-597）: 火竜・氷竜・ガーゴイルの絵を宝石の絵にしたので、それらを借りていた行は *_classic（いまの絵）へ
   // v3.244.0（DT-609）: 鮫竜・亀竜・雷雲竜は専用の絵ができたので外した（DRAGON_PART_SPRITES の shark・tortoise・thunder）
   heal: "rainbow", frost: "deflect", laser: "beacon",
-  mole: "crimson",   // v3.29.0（v3.261.0: 塊竜は専用の絵ができたので外した）
+  // 案帳 DT-657: 土竜は専用の絵（DRAGON_PART_SPRITES の mole）ができたので外した（v3.29.0〜 緋竜の絵を茶に色寄せしていた）
   magnet: "shadow", twin: "swallow", chain: "heavy", drum: "rainbow",   // v3.31.0
   aim: "mecha",   // v3.64.0
   recall: "wedge",   // v3.72.0: 呼び戻し竜は専用の絵ができるまで穿つ楔の絵を水色に
@@ -1754,7 +1802,8 @@ function dragonPartsKey(element) {
 const GEM_TAIL_ORNAMENT = { falcon: "tip", swallow: "seg3", hornet: "tip", ice: "tip", shark: "tip", thunder: "tip", tortoise: "tip", frog: "tip",
   comet: "chain", bomber: "root", bone: "tip",   // v3.258.0（DT-652〜655）
   flail: "tip", whale: "tip", ray: "tip",   // v3.261.0（DT-661・662・664）
-  cannon: "tip" };   // DT-663: 緋色の軍旗
+  cannon: "tip",   // DT-663: 緋色の軍旗
+  mole: "tip" };   // 案帳 DT-657
 const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が書き出す）。ax, ay＝絵の中の根元（尻尾の先に合わせる点）
   falcon:  { key: "falcon",  src: "assets/dragon_falcon_tailtip.png",  ax: 46, ay: 6 },
   swallow: { key: "swallow", src: "assets/dragon_swallow_tailtip.png", ax: 65, ay: 8 },
@@ -1773,6 +1822,7 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
   ray:      { key: "ray",      src: "assets/dragon_ray_tailtip.png",      ax: 45, ay: 4 },   // 水晶の柱の房（DT-664 手直しで1回目の進化から）
   cannon:   { key: "cannon",   src: "assets/dragon_cannon_tailtip.png",   ax: 34, ay: 4 },   // DT-663: 緋色の燕尾の軍旗（金の星）
   ray2:     { key: "ray2",     src: "assets/dragon_ray2_tailtip.png",     ax: 45, ay: 4 },   // DT-664 手直し: 2回目の進化は真ん中が赤紫の水晶（段階の tailTip で選ぶ）
+  mole:     { key: "mole",     src: "assets/dragon_mole_tailtip.png",     ax: 32, ay: 4 },   // 案帳 DT-657: 紫水晶の晶洞
 };
 const GEM_TAIL_TIP_PX_TO_LOGICAL = 27 / 320;   // 胴の絵と同じ縮尺（胴の高さ 320 画素を論理 27 で描く）
 const gemTailScratch = new Float64Array(64);   // v3.260.0: 尾の飾りの場所（x, y, 向き, 大きさ）を竜ごとに書く作業場（GEM_TAIL_TIPS の chain は16か所まで）
@@ -1813,6 +1863,8 @@ const GEM_SPARKLE_SPECIES = {
     { look: "ray_jewel", amount: "full", tailTipLook: "ray_jewelt", tailTip: "ray2" }], gloss: 0.9 },
   // DT-663: 砲撃竜（茶水晶。砲塔も段階ごとの絵）
   cannon:   { tiers: [{ look: "cannon_rough", amount: "none" }, { look: "cannon_sparkle", amount: "full" }, { look: "cannon_jewel", amount: "full", tailTipLook: "cannon_jewelt" }], gloss: 0.9 },
+  // 案帳 DT-657: 土竜（コニャック色のマデイラ・シトリン。2回目の進化で宝石の星形の鼻＝ホシバナ）
+  mole:     { tiers: [{ look: "mole_rough", amount: "none" }, { look: "mole_sparkle", amount: "full" }, { look: "mole_jewel", amount: "full", tailTipLook: "mole_jewelt" }], gloss: 0.9 },
   gargoyle: { tiers: [{ look: "gargoyle", amount: "none" }, { look: "gargoyle", amount: "few" }, { look: "gargoyle", amount: "few" }], gloss: 0.45, plain: true },
 };
 // 特殊個体（SPECIAL_DEFS の key）。tiers は 0＝進化前・1＝進化後
