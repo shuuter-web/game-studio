@@ -399,7 +399,8 @@ const WISP_FLAME = {
   spriteS: 24,                     // 絵の中の頭の半径（px）。描くときに灯の大きさ R に縮める
   sizeK: 1.75,                     // 頭の半径＝灯の大きさ R のこれ倍（12/2 1.3→1.75。縁がぼけるぶん丸い灯より小さく見えたため。にじみまで含めて丸い灯の淡い円 2.2R より大きく見える）
   pulse: 0.3, pulseSpeed: 9,       // 脈動：大きさを 1±これ で揺らす（12/2 Shooter「もう少し大小つけて」。丸い灯の揺れ 0.85〜1.0 より大きく。速さは丸い灯と同じ）
-  coreR: 0.36, coreRimR: 0.5,      // 真ん中のコアの丸の半径と、それを囲む細い輪の半径（頭の半径の何倍か。12/2 Shooter「真ん中にコアとなる丸は欲しい」）
+  coreRingR: 0.45, coreRingW: 0.16, coreRingMinW: 1.2,   // 真ん中のコアの輪：半径・太さ（頭の半径の何倍か）と、細くなりすぎないための最小の太さ（px）
+                                   // （12/2 Shooter「真ん中にコアとなる丸は欲しい」「白以外の色で…外側で使ってた青色で、リング状のものを」）
   spriteW: 6.2, spriteH: 4.2,      // 絵の幅・高さ（頭の半径の何倍か）
   headX: 4.1,                      // 頭の中心の x（頭の半径の何倍か。後ろに尾が伸びる）
   tailLen: 3.2, taper: 1.6,        // 尾の長さ（頭の半径の何倍か）と細り方（大きいほど頭のすぐ後ろで細る＝しずく形）
@@ -410,9 +411,9 @@ const WISP_FLAME = {
   hauntR: 5,                       // 取り憑き火の頭の半径（px）
   colors: {
     halo0: "rgba(110,180,255,0.6)", halo1: "rgba(110,180,255,0)", aura: "rgba(80,150,255,0.22)",
-    outer: "rgba(60,130,255,0.6)", mid: "rgba(110,185,255,0.75)", inner: "rgba(150,210,255,0.7)",   // 12/2 inner を白から水色へ（白いコアの丸が溶けないように）
-    core0: "rgba(200,235,255,0.55)", core1: "rgba(200,235,255,0)",
-    coreSolid: "#ffffff", coreRim: "rgba(225,245,255,0.95)",
+    outer: "rgba(60,130,255,0.6)", mid: "rgba(130,200,255,0.75)", inner: "rgba(215,240,255,0.9)",
+    core0: "rgba(255,255,255,1)", core1: "rgba(255,255,255,0)",
+    coreRing: "rgb(60,130,255)",   // コアの輪は炎の外側の青（outer）を不透明にした色。白い炎の上でも見える
     tongue: "rgba(120,190,255,0.8)",
   },
 };
@@ -437,9 +438,7 @@ function drawWisp() {
     ctx.beginPath(); ctx.ellipse(s.wx, s.wy - 4, 6, 10 * fl, 0, 0, Math.PI * 2); ctx.fill();
   }
   const ls = wisp.lamps, Lc = ls.length;
-  // 案の鬼火は先頭から最後尾へ描く（後ろの灯の頭が、前の灯のたなびく尾の上に来て、どの灯もコアの丸が見えるように）
-  for (let i = 0; i < Lc; i++) {
-    const k = flame ? Lc - 1 - i : i;
+  for (let k = 0; k < Lc; k++) {
     const cnt = wisp.cnt[k] || 0;
     if (cnt <= 0) continue;
     const L = ls[k];
@@ -460,6 +459,16 @@ function drawWisp() {
     if (grow < 1) {
       ctx.strokeStyle = WISP_COLORS.rim; ctx.lineWidth = 1.5;
       ctx.globalAlpha = 1 - grow; ctx.beginPath(); ctx.arc(L.x, L.y, R * (1.2 + 2 * grow), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+  // 案の鬼火のコアの輪は、すべての炎を足し合わせ終えてから上に置く（炎の途中で置くと、後の灯の光が足されて白く飛ぶため）
+  if (flame) {
+    for (let k = 0; k < Lc; k++) {
+      const cnt = wisp.cnt[k] || 0;
+      if (cnt <= 0) continue;
+      const L = ls[k];
+      const grow = Math.min(1, (wisp.ph - L.born) / 0.15);
+      drawWispFlameCore(ctx, L.x, L.y, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow));
     }
   }
   ctx.restore();
@@ -535,13 +544,19 @@ function paintWispFlameFrame(c, t) {
   c.fillStyle = F.colors.mid;   shape(0.72, 0.72, 0.07); c.fill();
   for (const [off, ph2] of F.sideTongues) { shape(0.4, 0.5, 0.08, off * 0.8, ph2); c.fill(); }
   c.fillStyle = F.colors.inner; shape(0.44, 0.42, 0.04); c.fill();
-  const core = c.createRadialGradient(hx, hy, S * F.coreR, hx, hy, S * 0.8);
+  const core = c.createRadialGradient(hx + S * 0.1, hy, 0, hx + S * 0.1, hy, S * 0.42);
   core.addColorStop(0, F.colors.core0); core.addColorStop(1, F.colors.core1);
-  c.fillStyle = core; c.beginPath(); c.arc(hx, hy, S * 0.75, 0, TAU); c.fill();
+  c.fillStyle = core; c.beginPath(); c.arc(hx + S * 0.1, hy, S * 0.42, 0, TAU); c.fill();
   c.globalCompositeOperation = "source-over";
-  // 真ん中のコアの丸（12/2）：縁のくっきりした白い丸と細い輪。ぼけた炎の中でも灯の芯がはっきり見えるように（丸い灯の白い芯と縁の輪にあたる）
-  c.fillStyle = F.colors.coreSolid; c.beginPath(); c.arc(hx, hy, S * F.coreR, 0, TAU); c.fill();
-  c.strokeStyle = F.colors.coreRim; c.lineWidth = S * 0.07; c.beginPath(); c.arc(hx, hy, S * F.coreRimR, 0, TAU); c.stroke();
+}
+/** 案の鬼火のコアの輪（青）。R は drawWispFlame と同じ灯の大きさ。炎をすべて描いた後に呼ぶ（足し合わせずに上に置く） */
+function drawWispFlameCore(c, x, y, R) {
+  const F = WISP_FLAME, headR = R * F.sizeK;
+  c.save();
+  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+  c.strokeStyle = F.colors.coreRing; c.lineWidth = Math.max(F.coreRingMinW, headR * F.coreRingW);
+  c.beginPath(); c.arc(x, y, headR * F.coreRingR, 0, Math.PI * 2); c.stroke();
+  c.restore();
 }
 /** 案の鬼火の脈動（大きさに掛ける倍率）。k は灯の番号（灯ごとに揺れをずらす） */
 function wispFlamePulse(ph, k) { return 1 + WISP_FLAME.pulse * Math.sin(ph * WISP_FLAME.pulseSpeed + k * 1.7); }
@@ -551,9 +566,7 @@ function drawWispFlame(c, x, y, ang, R, ph, seed) {
   const fi = (Math.floor(ph * F.fps) + seed * 3) % F.frames;
   const k = R * F.sizeK / F.spriteS;
   c.save();
-  // 12/2：重ねて足し合わせる（lighter）と、大きくなった鬼火どうしが重なって真っ白に飛び、コアの丸が見えなくなる。
-  // 1つずつ上に置く（source-over。後ろの灯ほど上）。にじみは絵の中の半透明で出る
-  c.globalCompositeOperation = "source-over";
+  // 光は足し合わせる（呼ぶ側の lighter のまま）。鬼火どうしが重なると明るく溶け合って1つの炎に見える（12/2 Shooter「融合している感じは良かった」）
   c.translate(x, y); c.rotate(ang); c.scale(k, k);
   c.drawImage(frames[(fi + F.frames) % F.frames], -F.headX * F.spriteS, -F.spriteH * F.spriteS / 2);
   c.restore();
