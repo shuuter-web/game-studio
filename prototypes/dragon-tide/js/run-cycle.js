@@ -138,6 +138,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   titleOverlayEl.classList.remove("visible");
 
   buildContinent(0);                       // ワールド生成＋警戒度0＋竜の数を戻す（特殊個体は残る）
+  applyValhallaBossRush();                 // v3.274.0（DT-642 6回目）: ヴァルハラのボスラッシュ（ヴァルハラの外では何もしない）
   pickTreasureTowns();                     // v3.44.0: 竜の宝を置く町
   reapplyPermanentCards();                 // v3.65.0: 巨竜化・特殊個体の分身を新しいステージの群れに作り直す
   stageStartTime = performance.now();

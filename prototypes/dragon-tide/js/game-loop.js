@@ -210,7 +210,8 @@ async function boot() {
   refreshTitleMenu();
   titleOverlayEl.classList.add("visible");
   migrateValhallaAiToFlocks();   // v3.271.0（DT-642 5回目）: AI の値を群れごとへ（1回だけ）
-  startTitleBgRun();             // v3.271.0: 最後にヴァルハラで選んだ群れがいれば、タイトルの裏でランを回す
+  // v3.274.0（DT-642 6回目）: URL で共有された戦場（?vh=）があれば、タイトルの代わりにそれを眺める
+  if (!startSharedValhallaFromUrl()) startTitleBgRun();   // v3.271.0: 最後にヴァルハラで選んだ群れがいれば、タイトルの裏でランを回す
   setInterval(tick, BASE_CFG.fixedStepMs);
   hideBootSplash();
 }
