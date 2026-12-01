@@ -1405,51 +1405,53 @@ const DRAGON_PART_SPRITES = {
   },
   // 案帳 DT-657（11/29 Shooter OK）: 土竜の本デザイン（ホシバナモグラから鼻をふつうの丸い鼻にした版。tools/sprite_meta.py の実測）。
   // 肩は手で測った値（自動の値は大きな前足の所に付く。tools/compose_design_preview.py の SHOULDER_FIX）。
+  // 12/2 DT-657 手直し（Shooter「蛙と同じ感じで、翼は小さく、位置は前足と後ろ足の中間くらい」）: 翼の幅を蛙竜と同じ 15 に、
+  // 肩を前足の付け根（y 85 ほど）と後ろ足の付け根（y 255 ほど）の中間 y 170 の胴の縁に下げた（前は前足のすぐ後ろ y 140）
   // *_rough・*_sparkle は同じ輪郭（tools/gen_gem_restyle.py の --local）なので同じ寸法。*_jewel は星形の鼻（上 42）・腰の結晶（左右 40）・尾の晶洞（下 64）の余白ぶんずらす
   mole: {
     body: "assets/dragon_mole_body.png",
     wing: "assets/dragon_mole_wing.png",
     bodyPivot:  { cx: 104.4, cy: 155.3, w: 210, h: 320 },
-    shoulder:   { left: { x: 45, y: 140 }, right: { x: 157, y: 140 } },
+    shoulder:   { left: { x: 55, y: 170 }, right: { x: 154, y: 170 } },
     wingAnchor: { x: 319, y: 85.8 },
     bodyDrawH: 27,
-    wingDrawW: 30,
+    wingDrawW: 15,
   },
   mole_rough: {
     body: "assets/dragon_mole_rough_body.png",
     wing: "assets/dragon_mole_rough_wing.png",
     bodyPivot:  { cx: 104.4, cy: 155.3, w: 210, h: 320 },
-    shoulder:   { left: { x: 45, y: 140 }, right: { x: 157, y: 140 } },
+    shoulder:   { left: { x: 55, y: 170 }, right: { x: 154, y: 170 } },
     wingAnchor: { x: 319, y: 85.8 },
     bodyDrawH: 27,
-    wingDrawW: 30,
+    wingDrawW: 15,
   },
   mole_sparkle: {
     body: "assets/dragon_mole_sparkle_body.png",
     wing: "assets/dragon_mole_sparkle_wing.png",
     bodyPivot:  { cx: 104.4, cy: 155.3, w: 210, h: 320 },
-    shoulder:   { left: { x: 45, y: 140 }, right: { x: 157, y: 140 } },
+    shoulder:   { left: { x: 55, y: 170 }, right: { x: 154, y: 170 } },
     wingAnchor: { x: 319, y: 85.8 },
     bodyDrawH: 27,
-    wingDrawW: 30,
+    wingDrawW: 15,
   },
   mole_jewel: {
     body: "assets/dragon_mole_jewel_body.png",
     wing: "assets/dragon_mole_sparkle_wing.png",
     bodyPivot:  { cx: 144.4, cy: 197.3, w: 290, h: 426 },
-    shoulder:   { left: { x: 85, y: 182 }, right: { x: 197, y: 182 } },
+    shoulder:   { left: { x: 95, y: 212 }, right: { x: 194, y: 212 } },
     wingAnchor: { x: 319, y: 85.8 },
     bodyDrawH: 35.94,
-    wingDrawW: 30,
+    wingDrawW: 15,
   },
   mole_jewelt: {
     body: "assets/dragon_mole_jewelt_body.png",
     wing: "assets/dragon_mole_sparkle_wing.png",
     bodyPivot:  { cx: 144.4, cy: 197.3, w: 290, h: 362 },
-    shoulder:   { left: { x: 85, y: 182 }, right: { x: 197, y: 182 } },
+    shoulder:   { left: { x: 95, y: 212 }, right: { x: 194, y: 212 } },
     wingAnchor: { x: 319, y: 85.8 },
     bodyDrawH: 30.54,
-    wingDrawW: 30,
+    wingDrawW: 15,
   },
   // v3.258.0（案帳 DT-652〜655）: UFO（ムーンストーン）・彗星竜（サンストーン）・爆竜（インペリアル・トパーズ）・屍竜（白いオパールの骨＋タンザナイトの膜）。
   // 4竜種とも専用の絵の輪郭のまま描き直した（tools/gen_gem_restyle.py）ので *_rough・*_sparkle は元の寸法。*_jewel は飾りの余白ぶんずらす（tools/gen_gem_ornaments.py の出力）。
