@@ -150,6 +150,7 @@ function resetLeader() {
 // 触覚フィードバック
 // -----------------------------------------------------------------
 function hapticPulse(durationMs) {
+  if (titleBgRun) return;   // v3.271.0（DT-642 5回目）: タイトルの裏のランでは震わせない（メニューを見ているだけの人の手の中で震える）
   try { navigator.vibrate?.(durationMs); } catch (_) {}
 }
 
@@ -457,23 +458,37 @@ refreshAssistButton();
 dbgTap(assistBtnEl, () => setAssistMode(ASSIST_MODES[(ASSIST_MODES.indexOf(assistMode) + 1) % ASSIST_MODES.length]));
 
 /** オートプレイでUIを隠しているか（canvas に描くUIもこれで止める） */
-function autoplayHidesUi() { return autoplayActive && !autoplay.showUi; }
+function autoplayHidesUi() { return autoplayActive && (!autoplay.showUi || titleBgRun); }   // v3.271.0（DT-642 5回目）: タイトルの裏のランは UI を出さない
 // v3.121.0（DT-538 手直し・Shooter「タップした時だけポーズでメニューを出して、タイトルに戻るかオートプレイに戻るかを選ぶ」）
 let autoplayPaused = false;
 const autoplayPauseEl = document.getElementById("autoplay-pause");
-autoplayPauseEl.querySelector(".ap-title").textContent = STRINGS.autoplayPauseTitle;
-autoplayPauseEl.querySelector(".ap-note").textContent = STRINGS.autoplayNote;
-autoplayPauseEl.querySelector(".ap-resume").textContent = STRINGS.autoplayResume;
-autoplayPauseEl.querySelector(".ap-stop").textContent = STRINGS.autoplayStop;
-autoplayPauseEl.querySelector(".ap-report").textContent = STRINGS.autoplayReport;
+/** 一時停止の窓の文字（開くたびに入れ直す：言語の切り替え・ヴァルハラかどうか・手動かオートかで変わる） */
+function refreshPauseLabels() {
+  const vh = valhalla.active;
+  const q = (sel) => autoplayPauseEl.querySelector(sel);
+  q(".ap-title").textContent = STRINGS.autoplayPauseTitle;
+  q(".ap-note").textContent = vh ? STRINGS.valhallaPauseNote : STRINGS.autoplayNote;
+  q(".ap-resume").textContent = vh ? STRINGS.valhallaResume : STRINGS.autoplayResume;
+  q(".ap-stop").textContent = STRINGS.autoplayStop;
+  q(".ap-report").textContent = STRINGS.autoplayReport;
+  q(".ap-take").textContent = autoplayActive ? STRINGS.valhallaTakeControl : STRINGS.valhallaWatchAuto;   // v3.271.0: 手動とオートを行き来する
+  q(".ap-restart").textContent = STRINGS.valhallaRestart;
+  q(".ap-vmenu").textContent = STRINGS.valhallaBackToMenu;
+  q(".ap-ui").textContent = STRINGS.autoplayUi(autoplay.showUi);
+}
 // v3.123.0: ボタンは「その上で押して離した」ときだけ効かせる。一時停止を開いたタップの指がボタンの上で離れても押したことにしない
 function bindPauseButton(sel, fn) {
   uiRelease(autoplayPauseEl.querySelector(sel), fn, { stop: false });   // v3.241.0（DT-649）: 共通の uiRelease に（窓の外のタップの扱いは今までどおり止めない）
 }
 bindPauseButton(".ap-resume", () => resumeAutoplay());
-bindPauseButton(".ap-stop", () => stopAutoplay());
-bindPauseButton(".ap-take", () => valhallaTakeControl());   // v3.236.0（DT-642 3回目）
-autoplayPauseEl.querySelector(".ap-take").textContent = STRINGS.valhallaTakeControl;
+bindPauseButton(".ap-stop", () => {
+  if (autoplayActive) stopAutoplay();
+  else if (valhalla.active) { resumeAutoplay(); returnToTitle(); }   // v3.271.0: 自分で操作しているヴァルハラの窓から
+});
+bindPauseButton(".ap-take", () => { if (autoplayActive) valhallaTakeControl(); else valhallaToAuto(); });   // v3.236.0（DT-642 3回目）・v3.271.0（5回目）: 手動⇔オート
+// v3.271.0（DT-642 5回目・Shooter「タップすると手動オート切り替え、UI表示設定、リスタート、ヴァルハラのトップメニューに戻るなどの選択肢」）
+bindPauseButton(".ap-restart", () => valhallaRestart());
+bindPauseButton(".ap-vmenu", () => { resumeAutoplay(); openValhallaMenu("top"); });
 // v3.164.0（案帳 DT-599）: UIを隠したオートプレイでは隅の📝が出ないので、一時停止の窓から報告の窓を開く（閉じたらこの窓へ戻る）
 bindPauseButton(".ap-report", () => openReportPanel());
 // v3.123.0（DT-538 手直し・Shooter「ui表示ありもポーズメニュー内で選べるように」）
@@ -483,7 +498,7 @@ bindPauseButton(".ap-ui", () => {
   applyAutoplayUi();
 });
 function applyAutoplayUi() {
-  document.body.classList.toggle("autoplay-ui", autoplayActive && autoplay.showUi);
+  document.body.classList.toggle("autoplay-ui", autoplayActive && autoplay.showUi && !titleBgRun);
   autoplayPauseEl.querySelector(".ap-ui").textContent = STRINGS.autoplayUi(autoplay.showUi);
 }
 // 画面のどこを触っても（UIは隠れているので）一時停止にする。capture で先に取り、ゲームの入力へは渡さない。
@@ -493,6 +508,7 @@ function applyAutoplayUi() {
 // 報告の窓を開いていても、欄やボタンを触るたびに preventDefault で文字が打てず・後ろで一時停止の窓が開いていた
 document.addEventListener("pointerdown", (e) => {
   if (!autoplayActive || e.pointerId === AUTO_POINTER_ID) return;
+  if (titleBgRun || valhallaMenuPage !== null) return;   // v3.271.0（DT-642 5回目）: タイトルの裏のラン・ヴァルハラのメニューの上の指は、メニューのボタンへ
   if (autoplayPauseEl.contains(e.target)) return;
   if (e.target instanceof Node && (reportBtnEl.contains(e.target) || reportPanelEl.contains(e.target))) return;
   e.stopPropagation(); e.preventDefault();
@@ -514,11 +530,14 @@ function startAutoplay(species = AUTO_SPECIES_RANDOM) {
 }
 
 function pauseAutoplay() {
-  if (!autoplayActive || autoplayPaused) return;
+  // v3.271.0（DT-642 5回目）: 自分で操作しているヴァルハラも、右の「☰ メニュー」から同じ窓で止める
+  if (autoplayPaused || !(autoplayActive || (valhalla.active && gameState !== "title"))) return;
   autoplayPaused = true;
+  refreshPauseLabels();
   const s = SPECIES_DEFS[flockSpecies];
   const nameEl = autoplayPauseEl.querySelector(".ap-name");
-  nameEl.textContent = gameState === "title" ? "" : STRINGS.autoplayPauseName(s ? s.icon : "", s ? s.ja : "");
+  const pauseName = valhalla.active ? STRINGS.valhallaPauseName : STRINGS.autoplayPauseName;
+  nameEl.textContent = gameState === "title" ? "" : pauseName(s ? s.icon : "", s ? speciesName(s) : "");
   nameEl.style.color = s && gameState !== "title" ? s.color : "";
   document.body.classList.add("autoplay-paused");
 }
@@ -535,6 +554,9 @@ function stopAutoplay() {
   autoplayActive = false;
   valhalla.active = false; valhalla.entry = null; valhalla.manual = false;   // v3.229.0（DT-642 2回目）
   document.body.classList.remove("valhalla-run", "valhalla-manual");   // v3.235.0
+  titleBgRun = false;   // v3.271.0（DT-642 5回目）
+  document.body.classList.remove("title-bg");
+  closeValhallaMenu();
   autoplayPaused = false;
   document.body.classList.remove("autoplay", "autoplay-paused", "autoplay-ui");
   lastTickTs = performance.now();
@@ -575,23 +597,31 @@ function spendToUnlockValhalla() {
   saveProfile();
   return true;
 }
-// v3.236.0（DT-642 3回目・11/26 Shooter「自分のヴァルハラモードは手動操作もできる」／DT-034 手直し「ヴァルハラモードで使う」）:
-// ヴァルハラの画面で「挑む場所」（世界をめぐる／星形の巨城）と「操作」（眺める／自分で操作する）を選ぶ。見ている人ごとの好みなので端末に覚える（消えても困らない）
+// v3.236.0（DT-642 3回目）／v3.271.0（DT-642 5回目・12/1 Shooter「ゲームトップ画面の裏で動いている竜とステージは、最後にヴァルハラに行った群れと、
+// 前回のヴァルハラの設定が読み込まれ、ひとまずランが始まる」）: 見ている人ごとの好みなので端末に覚える（消えても困らない）。
+// arena＝挑む場所（世界をめぐる／星形の巨城）、flockId＝最後にヴァルハラで選んだ群れ（タイトルの裏のランもこの群れ）。
+// 3回目の「操作（眺める／自分で操作する）」はやめた：入るといつも眺めるランが走っていて、一時停止の窓から手動に切り替える
 const VALHALLA_PREFS_KEY = "dragonTide.valhallaPrefs";
 const VALHALLA_ARENAS = ["world", "starfort"];
 function loadValhallaPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(VALHALLA_PREFS_KEY) || "null") || {};
-    return { arena: VALHALLA_ARENAS.includes(p.arena) ? p.arena : "world", manual: p.manual === true };
-  } catch (_) { return { arena: "world", manual: false }; }
+    return { arena: VALHALLA_ARENAS.includes(p.arena) ? p.arena : "world", flockId: typeof p.flockId === "string" ? p.flockId : "" };
+  } catch (_) { return { arena: "world", flockId: "" }; }
 }
 function saveValhallaPrefs(prefs) {
   try { localStorage.setItem(VALHALLA_PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* 覚えられなくても今の選択は効く */ }
 }
+function updateValhallaPrefs(patch) {
+  const prefs = Object.assign(loadValhallaPrefs(), patch);
+  saveValhallaPrefs(prefs);
+  return prefs;
+}
 // v3.257.0（DT-642 4回目・11/28 Shooter「AIの性向の部分は、色んなオプションをオンオフ(またはスライダーで調整)できるような形が良い。
 // その項目解放を竜晶で行う形」）: オートプレイの判断の決まった数字のうち、戦い方の癖として見て分かるものを項目にした。
 // 解放していない項目と、ヴァルハラの外（ふつうのオートプレイ・ヘッドレス）は既定の値（オートプレイの定数そのまま）。
-// 解放と値はプロファイルに残す（竜晶で買ったものなので、端末の好みではなくセーブの一部）。range の値は画面の数字のまま持つ（%・匹）
+// v3.271.0（DT-642 5回目・Shooter「AI調整は群れごとに設定でき、保存される」）: 解放（竜晶で買ったもの）はプロファイルに残してどの群れでも使い、
+// 値は群れの記録（VALHALLA_KEY の各群れの ai）に残す。range の値は画面の数字のまま持つ（%・匹）
 const VALHALLA_AI_DEFS = [
   { key: "caution",     kind: "range",  min: 0,  max: 80,  step: 10, def: Math.round(AUTO_RETREAT_RATIO * 100), cost: 40 },
   { key: "bossFlock",   kind: "range",  min: 50, max: 600, step: 50, def: AUTO_BOSS_MIN_FLOCK,                  cost: 60 },
@@ -601,35 +631,67 @@ const VALHALLA_AI_DEFS = [
   { key: "strongAvoid", kind: "switch", def: true, cost: 30 },
   { key: "hamletSkip",  kind: "switch", def: true, cost: 30 },
 ];
-function valhallaAiStore() {
-  if (!profile.valhallaAi || typeof profile.valhallaAi !== "object") profile.valhallaAi = {};
-  const v = profile.valhallaAi;
-  v.unlocked = v.unlocked || {}; v.values = v.values || {};
+/** 項目の解放の印（プロファイルの中。p を渡せばそのプロファイルの） */
+function valhallaAiStore(p = profile) {
+  if (!p.valhallaAi || typeof p.valhallaAi !== "object") p.valhallaAi = {};
+  const v = p.valhallaAi;
+  v.unlocked = v.unlocked || {};
   return v;
 }
-/** 解放済みの項目の今の値（範囲の外・型違いは既定へ寄せる）。ヴァルハラでの判断に使うのは valhallaAi() */
-function valhallaAiSetting(def) {
-  const v = valhallaAiStore().values[def.key];
+/** 群れの記録の見分け（古い記録は id が無いので残した時刻で見分ける） */
+function valhallaFlockId(f) { return (f && (f.id || f.savedAt)) || ""; }
+function valhallaFlockAi(entry) { return entry && entry.ai && typeof entry.ai === "object" ? entry.ai : {}; }
+/** 群れ entry に設定した項目の値（範囲の外・型違い・設定していないものは既定へ寄せる）。ヴァルハラでの判断に使うのは valhallaAi() */
+function valhallaAiSetting(def, entry = valhalla.entry) {
+  const v = valhallaFlockAi(entry)[def.key];
   if (def.kind === "switch") return typeof v === "boolean" ? v : def.def;
   return Number.isFinite(v) ? Math.max(def.min, Math.min(def.max, v)) : def.def;
 }
-/** オートプレイの判断に使う値：ヴァルハラで、その項目を解放していれば設定した値。ほかは既定 */
+/** オートプレイの判断に使う値：ヴァルハラで、その項目を解放していれば戦っている群れに設定した値。ほかは既定 */
 function valhallaAi(key) {
   const def = VALHALLA_AI_DEFS.find(d => d.key === key);
   if (!inValhalla() || !profile || !valhallaAiStore().unlocked[key]) return def.def;
   return valhallaAiSetting(def);
 }
+/** ヴァルハラのメニューに出す竜晶の数。ヴァルハラのランの間はメモリの上のプロファイルがランで変わっている（保存しない）ので、保存してある数を出す */
+function valhallaSavedCrystals() { return loadProfile().crystals | 0; }
+/**
+ * 竜晶を払って項目を解放する。v3.271.0: メニューはヴァルハラのランの上に出すようになり、その間 saveProfile は書かない
+ * （ランで入った竜晶などを残さないため）。保存してあるプロファイルから払って直に書き込み、メモリの上のプロファイルにも同じ印を付ける
+ */
 function buyValhallaAi(key) {
   const def = VALHALLA_AI_DEFS.find(d => d.key === key);
-  const store = valhallaAiStore();
-  if (!def || store.unlocked[key] || profile.crystals < def.cost) return false;
+  const saved = loadProfile();
+  if (!def || valhallaAiStore(saved).unlocked[key] || saved.crystals < def.cost) return false;
+  saved.crystals -= def.cost;
+  valhallaAiStore(saved).unlocked[key] = true;
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(saved)); } catch (_) {}
   profile.crystals -= def.cost;
-  store.unlocked[key] = true;
-  saveProfile();
+  valhallaAiStore().unlocked[key] = true;
   return true;
 }
+/** いま戦っている群れの項目の値を変えて、その群れの記録に残す */
 function setValhallaAi(key, value) {
-  valhallaAiStore().values[key] = value;
+  const entry = valhalla.entry;
+  if (!entry) return;
+  if (!entry.ai || typeof entry.ai !== "object") entry.ai = {};
+  entry.ai[key] = value;
+  const flocks = loadValhalla();
+  const f = flocks.find(x => valhallaFlockId(x) === valhallaFlockId(entry));
+  if (f) { f.ai = Object.assign({}, entry.ai); saveValhalla(flocks); }
+}
+/**
+ * v3.271.0: 4回目まではプロファイルに1組だけ持っていた値（profile.valhallaAi.values）を群れの記録へ移す（起動のときに1回）。
+ * どの群れで最後に眺めたかは残していなかったので、残っている群れみんなに写す（4回目まではどの群れもこの値で戦っていた＝見え方が変わらない）
+ */
+function migrateValhallaAiToFlocks() {
+  const v = profile && profile.valhallaAi;
+  if (!v || !v.values || typeof v.values !== "object") return;
+  const flocks = loadValhalla();
+  if (!flocks.length) return;   // 群れがまだ無ければ、残る群れができるまで持っておく
+  for (const f of flocks) if (!f.ai) f.ai = Object.assign({}, v.values);
+  saveValhalla(flocks);
+  delete v.values;
   saveProfile();
 }
 /** ヴァルハラで巨城に挑んでいるなら、その地域の番号。世界をめぐるなら null */
@@ -651,9 +713,25 @@ function valhallaTakeControl() {
   valhalla.manual = true;
   document.body.classList.remove("autoplay", "autoplay-paused", "autoplay-ui");
   document.body.classList.add("valhalla-manual");
+  valhallaExitEl.textContent = STRINGS.valhallaMenuBtn;
   lastTickTs = performance.now();
   inputEnd();
   setAssistMode(ASSIST_MANUAL);
+}
+/** v3.271.0（DT-642 5回目・Shooter「手動オート切り替え」）: 自分で操作しているヴァルハラを、その場から AI に任せて眺める */
+function valhallaToAuto() {
+  if (autoplayActive || !valhalla.active || gameState === "title") return;
+  inputEnd();
+  autoplayActive = true;
+  autoplayPaused = false;
+  valhalla.manual = false;
+  assistMode = ASSIST_MANUAL;   // 眺めている間は autoplayActive で AI が引く（半オート・オートの切り替えは手動に戻ってから）
+  refreshAssistButton();
+  autoplay.wait = AUTO_UI_WAIT_S; autoplay.strokeWait = 0; autoplay.retreating = false;
+  document.body.classList.remove("valhalla-manual", "autoplay-paused");
+  document.body.classList.add("autoplay");
+  applyAutoplayUi();
+  lastTickTs = performance.now();
 }
 /** 自分で操作していたヴァルハラを出る（タイトルへ戻るとき）。ヴァルハラの間に変わったプロファイルは保存済みのものへ戻す */
 function leaveManualValhalla() {
@@ -662,9 +740,21 @@ function leaveManualValhalla() {
   profile = loadProfile();
   recomputePermaBuff();
 }
+/**
+ * v3.271.0（DT-642 5回目・Shooter「リスタート」）: 同じ群れ（entry を渡せばその群れ）・今の挑む場所で、ランを最初から始め直す。
+ * 眺めていれば眺めたまま、自分で操作していれば自分で操作したまま
+ */
+function valhallaRestart(entry = valhalla.entry) {
+  if (!valhalla.active || !entry) return;
+  const manual = !autoplayActive;
+  autoplayPaused = false;
+  document.body.classList.remove("autoplay-paused");
+  returnToTitle({ keepValhalla: true });
+  startValhallaRun(entry, { arena: loadValhallaPrefs().arena, manual });
+}
+// v3.236.0: 自分で操作しているときの右のボタン。v3.271.0（DT-642 5回目）: 「⚔ 出る」から「☰ メニュー」に（眺めているときの一時停止の窓と同じものを出す）
 const valhallaExitEl = document.getElementById("valhalla-exit");
-valhallaExitEl.textContent = STRINGS.valhallaExit;
-valhallaExitEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); if (valhalla.active && !autoplayActive) returnToTitle(); });
+valhallaExitEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); if (valhalla.active && !autoplayActive) pauseAutoplay(); });
 
 function loadValhalla() {
   try {
@@ -679,8 +769,10 @@ function saveValhalla(flocks) {
 function recordValhallaFlock(cleared) {
   if (autoplayActive || valhalla.active) return;
   const flocks = loadValhalla();
+  const savedAt = new Date().toISOString();
   flocks.unshift({
-    savedAt: new Date().toISOString(),
+    id: savedAt,   // v3.271.0: 群れごとの AI の値・最後に選んだ群れの見分け
+    savedAt,
     result: cleared ? "clear" : "defeat",
     species: flockSpecies,
     nations: cleared ? runWorldOrder.length + 1 : runWorldOrder.length,   // 落とした国の数（完走は最後の国も数える）
@@ -699,7 +791,7 @@ function recordValhallaFlock(cleared) {
   saveValhalla(flocks);
   showUnlockToast(STRINGS.valhallaSaved);
 }
-/** 残した群れで眺めるランを始める（タイトルから・世界を呑み尽くした後の両方） */
+/** 残した群れで眺めるランを始める（ヴァルハラ・タイトルの裏・世界を呑み尽くした後・リスタート） */
 function startValhallaRun(entry, opts = {}) {
   if (gameState !== "title") return;
   // v3.236.0（DT-642 3回目）: 自分で操作するときはオートプレイを始めない（世界を呑み尽くした後の続きは、眺めているときだけ autoplayTitle から）
@@ -709,6 +801,7 @@ function startValhallaRun(entry, opts = {}) {
   if (opts.arena) valhalla.arena = opts.arena;
   document.body.classList.add("valhalla-run");
   document.body.classList.toggle("valhalla-manual", manual);
+  valhallaExitEl.textContent = STRINGS.valhallaMenuBtn;
   if (manual) setAssistMode(ASSIST_MANUAL);
   beginRun(entry.species);
   applyValhallaBuild(entry);
@@ -737,71 +830,211 @@ function applyValhallaBuild(entry) {
   updateXpHud();
   updateHUDLevel();
 }
-function openValhalla() {
-  renderValhalla();
-  optionsOverlayEl.classList.add("visible");   // オプションと同じ入れ物を使う（見た目をそろえる）
+
+// =====================================================================
+// v3.271.0（案帳 DT-642 5回目・12/1 Shooter）:
+// 「ゲームトップ画面の裏で動いている竜とステージは、最後にヴァルハラに行った群れと、前回のヴァルハラの設定が読み込まれ、ひとまずランが始まる。
+//   (今と同じくUIは一切なし)」→ タイトルの裏のラン（titleBgRun）。ヴァルハラの眺めるランそのもので、UI を出さない。
+//   はじめる・竜晶・チャレンジ・図鑑・オプションを押したら先に止めて、いつものタイトル（大陸と旋回する群れ）へ戻してから開く
+//   （オートプレイの間は竜晶・設定の保存を止めているので、走らせたままだと買い物や設定が残らない）。閉じてタイトルに戻ったらまた始める。
+// 「ヴァルハラに入るとそのままメニューが表示される」→ タイトルの裏のランをそのまま続け、上にヴァルハラのメニューを出す。
+//   ・このまま眺める：メニューを消して眺める。たたくと一時停止の窓（手動／オート・UI表示・リスタート・ヴァルハラのメニューへ・タイトルへ）
+//   ・戦場を整える：挑む場所と、AI の調整（竜晶で解放・値は群れごと）
+//   ・選んでいる群れ（1つ）：たたくと群れを選ぶ一覧。選ぶとその群れでランを始め直す
+// =====================================================================
+let titleBgRun = false;     // タイトルの裏でヴァルハラのランを回しているか
+let titleBgHold = false;    // 止めている途中（止める処理の中のタイトルへ戻る処理で、また始めないように）
+let valhallaMenuPage = null;          // ヴァルハラのメニューの今のページ（null＝閉じている・"top"・"setup"・"flocks"）
+let valhallaSetupArenaAtOpen = null;  // 「戦場を整える」を開いたときの挑む場所（戻るときに変わっていたらランを始め直す）
+
+/** タイトルの裏で回す群れ：ヴァルハラを解放していて、最後にヴァルハラで選んだ群れが残っていればその群れ */
+function titleBgEntry() {
+  if (!isValhallaUnlocked() || isFirstEverRun()) return null;
+  const id = loadValhallaPrefs().flockId;
+  return id ? loadValhalla().find(f => valhallaFlockId(f) === id) || null : null;
 }
-function renderValhalla() {
-  const flocks = loadValhalla();
-  let html =
-    `<div class="tree-head"><div class="tree-title">${STRINGS.valhallaTitle}</div><button class="tree-close">✕</button></div>` +
-    `<div class="tree-hint">${STRINGS.valhallaHint}</div><div class="cx-list">`;
-  const prefs = loadValhallaPrefs();   // v3.236.0（DT-642 3回目・DT-034 手直し）: 挑む場所と操作（押すたびに切り替え）
-  const ctl = prefs.manual ? "manual" : "auto";
-  html +=
-    `<div class="op-row vh-opt" data-vh-opt="arena"><div class="op-body"><div class="op-name">${STRINGS.valhallaArenaLabel[prefs.arena]}</div>` +
-      `<div class="op-desc">${STRINGS.valhallaArenaNote[prefs.arena]}</div></div></div>` +
-    `<div class="op-row vh-opt" data-vh-opt="manual"><div class="op-body"><div class="op-name">${STRINGS.valhallaControlLabel[ctl]}</div>` +
-      `<div class="op-desc">${STRINGS.valhallaControlNote[ctl]}</div></div></div>`;
-  html += renderValhallaAiRows();
-  if (flocks.length === 0) html += `<div class="tree-hint">${STRINGS.valhallaEmpty}</div>`;
-  flocks.forEach((f, i) => {
-    const s = SPECIES_DEFS[f.species];
-    const date = (f.savedAt || "").slice(0, 10);
-    const specials = (f.build && f.build.runSpecials || []).filter(k => SPECIAL_DEFS[k]).map(k => SPECIAL_DEFS[k].name);
-    html +=
-      `<div class="op-row" data-vh="${i}">` +
-        `<div class="op-body">` +
-          `<div class="op-name" style="color:${s.color}">${s.icon} ${speciesName(s)}</div>` +
-          `<div class="op-desc">${STRINGS.valhallaRow(f.result === "clear" ? STRINGS.valhallaClear : STRINGS.valhallaDefeat, f.nations | 0, f.level | 0, f.flockCount | 0, date)}</div>` +
-          (specials.length ? `<div class="op-desc">${STRINGS.valhallaSpecials([...new Set(specials)].join("・"))}</div>` : "") +
-        `</div>` +
-      `</div>`;
-  });
-  html += `</div>`;
-  optionsOverlayEl.innerHTML = html;
-  uiTap(optionsOverlayEl.querySelector(".tree-close"), (e) => { closeOptions(); });
-  for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-vh]")) {
-    uiTap(row, (e) => {
-      e.stopPropagation();
-      const f = flocks[row.getAttribute("data-vh") | 0];
-      optionsOverlayEl.classList.remove("visible");
-      if (f) startValhallaRun(f, { arena: prefs.arena, manual: prefs.manual });
-    });
+/** タイトルの上に何かの画面を開いているか（開いている間は裏のランを始めない） */
+function titleSubmenuOpen() {
+  return speciesSelecting || regionPicking || valhallaMenuPage !== null || debugPanelOpen ||
+    [optionsOverlayEl, codexOverlayEl, challengeOverlayEl, treeOverlayEl].some(el => el.classList.contains("visible"));
+}
+/** タイトルの裏のランを始める（タイトルを出したとき・タイトルの上の画面を閉じたとき）。群れが無ければ今までどおりの旋回する群れのまま */
+function startTitleBgRun() {
+  if (titleBgRun || titleBgHold || gameState !== "title" || autoplayActive || valhalla.active) return;
+  if (!titleOverlayEl.classList.contains("visible") || titleSubmenuOpen()) return;
+  const entry = titleBgEntry();
+  if (!entry) return;
+  titleBgRun = true;
+  document.body.classList.add("title-bg");
+  startValhallaRun(entry, { arena: loadValhallaPrefs().arena });
+  titleOverlayEl.classList.add("visible");
+}
+/** タイトルの裏のランを止めて、いつものタイトルへ戻す（タイトルのメニューのボタンを押したとき、開く前に呼ぶ） */
+function leaveTitleBgRun() {
+  if (!titleBgRun) return;
+  titleBgHold = true;
+  try { stopAutoplay(); } finally { titleBgHold = false; }
+}
+
+/** タイトルの「⚔ ヴァルハラ」：裏のランをそのまま続けて（無ければ選んでいる群れで始めて）、上にヴァルハラのメニューを出す */
+function enterValhalla() {
+  if (titleBgRun) {
+    titleBgRun = false;
+    document.body.classList.remove("title-bg");
+  } else if (gameState === "title" && !autoplayActive && !valhalla.active) {
+    const flocks = loadValhalla();
+    const id = loadValhallaPrefs().flockId;
+    const entry = flocks.find(f => valhallaFlockId(f) === id) || flocks[0];
+    if (entry) {
+      updateValhallaPrefs({ flockId: valhallaFlockId(entry) });
+      startValhallaRun(entry, { arena: loadValhallaPrefs().arena });
+    }
   }
-  bindValhallaAiRows();
+  titleOverlayEl.classList.remove("visible");
+  applyAutoplayUi();
+  openValhallaMenu("top");
+}
+/** ヴァルハラのメニューの「タイトルへ」：眺めているランはそのままタイトルの裏のランにする（入ったときの逆。始め直さない） */
+function leaveValhallaToTitle() {
+  closeValhallaMenu();
+  if (autoplayActive && valhalla.active) {
+    titleBgRun = true;
+    document.body.classList.add("title-bg");
+    autoplayPaused = false;
+    document.body.classList.remove("autoplay-paused");
+    profile = loadProfile();   // ランで入った竜晶などをタイトルに出さない（ヴァルハラは残さない）
+    applyAutoplayUi();
+    refreshTitleBest(); refreshTitleMenu();
+    titleOverlayEl.classList.add("visible");
+    return;
+  }
+  if (valhalla.active) { returnToTitle(); return; }   // 自分で操作していた
+  refreshTitleBest(); refreshTitleMenu();
+  titleOverlayEl.classList.add("visible");
+}
+
+function openValhallaMenu(page) {
+  valhallaMenuPage = page;
+  if (page === "setup") valhallaSetupArenaAtOpen = loadValhallaPrefs().arena;
+  optionsOverlayEl.classList.add("visible", "vh-menu");   // オプションと同じ入れ物を使う（見た目をそろえる）
+  optionsOverlayEl.classList.toggle("vh-sub", page !== "top");
+  document.body.classList.add("vh-menu-open");
+  renderValhallaMenu();
+  optionsOverlayEl.scrollTop = 0;
+}
+function closeValhallaMenu() {
+  if (valhallaMenuPage === null) return;
+  valhallaMenuPage = null;
+  optionsOverlayEl.classList.remove("visible", "vh-menu", "vh-sub");
+  document.body.classList.remove("vh-menu-open");
+  optionsOverlayEl.innerHTML = "";
+}
+/** 群れ1つの概要（竜種・完走／全滅・国の数・Lv・数・日付・特殊個体） */
+function valhallaFlockSummaryHtml(f) {
+  const s = SPECIES_DEFS[f.species];
+  const date = (f.savedAt || "").slice(0, 10);
+  const specials = (f.build && f.build.runSpecials || []).filter(k => SPECIAL_DEFS[k]).map(k => SPECIAL_DEFS[k].name);
+  return `<div class="op-name" style="color:${s.color}">${s.icon} ${speciesName(s)}</div>` +
+    `<div class="op-desc">${STRINGS.valhallaRow(f.result === "clear" ? STRINGS.valhallaClear : STRINGS.valhallaDefeat, f.nations | 0, f.level | 0, f.flockCount | 0, date)}</div>` +
+    (specials.length ? `<div class="op-desc">${STRINGS.valhallaSpecials([...new Set(specials)].join("・"))}</div>` : "");
+}
+function renderValhallaMenu() {
+  if (valhallaMenuPage === "setup") renderValhallaSetup();
+  else if (valhallaMenuPage === "flocks") renderValhallaFlocks();
+  else renderValhallaTop();
+  for (const el of optionsOverlayEl.querySelectorAll("[data-vh-act]")) {
+    uiTap(el, (e) => { e.stopPropagation(); valhallaMenuAction(el.getAttribute("data-vh-act")); });
+  }
+}
+function valhallaMenuAction(act) {
+  if (act === "watch") {
+    closeValhallaMenu();
+    if (!autoplayActive) valhallaToAuto();
+    resumeAutoplay();
+  } else if (act === "setup" || act === "flocks") {
+    openValhallaMenu(act);
+  } else if (act === "top") {
+    // 「戦場を整える」で挑む場所を変えたら、新しい場所でランを始め直す（AI の値はその場で効くので始め直さない）
+    if (valhallaMenuPage === "setup" && valhalla.active && loadValhallaPrefs().arena !== valhallaSetupArenaAtOpen) valhallaRestart();
+    openValhallaMenu("top");
+  } else if (act === "title") {
+    leaveValhallaToTitle();
+  }
+}
+function renderValhallaTop() {
+  const entry = valhalla.active ? valhalla.entry : null;
+  let html = `<div class="vh-panel"><div class="vh-title">⚔ ${STRINGS.valhallaTitle}</div>`;
+  if (entry) html += `<button type="button" class="vh-btn vh-primary" data-vh-act="watch">${STRINGS.valhallaWatch}</button>`;
+  html += `<button type="button" class="vh-btn" data-vh-act="setup">${STRINGS.valhallaSetup}</button>`;
+  html += entry
+    ? `<div class="op-row vh-flock" data-vh-act="flocks"><div class="op-body">${valhallaFlockSummaryHtml(entry)}` +
+        `<div class="vh-flock-hint">${STRINGS.valhallaFlockPick}</div></div></div>`
+    : `<div class="tree-hint vh-empty">${STRINGS.valhallaEmpty}</div>`;
+  html += `<button type="button" class="vh-btn vh-leave" data-vh-act="title">${STRINGS.valhallaToTitle}</button></div>`;
+  optionsOverlayEl.innerHTML = html;
+}
+function valhallaSubHead(title) {
+  return `<div class="tree-head"><button type="button" class="vh-back" data-vh-act="top">${STRINGS.valhallaBack}</button>` +
+    `<div class="tree-title">${title}</div></div>`;
+}
+function renderValhallaSetup() {
+  const prefs = loadValhallaPrefs();
+  let html = valhallaSubHead(STRINGS.valhallaSetup) + `<div class="tree-hint">${STRINGS.valhallaSetupHint}</div><div class="cx-list">` +
+    `<div class="op-row vh-opt" data-vh-opt="arena"><div class="op-body"><div class="op-name">${STRINGS.valhallaArenaLabel[prefs.arena]}</div>` +
+      `<div class="op-desc">${STRINGS.valhallaArenaNote[prefs.arena]}</div></div></div>`;
+  html += renderValhallaAiRows() + `</div>`;
+  optionsOverlayEl.innerHTML = html;
   for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-vh-opt]")) {
     uiTap(row, (e) => {
       e.stopPropagation();
-      const key = row.getAttribute("data-vh-opt");
-      if (key === "arena") prefs.arena = VALHALLA_ARENAS[(VALHALLA_ARENAS.indexOf(prefs.arena) + 1) % VALHALLA_ARENAS.length];
-      else prefs.manual = !prefs.manual;
-      saveValhallaPrefs(prefs);
-      renderValhalla();
+      const p = loadValhallaPrefs();
+      updateValhallaPrefs({ arena: VALHALLA_ARENAS[(VALHALLA_ARENAS.indexOf(p.arena) + 1) % VALHALLA_ARENAS.length] });
+      renderValhallaMenu();
+    });
+  }
+  bindValhallaAiRows();
+}
+function renderValhallaFlocks() {
+  const flocks = loadValhalla();
+  const selId = valhalla.entry ? valhallaFlockId(valhalla.entry) : loadValhallaPrefs().flockId;
+  let html = valhallaSubHead(STRINGS.valhallaFlocksTitle) + `<div class="tree-hint">${STRINGS.valhallaFlocksHint}</div><div class="cx-list">`;
+  if (flocks.length === 0) html += `<div class="tree-hint">${STRINGS.valhallaEmpty}</div>`;
+  flocks.forEach((f, i) => {
+    const sel = valhallaFlockId(f) === selId;
+    html += `<div class="op-row${sel ? " vh-sel" : ""}" data-vh-pick="${i}"><div class="op-body">${valhallaFlockSummaryHtml(f)}</div>` +
+      (sel ? `<div class="vh-sel-badge">${STRINGS.valhallaSelected}</div>` : "") + `</div>`;
+  });
+  html += `</div>`;
+  optionsOverlayEl.innerHTML = html;
+  for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-vh-pick]")) {
+    uiTap(row, (e) => {
+      e.stopPropagation();
+      const f = flocks[row.getAttribute("data-vh-pick") | 0];
+      if (!f) return;
+      const id = valhallaFlockId(f);
+      updateValhallaPrefs({ flockId: id });
+      if (valhalla.active) { if (id !== valhallaFlockId(valhalla.entry)) valhallaRestart(f); }
+      else if (gameState === "title" && !autoplayActive) startValhallaRun(f, { arena: loadValhallaPrefs().arena });
+      openValhallaMenu("top");
     });
   }
 }
 
-/** v3.257.0（DT-642 4回目）: ヴァルハラの画面の「AI の性向」の行。未解放は竜晶の値段、解放済みはスイッチかスライダー */
+/** v3.257.0（DT-642 4回目）: 「AI の調整」の行。未解放は竜晶の値段、解放済みはスイッチかスライダー（v3.271.0: 値は選んでいる群れのもの） */
 function renderValhallaAiRows() {
-  const store = valhallaAiStore();
-  let html = `<div class="tree-hint vh-ai-head">${STRINGS.valhallaAiHead}　🔷 ${profile.crystals}<br>${STRINGS.valhallaAiHint}</div>`;
+  const store = valhallaAiStore(loadProfile());
+  const crystals = valhallaSavedCrystals();
+  const entry = valhalla.active ? valhalla.entry : null;
+  const who = entry ? `${SPECIES_DEFS[entry.species].icon} ${speciesName(SPECIES_DEFS[entry.species])}` : "";
+  let html = `<div class="tree-hint vh-ai-head">${STRINGS.valhallaAiHead}　🔷 ${crystals}<br>${entry ? STRINGS.valhallaAiHint(who) : STRINGS.valhallaAiNoFlock}</div>`;
   for (const def of VALHALLA_AI_DEFS) {
     const t = STRINGS.valhallaAi[def.key];
     if (!store.unlocked[def.key]) {
-      const act = profile.crystals >= def.cost ? STRINGS.valhallaAiBuy(def.cost) : STRINGS.valhallaAiPoor(def.cost, def.cost - profile.crystals);
+      const act = crystals >= def.cost ? STRINGS.valhallaAiBuy(def.cost) : STRINGS.valhallaAiPoor(def.cost, def.cost - crystals);
       html += `<div class="op-row vh-ai-locked" data-vh-buy="${def.key}"><div class="op-body"><div class="op-name">🔒 ${t.name}</div>` +
         `<div class="op-desc">${t.desc}</div></div><div class="vh-ai-cost">${act}</div></div>`;
+    } else if (!entry) {
+      html += `<div class="op-row"><div class="op-body"><div class="op-name">${t.name}</div><div class="op-desc">${t.desc}</div></div></div>`;
     } else if (def.kind === "switch") {
       html += `<div class="op-row" data-vh-ai="${def.key}"><div class="op-body"><div class="op-name">${t.name}</div>` +
         `<div class="op-desc">${t.desc}</div></div><div class="op-switch ${valhallaAiSetting(def) ? "on" : ""}"></div></div>`;
@@ -818,18 +1051,18 @@ function renderValhallaAiRows() {
 }
 function bindValhallaAiRows() {
   for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-vh-buy]")) {
-    uiTap(row, (e) => { e.stopPropagation(); if (buyValhallaAi(row.getAttribute("data-vh-buy"))) renderValhalla(); });
+    uiTap(row, (e) => { e.stopPropagation(); if (buyValhallaAi(row.getAttribute("data-vh-buy"))) renderValhallaMenu(); });
   }
   for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-vh-ai]")) {
     uiTap(row, (e) => {
       e.stopPropagation();
       const def = VALHALLA_AI_DEFS.find(d => d.key === row.getAttribute("data-vh-ai"));
       setValhallaAi(def.key, !valhallaAiSetting(def));
-      renderValhalla();
+      renderValhallaMenu();
     });
   }
   for (const range of optionsOverlayEl.querySelectorAll(".op-range[data-vh-range]")) {
-    range.addEventListener("pointerdown", (e) => e.stopPropagation());   // スライダーを動かす指で行の下の群れを選ばないように
+    range.addEventListener("pointerdown", (e) => e.stopPropagation());   // スライダーを動かす指で行の下のものを押さないように
     range.addEventListener("input", () => {
       setValhallaAi(range.getAttribute("data-vh-range"), Number(range.value));
       range.parentElement.querySelector(".op-vol-val").textContent = range.value;

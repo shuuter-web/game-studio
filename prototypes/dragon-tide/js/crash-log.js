@@ -194,7 +194,7 @@ document.addEventListener("visibilitychange", () => {
 /** tick の終わりから毎歩呼ぶ。場面が変わったときと、数秒ごとに生存記録を書く */
 function crashLogTick(nowMs) {
   const scene = gameState;
-  if (scene === "playing") crashLogNoticeDismissed = true;
+  if (scene === "playing" && !onTitleBgRun()) crashLogNoticeDismissed = true;   // v3.271.0（DT-642 5回目）: タイトルの裏のランは遊び始めたことにしない
   if (scene === crashLogLastScene && nowMs - crashLogBeatLastMs < CRASH_LOG_BEAT_INTERVAL_MS) return;
   crashLogLastScene = scene;
   crashLogBeatLastMs = nowMs;

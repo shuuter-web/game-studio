@@ -1277,9 +1277,12 @@ function setupStageForResume(tier, fallenPacked) {
  * ラン全体をSTAGE 1の初期状態に巻き戻してタイトル画面へ戻る。
  * リザルト画面の「タイトルへ」ボタンから呼ばれる（v0.6: 全滅リスタートは存在しない）。
  */
-function returnToTitle() {
+function returnToTitle(opts = {}) {
+  // v3.271.0（DT-642 5回目）: keepValhalla＝ヴァルハラのリスタート。世界をタイトルの状態へ戻すだけで、ヴァルハラは出ずタイトルも出さない（すぐ次のランを始める）
+  const keepValhalla = opts.keepValhalla === true;
   crashLogNoteTitleReturn();   // 案帳 DT-672: わざと戻したときは、どこから戻したかを残す（急に戻った原因の見分け）
-  if (valhalla.active && !autoplayActive) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
+  if (valhalla.active && !autoplayActive && !keepValhalla) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
+  if (!keepValhalla) closeValhallaMenu();   // v3.271.0
   overlayEl.classList.remove("result-mode");   // v3.59.1
   document.body.classList.remove("run-finale");   // v3.223.0（DT-642 手直し）
   stageIntroShowing = false;   // v3.15.0
@@ -1330,9 +1333,12 @@ function returnToTitle() {
   beginTier(0);   // v0.56: タイトル背景も段階0として確定（HUDと群れ上限の係数を揃える）
   updateHUDEggs();
 
+  if (keepValhalla) return;
+  if (titleBgRun) profile = loadProfile();   // v3.271.0: タイトルの裏のランの世界と世界の間。ランで入った竜晶などをタイトルのボタンに出さない
   refreshTitleBest();
   refreshTitleMenu();
   titleOverlayEl.classList.add("visible");
+  startTitleBgRun();   // v3.271.0（DT-642 5回目）: 最後にヴァルハラで選んだ群れがいれば、タイトルの裏でランを回す
 }
 
 uiTap(retryBtn, (e) => {   // v3.241.0（DT-649）

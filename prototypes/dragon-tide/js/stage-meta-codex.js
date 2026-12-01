@@ -119,6 +119,8 @@ let profile = loadProfile();
 /** v3.231.0（DT-642 手直し・11/26 Shooter「ヴァルハラモードでのプレイは各種アンロック条件を満たしても無効に」）:
  *  ヴァルハラで遊んでいる間か。valhalla は後ろで作るので、起動の途中（まだ作られていない）に呼ばれても落ちないよう try で包む */
 function inValhalla() { try { return valhalla.active; } catch (_) { return false; } }
+/** v3.271.0（DT-642 5回目）: タイトルの裏でヴァルハラのランを回しているか（titleBgRun は後ろのファイルで作るので try で包む） */
+function onTitleBgRun() { try { return titleBgRun; } catch (_) { return false; } }
 /** 画面に出す残機（v3.236.0・DT-642 3回目: ヴァルハラは残機無限なので ∞） */
 function livesShown() { return inValhalla() ? "∞" : runLives; }
 function saveProfile() {
@@ -436,6 +438,7 @@ const treeOverlayEl = document.getElementById("tree-overlay");
 let treeSelectedId = null;   // 詳細シートに出しているノード（null なら非表示）
 
 function openTree() {
+  leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから（竜晶の買い物が保存されるように）
   treeSelectedId = null;
   treeOverlayEl.classList.add("visible");   // 先に出す＝拡大率の計算で幅を測れる
   renderTree();
@@ -730,7 +733,7 @@ function showChallengeToast(ch) {
 
 // ---- チャレンジ一覧画面（タイトルから開く）----
 const challengeOverlayEl = document.getElementById("challenge-overlay");
-function openChallenges() { renderChallenges(); challengeOverlayEl.classList.add("visible"); }
+function openChallenges() { leaveTitleBgRun(); renderChallenges(); challengeOverlayEl.classList.add("visible"); }
 function closeChallenges() { challengeOverlayEl.classList.remove("visible"); refreshTitleMenu(); }
 function renderChallenges() {
   const rate = challengeCompletion();
