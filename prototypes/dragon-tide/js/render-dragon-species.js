@@ -299,8 +299,16 @@ function flailBallLook() {
   if (!img) return null;
   return { img, sparkle: gemSparkleForSpecies(flockSpecies, tier), facetImg: flailBallImage(1) };   // 面・切り抜きは棘の無い玉の絵で決める（棘は光らせない）
 }
-function drawOneChainBall(ax, ay, b, R, look) {
-  ctx.strokeStyle = CHAIN_COLORS.link;
+/** fadeFrac：0 より大きいと、鎖を根元 (ax, ay) から鎖の長さのこの割合まで透明→不透明のグラデーションで描く（鉄鎖竜の根元を溶かす） */
+function drawOneChainBall(ax, ay, b, R, look, fadeFrac = 0) {
+  if (fadeFrac > 0 && (b.x !== ax || b.y !== ay)) {
+    const g = ctx.createLinearGradient(ax, ay, b.x, b.y);
+    g.addColorStop(0, CHAIN_LINK_TRANSPARENT);
+    g.addColorStop(Math.min(1, fadeFrac), CHAIN_COLORS.link);
+    ctx.strokeStyle = g;
+  } else {
+    ctx.strokeStyle = CHAIN_COLORS.link;
+  }
   ctx.lineWidth = 2.5 * Math.max(1, R / CHAIN_BALL_R * 0.7);
   ctx.setLineDash([5, 3]);
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -331,77 +339,16 @@ function drawOneChainBall(ax, ay, b, R, look) {
   ctx.strokeStyle = CHAIN_COLORS.rim; ctx.lineWidth = 2;
   ctx.stroke();
 }
-// 12/2（DT-661 手直し・Shooter「鎖の先が何もない空間なのが気になる」→ 案①「鉄の環と手綱」）:
-// 鉄鎖竜の鎖の根元（群れの重心）は竜のいない地面に浮いて見えるので、重心に鉄の環を描き、そこから近くの竜へ細い鎖（手綱）を張って
-// 群れ全体で鉄球を引いている形にする。見た目だけで、引く点・振り回す軸は今までどおり重心（当たり・指紋は変わらない）。
-// ごちゃつかないよう、手綱は細く薄く、本数は5本まで。重心のまわりを5つの向きに分けて、向きごとにいちばん近い竜を1匹だけ選ぶ
-// （近い竜ばかりだと片側に寄るため）。向きの分け目は鉄球の向きに合わせて回すので、手綱が鉄球への鎖と重ならない。
-// 描くたびに選び直す（状態を持たない）。乱数・時間は使わない
-const FLAIL_REIN_COUNT = 5;               // 手綱の本数の上限（＝重心のまわりを分ける向きの数）
-const FLAIL_REIN_MAX_LEN = 240;           // これより遠い竜には張らない（群れから離れた竜へ長い線が伸びて散らからないように）
-const FLAIL_REIN_WIDTH = 1.2;             // 手綱の太さ（鉄球への鎖より細く）
-const FLAIL_REIN_ALPHA = 0.6;             // 手綱の濃さ（竜より目立たせない）
-const FLAIL_REIN_DASH = [3, 2];           // 手綱の鎖の輪の刻み
-const FLAIL_RING_R_PER_BALL_R = 0.3;      // 鉄の環の半径（鉄球の半径に対する割合）
-const FLAIL_RING_R_MIN = 5;               // 鉄の環の半径の下限
-const FLAIL_RING_GOLD = "#d4a640";        // 2回目の進化（金の棘）のときの環の明るい輪の色
-const FLAIL_RING_RIM_PER_R = 0.55, FLAIL_RING_RIM_MIN = 3;     // 環の暗い縁の太さ（環の半径に対する割合・下限）
-const FLAIL_RING_BAND_PER_R = 0.3, FLAIL_RING_BAND_MIN = 1.5;  // 環の明るい輪の太さ（縁の上に細く重ねて鉄の照りに見せる）
-/** 重心 (cx, cy) から手綱を張る竜を選ぶ（向きごとにいちばん近い1匹。いなければその向きは無し） */
-function pickFlailReinBoids(cx, cy, baseAngle, minDist) {
-  const sector = Math.PI * 2 / FLAIL_REIN_COUNT;
-  const best = new Array(FLAIL_REIN_COUNT).fill(-1);
-  const bestD2 = new Array(FLAIL_REIN_COUNT).fill(FLAIL_REIN_MAX_LEN * FLAIL_REIN_MAX_LEN);
-  const minD2 = minDist * minDist;
-  for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i]) continue;
-    const dx = px[i] - cx, dy = py[i] - cy, d2 = dx * dx + dy * dy;
-    if (d2 < minD2) continue;   // 環に重なる竜には張らない（線が見えないため）
-    let a = Math.atan2(dy, dx) - baseAngle;
-    a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    const k = Math.min(FLAIL_REIN_COUNT - 1, Math.floor(a / sector));
-    if (d2 < bestD2[k]) { bestD2[k] = d2; best[k] = i; }
-  }
-  return best;
-}
-function flailRingRadius(R) { return Math.max(FLAIL_RING_R_MIN, R * FLAIL_RING_R_PER_BALL_R); }
-/** 鉄の環と手綱（鉄鎖竜の鎖の根元）。鉄球への鎖の上に環を重ねて根元を隠す（竜の下に描かれる） */
-function drawFlailRing(cx, cy, b, ringR) {
-  // 分け目を鉄球の向きから半分ずらす＝5本のどれも鉄球への鎖の真上に来ない
-  const baseAngle = Math.atan2(b.y - cy, b.x - cx) + Math.PI / FLAIL_REIN_COUNT;
-  const reins = pickFlailReinBoids(cx, cy, baseAngle, ringR * 2);
-  ctx.save();
-  ctx.globalAlpha = FLAIL_REIN_ALPHA;
-  ctx.strokeStyle = CHAIN_COLORS.link;
-  ctx.lineWidth = FLAIL_REIN_WIDTH;
-  ctx.setLineDash(FLAIL_REIN_DASH);
-  ctx.beginPath();
-  for (const i of reins) {
-    if (i < 0) continue;
-    const dx = px[i] - cx, dy = py[i] - cy, d = Math.hypot(dx, dy);
-    ctx.moveTo(cx + dx / d * ringR, cy + dy / d * ringR);   // 環の縁から出す
-    ctx.lineTo(px[i], py[i]);
-  }
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-  // 鉄の環：暗い縁の上に鎖の色の輪を重ねる（中は抜く）
-  ctx.beginPath(); ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-  ctx.strokeStyle = CHAIN_COLORS.rim; ctx.lineWidth = Math.max(FLAIL_RING_RIM_MIN, ringR * FLAIL_RING_RIM_PER_R); ctx.stroke();
-  ctx.strokeStyle = flailBallTier() >= 2 ? FLAIL_RING_GOLD : CHAIN_COLORS.light;
-  ctx.lineWidth = Math.max(FLAIL_RING_BAND_MIN, ringR * FLAIL_RING_BAND_PER_R); ctx.stroke();
-  ctx.restore();
-}
+// 12/2（DT-661 手直し 2回目・Shooter「鉄の環と手綱はチラチラ出たり消えたりする・重心の環がかえって目立つ。全てやめて、重心近くはグラデーションで透明にして消す」）:
+// 鉄鎖竜の鎖の根元（群れの重心）は竜のいない地面に浮いて見えるので、環・手綱は描かず、鎖を重心側から鉄球へ向かって
+// 透明→不透明のグラデーションで描き、根元を溶かして目立たなくする。見た目だけ（引く点・振り回す軸は今までどおり重心）。時間・乱数は使わない
+const FLAIL_CHAIN_FADE_FRAC = 0.55;   // 重心から鎖の長さのこの割合までで透明→不透明にする（鉄球側の残りはふつうの濃さ）
+const CHAIN_LINK_TRANSPARENT = "rgba(154,160,168,0)";   // CHAIN_COLORS.link（#9aa0a8）の透明（グラデーションの端の色味をそろえるため）
 /** 鎖と鉄球（竜の下に描く） */
 function drawChainBalls() {
   if (flailBall && sp().flail && countAliveBoids() > 0) {
-    const c = calcFriendlyCentroid(), R = flailParams().R;
-    // 鉄球への鎖は環の縁から出す（環の中に鎖が透けて見えないように）。向きは変わらないので鉄球のきらめきも今までどおり
-    const ringR = flailRingRadius(R), d = Math.hypot(flailBall.x - c.x, flailBall.y - c.y);
-    const k = d > ringR ? ringR / d : 0;
-    const ax = c.x + (flailBall.x - c.x) * k, ay = c.y + (flailBall.y - c.y) * k;
-    ctx.save(); drawOneChainBall(ax, ay, flailBall, R, flailBallLook()); ctx.restore();
-    drawFlailRing(c.x, c.y, flailBall, ringR);
+    const c = calcFriendlyCentroid();
+    ctx.save(); drawOneChainBall(c.x, c.y, flailBall, flailParams().R, flailBallLook(), FLAIL_CHAIN_FADE_FRAC); ctx.restore();
   }
   if (chainBalls.size === 0) return;
   ctx.save();
