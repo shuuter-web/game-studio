@@ -6,6 +6,8 @@
 こちらは手で形を決めて飾る部位だけを太く描き、**元の輪郭からはみ出させる**（画像の余白を足して広げる）。
 竜種ごとの突き出る飾り（v3.203.0・DT-609 11/25 Shooter「縁取りはイマイチなのでやめる」「首輪やハチマキのような飾りはペットみたいなのでやめる」
 「顔の前の飾りは変だったが、後頭部に付いていればたぶん問題ない」）:
+（「顔の前の飾りは変」は火竜・氷竜の頭の飾りへの指摘で、汎用の決まりではない。11/29 DT-655 Shooter「尖った飾りを前に出すことを避けるルールづけは消して下さい。
+  以前出したNGは汎用的なものではありません」。竜種に合うなら尖った飾りを前・外へ張り出させてよい）
   火竜（ルビー）… 後頭部から後ろ・外へなびく金の炎のたてがみ・翼の先の後ろへ反る金の炎の刃3枚・金の尾の刃と返し
   氷竜（アクアマリン）… 後頭部から後ろ・外へ広がる白金の氷柱の冠・翼の白金の氷の結晶・氷柱・槍（v3.196.0 のまま）・尾の先の氷の結晶の房
   細い縁取り（rim）・額飾り・首輪と雫・尾の根元の輪は付けない（rim() は使わないが、縁取りの作り方の記録として残す）
@@ -424,7 +426,7 @@ def shadow_body(src):
     back = Canvas(*sprite.size)
     cx = p["left"] + 74.5
     # 黒曜石の背びれ：背骨に沿って、後ろ向きの菱形の板を少しずつ重ねて並べる（前の板が上）。
-    # 頭・首には付けない（顔の前に出さない・首輪に見せない）。胴より細い尾のあたりは小さく
+    # 頭・首には付けない（首輪に見せない）。胴より細い尾のあたりは小さく
     fins = ((118, 13, 30), (146, 16, 34), (176, 16, 34), (206, 14, 30), (234, 13, 28), (262, 11, 24), (288, 9, 22))
     for y, half, length in reversed(fins):
         poly = [(cx, y - length * 0.35), (cx + half, y), (cx + half * 0.35, y + length * 0.55), (cx, y + length * 0.75),
@@ -867,7 +869,7 @@ def drum(canvas, x, y, r):
 
 def thunder_body(src, tail="root"):
     """雷雲竜（ヘリオドール）：雷神の太鼓の輪。後頭部の後ろで弓なりに張った黒漆の輪が首の下を通って左右へ広がり、
-    輪の左右に朱漆の雷太鼓を2つずつ（顔の前へは出さず、頭の横より後ろ）。尾の先に青白い水晶の稲妻。翼は飾らない"""
+    輪の左右に朱漆の雷太鼓を2つずつ（頭の横より後ろ）。尾の先に青白い水晶の稲妻。翼は飾らない"""
     p = THUNDER_PAD_ROOT if tail == "root" else THUNDER_PAD_TIP
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
     back = Canvas(*sprite.size)
@@ -1024,14 +1026,49 @@ def star4(cx, cy, r_out, r_in, rot_deg=0.0):
 # v3.261.0（DT-652 手直し・11/28 Shooter「2進化のパーツは、刃ではなくて、析出した結晶がUFOの外周を覆って少し大きくなってる感じに」）:
 # 円盤の縁の上に、火蛋白石の結晶の柱（先の尖った六角柱を上から見た形）がびっしり生えて外周を覆い、円盤がひと回り大きく見える形に。
 # 長い結晶と短い結晶を決まった並びで交互に置く（乱数は使わない）。自転するので、どの向きにも同じように並ぶ
-UFO_PAD = dict(left=40, top=40, right=40, bottom=40)   # 結晶が縁から外へはみ出す分
+# 11/29（DT-652 手直し・Shooter「結晶ですが、もう少し歪な形に、UFO自体も侵食されてる感じで」「色は、他の竜種の方針とは違いますが、あまり本体と対色ではない方がいい」）:
+#   結晶を歪な形（肩の高さ・先の向きが左右で違う、欠けのある柱）にし、房の大きさ・間隔も不揃いに。大きい房の根元から円盤の上へ
+#   結晶の殻が食い込み（縁の帯を覆って内側の輪の近くまで）、殻から結晶の詰まったひびが真ん中へ走る＝円盤が結晶に侵食されている形。
+#   色は火蛋白石の橙をやめ、ムーンストーンと同じ寒色の、青白い氷の蛋白石と淡い藤色の蛋白石を交互に（反対の色にしない）。
+#   不揃いは決まった表（UFO_CLUSTERS）と sin の値で作る（乱数は使わない。毎回同じ絵）
+UFO_PAD = dict(left=52, top=52, right=52, bottom=52)   # 結晶が縁から外へはみ出す分
 UFO_CX, UFO_CY, UFO_R = 159.5, 159.5, 156     # 円盤の真ん中と半径（dragon_ufo_body.png）
-UFO_CLUSTERS = 16                             # 外周の結晶の房の数
-UFO_CRYSTAL_ROOT = 0.84                       # 結晶の根元（半径の割合。縁の帯を覆うように内側から生やす）
-# 房の中の結晶：（房の真ん中からの角度のずれ°, 傾き°, 縁から外へ出る長さ, 太さ）。房ごとに長さを UFO_CLUSTER_SCALE で変える
-UFO_CLUSTER = ((-7.5, -24, 14, 24), (7.0, 20, 18, 26), (0.0, -3, 30, 32))
-UFO_CLUSTER_SCALE = (1.0, 0.7, 0.9, 0.6)     # 房ごとの大きさの並び（4つごとに繰り返す。不揃いに見せる）
-UFO_CLUSTER_ROT = (0, 4, -3, 2)               # 房ごとの向きのずれ°
+UFO_CRYSTAL_ROOT = 0.9                        # 外へ伸びる結晶の根元（半径の割合）
+# 房：（向き°（上＝0・右回り）, 大きさ, 結晶の数）。大きさ 0.8 以上の房は円盤へ殻とひびを食い込ませる
+UFO_CLUSTERS = ((4, 1.15, 5), (34, 0.5, 3), (58, 0.85, 4), (98, 1.25, 5), (126, 0.45, 2), (152, 0.8, 4),
+                (194, 1.05, 5), (226, 0.55, 3), (252, 0.9, 4), (290, 1.3, 5), (322, 0.6, 3), (342, 0.4, 2))
+UFO_CRYSTAL_LEN = 46                          # 大きさ 1 の房のいちばん長い結晶が縁から外へ出る長さ
+UFO_CRYSTAL_W = 30                            # 大きさ 1 の房の結晶の太さ
+UFO_CRUST_DEPTH = (0.6, 0.74)                 # 殻が食い込む深さ（半径の割合。大きい房ほど深く）
+UFO_CRACK_END = 0.34                          # ひびが届く所（半径の割合。真ん中の玉の縁）
+ICE_OPAL = dict(light=(255, 255, 255), base=(204, 222, 252), dark=(108, 128, 206), line=(22, 28, 80))
+LILAC_OPAL = dict(light=(255, 250, 255), base=(212, 198, 250), dark=(124, 100, 204), line=(32, 20, 82))
+
+
+def ufo_hash(k, j):
+    """房 k・結晶 j ごとの決まった 0〜1 の値（乱数の代わり。毎回同じ）"""
+    v = math.sin(k * 127.1 + j * 311.7 + 0.5) * 43758.5453
+    return v - math.floor(v)
+
+
+def jagged_crystal(cx, cy, length, width, angle, u1, u2, u3):
+    """歪な結晶の柱を上から見た形。左右の肩の高さ・広がりと先の位置を u1〜u3（0〜1）でずらし、片側に欠けを入れる。
+    返り値は（形, 片側の暗い面, 芯）"""
+    dx, dy = math.sin(angle), -math.cos(angle)
+    nx, ny = -dy, dx
+    hw = width * 0.5
+
+    def at(along, side):
+        return (cx + dx * along + nx * side, cy + dy * along + ny * side)
+    b_l, b_r = at(0, hw * (0.7 + 0.3 * u1)), at(0, -hw * (0.75 + 0.25 * u2))
+    s_l = at(length * (0.42 + 0.3 * u1), hw * (0.95 + 0.35 * u2))
+    notch = at(length * (0.7 + 0.12 * u3), hw * (0.35 + 0.3 * u1))    # 欠け（肩から先へ段がつく）
+    s_r = at(length * (0.55 + 0.28 * u3), -hw * (0.8 + 0.3 * u1))
+    tip = at(length, hw * (u3 - 0.5) * 0.9)
+    mid_b, mid_s = at(0, hw * (u2 - 0.5) * 0.3), at(length * 0.62, hw * (u3 - 0.5) * 0.5)
+    return [b_l, s_l, notch, tip, s_r, b_r], [mid_b, mid_s, tip, s_r, b_r], [mid_b, mid_s, tip]
+
+
 def crystal(cx, cy, length, width, angle):
     """先の尖った六角柱の結晶を上から見た形。根元 (cx,cy) から angle の向きへ。返り値は（形, 片側の暗い面, 芯）"""
     dx, dy = math.sin(angle), -math.cos(angle)
@@ -1049,21 +1086,66 @@ def crystal(cx, cy, length, width, angle):
 def ufo_body(src, tail="root"):
     p = UFO_PAD
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
-    front = Canvas(*sprite.size)
     cx, cy = p["left"] + UFO_CX, p["top"] + UFO_CY
-    layers = [Canvas(*sprite.size) for _ in UFO_CLUSTER]   # 房の中の結晶ごとに層を分ける（真ん中の大きい結晶を手前に）
-    base = UFO_R * (1 - UFO_CRYSTAL_ROOT)
-    for k in range(UFO_CLUSTERS):
-        sc = UFO_CLUSTER_SCALE[k % len(UFO_CLUSTER_SCALE)]
-        rot = UFO_CLUSTER_ROT[k % len(UFO_CLUSTER_ROT)]
-        for layer, (da, lean, out_len, width) in zip(layers, UFO_CLUSTER):
-            a = math.radians(k * 360 / UFO_CLUSTERS + da + rot)
-            rx, ry = cx + math.sin(a) * UFO_R * UFO_CRYSTAL_ROOT, cy - math.cos(a) * UFO_R * UFO_CRYSTAL_ROOT
-            poly, dark, ridge = crystal(rx, ry, base + out_len * (0.55 + 0.45 * sc) + 6, width * (0.8 + 0.2 * sc), a + math.radians(lean))
-            layer.shape([poly], FIRE_OPAL, axis=(math.sin(a), -math.cos(a)), outline=3.8, ridge=ridge, facet=dark)
+    crust = Canvas(*sprite.size)    # 円盤の上に食い込む殻とひび
+    stubs = Canvas(*sprite.size)    # 殻の上に生える短い結晶
+    outer = [Canvas(*sprite.size) for _ in range(5)]   # 外へ伸びる結晶（房の中の順に層を分け、長いものを手前に）
+
+    def polar(ang_deg, r):
+        a_ = math.radians(ang_deg)
+        return cx + math.sin(a_) * r, cy - math.cos(a_) * r
+    for k, (ang, size, count) in enumerate(UFO_CLUSTERS):
+        pal = ICE_OPAL if k % 2 == 0 else LILAC_OPAL
+        if size >= 0.8:
+            # 殻：縁から内へ、ぎざぎざの縁で食い込む
+            half = 9 + 9 * size
+            depth = UFO_CRUST_DEPTH[0] + (UFO_CRUST_DEPTH[1] - UFO_CRUST_DEPTH[0]) * (1.3 - size) / 0.5
+            pts = [polar(ang + half * (i / 6 * 2 - 1), UFO_R * 1.01) for i in range(7)]
+            for i in range(9):
+                t = 1 - i / 8
+                r = UFO_R * (depth + (0.9 - depth) * abs(t * 2 - 1) ** 1.6 + 0.07 * (ufo_hash(k, i + 20) - 0.5))
+                pts.append(polar(ang + half * 1.05 * (t * 2 - 1), r))
+            a_ = math.radians(ang)
+            crust.shape([pts], pal, axis=(-math.sin(a_), math.cos(a_)), outline=3.4,
+                        facet=[polar(ang, UFO_R * depth), polar(ang + half, UFO_R * 1.02), polar(ang, UFO_R * 1.02)])
+            # ひび：殻の内の縁から真ん中の玉の縁へ、ジグザグに走る結晶の詰まった筋（大きい房は2本）
+            for c in range(2 if size >= 1.0 else 1):
+                start = ang + (c - 0.5) * half * 0.8 if size >= 1.0 else ang
+                line = [polar(start, UFO_R * (depth + 0.04))]
+                steps = 3   # 少ない折れでまっすぐな割れに（多いと虫のように見えた）
+                for i in range(1, steps + 1):
+                    t = i / steps
+                    r = UFO_R * (depth + (UFO_CRACK_END - depth) * t)
+                    line.append(polar(start + (ufo_hash(k, 40 + c * 10 + i) - 0.5) * 18 * (1 - t * 0.4), r))
+                crust.stroke(line, 9.5 - 2.5 * c, pal, axis=(0.3, 1.0), outline=2.6)
+            # 殻の上の短い結晶（上から見ると色々な向きに短く生える）
+            for j in range(3):
+                u1, u2, u3 = ufo_hash(k, j + 60), ufo_hash(k, j + 70), ufo_hash(k, j + 80)
+                r = UFO_R * (depth + (0.92 - depth) * (0.25 + 0.3 * j))
+                sx, sy = polar(ang + (u1 - 0.5) * half * 1.2, r)
+                sa = math.radians(ang + 180 * (j % 2) + (u2 - 0.5) * 120)
+                poly, dark, ridge = jagged_crystal(sx, sy, 16 + 10 * u3, 12 + 4 * u1, sa, u1, u2, u3)
+                stubs.shape([poly], pal, axis=(math.sin(sa), -math.cos(sa)), outline=2.6, ridge=ridge, facet=dark)
+        # 外へ伸びる結晶：房の中で向き・傾き・長さを不揃いに。真ん中の結晶がいちばん長い
+        order = sorted(range(count), key=lambda j: abs(j - (count - 1) / 2), reverse=True)
+        for layer_i, j in enumerate(order):
+            u1, u2, u3 = ufo_hash(k, j), ufo_hash(k, j + 7), ufo_hash(k, j + 13)
+            spread = (j - (count - 1) / 2) * (5 + 4 * size)
+            root_ang = ang + spread + (u1 - 0.5) * 4
+            rx, ry = polar(root_ang, UFO_R * UFO_CRYSTAL_ROOT)
+            centre = 1 - abs(j - (count - 1) / 2) / max(1, count / 2)
+            out_len = UFO_CRYSTAL_LEN * size * (0.45 + 0.55 * centre) * (0.75 + 0.35 * u2)
+            lean = spread * 1.6 + (u3 - 0.5) * 30
+            a_ = math.radians(root_ang + lean)
+            width = UFO_CRYSTAL_W * (0.55 + 0.45 * min(1.2, size)) * (0.75 + 0.35 * u3)
+            poly, dark, ridge = jagged_crystal(rx, ry, UFO_R * (1 - UFO_CRYSTAL_ROOT) + out_len + 4, width, a_, u1, u2, u3)
+            outer[min(layer_i, len(outer) - 1)].shape([poly], pal if (j % 2 == 0) else (LILAC_OPAL if pal is ICE_OPAL else ICE_OPAL),
+                                                       axis=(math.sin(a_), -math.cos(a_)), outline=3.6, ridge=ridge, facet=dark)
     out = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
     out.alpha_composite(sprite)
-    for layer in layers:
+    out.alpha_composite(crust.finish())
+    out.alpha_composite(stubs.finish())
+    for layer in outer:
         out.alpha_composite(layer.finish())
     return out
 
@@ -1074,11 +1156,11 @@ def ufo_wing(src):
 
 # 彗星竜（サンストーン）：後頭部（角の後ろ）から後ろ・外へなびく瑠璃（ラピスラズリ）の尾2本と、その先の金の星。
 # 尾の先に大きな瑠璃の4つの角の星（金の芯・後ろの角が長い流れ星）。夜空の青で、サンストーンの金と反対の色。翼は飾らない
-COMET_PAD_ROOT = dict(left=34, top=0, right=34, bottom=90)
-COMET_PAD_TIP = dict(left=34, top=0, right=34, bottom=0)
+COMET_PAD_ROOT = dict(left=74, top=0, right=74, bottom=90)
+COMET_PAD_TIP = dict(left=74, top=0, right=74, bottom=0)
 COMET_CX = 58.5
 COMET_HEAD_BACK = (16, 74)            # 後頭部の左右の付け根（真ん中からのずれ, 高さ）
-COMET_STREAMER = (70, 28, 162, 0.35)  # 長さ・太さ・向き（0＝顔の向き・180＝真後ろ）・反り（外へ）。外へ広げすぎると開いた翼の前の縁にかかる
+COMET_STREAMER = (108, 36, 120, -0.5)  # 長さ・太さ・向き（0＝顔の向き・180＝真後ろ）・反り（負＝先が真横へ開く）。11/29 DT-653 手直しで大きく・外へ張り出す（翼の前の縁に少しかかる）
 COMET_TAIL_Y = 300
 
 
@@ -1104,7 +1186,7 @@ def comet_body(src, tail="root"):
         poly, spine = curved_blade(rx, hy, length, width, math.radians(sd * ang), sd * bend)
         back.shape([poly], LAPIS, axis=(0.3, 1.0), outline=4.0, ridge=spine)
         ex, ey = spine[-1]
-        front.shape([star4(ex, ey, 17, 6)], GOLD, axis=(0.4, 1.0), outline=2.5)
+        front.shape([star4(ex, ey, 22, 7)], GOLD, axis=(0.4, 1.0), outline=2.5)
         front.shape([ellipse_poly(rx, hy + 2, 9, 9, 16)], GOLD, axis=(0.4, 1.0), outline=2.5)
         front.shape([ellipse_poly(rx, hy + 2, 4, 4, 12)], LAPIS, outline=1.5)
     if tail == "root":
@@ -1206,14 +1288,22 @@ def bomber_wing(src):
 # 尾の骨の左右に後ろへ反る黒いガラスの棘3対・尾の先に黒いガラスの大鎌の刃（刃の縁はウランガラス）。紫の灯と反対の緑、骨の白と黒で締める。
 # v3.259.0（DT-655 手直し・11/28 Shooter「進化後に光る場所があんまり無いので翼も光らせられますか」「鬼火の炎いい感じなのでもう1、2箇所に」）:
 #   翼の膜（タンザナイト）を内から光らせて縁に紫のにじみ、翼の手首の爪の骨と腰（骨盤の左右）にも小さな鬼火の炎、鬼火のまわりに緑のにじみ
-BONE_PAD_ROOT = dict(left=40, top=0, right=40, bottom=110)
-BONE_PAD_TIP = dict(left=40, top=0, right=40, bottom=0)
-BONE_WING_PAD = dict(left=10, top=10, right=10, bottom=10)   # 翼のにじみの分
+# 11/29（DT-655 手直し・Shooter「尖った飾りを前に出すことを避けるルールづけは消して下さい。以前出したNGは汎用的なものではありません」
+#   「踏まえて追加の飾りの位置を再調整して下さい」）: 飾りを前・外へ張り出させて輪郭を大胆に。
+#   頭蓋の後ろの角から外へ張って前へ曲がる黒いガラスの大きな角（内の縁はウランガラス）・角の付け根から前・外へ燃え上がる鬼火・
+#   肩甲骨から前・外へ突き出す黒いガラスの棘・翼の手首から前・外へ燃える鬼火と黒いガラスの爪。腰の鬼火は外へ。尾の棘と大鎌はそのまま
+BONE_PAD_ROOT = dict(left=56, top=24, right=56, bottom=110)
+BONE_PAD_TIP = dict(left=56, top=24, right=56, bottom=0)
+BONE_WING_PAD = dict(left=40, top=56, right=10, bottom=10)   # 翼のにじみと、手首から前・外へ燃える鬼火・爪の分
 BONE_CX = 48.5
-BONE_WISP_ROOT = 54                   # 鬼火の炎の付け根（後頭部）の高さ
-BONE_WISP_TONGUES = ((-24, 58, 15, -0.6), (24, 58, 15, 0.6), (0, 84, 18, 0.45))   # 炎の舌（向きのずれ°, 長さ, 太さ, 揺れ）。左右へ広げると開いた翼にかかる
-BONE_HIP_WISP = (29, 184, 0.5, 26)   # 腰の鬼火（真ん中からのずれ, 高さ, 大きさ, 外への向き°）
-BONE_WING_WISP = (176, 12, 0.7, 28)   # 翼の手首の爪の骨の鬼火（x, y, 大きさ, 外への向き°。翼の絵は左の翼で、外＝左）
+BONE_HORN = (22, 62, 100, 34, 92, -1.6)   # 頭蓋の角（真ん中からのずれ, 付け根の高さ, 長さ, 太さ, 向き°（0＝前・90＝真横）, 反り（負＝前へ曲がる））
+BONE_HEAD_WISP = (14, 52, 0.78, -26)      # 頭の鬼火（真ん中からのずれ, 高さ, 大きさ, 向き°（0＝前・負＝外））。角の付け根から前・外へ
+BONE_NECK_WISP = (0, 66, 0.6)             # 首の上を後ろへなびく小さな鬼火（真ん中からのずれ, 高さ, 大きさ）
+BONE_SHOULDER_SPIKE = (30, 98, 64, 21, 44, -0.55)   # 肩甲骨の棘（真ん中からのずれ, 高さ, 長さ, 太さ, 向き°（外へ）, 反り）
+BONE_WISP_TONGUES = ((-24, 58, 15, -0.6), (24, 58, 15, 0.6), (0, 84, 18, 0.45))   # 炎の舌（向きのずれ°, 長さ, 太さ, 揺れ）
+BONE_HIP_WISP = (30, 186, 0.62, 70)   # 腰の鬼火（真ん中からのずれ, 高さ, 大きさ, 外への向き°。180 から引く＝後ろから外へ回す）
+BONE_WING_WISP = (176, 12, 0.85, -215)   # 翼の手首の鬼火（x, y, 大きさ, 回し°。翼の絵は左の翼で、外＝左・前＝上。-215 で前・外へ燃える）
+BONE_WING_CLAW = (168, 8, 58, 17, -42, -0.5)   # 翼の手首の黒いガラスの爪（x, y, 長さ, 太さ, 向き°, 反り）
 BONE_SPINES = (228, 252, 276)         # 尾の骨の棘の高さ
 BONE_SPINE = (40, 16, 128)            # 棘の長さ・太さ・向き
 BONE_TAIL_Y = 312
@@ -1254,26 +1344,44 @@ def bone_scythe(canvas, tx, ty):
     canvas.shape([ellipse_poly(tx, ty + 3, 10, 8, 16)], IVORY, axis=(0.4, 1.0), outline=2.5)
 
 
+def glass_horn(canvas, x, y, length, width, ang_deg, bend):
+    """黒いガラスの角・棘（芯に照り、片側の縁にウランガラスの筋）。根元 (x,y) から ang_deg（0＝前）の向きへ、bend だけ曲がる"""
+    poly, spine = curved_blade(x, y, length, width, math.radians(ang_deg), bend)
+    canvas.shape([poly], BLACK_GLASS, axis=(0.5, 1.0), outline=3.2)
+    inner, _ = curved_blade(x, y, length * 0.9, width * 0.2, math.radians(ang_deg), bend)
+    canvas.shape([inner], URANIUM, axis=(0.5, 1.0), outline=1.2, ridge=spine)
+
+
 def bone_body(src, tail="root"):
     p = BONE_PAD_ROOT if tail == "root" else BONE_PAD_TIP
     sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
     back = Canvas(*sprite.size)
     front = Canvas(*sprite.size)
-    cx = p["left"] + BONE_CX
-    bone_wisp(front, cx, BONE_WISP_ROOT)
-    hx, hy, hs, hturn = BONE_HIP_WISP
+    cx, top = p["left"] + BONE_CX, p["top"]
+    hdx, hy, hlen, hw, hang, hbend = BONE_HORN
+    sdx, sy, slen, sw, sang, sbend = BONE_SHOULDER_SPIKE
+    wdx, wy, ws, wang = BONE_HEAD_WISP
     for sd in (-1, 1):
-        bone_wisp(front, cx + sd * hx, hy, hs, sd * -hturn)
+        glass_horn(back, cx + sd * hdx, top + hy, hlen, hw, sd * hang, sd * hbend)
+        glass_horn(back, cx + sd * sdx, top + sy, slen, sw, sd * sang, sd * sbend)
+        bone_wisp(back, cx + sd * wdx, top + wy, ws, 180 + sd * -wang, spread=0.18)
+    ndx, ny, ns = BONE_NECK_WISP
+    bone_wisp(front, cx + ndx, top + ny, ns)
+    hx, hy2, hs, hturn = BONE_HIP_WISP
+    for sd in (-1, 1):
+        bone_wisp(front, cx + sd * hx, top + hy2, hs, sd * -hturn)
     length, width, ang = BONE_SPINE
     for y in BONE_SPINES:
         for sd in (-1, 1):
-            poly, spine = curved_blade(cx + sd * 6, y, length, width, math.radians(sd * ang), sd * 0.35)
+            poly, spine = curved_blade(cx + sd * 6, top + y, length, width, math.radians(sd * ang), sd * 0.35)
             back.shape([poly], BLACK_GLASS, axis=(0.4, 1.0), outline=3.0, ridge=spine)
     if tail == "root":
-        bone_scythe(back, cx, BONE_TAIL_Y)
-    fr = front.finish()   # 鬼火のまわりに緑のにじみを敷いてから、棘・骨・鬼火の順に重ねる
-    out = glow_under(Image.new("RGBA", sprite.size, (0, 0, 0, 0)), np.array(fr)[:, :, 3] > THRESH, WISP_GLOW, 4, 0.55)
-    out.alpha_composite(back.finish())
+        bone_scythe(back, cx, top + BONE_TAIL_Y)
+    bk, fr = back.finish(), front.finish()   # 鬼火のまわりに緑のにじみを敷いてから、角・棘・骨・鬼火の順に重ねる
+    a_bk, a_fr = np.array(bk), np.array(fr)
+    green = lambda a: (a[:, :, 3] > THRESH) & (a[:, :, 1].astype(int) > a[:, :, 0].astype(int) + 40)
+    out = glow_under(Image.new("RGBA", sprite.size, (0, 0, 0, 0)), green(a_bk) | green(a_fr), WISP_GLOW, 4, 0.55)
+    out.alpha_composite(bk)
     out.alpha_composite(sprite)
     out.alpha_composite(fr)
     return out
@@ -1304,10 +1412,14 @@ def bone_wing(src):
     sprite = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
     sprite = glow_under(sprite, membrane, MEMBRANE_GLOW, 4, 0.75)
     front = Canvas(*sprite.size)
+    back = Canvas(*sprite.size)
+    cx_, cy_, clen, cw, cang, cbend = BONE_WING_CLAW
+    glass_horn(back, cx_ + p["left"], cy_ + p["top"], clen, cw, cang, cbend)
     wx, wy, ws, wturn = BONE_WING_WISP
     bone_wisp(front, wx + p["left"], wy + p["top"], ws, wturn)
-    fr = front.finish()
+    bk, fr = back.finish(), front.finish()
     out = glow_under(sprite, np.array(fr)[:, :, 3] > THRESH, WISP_GLOW, 4, 0.55)
+    out.alpha_composite(bk)
     out.alpha_composite(fr)
     return out
 
@@ -1416,8 +1528,12 @@ def ball_gem_set():
 FLAIL_PAD_ROOT = dict(left=40, top=0, right=40, bottom=64)
 FLAIL_PAD_TIP = dict(left=40, top=0, right=40, bottom=0)
 FLAIL_CX = 96.5
-FLAIL_PLUME = ((0, 100, 30, 0.25), (-16, 82, 24, -0.5), (16, 82, 24, 0.5))   # 羽根飾りの房（向きのずれ°, 長さ, 太さ, 揺れ）
-FLAIL_PLUME_ROOT = 26                 # 兜の頂の高さ
+# 11/29（DT-661 手直し・Shooter「2進化の頭の上の飾りはちょっと処理が雑ではないでしょうか。赤いツノはもう少し広がっていると良い」）:
+#   前の版は太い炎の舌3枚を重ねただけで、根元が平らに切れ、頭を丸ごと覆っていた。羽根の形（feather）を外の房から順に重ね、
+#   左右の房を外へ大きく開いて先を外へ反らせ、根元は金の飾り金具（羽根立て）で留める。房ごとに濃い緋と明るい緋を変えて重なりを見せる
+FLAIL_PLUME = ((-124, 104, 22, -0.75), (124, 104, 22, 0.75), (-150, 104, 22, -0.45), (150, 104, 22, 0.45), (180, 96, 24, 0.0))   # 羽根飾りの房（向き°（180＝真後ろ）, 長さ, 太さ, 反り（外へ））。外の房から順に描く
+FLAIL_PLUME_ROOT = 30                 # 兜の頂（羽根立て）の高さ
+SCARLET_DEEP = dict(light=(255, 160, 120), base=(196, 34, 36), dark=(104, 8, 24), line=(44, 4, 10))
 FLAIL_PAULDRON = (48, 140)            # 左の肩当ての真ん中（右は左右対称）
 FLAIL_PAULDRON_SPIKES = ((-60, 46, 16), (-92, 56, 18), (-122, 44, 16))   # 肩当ての棘（向き°, 長さ, 太さ。左の肩当て）
 FLAIL_TAIL_Y = 300
@@ -1441,9 +1557,13 @@ def flail_body(src, tail="root"):
     back = Canvas(*sprite.size)
     front = Canvas(*sprite.size)
     cx = p["left"] + FLAIL_CX
-    for dang, length, width, lean in FLAIL_PLUME:
-        front.shape([flame(cx + dang * 0.3, FLAIL_PLUME_ROOT, length, width, math.radians(180 + dang), lean=lean)], SCARLET,
-                    axis=(0.0, 1.0), outline=3.5)
+    for k, (ang, length, width, bend) in enumerate(FLAIL_PLUME):
+        sd = -1 if ang < 0 else (1 if ang < 180 else 0)
+        poly, spine = feather(cx + sd * 5, FLAIL_PLUME_ROOT + 4, length, width, ang, -bend)
+        front.shape([poly], SCARLET_DEEP if k < 2 else SCARLET, axis=(sd * 0.6, 1.0), outline=3.2, ridge=spine)
+    front.shape([[(cx - 11, FLAIL_PLUME_ROOT + 10), (cx - 7, FLAIL_PLUME_ROOT - 6), (cx, FLAIL_PLUME_ROOT - 12), (cx + 7, FLAIL_PLUME_ROOT - 6),
+                  (cx + 11, FLAIL_PLUME_ROOT + 10), (cx, FLAIL_PLUME_ROOT + 16)]], GOLD, axis=(0.4, 1.0), outline=3.0,
+                ridge=[(cx, FLAIL_PLUME_ROOT - 8), (cx, FLAIL_PLUME_ROOT + 12)])   # 羽根立て（金の飾り金具）
     px, py = FLAIL_PAULDRON
     for sd in (-1, 1):
         x = cx + sd * (FLAIL_CX - px)
@@ -1466,10 +1586,79 @@ def flail_wing(src):
     return None
 
 
+# 11/29（DT-661 手直し・Shooter「攻撃に使う鉄球も本体と同じ感じで飾って下さい。1進化でキラキラ、2進化でトゲトゲが付く感じで」）:
+# 鉄鎖竜の攻撃の鉄球の絵。進化前はゲームが描く丸い鉄球のまま。1回目の進化＝本体と同じスチールグレーのスピネルの全身カットの玉（白い縁の面）と
+# 照りの星、2回目の進化＝その玉に肩当てと同じ金の棘。照りの星の場所を変えた3コマを横に並べた1枚の絵（ゲームは玉の位置でコマを選ぶ＝動くと瞬く）
+FLAIL_BALL_CELL = 192                 # 1コマの大きさ（画素）
+FLAIL_BALL_R = 60                     # 玉の半径（画素）。ゲームは鉄球の半径をこれに合わせて描く
+FLAIL_BALL_FRAMES = 3
+FLAIL_BALL_SPIKES = 10                # 2回目の進化の金の棘の数
+SPINEL_FACET = dict(light=(236, 242, 252), base=(150, 160, 178), dark=(54, 60, 76))
+FLAIL_BALL_GLINTS = (((-0.38, -0.42, 1.0), (0.3, 0.12, 0.55), (-0.1, 0.5, 0.4)),
+                     ((0.12, -0.5, 0.8), (-0.48, 0.05, 0.6), (0.42, 0.36, 0.5)),
+                     ((-0.25, -0.15, 0.7), (0.45, -0.3, 0.75), (0.05, 0.3, 0.5)))   # コマごとの照りの星（玉の中の位置 x, y（半径の割合）, 大きさ）
+
+
+def spinel_ball(canvas, cx, cy, r):
+    """全身カットのスチールグレーのスピネルの玉（上から見たブリリアントカット：真ん中の八角の面・星の面・外の面）"""
+    pal = SPINEL_FACET
+    light = (-0.6, -0.8)
+    oct_ = [(cx + math.sin(math.radians(22.5 + 45 * i)) * r * 0.42, cy - math.cos(math.radians(22.5 + 45 * i)) * r * 0.42) for i in range(8)]
+    star = [(cx + math.sin(math.radians(45 * i)) * r * 0.74, cy - math.cos(math.radians(45 * i)) * r * 0.74) for i in range(8)]
+    gird = [(cx + math.sin(math.radians(11.25 + 22.5 * i)) * r, cy - math.cos(math.radians(11.25 + 22.5 * i)) * r) for i in range(16)]
+    canvas.shape([ellipse_poly(cx, cy, r, r, 48)], dict(pal, line=(20, 22, 30)), axis=(0.5, 0.8), outline=4.5)
+    facets = []
+    for i in range(8):
+        facets.append([oct_[i - 1], oct_[i], star[i]])                       # 星の面
+        facets.append([oct_[i], star[i], gird[2 * i], gird[2 * i - 1]])      # 外の面（凧の形）
+        facets.append([star[i], gird[2 * i], gird[(2 * i + 1) % 16]])
+        facets.append([oct_[i], star[i], gird[(2 * i + 1) % 16], star[(i + 1) % 8]])
+    facets.append(oct_)
+    for k, f in enumerate(facets):
+        mx = sum(x for x, _ in f) / len(f) - cx
+        my = sum(y for _, y in f) / len(f) - cy
+        d = math.hypot(mx, my) / r
+        lit = 0.5 + 0.45 * ((mx * light[0] + my * light[1]) / (r * 0.7) if d > 0.05 else 0.3) + 0.18 * math.sin(k * 2.3)
+        lit = max(0.0, min(1.0, lit))
+        col = tuple(int(pal["dark"][c] + (pal["light"][c] - pal["dark"][c]) * lit) for c in range(3))
+        canvas.shape([f], dict(light=col, base=col, dark=tuple(int(v * 0.86) for v in col), line=(250, 252, 255)), axis=(0.5, 1.0), outline=1.2)
+
+
+def glint_star(canvas, x, y, size):
+    canvas.shape([star4(x, y, size, size * 0.18)], GLINT, outline=0.1)
+    canvas.shape([star4(x, y, size * 0.5, size * 0.12, 45)], GLINT, outline=0.1)
+
+
+def flail_ball_sheet(spiked):
+    c = FLAIL_BALL_CELL
+    canvas = Canvas(c * FLAIL_BALL_FRAMES, c)
+    r = FLAIL_BALL_R
+    for f in range(FLAIL_BALL_FRAMES):
+        cx, cy = c * f + c / 2, c / 2
+        if spiked:
+            for k in range(FLAIL_BALL_SPIKES):
+                a = math.radians(18 + k * 360 / FLAIL_BALL_SPIKES)
+                long_ = k % 2 == 0
+                canvas.shape([spike(cx + math.sin(a) * r * 0.8, cy - math.cos(a) * r * 0.8, r * (0.72 if long_ else 0.52), 22 if long_ else 18, a, base_w=28)],
+                             GOLD, axis=(math.sin(a), -math.cos(a)), outline=3.5)
+        spinel_ball(canvas, cx, cy, r)
+        for gx, gy, gs in FLAIL_BALL_GLINTS[f]:
+            glint_star(canvas, cx + gx * r, cy + gy * r, 26 * gs)
+    img = canvas.finish()
+    return img
+
+
+def flail_ball_set():
+    for name, spiked in (("sparkle", False), ("jewel", True)):
+        img = flail_ball_sheet(spiked)
+        img.save(os.path.join(ASSETS, f"dragon_flail_ball_{name}.png"), optimize=True)
+        print(f"  flail_ball_{name}: {img.width}x{img.height}（{FLAIL_BALL_FRAMES}コマ・1コマ {FLAIL_BALL_CELL}・玉の半径 {FLAIL_BALL_R}）")
+
+
 # 鯨竜（ロンドン・ブルー・トパーズ）：v3.261.0 は潮吹き穴から後ろ半分へ散る真珠層のしぶき7本・尾の先の真珠層の鯨の尾びれ。
 # DT-662 手直し（11/29 Shooter「2進化の追加パーツが地味です。色も形も。こいつは、顔の前に前向きに飾りがついていても大丈夫なデザイン」）:
 # 青と反対の色（金・象牙・赤珊瑚）にして、輪郭を変える形に描き直した。
-#   鼻先から前へまっすぐ伸びる一角（イッカク）のねじれた牙（象牙に金のねじれの筋・根元に金の座）＝この竜種だけ顔の前の飾りを許す
+#   鼻先から前へまっすぐ伸びる一角（イッカク）のねじれた牙（象牙に金のねじれの筋・根元に金の座）（顔の前・前向きの飾り。DT-655 で「顔の前の飾りは変」は汎用の決まりではないとされた）
 #   潮吹き穴から後ろ・外へ噴き上がる金の潮5本（胴の輪郭から左右へはみ出す・先に赤珊瑚の玉）
 #   尾の先の大きな金の鯨の尾びれ（象牙の筋・`tip`）
 WHALE_PAD_ROOT = dict(left=40, top=128, right=40, bottom=96)
@@ -1928,6 +2117,8 @@ def main():
             tip, (ax, ay) = frog_tailtip()
             tip.save(os.path.join(ASSETS, "dragon_frog_tailtip.png"), optimize=True)
             print(f"  frog_tailtip: w: {tip.width}, h: {tip.height}, anchor: {{ x: {ax}, y: {ay} }}")
+        if element == "flail":   # DT-661 手直し: 攻撃の鉄球の絵（1回目・2回目の進化）
+            flail_ball_set()
         # v3.233.0（DT-609 手直し）: 尾の飾りを動く尻尾の先に付ける形（胴の絵 *_jewelt と、尻尾の先の絵 *_tailtip）
         if element in TAIL_TIP:
             pad_t, tip_fn = TAIL_TIP[element]

@@ -1375,10 +1375,11 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 15,
   },
   // v3.261.0（DT-652 手直し）: 羽根の風車をやめ、外周を覆う火蛋白石の結晶に（はみ出す余白 74→40）
+  // 11/29（DT-652 手直し）: 歪な氷・藤色の蛋白石の結晶が円盤を侵食する形に（はみ出す余白 40→52）
   ufo_jewel: {
     body: "assets/dragon_ufo_jewel_body.png",
-    bodyPivot:  { cx: 199.5, cy: 199.4, w: 400, h: 400 },
-    bodyDrawH: 18.75,
+    bodyPivot:  { cx: 211.5, cy: 211.4, w: 424, h: 424 },
+    bodyDrawH: 19.88,
   },
   comet_rough: {
     body: "assets/dragon_comet_rough_body.png",
@@ -1398,11 +1399,12 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 25,
   },
+  // 11/29（DT-653 手直し）: 後頭部の瑠璃の尾を大きく・外へ張り出す形に（胴の左右の余白 34→74）
   comet_jewel: {
     body: "assets/dragon_comet_jewel_body.png",
     wing: "assets/dragon_comet_sparkle_wing.png",
-    bodyPivot:  { cx: 92.3, cy: 178.1, w: 186, h: 410 },
-    shoulder:   { left: { x: 47.6, y: 180 }, right: { x: 137.4, y: 180 } },
+    bodyPivot:  { cx: 132.3, cy: 178.1, w: 266, h: 410 },
+    shoulder:   { left: { x: 87.6, y: 180 }, right: { x: 177.4, y: 180 } },
     wingAnchor: { x: 316, y: 69.3 },
     bodyDrawH: 34.59,
     wingDrawW: 25,
@@ -1410,8 +1412,8 @@ const DRAGON_PART_SPRITES = {
   comet_jewelt: {
     body: "assets/dragon_comet_jewelt_body.png",
     wing: "assets/dragon_comet_sparkle_wing.png",
-    bodyPivot:  { cx: 92.3, cy: 178.1, w: 186, h: 320 },
-    shoulder:   { left: { x: 47.6, y: 180 }, right: { x: 137.4, y: 180 } },
+    bodyPivot:  { cx: 132.3, cy: 178.1, w: 266, h: 320 },
+    shoulder:   { left: { x: 87.6, y: 180 }, right: { x: 177.4, y: 180 } },
     wingAnchor: { x: 316, y: 69.3 },
     bodyDrawH: 27,
     wingDrawW: 25,
@@ -1470,23 +1472,24 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 25,
   },
+  // 11/29（DT-655 手直し）: 頭蓋の角・肩の棘・翼の手首の鬼火を前・外へ張り出させた（胴の余白 上24・左右56、翼の余白 上56・左40）
   bone_jewel: {
     body: "assets/dragon_bone_jewel_body.png",
     wing: "assets/dragon_bone_jewel_wing.png",   // v3.259.0（DT-655 手直し）: 光る膜と鬼火の翼
-    bodyPivot:  { cx: 88.6, cy: 137.7, w: 178, h: 430 },
-    shoulder:   { left: { x: 48.6, y: 103 }, right: { x: 128.4, y: 103 } },
-    wingAnchor: { x: 329, y: 42.0 },
-    bodyDrawH: 36.28,
-    wingDrawW: 26.56,
+    bodyPivot:  { cx: 104.6, cy: 161.7, w: 210, h: 454 },
+    shoulder:   { left: { x: 64.6, y: 127 }, right: { x: 144.4, y: 127 } },
+    wingAnchor: { x: 359, y: 88.0 },
+    bodyDrawH: 38.31,
+    wingDrawW: 28.91,
   },
   bone_jewelt: {
     body: "assets/dragon_bone_jewelt_body.png",
     wing: "assets/dragon_bone_jewel_wing.png",   // v3.259.0（DT-655 手直し）: 光る膜と鬼火の翼
-    bodyPivot:  { cx: 88.6, cy: 137.7, w: 178, h: 320 },
-    shoulder:   { left: { x: 48.6, y: 103 }, right: { x: 128.4, y: 103 } },
-    wingAnchor: { x: 329, y: 42.0 },
-    bodyDrawH: 27,
-    wingDrawW: 26.56,
+    bodyPivot:  { cx: 104.6, cy: 161.7, w: 210, h: 344 },
+    shoulder:   { left: { x: 64.6, y: 127 }, right: { x: 144.4, y: 127 } },
+    wingAnchor: { x: 359, y: 88.0 },
+    bodyDrawH: 29.02,
+    wingDrawW: 28.91,
   },
   rainbow_sparkle: {
     body: "assets/dragon_rainbow_sparkle_body.png",

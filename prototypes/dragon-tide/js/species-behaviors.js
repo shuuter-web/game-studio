@@ -1235,12 +1235,38 @@ function updateFlailSpecies(dt) {
   }
 }
 /** 鎖と鉄球を1組描く（ax, ay＝鎖の付け根） */
-function drawOneChainBall(ax, ay, b, R) {
+// 11/29（案帳 DT-661 手直し・Shooter「攻撃に使う鉄球も本体と同じ感じで飾って下さい。1進化でキラキラ、2進化でトゲトゲが付く感じで」）:
+// 鉄鎖竜の鉄球を竜の進化の段階に合わせる。進化前は今までの丸い鉄球、1回目の進化＝スチールグレーのスピネルの全身カットの玉と照りの星、
+// 2回目の進化＝その玉に金の棘。絵は tools/gen_gem_ornaments.py が作り置き（照りの星の場所を変えた3コマを横に並べた1枚）で、1つの玉に drawImage 1回。
+// コマは玉の位置で選ぶ（動くと瞬く。時間・乱数は使わない）。見た目だけで、当たり・大きさ（R）は変えない。特殊個体「鉄鎖」の鉄球は今までどおり
+const FLAIL_BALL_SHEETS = [null, "assets/dragon_flail_ball_sparkle.png", "assets/dragon_flail_ball_jewel.png"];   // 進化の段階ごとの絵
+const FLAIL_BALL_CELL = 192;        // 1コマの大きさ（画素）
+const FLAIL_BALL_SRC_R = 60;        // 絵の中の玉の半径（画素）。鉄球の半径 R をこれに合わせて描く
+const FLAIL_BALL_FRAME_COUNT = 3;
+const FLAIL_BALL_TWINKLE_PX = 36;   // 玉がこれだけ動くごとに照りの星のコマが変わる
+const flailBallImages = [];
+/** 鉄鎖竜の鉄球の絵（読めていなければ null＝丸い鉄球で描く）。進化の段階は宝石の竜と同じ決め方（gemSparkleForSpecies） */
+function flailBallSheet() {
+  const br = runSpeciesBranch[flockSpecies];
+  const tier = br && br.t20 ? 2 : br && br.t10 ? 1 : 0;
+  const src = FLAIL_BALL_SHEETS[tier];
+  if (!src || typeof Image === "undefined") return null;
+  let img = flailBallImages[tier];
+  if (!img) { img = new Image(); img.src = src; flailBallImages[tier] = img; }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+function drawOneChainBall(ax, ay, b, R, sheet) {
   ctx.strokeStyle = CHAIN_COLORS.link;
   ctx.lineWidth = 2.5 * Math.max(1, R / CHAIN_BALL_R * 0.7);
   ctx.setLineDash([5, 3]);
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(b.x, b.y); ctx.stroke();
   ctx.setLineDash([]);
+  if (sheet) {
+    const frame = ((Math.floor((b.x + b.y) / FLAIL_BALL_TWINKLE_PX) % FLAIL_BALL_FRAME_COUNT) + FLAIL_BALL_FRAME_COUNT) % FLAIL_BALL_FRAME_COUNT;
+    const size = FLAIL_BALL_CELL * R / FLAIL_BALL_SRC_R;
+    ctx.drawImage(sheet, frame * FLAIL_BALL_CELL, 0, FLAIL_BALL_CELL, FLAIL_BALL_CELL, b.x - size / 2, b.y - size / 2, size, size);
+    return;
+  }
   const g = ctx.createRadialGradient(b.x - R * 0.27, b.y - R * 0.27, 2, b.x, b.y, R);
   g.addColorStop(0, CHAIN_COLORS.light); g.addColorStop(1, CHAIN_COLORS.ball);
   ctx.fillStyle = g;
@@ -1252,7 +1278,7 @@ function drawOneChainBall(ax, ay, b, R) {
 function drawChainBalls() {
   if (flailBall && sp().flail && countAliveBoids() > 0) {
     const c = calcFriendlyCentroid();
-    ctx.save(); drawOneChainBall(c.x, c.y, flailBall, flailParams().R); ctx.restore();
+    ctx.save(); drawOneChainBall(c.x, c.y, flailBall, flailParams().R, flailBallSheet()); ctx.restore();
   }
   if (chainBalls.size === 0) return;
   ctx.save();
