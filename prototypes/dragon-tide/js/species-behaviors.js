@@ -1236,35 +1236,61 @@ function updateFlailSpecies(dt) {
 }
 /** 鎖と鉄球を1組描く（ax, ay＝鎖の付け根） */
 // 11/29（案帳 DT-661 手直し・Shooter「攻撃に使う鉄球も本体と同じ感じで飾って下さい。1進化でキラキラ、2進化でトゲトゲが付く感じで」）:
-// 鉄鎖竜の鉄球を竜の進化の段階に合わせる。進化前は今までの丸い鉄球、1回目の進化＝スチールグレーのスピネルの全身カットの玉と照りの星、
-// 2回目の進化＝その玉に金の棘。絵は tools/gen_gem_ornaments.py が作り置き（照りの星の場所を変えた3コマを横に並べた1枚）で、1つの玉に drawImage 1回。
-// コマは玉の位置で選ぶ（動くと瞬く。時間・乱数は使わない）。見た目だけで、当たり・大きさ（R）は変えない。特殊個体「鉄鎖」の鉄球は今までどおり
-const FLAIL_BALL_SHEETS = [null, "assets/dragon_flail_ball_sparkle.png", "assets/dragon_flail_ball_jewel.png"];   // 進化の段階ごとの絵
-const FLAIL_BALL_CELL = 192;        // 1コマの大きさ（画素）
-const FLAIL_BALL_SRC_R = 60;        // 絵の中の玉の半径（画素）。鉄球の半径 R をこれに合わせて描く
-const FLAIL_BALL_FRAME_COUNT = 3;
-const FLAIL_BALL_TWINKLE_PX = 36;   // 玉がこれだけ動くごとに照りの星のコマが変わる
+// 鉄鎖竜の鉄球を竜の進化の段階に合わせる。進化前は今までの丸い鉄球、1回目の進化＝スチールグレーのスピネルの全身カットの玉、
+// 2回目の進化＝その玉に金の棘。絵は tools/gen_gem_ornaments.py が作り置き。見た目だけで、当たり・大きさ（R）は変えない。特殊個体「鉄鎖」の鉄球は今までどおり
+// 12/1（DT-661 手直し・Shooter「鉄球のキラキラが、竜と違うキラキラですが、竜と同じキラキラの仕組みがいいです」）:
+// 絵に描き込んでいた照りの星（3コマを位置で切り替え）をやめ、竜の胴と同じきらめき（gemSparkleImageLayer：面が向きと位置で虹色に光る）を重ねる。
+// 向きは群れの重心から鉄球への向き（振り回すと回る）。時間・乱数は使わない
+const FLAIL_BALL_IMAGES = [null, "assets/dragon_flail_ball_sparkle.png", "assets/dragon_flail_ball_jewel.png"];   // 進化の段階ごとの絵
+const FLAIL_BALL_CELL = 192;          // 絵の大きさ（画素）
+const FLAIL_BALL_SRC_R = 60;          // 絵の中の玉の半径（画素）。鉄球の半径 R をこれに合わせて描く
+const FLAIL_BALL_SPARKLE_CROP = 128;  // きらめきを重ねる範囲（絵の真ん中の正方形。玉＋縁の余白）
+const FLAIL_BALL_SPARKLE_PX = 96;     // きらめきの層の大きさ（画素）。向き180通りを取っておくので小さめ
+const FLAIL_BALL_FACET_PX = 14;       // きらめきの面の大きさ（絵の画素）。玉の半径の約1/4
+const FLAIL_BALL_MASK_PX_PER_LOGICAL = 2;   // 切り抜きの縮め幅を決める倍率（半径30の鉄球のとき、絵の2画素＝1論理px）
+const FLAIL_BALL_SPARKLE_SALT = 2;    // 竜（0）・見た目だけの竜（1）と光り方の系列を分ける
 const flailBallImages = [];
-/** 鉄鎖竜の鉄球の絵（読めていなければ null＝丸い鉄球で描く）。進化の段階は宝石の竜と同じ決め方（gemSparkleForSpecies） */
-function flailBallSheet() {
+function flailBallTier() {
   const br = runSpeciesBranch[flockSpecies];
-  const tier = br && br.t20 ? 2 : br && br.t10 ? 1 : 0;
-  const src = FLAIL_BALL_SHEETS[tier];
+  return br && br.t20 ? 2 : br && br.t10 ? 1 : 0;
+}
+function flailBallImage(tier) {
+  const src = FLAIL_BALL_IMAGES[tier];
   if (!src || typeof Image === "undefined") return null;
   let img = flailBallImages[tier];
   if (!img) { img = new Image(); img.src = src; flailBallImages[tier] = img; }
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
-function drawOneChainBall(ax, ay, b, R, sheet) {
+/** 鉄鎖竜の鉄球の絵ときらめき（絵が読めていなければ null＝丸い鉄球で描く）。進化の段階は宝石の竜と同じ決め方（gemSparkleForSpecies） */
+function flailBallLook() {
+  const tier = flailBallTier();
+  const img = flailBallImage(tier);
+  if (!img) return null;
+  return { img, sparkle: gemSparkleForSpecies(flockSpecies, tier), facetImg: flailBallImage(1) };   // 面・切り抜きは棘の無い玉の絵で決める（棘は光らせない）
+}
+function drawOneChainBall(ax, ay, b, R, look) {
   ctx.strokeStyle = CHAIN_COLORS.link;
   ctx.lineWidth = 2.5 * Math.max(1, R / CHAIN_BALL_R * 0.7);
   ctx.setLineDash([5, 3]);
   ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(b.x, b.y); ctx.stroke();
   ctx.setLineDash([]);
-  if (sheet) {
-    const frame = ((Math.floor((b.x + b.y) / FLAIL_BALL_TWINKLE_PX) % FLAIL_BALL_FRAME_COUNT) + FLAIL_BALL_FRAME_COUNT) % FLAIL_BALL_FRAME_COUNT;
+  if (look) {
     const size = FLAIL_BALL_CELL * R / FLAIL_BALL_SRC_R;
-    ctx.drawImage(sheet, frame * FLAIL_BALL_CELL, 0, FLAIL_BALL_CELL, FLAIL_BALL_CELL, b.x - size / 2, b.y - size / 2, size, size);
+    ctx.drawImage(look.img, b.x - size / 2, b.y - size / 2, size, size);
+    const sparkle = look.sparkle;
+    if (sparkle && look.facetImg) {
+      const heading = gemSparkleHeading(Math.atan2(b.y - ay, b.x - ax), b.x, b.y, 0, FLAIL_BALL_SPARKLE_SALT);
+      const layer = gemSparkleImageLayer(sparkle, "flail_ball", look.facetImg, heading, FLAIL_BALL_FACET_PX,
+        FLAIL_BALL_MASK_PX_PER_LOGICAL, FLAIL_BALL_SPARKLE_CROP, FLAIL_BALL_SPARKLE_PX);
+      if (layer) {
+        const crop = FLAIL_BALL_SPARKLE_CROP * R / FLAIL_BALL_SRC_R;
+        ctx.globalAlpha = sparkle.gloss;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.drawImage(layer, b.x - crop / 2, b.y - crop / 2, crop, crop);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      }
+    }
     return;
   }
   const g = ctx.createRadialGradient(b.x - R * 0.27, b.y - R * 0.27, 2, b.x, b.y, R);
@@ -1278,7 +1304,7 @@ function drawOneChainBall(ax, ay, b, R, sheet) {
 function drawChainBalls() {
   if (flailBall && sp().flail && countAliveBoids() > 0) {
     const c = calcFriendlyCentroid();
-    ctx.save(); drawOneChainBall(c.x, c.y, flailBall, flailParams().R, flailBallSheet()); ctx.restore();
+    ctx.save(); drawOneChainBall(c.x, c.y, flailBall, flailParams().R, flailBallLook()); ctx.restore();
   }
   if (chainBalls.size === 0) return;
   ctx.save();

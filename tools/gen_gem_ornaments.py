@@ -1587,16 +1587,14 @@ def flail_wing(src):
 
 
 # 11/29（DT-661 手直し・Shooter「攻撃に使う鉄球も本体と同じ感じで飾って下さい。1進化でキラキラ、2進化でトゲトゲが付く感じで」）:
-# 鉄鎖竜の攻撃の鉄球の絵。進化前はゲームが描く丸い鉄球のまま。1回目の進化＝本体と同じスチールグレーのスピネルの全身カットの玉（白い縁の面）と
-# 照りの星、2回目の進化＝その玉に肩当てと同じ金の棘。照りの星の場所を変えた3コマを横に並べた1枚の絵（ゲームは玉の位置でコマを選ぶ＝動くと瞬く）
-FLAIL_BALL_CELL = 192                 # 1コマの大きさ（画素）
+# 鉄鎖竜の攻撃の鉄球の絵。進化前はゲームが描く丸い鉄球のまま。1回目の進化＝本体と同じスチールグレーのスピネルの全身カットの玉（白い縁の面）、
+# 2回目の進化＝その玉に肩当てと同じ金の棘。
+# 12/1（DT-661 手直し「竜と同じキラキラの仕組みがいい」）: 照りの星を描き込んだ3コマをやめて1枚にした。きらめきはゲームが竜の胴と同じ仕組み
+# （js/dragon-sprites.js の gemSparkleImageLayer）で重ねる
+FLAIL_BALL_CELL = 192                 # 絵の大きさ（画素）
 FLAIL_BALL_R = 60                     # 玉の半径（画素）。ゲームは鉄球の半径をこれに合わせて描く
-FLAIL_BALL_FRAMES = 3
 FLAIL_BALL_SPIKES = 10                # 2回目の進化の金の棘の数
 SPINEL_FACET = dict(light=(236, 242, 252), base=(150, 160, 178), dark=(54, 60, 76))
-FLAIL_BALL_GLINTS = (((-0.38, -0.42, 1.0), (0.3, 0.12, 0.55), (-0.1, 0.5, 0.4)),
-                     ((0.12, -0.5, 0.8), (-0.48, 0.05, 0.6), (0.42, 0.36, 0.5)),
-                     ((-0.25, -0.15, 0.7), (0.45, -0.3, 0.75), (0.05, 0.3, 0.5)))   # コマごとの照りの星（玉の中の位置 x, y（半径の割合）, 大きさ）
 
 
 def spinel_ball(canvas, cx, cy, r):
@@ -1624,35 +1622,26 @@ def spinel_ball(canvas, cx, cy, r):
         canvas.shape([f], dict(light=col, base=col, dark=tuple(int(v * 0.86) for v in col), line=(250, 252, 255)), axis=(0.5, 1.0), outline=1.2)
 
 
-def glint_star(canvas, x, y, size):
-    canvas.shape([star4(x, y, size, size * 0.18)], GLINT, outline=0.1)
-    canvas.shape([star4(x, y, size * 0.5, size * 0.12, 45)], GLINT, outline=0.1)
-
-
-def flail_ball_sheet(spiked):
+def flail_ball_image(spiked):
     c = FLAIL_BALL_CELL
-    canvas = Canvas(c * FLAIL_BALL_FRAMES, c)
+    canvas = Canvas(c, c)
     r = FLAIL_BALL_R
-    for f in range(FLAIL_BALL_FRAMES):
-        cx, cy = c * f + c / 2, c / 2
-        if spiked:
-            for k in range(FLAIL_BALL_SPIKES):
-                a = math.radians(18 + k * 360 / FLAIL_BALL_SPIKES)
-                long_ = k % 2 == 0
-                canvas.shape([spike(cx + math.sin(a) * r * 0.8, cy - math.cos(a) * r * 0.8, r * (0.72 if long_ else 0.52), 22 if long_ else 18, a, base_w=28)],
-                             GOLD, axis=(math.sin(a), -math.cos(a)), outline=3.5)
-        spinel_ball(canvas, cx, cy, r)
-        for gx, gy, gs in FLAIL_BALL_GLINTS[f]:
-            glint_star(canvas, cx + gx * r, cy + gy * r, 26 * gs)
-    img = canvas.finish()
-    return img
+    cx, cy = c / 2, c / 2
+    if spiked:
+        for k in range(FLAIL_BALL_SPIKES):
+            a = math.radians(18 + k * 360 / FLAIL_BALL_SPIKES)
+            long_ = k % 2 == 0
+            canvas.shape([spike(cx + math.sin(a) * r * 0.8, cy - math.cos(a) * r * 0.8, r * (0.72 if long_ else 0.52), 22 if long_ else 18, a, base_w=28)],
+                         GOLD, axis=(math.sin(a), -math.cos(a)), outline=3.5)
+    spinel_ball(canvas, cx, cy, r)
+    return canvas.finish()
 
 
 def flail_ball_set():
     for name, spiked in (("sparkle", False), ("jewel", True)):
-        img = flail_ball_sheet(spiked)
+        img = flail_ball_image(spiked)
         img.save(os.path.join(ASSETS, f"dragon_flail_ball_{name}.png"), optimize=True)
-        print(f"  flail_ball_{name}: {img.width}x{img.height}（{FLAIL_BALL_FRAMES}コマ・1コマ {FLAIL_BALL_CELL}・玉の半径 {FLAIL_BALL_R}）")
+        print(f"  flail_ball_{name}: {img.width}x{img.height}（玉の半径 {FLAIL_BALL_R}）")
 
 
 # 鯨竜（ロンドン・ブルー・トパーズ）：v3.261.0 は潮吹き穴から後ろ半分へ散る真珠層のしぶき7本・尾の先の真珠層の鯨の尾びれ。
