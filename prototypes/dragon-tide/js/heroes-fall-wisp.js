@@ -910,6 +910,29 @@ const WISP_CAM_LEAD       = 0.8;    // カメラは列の後ろからこの割�
 const WISP_LAMP_R         = 7;      // 灯の大きさ（竜が1体のとき。1つの灯に複数いると √ で大きくなる）
 const WISP_COLORS = { core: "#ffffff", glow: "rgba(150,215,255,0.35)", rim: "rgba(170,225,255,0.85)", haunt: "rgba(110,190,255,0.75)" };
 
+// DT-660 案（11/30）：灯の見た目。"orb"＝いまの丸い灯／"flame"＝鬼火らしい人魂の形（見本 design-preview.html#wisp）。
+// Shooter の OK が出たら "flame" に替えるだけでゲームに入る（描くだけの違いで、ロジック・乱数には触れない）
+const WISP_LOOK = "orb";
+const WISP_FLAME = {
+  frames: 12, fps: 14,             // 揺らめきの絵の枚数と、1秒に進める枚数
+  spriteS: 24,                     // 絵の中の頭の半径（px）。描くときに灯の大きさ R に縮める
+  sizeK: 1.3,                      // 頭の半径＝灯の大きさ R のこれ倍（丸い灯の淡い円 2.2R に見劣りしないように）
+  spriteW: 6.2, spriteH: 4.2,      // 絵の幅・高さ（頭の半径の何倍か）
+  headX: 4.1,                      // 頭の中心の x（頭の半径の何倍か。後ろに尾が伸びる）
+  tailLen: 3.2, taper: 1.6,        // 尾の長さ（頭の半径の何倍か）と細り方（大きいほど頭のすぐ後ろで細る＝しずく形）
+  sway: 0.32, swayWaves: 0.9,      // 尾の揺れの幅（頭の半径の何倍か）と、尾にのる波の数
+  haloR: 2.3,                      // 頭のまわりのにじみの半径（頭の半径の何倍か）
+  tongues: 4, tongueSpeed: 2,      // ちぎれて流れる炎の舌の数と、一周で流れきる回数
+  sideTongues: [[-0.75, 1.9], [0.7, -2.4]],   // 脇の炎の舌：[尾の先での左右の開き（頭の半径の何倍か）, 揺れのずれ]
+  hauntR: 5,                       // 取り憑き火の頭の半径（px）
+  colors: {
+    halo0: "rgba(110,180,255,0.6)", halo1: "rgba(110,180,255,0)", aura: "rgba(80,150,255,0.22)",
+    outer: "rgba(60,130,255,0.6)", mid: "rgba(130,200,255,0.75)", inner: "rgba(215,240,255,0.9)",
+    core0: "rgba(255,255,255,1)", core1: "rgba(255,255,255,0)",
+    tongue: "rgba(120,190,255,0.8)",
+  },
+};
+
 let wisp = null;   // { lamps:[{x,y,born}]（0＝最後尾）, cnt:[動ける竜の数], stroke:[{x,y,c}], arc, hopT, tick, ph }
 const wispHaunts = [];   // { sIdx, t, dps, spread }
 
@@ -1088,6 +1111,7 @@ function updateWispAttacks(dt) {
 /** 灯と取り憑き火（竜の代わりに描く） */
 function drawWisp() {
   if (!wispActive() || !wisp) return;
+  const flame = WISP_LOOK === "flame";
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   // 取り憑かれた建物の屋根に立つ青い炎
@@ -1095,27 +1119,124 @@ function drawWisp() {
     const s = settlements[h.sIdx];
     if (!s || s.fallen) continue;
     const fl = 0.7 + 0.3 * Math.sin(wisp.ph * 11 + h.sIdx);
+    if (flame) {   // DT-660 案：屋根の上で上へ伸びる鬼火（頭を下・尾を上に向けると炎の舌が立つ）
+      ctx.globalAlpha = 0.85;
+      drawWispFlame(ctx, s.wx, s.wy - 2, Math.PI / 2, WISP_FLAME.hauntR * (0.85 + 0.15 * fl), wisp.ph, h.sIdx);
+      continue;
+    }
     ctx.fillStyle = WISP_COLORS.haunt; ctx.globalAlpha = 0.6 * fl;
     ctx.beginPath(); ctx.ellipse(s.wx, s.wy - 4, 6, 10 * fl, 0, 0, Math.PI * 2); ctx.fill();
   }
-  for (let k = 0; k < wisp.lamps.length; k++) {
+  const ls = wisp.lamps, Lc = ls.length;
+  for (let k = 0; k < Lc; k++) {
     const cnt = wisp.cnt[k] || 0;
     if (cnt <= 0) continue;
-    const L = wisp.lamps[k];
+    const L = ls[k];
     const age = wisp.ph - L.born;
     const grow = Math.min(1, age / 0.15);   // 灯るときは輪が広がる
     const flick = 0.85 + 0.15 * Math.sin(wisp.ph * 9 + k * 1.7);
     const R = WISP_LAMP_R * Math.sqrt(cnt) * flick * (0.4 + 0.6 * grow);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = WISP_COLORS.glow;
-    ctx.beginPath(); ctx.arc(L.x, L.y, R * 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = WISP_COLORS.rim; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(L.x, L.y, R * 1.1, 0, Math.PI * 2); ctx.stroke();
-    if (grow < 1) { ctx.globalAlpha = 1 - grow; ctx.beginPath(); ctx.arc(L.x, L.y, R * (1.2 + 2 * grow), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
-    ctx.fillStyle = WISP_COLORS.core;
-    ctx.beginPath(); ctx.arc(L.x, L.y, R * 0.45, 0, Math.PI * 2); ctx.fill();
+    if (flame) {
+      // 進む向き＝後ろの灯から前の灯へ（列は線の上を最後尾→先頭へ進む）。尾は来た道へたなびく
+      const a = k > 0 ? ls[k - 1] : L, b = k > 0 ? L : (Lc > 1 ? ls[1] : null);
+      const ang = b ? Math.atan2(b.y - a.y, b.x - a.x) : -Math.PI / 2;
+      drawWispFlame(ctx, L.x, L.y, ang, R, wisp.ph, k);
+    } else {
+      drawWispOrb(ctx, L.x, L.y, R);
+    }
+    if (grow < 1) {
+      ctx.strokeStyle = WISP_COLORS.rim; ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 1 - grow; ctx.beginPath(); ctx.arc(L.x, L.y, R * (1.2 + 2 * grow), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    }
   }
   ctx.restore();
+}
+
+/** いまの灯（丸）：にじみ・縁の輪・白い芯 */
+function drawWispOrb(c, x, y, R) {
+  c.fillStyle = WISP_COLORS.glow;
+  c.beginPath(); c.arc(x, y, R * 2.2, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = WISP_COLORS.rim; c.lineWidth = 1.5;
+  c.beginPath(); c.arc(x, y, R * 1.1, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = WISP_COLORS.core;
+  c.beginPath(); c.arc(x, y, R * 0.45, 0, Math.PI * 2); c.fill();
+}
+
+// ---- DT-660 案：鬼火らしい灯（人魂の形）。WISP_LOOK を "flame" にすると灯と取り憑き火がこの絵になる ----
+// 丸い頭が進む向きの先、細る尾が来た道へ揺れながらたなびき、尾の縁から小さな炎の舌がちぎれて後ろへ流れて消える。
+// 芯は白、外へ水色・青、まわりに淡いにじみ。揺らめきは WISP_FLAME.frames 枚を一周で描いた絵を時間で順に出す
+// （絵は初めて使うときに1回だけ作る。灯ごとは drawImage 1回なので数が多くても軽い。乱数は使わない）。
+let wispFlameFrames = null;
+function wispFlameFrameSet() {
+  if (wispFlameFrames) return wispFlameFrames;
+  const F = WISP_FLAME;
+  wispFlameFrames = [];
+  for (let f = 0; f < F.frames; f++) {
+    const cv = document.createElement("canvas");
+    cv.width = F.spriteS * F.spriteW; cv.height = F.spriteS * F.spriteH;
+    paintWispFlameFrame(cv.getContext("2d"), f / F.frames);
+    wispFlameFrames.push(cv);
+  }
+  return wispFlameFrames;
+}
+/** 1枚の絵：頭は (headX·S, spriteH/2·S)、進む向きは右（+x）。t は一周の中の位置（0〜1、1で0に戻る） */
+function paintWispFlameFrame(c, t) {
+  const F = WISP_FLAME, S = F.spriteS, TAU = Math.PI * 2, p = t * TAU;
+  const hx = F.headX * S, hy = F.spriteH * S / 2;
+  // 尾の中心線：頭から後ろへ。後ろほど大きく S 字に揺れる（揺れは一周でつながる）
+  const sway = (u, ph2) => S * F.sway * Math.pow(u, 1.3) * Math.sin(p + ph2 - u * F.swayWaves * TAU / 2);
+  // 外形：頭の前は半円、尾は (1-u)^k で細る。縁は小さく波打つ。off・ph2 は脇の炎の舌（尾の左右へ開き、揺れをずらす）
+  const shape = (scale, lenK, ripple, off = 0, ph2 = 0) => {
+    const n = 28, top = [], bot = [];
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, x = hx - u * F.tailLen * lenK * S, y = hy + sway(u, ph2) + off * S * u;
+      const w = S * scale * Math.pow(1 - u, F.taper) * (1 + ripple * Math.sin(p * 2 + u * 11 + (i % 2) * 0.6));
+      top.push([x, y - w]); bot.push([x, y + w]);
+    }
+    c.beginPath();
+    c.arc(hx, hy, S * scale, -Math.PI / 2, Math.PI / 2, false);   // 頭の前の半円（上→前→下）。脇の舌は頭の中から生える
+    for (let i = 0; i <= n; i++) c.lineTo(bot[i][0], bot[i][1]);
+    for (let i = n; i >= 0; i--) c.lineTo(top[i][0], top[i][1]);
+    c.closePath();
+  };
+  c.globalCompositeOperation = "lighter";
+  // にじみ（頭のまわり）
+  const halo = c.createRadialGradient(hx, hy, 0, hx, hy, S * F.haloR);
+  halo.addColorStop(0, F.colors.halo0); halo.addColorStop(1, F.colors.halo1);
+  c.fillStyle = halo; c.beginPath(); c.arc(hx, hy, S * F.haloR, 0, TAU); c.fill();
+  // ちぎれて流れる炎の舌：尾の左右から交互に出て、後ろへ流れながら小さく薄くなる
+  for (let i = 0; i < F.tongues; i++) {
+    const u = (t * F.tongueSpeed + i / F.tongues) % 1;
+    const side = i % 2 ? 1 : -1;
+    const x = hx - (0.25 + u * 0.9) * F.tailLen * S, y = hy + sway(Math.min(1, u + 0.2), 0) + side * S * (0.55 + 0.35 * u) * (1 - u * 0.4);
+    const r = S * 0.32 * (1 - u), al = Math.sin(u * Math.PI);
+    c.globalAlpha = al;
+    c.fillStyle = F.colors.tongue;
+    c.beginPath(); c.ellipse(x, y, r * 1.8, r, 0, 0, TAU); c.fill();
+  }
+  c.globalAlpha = 1;
+  // 炎の層：外（青）→中（水色）→芯（白）
+  c.fillStyle = F.colors.aura;  shape(1.45, 1.08, 0.06); c.fill();   // 尾にも沿う淡いにじみ
+  c.fillStyle = F.colors.outer; shape(1.0, 1.0, 0.10); c.fill();
+  for (const [off, ph2] of F.sideTongues) { shape(0.62, 0.62, 0.12, off, ph2); c.fill(); }   // 脇の炎の舌（尾の先が何本かに割れて炎らしく）
+  c.fillStyle = F.colors.mid;   shape(0.72, 0.72, 0.07); c.fill();
+  for (const [off, ph2] of F.sideTongues) { shape(0.4, 0.5, 0.08, off * 0.8, ph2); c.fill(); }
+  c.fillStyle = F.colors.inner; shape(0.44, 0.42, 0.04); c.fill();
+  const core = c.createRadialGradient(hx + S * 0.1, hy, 0, hx + S * 0.1, hy, S * 0.42);
+  core.addColorStop(0, F.colors.core0); core.addColorStop(1, F.colors.core1);
+  c.fillStyle = core; c.beginPath(); c.arc(hx + S * 0.1, hy, S * 0.42, 0, TAU); c.fill();
+  c.globalCompositeOperation = "source-over";
+}
+/** 鬼火を1つ描く。R は頭の半径（ゲームの px）、ang は進む向き、ph は時間（秒）、seed は灯ごとに揺れをずらす整数 */
+function drawWispFlame(c, x, y, ang, R, ph, seed) {
+  const F = WISP_FLAME, frames = wispFlameFrameSet();
+  const fi = (Math.floor(ph * F.fps) + seed * 3) % F.frames;
+  const k = R * F.sizeK / F.spriteS;
+  c.save();
+  c.translate(x, y); c.rotate(ang); c.scale(k, k);
+  c.drawImage(frames[(fi + F.frames) % F.frames], -F.headX * F.spriteS, -F.spriteH * F.spriteS / 2);
+  c.restore();
 }
 
 function simStep(dt) {

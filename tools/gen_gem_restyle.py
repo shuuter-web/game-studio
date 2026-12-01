@@ -69,12 +69,12 @@ EXTRA = {
     "frog": (" The WHOLE creature must be gemstone: the head, the eyes, all four legs, the feet and the toes are ALL cut into many "
              "SMALL facets of the same brilliant {gem}, evenly all over the body like a cut gem figurine. NO plain skin areas, NO "
              "single big round gem in the middle of the back, ignore the spots and the belly pattern of the input. Keep it BRIGHT, light and luminous like the brightest parts of the input (glowing light lime green), not dark."),
-    # v3.253.0（DT-650 11/28 Shooter「雷雲竜の黒い部分がかっこいいので、宝石になっても黒さは維持して欲しい。特に翼」）:
-    # 全身カットにすると翼の雷雲の膜まで黄金になり、背の雷雲も銀に褪せた。雷雲の所だけ黒い石で切る
-    "thunder": (" IMPORTANT: keep the two-tone colour scheme of the input. Only the lightning-bolt bones, horns, claws and the yellow "
-                "scales are {gem}. Every DARK storm-cloud part (the whole wing membrane between the lightning bones, and the cloud "
-                "mane along the back) must stay DARK: cut it as polished jet-black onyx / black diamond facets (near-black charcoal "
-                "with steel-blue glints and thin white facet edges). Do NOT turn the dark cloud parts yellow, gold, grey or silver."),
+    # v3.253.0（DT-650 11/28）で翼の雷雲の膜を黒いオニキスにしたが、12/1（DT-650 11/30 Shooter「雷雲竜の翼が黒いのはやはりイマイチ。
+    # 体と同じ黄色系に」「進化前進化後全てです」）で翼も黄色に戻した。翼の膜も {gem} にし、稲妻の骨が膜に溶けないよう膜は少し深い琥珀寄りの金に。
+    # （生成が使えないときは tools/thunder_wing_yellow.py で黒い所を黄金に塗り替える。v3.252.0 の黄金の全身カットの翼は git の 0e51bce にある）
+    "thunder": (" IMPORTANT: the WHOLE creature is {gem}, including the whole wing membrane between the lightning bones and the cloud "
+                "parts: cut them as deep golden-amber {gem} facets, a little deeper and warmer than the bright lemon-gold lightning-bolt "
+                "bones, horns and claws so the bones stay readable. Do NOT make any part black, dark grey, charcoal or onyx."),
     # v3.255.0（DT-650 11/28 Shooter「鮫竜の進化の胴体が、小さなサメが大きな宝石の上に乗ってるみたいになってる」）:
     # 全身カットで、輪郭いっぱいの宝石の塊の上に、ひと回り小さい鮫の線画（目・えら・背びれ）が乗った絵になった。鮫の形そのものを石で切らせる
     "shark": (" The shark's OWN body is the gem: the facets follow the shark's anatomy (snout, eyes, gill slits, dorsal fin, pectoral "
