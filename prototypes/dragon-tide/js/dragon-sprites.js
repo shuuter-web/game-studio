@@ -2182,6 +2182,29 @@ function renderGemSparkleLayer(cfg, spec, bodyImg, heading, air = false) {
   g.rotate(Math.PI / 2);
   g.translate(-pivot.cx * (bodyDrawW / pivot.w), -pivot.cy * (bodyDrawH / pivot.h));
   g.scale(bodyDrawW / bodyW, bodyDrawH / bodyH);
+  const edgeWidth = Math.max(1, bodyH / (bodyDrawH * spriteDpr) * 0.9);   // 面の縁の白い線（スプライトで約1px）
+  const anyLit = drawGemSparkleFacets(g, facets, cfg, heading, facetSize, edgeWidth);
+  if (!anyLit) return null;
+  // 胴を内側へ縮めた形で切り抜く（にじみも胴の中に収める。細い脚・爪の先には光を出さない）
+  // v3.251.0（DT-650 手直し）: 跳んでいる胴の絵（air）は大きさも形も違うので、切り抜く形も別に作る（前は地上の胴の形を使い回していた）
+  const maskKey = cfg.look + (air ? ":air" : "");
+  let mask = gemSparkleMasks.get(maskKey);
+  if (!mask) {
+    mask = maskDef.glowSrc && !air ? gemSparkleGlowImages[maskDef.glowSrc]   // v3.261.0: 水晶の所だけ光らせる
+      : gemGlintBodyMask(bodyImg, bodyW, bodyH, bodyH / bodyDrawH, maskDef);
+    gemSparkleMasks.set(maskKey, mask);
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "destination-in";
+  g.drawImage(mask, 0, 0, bodyW, bodyH);
+  return canvas;
+}
+
+/**
+ * 面の一覧 facets のうち、向き heading で光る面を g に描く（面の形の虹色＋白い縁＋にじみ）。光った面があれば true。
+ * 宝石の竜の胴（renderGemSparkleLayer）と鉄鎖竜の鉄球（gemSparkleImageLayer）で同じ描き方にするため1つにまとめた（DT-661 手直し）
+ */
+function drawGemSparkleFacets(g, facets, cfg, heading, facetSize, edgeWidth) {
   if (!gemSparkleBloomSprite) {
     const n = 64, b = document.createElement("canvas");
     b.width = n; b.height = n;
@@ -2192,7 +2215,6 @@ function renderGemSparkleLayer(cfg, spec, bodyImg, heading, air = false) {
     bc.fillStyle = gr; bc.fillRect(0, 0, n, n);
     gemSparkleBloomSprite = b;
   }
-  const edgeWidth = Math.max(1, bodyH / (bodyDrawH * spriteDpr) * 0.9);   // 面の縁の白い線（スプライトで約1px）
   let anyLit = false;
   for (const f of facets) {
     if (cfg.amount === "few" && !f.few) continue;
@@ -2220,20 +2242,43 @@ function renderGemSparkleLayer(cfg, spec, bodyImg, heading, air = false) {
     g.globalAlpha = k * 0.8;
     g.drawImage(gemSparkleBloomSprite, f.cx - R / 2, f.cy - R / 2, R, R);
   }
-  if (!anyLit) return null;
-  // 胴を内側へ縮めた形で切り抜く（にじみも胴の中に収める。細い脚・爪の先には光を出さない）
-  // v3.251.0（DT-650 手直し）: 跳んでいる胴の絵（air）は大きさも形も違うので、切り抜く形も別に作る（前は地上の胴の形を使い回していた）
-  const maskKey = cfg.look + (air ? ":air" : "");
-  let mask = gemSparkleMasks.get(maskKey);
-  if (!mask) {
-    mask = maskDef.glowSrc && !air ? gemSparkleGlowImages[maskDef.glowSrc]   // v3.261.0: 水晶の所だけ光らせる
-      : gemGlintBodyMask(bodyImg, bodyW, bodyH, bodyH / bodyDrawH, maskDef);
-    gemSparkleMasks.set(maskKey, mask);
+  return anyLit;
+}
+
+/**
+ * DT-661 手直し（12/1 Shooter「鉄球のキラキラが、竜と違うキラキラですが、竜と同じキラキラの仕組みがいいです」）:
+ * 回らない1枚の絵 img（鉄鎖竜の鉄球）に重ねるきらめきの層。竜の胴と同じ仕組み（gemSparkleFacets で面に区切り、
+ * drawGemSparkleFacets で向きに合った面だけ光らせ、gemGlintBodyMask で内側へ縮めた形で切り抜く。向き・位置は gemSparkleHeading）。
+ * 層は img の真ん中の一辺 cropPx の正方形を layerPx の大きさで描いたもの。向きを2°刻みにして1度だけ作り、竜と同じ置き場に取っておく。
+ * look は面・切り抜く形を覚えるキー、facetSize は面の大きさ（img の画素）、pxPerLogical は img の画素が論理px いくつ分か（切り抜きの縮め幅）
+ */
+function gemSparkleImageLayer(cfg, look, img, heading, facetSize, pxPerLogical, cropPx, layerPx) {
+  if (cfg.amount === "none" || !img || !img.naturalWidth) return null;
+  const stepAngle = Math.PI * 2 / GEM_SPARKLE_HEADING_STEPS;
+  const bucket = ((Math.round(heading / stepAngle) % GEM_SPARKLE_HEADING_STEPS) + GEM_SPARKLE_HEADING_STEPS) % GEM_SPARKLE_HEADING_STEPS;
+  const key = look + "|" + cfg.amount + "|" + (cfg.plain ? 1 : 0) + "|" + bucket + "|" + layerPx;
+  const cached = gemSparkleLayers.get(key);
+  if (cached !== undefined) return cached;
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const facets = gemSparkleFacets(look, img, facetSize);
+  const canvas = document.createElement("canvas");
+  canvas.width = layerPx; canvas.height = layerPx;
+  const g = canvas.getContext("2d");
+  g.scale(layerPx / cropPx, layerPx / cropPx);
+  g.translate(-(W - cropPx) / 2, -(H - cropPx) / 2);
+  const edgeWidth = Math.max(1, cropPx / layerPx * 0.9);   // 面の縁の白い線（層で約1px。竜と同じ）
+  let layer = null;
+  if (drawGemSparkleFacets(g, facets, cfg, bucket * stepAngle, facetSize, edgeWidth)) {
+    let mask = gemSparkleMasks.get(look);
+    if (!mask) { mask = gemGlintBodyMask(img, W, H, pxPerLogical, {}); gemSparkleMasks.set(look, mask); }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(mask, 0, 0, W, H);
+    layer = canvas;
   }
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = "destination-in";
-  g.drawImage(mask, 0, 0, bodyW, bodyH);
-  return canvas;
+  if (gemSparkleLayers.size >= GEM_SPARKLE_CACHE_MAX) gemSparkleLayers.delete(gemSparkleLayers.keys().next().value);
+  gemSparkleLayers.set(key, layer);
+  return layer;
 }
 
 // 胴体・翼の描画サイズの決め方（火竜で実測した基準値。他の竜種も概ねこの範囲に収める）:
