@@ -126,9 +126,9 @@ function refreshPauseLabels() {
   const vh = valhalla.active;
   const q = (sel) => autoplayPauseEl.querySelector(sel);
   q(".ap-title").textContent = STRINGS.autoplayPauseTitle;
-  q(".ap-note").textContent = vh ? STRINGS.valhallaPauseNote : STRINGS.autoplayNote;
+  q(".ap-note").textContent = valhalla.shared ? STRINGS.valhallaSharedNote : vh ? STRINGS.valhallaPauseNote : STRINGS.autoplayNote;
   q(".ap-resume").textContent = vh ? STRINGS.valhallaResume : STRINGS.autoplayResume;
-  q(".ap-stop").textContent = STRINGS.autoplayStop;
+  q(".ap-stop").textContent = valhalla.shared ? STRINGS.valhallaSharedPlay : STRINGS.autoplayStop;
   q(".ap-report").textContent = STRINGS.autoplayReport;
   q(".ap-take").textContent = autoplayActive ? STRINGS.valhallaTakeControl : STRINGS.valhallaWatchAuto;   // v3.271.0: 手動とオートを行き来する
   q(".ap-restart").textContent = STRINGS.valhallaRestart;
@@ -141,7 +141,8 @@ function bindPauseButton(sel, fn) {
 }
 bindPauseButton(".ap-resume", () => resumeAutoplay());
 bindPauseButton(".ap-stop", () => {
-  if (autoplayActive) stopAutoplay();
+  if (valhalla.shared) exitSharedValhalla();   // v3.274.0（DT-642 6回目）: 共有された戦場からは、ゲームのタイトルへ
+  else if (autoplayActive) stopAutoplay();
   else if (valhalla.active) { resumeAutoplay(); returnToTitle(); }   // v3.271.0: 自分で操作しているヴァルハラの窓から
 });
 bindPauseButton(".ap-take", () => { if (autoplayActive) valhallaTakeControl(); else valhallaToAuto(); });   // v3.236.0（DT-642 3回目）・v3.271.0（5回目）: 手動⇔オート

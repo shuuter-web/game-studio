@@ -62,13 +62,69 @@ function spendToUnlockValhalla() {
 // arena＝挑む場所（世界をめぐる／星形の巨城）、flockId＝最後にヴァルハラで選んだ群れ（タイトルの裏のランもこの群れ）。
 // 3回目の「操作（眺める／自分で操作する）」はやめた：入るといつも眺めるランが走っていて、一時停止の窓から手動に切り替える
 const VALHALLA_PREFS_KEY = "dragonTide.valhallaPrefs";
-const VALHALLA_ARENAS = ["world", "starfort"];
+// v3.274.0（DT-642 6回目）: 「regions」＝選んだ地域をめぐる（竜晶で解放）
+const VALHALLA_ARENAS = ["world", "regions", "starfort"];
+// v3.274.0（DT-642 6回目・Shooter「登場する地域や敵の出方も色々オプションをつける。ボスラッシュとか雑魚ラッシュとか」）:
+// 敵の出方。normal＝ふつう／boss＝ボスラッシュ（首都区画のほかの町は最初から廃墟。首都を落としたら次へ）／mob＝雑魚ラッシュ（襲撃隊が短い間隔で大勢来る）
+const VALHALLA_ENEMY_MODES = ["normal", "boss", "mob"];
+// 竜晶で解放する戦場の項目（AI の調整と同じ解放の印 profile.valhallaAi.unlocked に、別の名前で入れる）。
+// 値段は AI の項目（30〜60）と同じ幅。ボスラッシュは見どころが大きいぶん高め
+const VALHALLA_FIELD_DEFS = [
+  { key: "arenaRegions", cost: 50 },   // 挑む場所「選んだ地域をめぐる」
+  { key: "enemyBoss",    cost: 60 },   // 敵の出方「ボスラッシュ」
+  { key: "enemyMob",     cost: 40 },   // 敵の出方「雑魚ラッシュ」
+];
+const VALHALLA_ENEMY_UNLOCK = { boss: "enemyBoss", mob: "enemyMob" };
+/** 「選んだ地域をめぐる」で選べる地域（星形の巨城は「挑む場所」に別にあるので外す。軌道は解放していれば） */
+function valhallaRegionChoices() {
+  const list = [];
+  for (let sh = 0; sh < STAGE_SHAPES.length; sh++) if (sh !== SHAPE_STARFORT && isRegionUnlocked(sh)) list.push(sh);
+  return list;
+}
+/** 地域の並び（STAGE_SHAPES の id）を、正しい地域の番号だけにする（星形の巨城・知らない id は外す） */
+function valhallaSanitizeRegions(ids) {
+  const out = [];
+  if (!Array.isArray(ids)) return out;
+  for (const id of ids) {
+    const sh = STAGE_SHAPES.findIndex(def => def.id === id);
+    if (sh >= 0 && sh !== SHAPE_STARFORT && !out.includes(sh)) out.push(sh);
+  }
+  return out;
+}
 function loadValhallaPrefs() {
+  const base = { arena: "world", flockId: "", regions: null, enemy: "normal" };
   try {
     const p = JSON.parse(localStorage.getItem(VALHALLA_PREFS_KEY) || "null") || {};
-    return { arena: VALHALLA_ARENAS.includes(p.arena) ? p.arena : "world", flockId: typeof p.flockId === "string" ? p.flockId : "" };
-  } catch (_) { return { arena: "world", flockId: "" }; }
+    return {
+      arena: VALHALLA_ARENAS.includes(p.arena) ? p.arena : "world",
+      flockId: typeof p.flockId === "string" ? p.flockId : "",
+      regions: Array.isArray(p.regions) ? p.regions.filter(id => typeof id === "string") : null,   // null＝全部（STAGE_SHAPES の id で持つ＝地域が増えても番号がずれない）
+      enemy: VALHALLA_ENEMY_MODES.includes(p.enemy) ? p.enemy : "normal",
+    };
+  } catch (_) { return base; }
 }
+/** 選んでいる地域（番号）。解放していない・選び直しで空になったときは選べる地域ぜんぶ */
+function valhallaPrefRegions(prefs = loadValhallaPrefs()) {
+  const choices = valhallaRegionChoices();
+  if (!prefs.regions) return choices;
+  const picked = valhallaSanitizeRegions(prefs.regions).filter(sh => choices.includes(sh));
+  return picked.length ? picked : choices;
+}
+/**
+ * いま戦っている戦場の設定（挑む場所・地域・敵の出方）。共有された戦場を見ているならその設定、
+ * 自分のヴァルハラなら端末の設定から解放していない項目を外したもの
+ */
+function valhallaFieldSettings() {
+  if (valhalla.shared) return valhalla.shared.field;
+  const prefs = loadValhallaPrefs();
+  const unlocked = profile ? valhallaAiStore().unlocked : {};
+  const arena = prefs.arena === "regions" && !unlocked.arenaRegions ? "world" : prefs.arena;
+  const enemyKey = VALHALLA_ENEMY_UNLOCK[prefs.enemy];
+  const enemy = enemyKey && !unlocked[enemyKey] ? "normal" : prefs.enemy;
+  return { arena, regions: valhallaPrefRegions(prefs), enemy };
+}
+/** 敵の出方（ヴァルハラの外はいつも normal＝ふつうのランとヘッドレスは変わらない） */
+function valhallaEnemyMode() { return valhalla.active ? valhalla.enemy : "normal"; }
 function saveValhallaPrefs(prefs) {
   try { localStorage.setItem(VALHALLA_PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* 覚えられなくても今の選択は効く */ }
 }
@@ -110,7 +166,10 @@ function valhallaAiSetting(def, entry = valhalla.entry) {
 /** オートプレイの判断に使う値：ヴァルハラで、その項目を解放していれば戦っている群れに設定した値。ほかは既定 */
 function valhallaAi(key) {
   const def = VALHALLA_AI_DEFS.find(d => d.key === key);
-  if (!inValhalla() || !profile || !valhallaAiStore().unlocked[key]) return def.def;
+  if (!inValhalla() || !profile) return def.def;
+  // v3.274.0（DT-642 6回目）: 共有された戦場は、送った人が解放していた項目の値だけが群れに入っている（見る人の解放は問わない）
+  if (valhalla.shared) return Object.prototype.hasOwnProperty.call(valhallaFlockAi(valhalla.entry), key) ? valhallaAiSetting(def) : def.def;
+  if (!valhallaAiStore().unlocked[key]) return def.def;
   return valhallaAiSetting(def);
 }
 /** ヴァルハラのメニューに出す竜晶の数。ヴァルハラのランの間はメモリの上のプロファイルがランで変わっている（保存しない）ので、保存してある数を出す */
@@ -120,7 +179,7 @@ function valhallaSavedCrystals() { return loadProfile().crystals | 0; }
  * （ランで入った竜晶などを残さないため）。保存してあるプロファイルから払って直に書き込み、メモリの上のプロファイルにも同じ印を付ける
  */
 function buyValhallaAi(key) {
-  const def = VALHALLA_AI_DEFS.find(d => d.key === key);
+  const def = VALHALLA_AI_DEFS.find(d => d.key === key) || VALHALLA_FIELD_DEFS.find(d => d.key === key);   // v3.274.0: 戦場の項目も同じ形で買う
   const saved = loadProfile();
   if (!def || valhallaAiStore(saved).unlocked[key] || saved.crystals < def.cost) return false;
   saved.crystals -= def.cost;
@@ -154,13 +213,66 @@ function migrateValhallaAiToFlocks() {
   delete v.values;
   saveProfile();
 }
-/** ヴァルハラで巨城に挑んでいるなら、その地域の番号。世界をめぐるなら null */
-function valhallaArenaShape() { return valhalla.active && valhalla.arena === "starfort" ? SHAPE_STARFORT : null; }
+/**
+ * ヴァルハラで世界図を通らない場所に挑んでいるなら、いまのステージの地域の番号。世界をめぐるなら null。
+ * v3.274.0（DT-642 6回目）: 「選んだ地域をめぐる」は、選んだ地域をランのシードで混ぜた順に1つずつ（一巡したら混ぜ直す）
+ */
+function valhallaArenaShape() {
+  if (!valhalla.active) return null;
+  if (valhalla.arena === "starfort") return SHAPE_STARFORT;
+  if (valhalla.arena === "regions") return valhallaRegionAt(valhalla.arenaStep);
+  return null;
+}
+function valhallaRegionAt(step) {
+  const pool = valhalla.regions && valhalla.regions.length ? valhalla.regions : [SHAPE_CONTINENT];
+  const round = Math.floor(step / pool.length);
+  // ロジックの乱数（random）は引かない：地域の順で戦いの乱数列がずれないように、ランのシードから別に作る
+  const nextOrderRandom = makeRandomGenerator((runSeedBase ^ 0x7A1A11A ^ Math.imul(round + 1, 0x9E3779B1)) >>> 0);
+  const order = pool.slice();
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(nextOrderRandom() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order[step % pool.length];
+}
 /** 巨城に挑むときの最初の時代：その群れが滅ぼした地域の数ぶん進めた時代から（完走した群れは最後の時代から） */
 function valhallaArenaStartEra(entry) { return Math.max(0, Math.min(RUN_STAGES - 1, ((entry && entry.nations) | 0) - 1)); }
+// v3.274.0（DT-642 6回目）: ボスラッシュ。ステージの始めに、首都区画（首都の町と首都のまわり）より外の建物を最初から廃墟にする。
+// 城壁は残す（障害物で、撃たない）。廃墟にするのは途中セーブから戻すときと同じやり方（fallen を立てて索引と絵を作り直す）。
+// 星形の巨城は町が無く、角を順に落とす仕掛けなので触らない
+const VALHALLA_BOSS_KEEP_RADIUS = 560;   // 首都からこの距離の建物は残す（首都の城下 360px と城壁の輪 420〜484px を含む）
+function applyValhallaBossRush() {
+  if (valhallaEnemyMode() !== "boss" || runShape === SHAPE_STARFORT) return;
+  const boss = settlements.find(s => s && s.isBoss);
+  if (!boss) return;
+  const keepR2 = VALHALLA_BOSS_KEEP_RADIUS * VALHALLA_BOSS_KEEP_RADIUS;
+  let changed = 0;
+  for (const s of settlements) {
+    if (!s || s.isBoss || s._isWall || s.fallen) continue;
+    if (boss._townIndex !== undefined && s._townIndex === boss._townIndex) continue;
+    const dx = s.wx - boss.wx, dy = s.wy - boss.wy;
+    if (dx * dx + dy * dy <= keepR2) continue;
+    s.fallen = true; s.hp = 0; changed++;
+  }
+  if (!changed) return;
+  recomputeTownRoles();
+  markAllAsteroidsDirty();
+  rebuildBuildingGrid();
+  cacheBossIndex();
+  repaintTiledLayer(buildingTiledLayer);
+  minimapBaseDirty = true;
+  minimapBaseLastBuilt = -Infinity;
+  beginTier(powerTier);
+}
+// v3.274.0（DT-642 6回目）: 雑魚ラッシュ。襲撃隊（updateEnemyRush）の波を短い間隔で、大勢・前の波が残っていても送る
+const VALHALLA_MOB_RUSH_INTERVAL = 18;    // 波の間隔（秒。ふつうは 120）
+const VALHALLA_MOB_RUSH_MULT     = 2;     // 1波の数の倍率
+const VALHALLA_MOB_RUSH_MAX_ALIVE = 90;   // 襲撃隊の敵がこれだけ生きている間は次の波を待つ（処理落ちしないように）
+
 /** 巨城を滅ぼした → 時代を1つ進めて（最後の時代のあとはそのまま）また巨城 */
 function valhallaArenaNext() {
   runStageIndex = Math.min(RUN_STAGES - 1, runStageIndex + 1);
+  valhalla.arenaStep++;   // v3.274.0: 選んだ地域をめぐるときは次の地域へ
   worldMapPending = false;
   dismissRegionPick();
   startStage(valhallaArenaShape());
@@ -210,7 +322,7 @@ function valhallaRestart(entry = valhalla.entry) {
   autoplayPaused = false;
   document.body.classList.remove("autoplay-paused");
   returnToTitle({ keepValhalla: true });
-  startValhallaRun(entry, { arena: loadValhallaPrefs().arena, manual });
+  startValhallaRun(entry, { manual });
 }
 // v3.236.0: 自分で操作しているときの右のボタン。v3.271.0（DT-642 5回目）: 「⚔ 出る」から「☰ メニュー」に（眺めているときの一時停止の窓と同じものを出す）
 const valhallaExitEl = document.getElementById("valhalla-exit");
@@ -258,7 +370,10 @@ function startValhallaRun(entry, opts = {}) {
   const manual = opts.manual === true && !autoplayActive;
   if (!manual && !autoplayActive) startAutoplay(entry.species);
   valhalla.active = true; valhalla.entry = entry; valhalla.manual = manual;
-  if (opts.arena) valhalla.arena = opts.arena;
+  // v3.274.0（DT-642 6回目）: 挑む場所・地域・敵の出方は、ランを始めるたびに今の設定（共有された戦場ならその設定）から取る
+  const field = valhallaFieldSettings();
+  valhalla.arena = field.arena; valhalla.regions = field.regions.slice(); valhalla.enemy = field.enemy;
+  valhalla.arenaStep = 0;
   document.body.classList.add("valhalla-run");
   document.body.classList.toggle("valhalla-manual", manual);
   valhallaExitEl.textContent = STRINGS.valhallaMenuBtn;
@@ -312,7 +427,7 @@ function startTitleBgRun() {
   if (!entry) return;
   titleBgRun = true;
   document.body.classList.add("title-bg");
-  startValhallaRun(entry, { arena: loadValhallaPrefs().arena });
+  startValhallaRun(entry);
   titleOverlayEl.classList.add("visible");
 }
 /** タイトルの裏のランを止めて、いつものタイトルへ戻す（タイトルのメニューのボタンを押したとき、開く前に呼ぶ） */
@@ -333,7 +448,7 @@ function enterValhalla() {
     const entry = flocks.find(f => valhallaFlockId(f) === id) || flocks[0];
     if (entry) {
       updateValhallaPrefs({ flockId: valhallaFlockId(entry) });
-      startValhallaRun(entry, { arena: loadValhallaPrefs().arena });
+      startValhallaRun(entry);
     }
   }
   titleOverlayEl.classList.remove("visible");
@@ -357,4 +472,115 @@ function leaveValhallaToTitle() {
   if (valhalla.active) { returnToTitle(); return; }   // 自分で操作していた
   refreshTitleBest(); refreshTitleMenu();
   titleOverlayEl.classList.add("visible");
+}
+
+// =====================================================================
+// v3.274.0（DT-642 6回目・11/26 Shooter「各種設定を保存してオリジナルのランを作る。このランを誰にでも共有できるようにする。
+// urlにしてこの自動プレイだけは誰でも見られるようにする。ゲームへの動線も貼る」「他人のを読み込んだ場合は自動のみ」）:
+// 群れ（竜種・進化・強化カード・特殊個体・数・レベル）・その群れの AI の調整（送る人が解放していた項目だけ）・戦場の設定（挑む場所・地域・敵の出方）を
+// JSON にして URL の ?vh= に入れる。サーバーは使わない（URL だけで開ける）。開いた人は、ヴァルハラの解放や群れが無くても眺められる。
+// 見ている間は竜晶・解放・記録・つづきからを残さない（自分のヴァルハラと同じ）。手動には切り替えられない
+// =====================================================================
+const VALHALLA_SHARE_PARAM = "vh";
+const VALHALLA_SHARE_VERSION = 1;
+const VALHALLA_SHARE_MAX_DEPTH = 5;   // 群れの記録の入れ子の深さ（進化の分岐が3段）。それより深いものは捨てる
+
+function base64UrlEncode(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function base64UrlDecode(data) {
+  const bin = atob(data.replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+}
+/** 送られてきた値を、ゲームが読める形（数・文字・真偽・配列・ふつうの入れ物）だけにして写す。__proto__ などの名前は捨てる */
+function sanitizeSharedValue(v, depth = 0) {
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+  if (typeof v === "string") return v.slice(0, 80);
+  if (typeof v === "boolean") return v;
+  if (depth >= VALHALLA_SHARE_MAX_DEPTH || v === null || typeof v !== "object") return null;
+  if (Array.isArray(v)) return v.slice(0, 200).map(x => sanitizeSharedValue(x, depth + 1));
+  const out = {};
+  for (const [k, x] of Object.entries(v)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    out[k] = sanitizeSharedValue(x, depth + 1);
+  }
+  return out;
+}
+/** いま戦っている群れと戦場の設定を URL にする */
+function valhallaShareUrl(entry = valhalla.entry) {
+  if (!entry) return "";
+  const field = valhallaFieldSettings();
+  const unlocked = valhallaAiStore(loadProfile()).unlocked;
+  const ai = {};
+  for (const def of VALHALLA_AI_DEFS) if (unlocked[def.key]) ai[def.key] = valhallaAiSetting(def, entry);
+  const payload = {
+    v: VALHALLA_SHARE_VERSION,
+    f: { species: entry.species, result: entry.result, nations: entry.nations | 0, level: entry.level | 0,
+         flockCount: entry.flockCount | 0, maxFlock: entry.maxFlock | 0, savedAt: entry.savedAt || "", build: entry.build || {} },
+    ai, a: field.arena, r: field.regions.map(sh => STAGE_SHAPES[sh].id), e: field.enemy,
+  };
+  const url = new URL(location.href);
+  url.search = ""; url.hash = "";
+  url.searchParams.set(VALHALLA_SHARE_PARAM, base64UrlEncode(JSON.stringify(payload)));
+  return url.toString();
+}
+/** URL の ?vh= を読む。読めない・竜種が分からないときは null */
+function readSharedValhalla() {
+  let data = null;
+  try { data = new URLSearchParams(location.search).get(VALHALLA_SHARE_PARAM); } catch (_) { return null; }
+  if (!data) return null;
+  let p;
+  try { p = JSON.parse(base64UrlDecode(data)); } catch (_) { return null; }
+  if (!p || p.v !== VALHALLA_SHARE_VERSION || !p.f || typeof p.f.species !== "string" || !SPECIES_DEFS[p.f.species]) return null;
+  const f = p.f;
+  const build = sanitizeSharedValue(f.build && typeof f.build === "object" ? f.build : {});
+  const ai = {};
+  for (const def of VALHALLA_AI_DEFS) {
+    const v = p.ai && p.ai[def.key];
+    if (def.kind === "switch" ? typeof v === "boolean" : Number.isFinite(v)) ai[def.key] = v;
+  }
+  const entry = {
+    id: "shared", savedAt: typeof f.savedAt === "string" ? f.savedAt.slice(0, 40) : "",
+    result: f.result === "clear" ? "clear" : "defeat", species: f.species,
+    nations: Math.max(0, Math.min(99, f.nations | 0)), level: Math.max(1, Math.min(999, f.level | 0)),
+    flockCount: Math.max(0, Math.min(MAX_BOIDS * 10, f.flockCount | 0)), maxFlock: Math.max(0, f.maxFlock | 0),
+    build: build && typeof build === "object" && !Array.isArray(build) ? build : {}, ai,
+  };
+  const regions = valhallaSanitizeRegions(p.r);
+  const field = {
+    arena: VALHALLA_ARENAS.includes(p.a) ? p.a : "world",
+    regions: regions.length ? regions : [SHAPE_CONTINENT],
+    enemy: VALHALLA_ENEMY_MODES.includes(p.e) ? p.e : "normal",
+  };
+  return { entry, field };
+}
+/** 起動のとき：URL に共有された戦場があれば、タイトルの代わりにそのランを眺める（読めなければ false＝いつものタイトル） */
+function startSharedValhallaFromUrl() {
+  const shared = readSharedValhalla();
+  if (!shared) return false;
+  valhalla.shared = { field: shared.field };
+  document.body.classList.add("vh-shared");
+  titleOverlayEl.classList.remove("visible");
+  startValhallaRun(shared.entry);
+  applyAutoplayUi();
+  openValhallaMenu("top");
+  return true;
+}
+/** 共有された戦場を出て、ゲームのタイトルへ（「Dragon Tide で遊ぶ」）。URL の ?vh= も消す（読み直しでまた共有の画面にならないように） */
+function exitSharedValhalla() {
+  if (!valhalla.shared) return;
+  valhalla.shared = null;
+  document.body.classList.remove("vh-shared");
+  try {
+    const url = new URL(location.href);
+    url.searchParams.delete(VALHALLA_SHARE_PARAM);
+    history.replaceState(null, "", url.toString());
+  } catch (_) { /* 消せなくてもゲームには入れる */ }
+  autoplayPaused = false;
+  document.body.classList.remove("autoplay-paused");
+  if (autoplayActive) stopAutoplay();
+  else returnToTitle();
 }

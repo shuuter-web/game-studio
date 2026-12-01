@@ -50,19 +50,24 @@ function spawnRushMover(def, centroid) {
 
 function updateEnemyRush(dt) {
   if (gameState !== "playing") return;
+  // v3.274.0（DT-642 6回目）: ヴァルハラの雑魚ラッシュ。間隔を縮め、数を増やし、前の波が残っていても（多すぎなければ）次を送る
+  const mob = valhallaEnemyMode() === "mob";
+  const interval = mob ? VALHALLA_MOB_RUSH_INTERVAL : RUSH_INTERVAL;
   const alive = countAliveBoids();
-  if (alive < RUSH_FLOCK_THRESHOLD) { rushTimer = RUSH_INTERVAL; return; }
+  if (alive < (mob ? 1 : RUSH_FLOCK_THRESHOLD)) { rushTimer = interval; return; }
+  if (mob) rushTimer = Math.min(rushTimer, interval);
   rushTimer -= dt;
   if (rushTimer > 0) return;
 
   // 前の波の敵がまだ生きていれば発生させない（溜まり＝処理落ち防止）。少し後に再チェック。
-  if (movers.some(m => m.alive && m._rushWave)) { rushTimer = RUSH_RECHECK; return; }
-  rushTimer = RUSH_INTERVAL;
+  if (mob ? movers.filter(m => m.alive && m._rushWave).length >= VALHALLA_MOB_RUSH_MAX_ALIVE : movers.some(m => m.alive && m._rushWave)) { rushTimer = RUSH_RECHECK; return; }
+  rushTimer = interval;
 
   const c = calcFriendlyCentroid();
-  const raiders = Math.min(RUSH_MAX_RAIDERS, RUSH_BASE_RAIDERS + Math.floor(alive / 10) * RUSH_PER_10);
+  const mult = mob ? VALHALLA_MOB_RUSH_MULT : 1;
+  const raiders = Math.min(RUSH_MAX_RAIDERS, RUSH_BASE_RAIDERS + Math.floor(alive / 10) * RUSH_PER_10) * mult;
   for (let k = 0; k < raiders; k++) spawnRushMover(MOVER_DEFS.raider, c);
-  for (let k = 0; k < RUSH_HEAVY_COUNT; k++) spawnRushMover(MOVER_DEFS.shockman, c);   // 苛烈さ
+  for (let k = 0; k < RUSH_HEAVY_COUNT * mult; k++) spawnRushMover(MOVER_DEFS.shockman, c);   // 苛烈さ
 
   triggerFlash("rgba(210,40,40,0.16)", 0.28);
   hapticPulse(120);
