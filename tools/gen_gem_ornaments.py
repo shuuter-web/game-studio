@@ -1602,6 +1602,106 @@ def ray_wing(src):
     return out
 
 
+# 土竜（コニャック色のマデイラ・シトリン）：DT-657（11/29 Shooter「ホシバナの部分は、2進化の追加パーツで追加しましょう。触手ではなく宝石でお願いします」）。
+# 鼻のまわりに、カットした桃色の宝石の花びら12枚を星形に並べた「ホシバナ」（ピンク・トルマリンと淡いローズクォーツを交互。
+# 先の尖った菱形の石で、面の暗い側と芯の光で硬い石に見せる＝触手に見せない）。真ん中の鼻は丸いカットのピンク・トルマリン。
+# 顔の前へ突き出るが、Shooter が 11/29 に「前に出る飾りが全部だめではない」と言ったのでそのまま。
+# ほかに、腰の左右から後ろ・外へ突き出す紫水晶の結晶の房（掘り当てた晶洞の結晶）と、尾の先の紫水晶の晶洞（割った丸い石の中に紫の結晶。`tip`）
+TOURMALINE = dict(light=(255, 190, 222), base=(236, 58, 140), dark=(132, 10, 72), line=(54, 0, 28))
+ROSE_QUARTZ = dict(light=(255, 240, 246), base=(250, 168, 200), dark=(196, 92, 140), line=(80, 20, 50))
+GEODE_RIND = dict(light=(214, 190, 160), base=(130, 100, 74), dark=(64, 44, 30), line=(28, 16, 8))
+MOLE_PAD_ROOT = dict(left=40, top=42, right=40, bottom=64)   # 上は星形の鼻、左右は腰の結晶、下は尾の付け根の晶洞
+MOLE_PAD_TIP = dict(left=40, top=42, right=40, bottom=0)
+MOLE_CX = 104.5
+MOLE_NOSE = (104.5, 9.0, 12)          # 鼻の真ん中と、花びらの根元の輪の半径（dragon_mole_body.png）
+MOLE_STAR_PETALS = 12                 # 花びらの数（本物のホシバナモグラは22本。小さく描くと潰れるので減らした）
+MOLE_STAR_LEN = (36, 32, 24)          # 花びらの長さ（前・横・後ろ。後ろは顔にかかるので短く）
+MOLE_STAR_W = 18                      # 花びらの太さ（小さく表示しても読めるよう 15 以上）
+MOLE_HIP = (50, 262)                  # 左の腰の結晶の付け根（右は左右対称）
+MOLE_HIP_CRYSTALS = ((-104, 40, 17), (-130, 52, 20), (-156, 38, 16))   # （向き°（上＝0・右回り）, 長さ, 太さ）。左の腰
+MOLE_TAIL_Y = 308
+
+
+def mole_petal(x, y, length, width, angle):
+    """先の尖った菱形（マーキス）のカットの石：根元も細く、肩で太い。返り値は（形, 片側の暗い面, 芯）"""
+    dx, dy = math.sin(angle), -math.cos(angle)
+    nx, ny = -dy, dx
+    hw = width * 0.5
+    sh = length * 0.42
+    root, tip = (x, y), (x + dx * length, y + dy * length)
+    s_l = (x + nx * hw + dx * sh, y + ny * hw + dy * sh)
+    s_r = (x - nx * hw + dx * sh, y - ny * hw + dy * sh)
+    return [root, s_l, tip, s_r], [root, tip, s_r], [root, tip]
+
+
+def mole_round_gem(canvas, cx, cy, r, pal):
+    """上から見た丸いカットの石（外の面・テーブル・暗い面・照り。座金なし）"""
+    canvas.shape([ellipse_poly(cx, cy, r, r, 8)], pal, axis=(-0.5, 1.0), outline=3.0)
+    shade = dict(light=pal["dark"], base=pal["dark"], dark=pal["dark"], line=pal["dark"])
+    outer = ellipse_poly(cx, cy, r, r, 8)
+    table = ellipse_poly(cx, cy, r * 0.5, r * 0.5, 8)
+    for k in (1, 3, 4, 6):
+        canvas.shape([[table[k], outer[k], outer[(k + 1) % 8], table[(k + 1) % 8]]], shade, outline=0.1)
+    canvas.shape([table], dict(light=pal["light"], base=pal["light"], dark=pal["base"], line=pal["light"]), axis=(-0.5, 1.0), outline=0.1)
+    canvas.shape([ellipse_poly(cx - r * 0.3, cy - r * 0.32, r * 0.2, r * 0.15, 10)], GLINT, outline=0.1)
+
+
+def mole_star_nose(canvas, cx, cy, ring):
+    """ホシバナ：鼻のまわりに宝石の花びらを星形に（前・横は長く、後ろは短く）。交互に濃い・淡い桃色"""
+    for k in range(MOLE_STAR_PETALS):
+        deg = 15 + k * 360 / MOLE_STAR_PETALS          # 真ん前・真後ろを避けて左右対称に
+        back = abs(((deg + 180) % 360) - 180) / 180     # 0＝前・1＝後ろ
+        length = MOLE_STAR_LEN[0] + (MOLE_STAR_LEN[1] - MOLE_STAR_LEN[0]) * min(1, back * 2) \
+            if back <= 0.5 else MOLE_STAR_LEN[1] + (MOLE_STAR_LEN[2] - MOLE_STAR_LEN[1]) * (back - 0.5) * 2
+        a = math.radians(deg)
+        poly, dark, ridge = mole_petal(cx + math.sin(a) * ring * 0.55, cy - math.cos(a) * ring * 0.55, length + ring * 0.45, MOLE_STAR_W, a)
+        canvas.shape([poly], TOURMALINE if k % 2 == 0 else ROSE_QUARTZ, axis=(math.sin(a), -math.cos(a)), outline=3.0, ridge=ridge, facet=dark)
+    mole_round_gem(canvas, cx, cy, ring + 1, TOURMALINE)
+
+
+def mole_geode(canvas, x, y, r=26):
+    """紫水晶の晶洞：根元の小さな輪から下へ、割った丸い石（煙水晶色の皮）の中に紫の結晶がびっしり"""
+    canvas.shape([ellipse_poly(x, y + 5, 8, 8, 16)], GEODE_RIND, axis=(0.4, 1.0), outline=3.0)
+    gx, gy = x, y + 10 + r
+    canvas.shape([ellipse_poly(gx, gy, r, r * 0.92, 28)], GEODE_RIND, axis=(-0.4, 1.0), outline=3.5)
+    canvas.shape([ellipse_poly(gx, gy, r * 0.7, r * 0.62, 24)], AMETHYST, axis=(0.4, 1.0), outline=2.5)
+    for k in range(10):   # 皮の内側から真ん中へ向く結晶の先
+        a = math.radians(k * 36 + 18)
+        bx, by = gx + math.sin(a) * r * 0.66, gy - math.cos(a) * r * 0.58
+        poly, dark, ridge = crystal(bx, by, r * 0.42, 9, a + math.pi)
+        canvas.shape([poly], AMETHYST, axis=(-math.sin(a), math.cos(a)), outline=1.8, ridge=ridge, facet=dark)
+    canvas.shape([star4(gx - 4, gy - 3, 9, 2.5, 10)], GLINT, outline=0.1)
+
+
+def mole_body(src, tail="root"):
+    p = MOLE_PAD_ROOT if tail == "root" else MOLE_PAD_TIP
+    sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
+    back = Canvas(*sprite.size)
+    front = Canvas(*sprite.size)
+    cx = p["left"] + MOLE_CX
+    hx, hy = MOLE_HIP
+    for sd in (-1, 1):
+        x = cx + sd * (MOLE_CX - hx)
+        for ang, length, width in MOLE_HIP_CRYSTALS:
+            a = math.radians(ang * -sd)
+            poly, dark, ridge = crystal(x, hy + p["top"], length + 12, width, a)
+            back.shape([poly], AMETHYST, axis=(math.sin(a), -math.cos(a)), outline=3.2, ridge=ridge, facet=dark)
+    nx, ny, ring = MOLE_NOSE
+    mole_star_nose(front, p["left"] + nx, p["top"] + ny, ring)
+    if tail == "root":
+        mole_geode(back, cx, MOLE_TAIL_Y + p["top"])
+    return stack(back, sprite, front)
+
+
+def mole_tailtip():
+    c = Canvas(64, 76)
+    mole_geode(c, 32, 4)
+    return c.finish(), (32, 4)
+
+
+def mole_wing(src):
+    return None
+
 
 SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel はここに余白を足して作る）
     "fire": dict(cx=62.4, cy=169.4, sl=(14.2, 152), sr=(110.8, 152), wa=(319, 64.1)),
@@ -1630,6 +1730,7 @@ SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel 
     "flail": dict(cx=96.2, cy=176.2, sl=(15.4, 162), sr=(176.6, 162), wa=(319, 69.1)),
     "whale": dict(cx=106.1, cy=152.0, sl=(40, 125), sr=(172, 125), wa=(319, 38.5)),
     "ray": dict(cx=64.5, cy=171.5, sl=(14.5, 159), sr=(114.5, 159), wa=(319, 63.7)),
+    "mole": dict(cx=104.4, cy=155.3, sl=(45, 140), sr=(157, 140), wa=(319, 85.8)),   # DT-657: 肩は手で測った値（compose_design_preview.py の SHOULDER_FIX）
 }
 
 
@@ -1658,6 +1759,7 @@ TAIL_TIP = {   # v3.233.0: 尾の飾りを動く尻尾の先にも付けられ�
     "flail": (FLAIL_PAD_TIP, flail_tailtip),        # DT-661
     "whale": (WHALE_PAD_TIP, whale_tailtip),        # DT-662
     "ray": (RAY_PAD_TIP, ray_tailtip),              # DT-664
+    "mole": (MOLE_PAD_TIP, mole_tailtip),           # DT-657
 }
 
 
@@ -1685,6 +1787,7 @@ def main():
         ("flail", flail_body, flail_wing, FLAIL_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),
         ("whale", whale_body, whale_wing, WHALE_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),
         ("ray", ray_body, ray_wing, RAY_PAD_ROOT, RAY_WING_PAD),
+        ("mole", mole_body, mole_wing, MOLE_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-657
     ):
         if only and element not in only:
             continue

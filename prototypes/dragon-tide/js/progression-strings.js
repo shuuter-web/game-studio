@@ -1177,7 +1177,7 @@ const EVO_TINT_GEM_LOOKS = new Set(["fire_sparkle", "ice_sparkle", "fire_jewel",
   "ufo_sparkle", "ufo_jewel", "comet_sparkle", "comet_jewel", "comet_jewelt",   // v3.258.0: UFO・彗星竜・爆竜・屍竜
   "bomber_sparkle", "bomber_jewel", "bomber_jewelt", "bone_sparkle", "bone_jewel", "bone_jewelt",
   "ball_sparkle", "ball_jewel", "ball_jewel_v1", "ball_jewel_v2", "ball_jewel_v3", "ball_jewel_v4", "ball_jewel_v5", "flail_sparkle", "flail_jewel", "flail_jewelt", "whale_sparkle", "whale_jewel", "whale_jewelt",   // v3.261.0
-  "ray_sparkle", "ray_jewel", "ray_jewelt"]);   // v3.233.0: 尾の飾りを尻尾の先に付けるときの胴   // v3.216.0: 隼竜・燕竜・蜂竜   // v3.205.0: 影竜・緋竜・飛竜
+  "ray_sparkle", "ray_jewel", "ray_jewelt", "mole_sparkle", "mole_jewel", "mole_jewelt"]);   // v3.233.0: 尾の飾りを尻尾の先に付けるときの胴   // v3.216.0: 隼竜・燕竜・蜂竜   // v3.205.0: 影竜・緋竜・飛竜
 
 function evoCardId(key, kind) {
   switch (key) {

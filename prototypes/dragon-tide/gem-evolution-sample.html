@@ -184,6 +184,12 @@
     <div class="stages" id="row-ray"></div>
   </section>
 
+  <section class="species" id="mole">
+    <h2>土竜（コニャック色のマデイラ・シトリン）</h2>
+    <p class="about">案帳 DT-657 で本デザイン（モグラの竜。鼻はふつうの丸い桃色の鼻）に。土の色のまま光を通す鮮やかな琥珀の茶のマデイラ・シトリン（爪は白い水晶・鼻と手のひらはローズクォーツ・背の石と翼の縁の岩は煙水晶）。2回目の進化は Shooter「ホシバナの部分は、2進化の追加パーツで追加しましょう。触手ではなく宝石で」のとおり、<strong>鼻のまわりに宝石の花びら12枚を星形に並べたホシバナ</strong>（ピンク・トルマリンと淡いローズクォーツを交互。先の尖った菱形のカットの石）。ほかに腰の左右から後ろ・外へ突き出す紫水晶の結晶の房・尾の先の紫水晶の晶洞（動く尻尾の先に付ける）。翼は飾らない。原石・全身カットの絵は、画像生成のクレジットが切れていたので手続きで作った仮の絵（tools/gen_gem_restyle.py の --local）。</p>
+    <div class="stages" id="row-mole"></div>
+  </section>
+
   <p>見本のため、きらめきは「竜の向き」だけで決まる（ゲームでは向き＋地図の上の位置）。向きがその面の光る向きを通ったときだけ、その面が光る。
     原石はきらめき無し。</p>
 </main>
@@ -223,6 +229,7 @@ const SPECIES = [
   { id: "flail", rowId: "row-flail" },
   { id: "whale", rowId: "row-whale" },
   { id: "ray", rowId: "row-ray" },
+  { id: "mole", rowId: "row-mole" },         // 案帳 DT-657
 ];
 const SPIN_SPEED = 0.38;          // 回る速さ（ラジアン/秒）
 const SPIN_SPEED_SLOW = 0.15;
