@@ -218,3 +218,5 @@ v3.216.0 で **隼竜・燕竜・蜂竜** を足して8竜種、v3.235.0 で **�
   生成の絵より平たいので、**クレジットが戻ったら `python3 tools/gen_gem_restyle.py mole <rough|sparkle> <body|wing>`（`--local` なし。`GEMS`・`EXTRA`・`EXTRA_ROUGH` に mole の描写を入れてある）で作り直してよい**（輪郭が同じなので寸法はそのまま）。
   2回目の進化は `gen_gem_ornaments.py` の `mole_body`：顔の前へ出る宝石のホシバナ（顔の前の飾りは汎用の NG ではない。§2・DT-655）・腰の紫水晶の結晶・尾の先の紫水晶の晶洞（`GEM_TAIL_ORNAMENT.mole = "tip"`）。胴の絵の余白は上 42（ホシバナ）・左右 40・下 64（`root` のとき）。
   ゲームの大きさ（胴 27 論理px）ではホシバナは桃色の小さな星に見える程度。もっと目立たせるなら `MOLE_STAR_LEN`・`MOLE_STAR_W` を大きく。
+- **12/2 v3.273.2**（DT-657 手直し。Shooter「クレジット追加したので本素材にして下さい」）土竜の原石・全身カット（胴・翼）を画像生成（`gen_gem_restyle.py mole <rough|sparkle> <body|wing>`。`--local` なし）で描き直し、`gen_gem_ornaments.py mole` で2回目の進化の絵も作り直した（輪郭は同じなので寸法はそのまま）。
+  翼は石の描写の「鼻は桃色」につられて付け根の丸い関節を桃色の鼻に描いたので、`EXTRA`・`EXTRA_ROUGH` に `mole_wing`（翼に鼻・桃色は無い）を足した。

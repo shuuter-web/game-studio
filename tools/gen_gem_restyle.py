@@ -124,6 +124,9 @@ EXTRA = {
              "the stubby back legs, the row of stones along the spine; on a wing: the bones, the membrane, the rocks crusted on the "
              "edge, the wrist claw). Do NOT draw a smaller creature on top of a gem block, no second inner outline. "
              "Do not add a star-shaped nose or tentacles."),
+    # DT-657 手直し（12/2）: 石の描写に「鼻は桃色」とあるため、翼の付け根の丸い関節を桃色の鼻に描いたので、翼では言い切る
+    "mole_wing": (" This is ONLY a wing: it has NO nose and NO pink parts. The rounded knob at the wing root (right end) is a bone joint "
+                  "made of the same amber citrine gem, NOT pink, NOT rose quartz. The rocks crusted on the top edge are dark smoky quartz."),
 }
 # v3.258.0: 原石にも効かせる注意（骨のすき間を埋めない・円盤のまま）
 EXTRA_ROUGH = {
@@ -137,6 +140,9 @@ EXTRA_ROUGH = {
     "mole": (" Keep the mole's features: the pointed snout with the small round pink nose (rough pink rose quartz), the two huge "
              "shovel front paws with long claws (rough white quartz), the stones along the spine. Warm glowing amber colour, NOT mud brown. "
              "Do not add a star-shaped nose or tentacles."),
+    # DT-657 手直し（12/2）: 同じくに「鼻は桃色」とあるため、翼の付け根の丸い関節を桃色の鼻に描いたので、翼では言い切る
+    "mole_wing": (" This is ONLY a wing: it has NO nose and NO pink parts. The rounded knob at the wing root (right end) is a bone joint "
+                  "made of the same rough amber citrine ore, NOT pink, NOT rose quartz. The rocks crusted on the top edge are dark smoky quartz."),
 }
 MAGENTA_BG = {"frog", "tortoise"}
 
