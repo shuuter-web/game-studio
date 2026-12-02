@@ -56,6 +56,10 @@ const POSTFX_GLOW_COLORS = {
   spark: [255, 225, 150],
   xp:    [80, 190, 255],
   egg:   [255, 200, 60],
+  // 惑竜の追尾レーザーの先（v3.283.0 DT-651 手直し。LASER_STYLES の A・B・C の glow）
+  laserA: [180, 110, 255],
+  laserB: [225, 100, 255],
+  laserC: [130, 120, 255],
 };
 // B：光の玉の大きさ（ワールドの px）と濃さ
 const POSTFX_GLOW = {
@@ -68,6 +72,7 @@ const POSTFX_GLOW = {
   xpR:        10,  xpA:        0.50,   // 経験値の粒
   eggR:       8,   eggA:       0.22,   // 卵
   fallSparkR: 10,  fallSparkA: 0.6,    // 陥落の光の粒
+  laserR:     14,  laserA:     0.55,   // 追尾レーザーの先（尾の少し後ろにも小さく2つ置いて、線ににじみを引く）
 };
 
 const postFx = {
@@ -227,6 +232,19 @@ function postFxBuildGlowLayer(worldMatrix) {
     if (f.t < 0 || f.kind !== "ring") continue;
     const k = Math.min(1, f.t / FALL_RING_TIME);
     put(spr.spark, f.x, f.y, f.r * 0.6, G.fallSparkA * (1 - k));
+  }
+  // 惑竜の追尾レーザー：先と、尾の少し後ろ2か所（v3.283.0 DT-651 手直し「もう少し光ってる感じ」）
+  if (homingLasers.length > 0) {
+    const laserSpr = spr[laserStyle().glow];
+    for (const b of homingLasers) {
+      put(laserSpr, b.x, b.y, G.laserR, G.laserA);
+      const t = b.trail;
+      for (let back = 1; back <= 2; back++) {
+        const k = t.length - 3 - back * 9;   // 3点ずつ戻る
+        if (k < 0) break;
+        put(laserSpr, t[k], t[k + 1], G.laserR * (1 - back * 0.25), G.laserA * (1 - back * 0.3));
+      }
+    }
   }
   if (n === 0) return null;
   // 外枠を光の層の画素へ（カメラは回さないので、拡大と平行移動だけ）。拡大のにじみが切れないよう1画素広げる
