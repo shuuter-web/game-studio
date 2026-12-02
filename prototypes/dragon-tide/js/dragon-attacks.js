@@ -973,7 +973,7 @@ function updateRayBolts(dt) {
   if (rayBolts.length === 0) return;
   const targets = attackTargets(ATTACK_DEFS.raybolt);
   const hitMovers = targetHittable(targets, "mover");
-  const style = laserStyle();
+  const style = LASER_STYLE;
   let w = 0;
   for (let n = 0; n < rayBolts.length; n++) {
     const b = rayBolts[n];
@@ -1027,37 +1027,16 @@ const LASER_MAX_SPEED    = 560;    // 最高速（px/s）
 //   launchHold 秒は曲がらずに斜め後ろへ飛び出す（折れる所が竜の体に隠れず、竜の斜め後ろに見えるように）。
 //   折れる向きは竜の前の側に決める（turnSign）。相手が反対の斜め前にいると近い回り方が竜の後ろ回りになり、大きな輪を描いたため。
 //   turnLate（rad/s²）は飛ぶほど少しずつ曲がる速さを足す分で、近すぎる相手のまわりを回り続けないため（前の LASER_TURN_GROW の役目）。
-// 見比べのため A・B・C の3通りを置く（デバッグの「🌀 惑竜のレーザー」か URL の ?laser=B で切り替え。選ばれたら1つにする）。
-//   曲がり方（initSpeed・accel・launchHold・turnStart・turnEnd・turnFade・turnLate）は当たる所が変わるのでロジック、色と太さは見た目だけ
-const LASER_STYLES = {
-  // A（おすすめ）：竜の斜め後ろで鋭く折れて、すぐまっすぐ。光は明るいラベンダーの太いにじみ＋白い芯
-  A: { initSpeed: 180, accel: 1600, launchHold: 0.06, turnStart: 20, turnEnd: 4, turnFade: 0.2,  turnLate: 6,
-       haloColor: "#a860ff", haloWidth: 9,  haloAlpha: 0.30,
-       bodyColor: "#c9a0ff", bodyWidth: 2.4, bodyAlpha: 0.85,
-       coreColor: "#fff2ff", coreWidth: 1.0, coreAlpha: 0.85, glow: "laserA" },
-  // B：折れ方はゆるめ（丸い弧が少しずつまっすぐになる）。光は赤みの紫（マゼンタ寄り）のにじみ＋薄桃の芯
-  B: { initSpeed: 200, accel: 1000, launchHold: 0.04, turnStart: 11, turnEnd: 4, turnFade: 0.32, turnLate: 6,
-       haloColor: "#d050ff", haloWidth: 7,  haloAlpha: 0.30,
-       bodyColor: "#e4a8ff", bodyWidth: 2.2, bodyAlpha: 0.85,
-       coreColor: "#ffe8fb", coreWidth: 1.0, coreAlpha: 0.85, glow: "laserB" },
-  // C：いちばん鋭く、斜め後ろへ少し飛んでから「くの字」に折れて一直線。光は青みの紫（電気っぽい）のいちばん太いにじみ＋白い芯
-  C: { initSpeed: 200, accel: 2200, launchHold: 0.10, turnStart: 30, turnEnd: 4, turnFade: 0.13, turnLate: 6,
-       haloColor: "#7c6cff", haloWidth: 11, haloAlpha: 0.26,
-       bodyColor: "#b9b0ff", bodyWidth: 2.2, bodyAlpha: 0.85,
-       coreColor: "#ffffff", coreWidth: 1.0, coreAlpha: 0.85, glow: "laserC" },
+// v3.284.1（DT-651 手直し）A・B・C を見比べて Shooter「Aで行きましょう」で A に決めた（B・C と切り替えは消した）。
+//   曲がり方（initSpeed・accel・launchHold・turnStart・turnEnd・turnFade・turnLate）は当たる所が変わるのでロジック、色と太さは見た目だけ。
+//   竜の斜め後ろで鋭く折れて、すぐまっすぐ。光は明るいラベンダーの太いにじみ＋白い芯
+const LASER_STYLE = {
+  initSpeed: 180, accel: 1600, launchHold: 0.06, turnStart: 20, turnEnd: 4, turnFade: 0.2, turnLate: 6,
+  haloColor: "#a860ff", haloWidth: 9,  haloAlpha: 0.30,
+  bodyColor: "#c9a0ff", bodyWidth: 2.4, bodyAlpha: 0.85,
+  coreColor: "#fff2ff", coreWidth: 1.0, coreAlpha: 0.85, glow: "laser",
 };
-const LASER_STYLE_DEFAULT = "A";
 const LASER_TURN_FLIP = 2.4;   // 折れる向きと逆に、これ（rad）より大きく回ろうとするときは前の側から回る
-let laserStyleKey = (() => {
-  try { const k = (new URLSearchParams(location.search).get("laser") || "").toUpperCase(); return LASER_STYLES[k] ? k : LASER_STYLE_DEFAULT; }
-  catch (_) { return LASER_STYLE_DEFAULT; }
-})();
-function laserStyle() { return LASER_STYLES[laserStyleKey]; }
-/** デバッグ：A→B→C の順に切り替える */
-function cycleLaserStyle() {
-  const keys = Object.keys(LASER_STYLES);
-  laserStyleKey = keys[(keys.indexOf(laserStyleKey) + 1) % keys.length];
-}
 const LASER_LIFETIME     = 2.4;    // 当たらなかったときに消えるまで（秒）
 const LASER_HIT_PAD      = 3;      // 相手の半径に足す当たりの幅
 const LASER_MAX          = 500;    // 同時に飛ぶレーザーの上限（超えたら撃たずに待つ）
@@ -1087,7 +1066,7 @@ function updateHomingLaserAttacks(dt) {
   const dmg      = LASER_DAMAGE * effWeaponDmgMult("homing");
   const ways     = effLaserWays();
   const targets  = attackTargets(ATTACK_DEFS.hominglaser);
-  const style    = laserStyle();
+  const style    = LASER_STYLE;
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
@@ -1133,7 +1112,7 @@ function updateHomingLasers(dt) {
   if (homingLasers.length === 0) return;
   const targets = attackTargets(ATTACK_DEFS.hominglaser);
   const hitMovers = targetHittable(targets, "mover");
-  const style = laserStyle();
+  const style = LASER_STYLE;
   let w = 0;
   for (let n = 0; n < homingLasers.length; n++) {
     const b = homingLasers[n];

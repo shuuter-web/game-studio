@@ -416,7 +416,7 @@ function drawRayBolts() {
 }
 
 const LASER_TRAIL_BANDS  = 6;      // 尾を古さで何段に分けて描くか（段ごとにまとめて描いて軽くする）
-// 色と太さは LASER_STYLES（dragon-attacks.js）の今の通り（A・B・C）から取る。
+// 色と太さは LASER_STYLE（dragon-attacks.js）から取る。
 // v3.254.0（DT-651 手直し）「真っ白に見える」：外の光を加算で濃く重ねると線どうしが重なって白に飛ぶため、線の本体はふつうの重ね方にした。
 // v3.283.0（DT-651 手直し）「紫が紫すぎる。もう少し光ってる感じ。半透明の部分（光ってる部分）はもう少し太くてよい」：
 //   本体の外に太く薄いにじみ（halo）を加算で重ね（薄いので数本重なっても白に飛ばず、重なった所はほんのり明るくなる）、
@@ -429,7 +429,7 @@ const LASER_TIP_HALF_WIDTH = 1.9;  // 針の根元の半分の幅（px）
  *  段ごとに全レーザーの線をまとめて1回で描く（1本ずつ・1区間ずつ描くと数百本で重いため） */
 function drawHomingLasers() {
   if (homingLasers.length === 0 && homingLaserGhosts.length === 0) return;
-  const style = laserStyle();
+  const style = LASER_STYLE;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   const now = homingLaserClock;
