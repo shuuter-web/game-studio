@@ -2277,7 +2277,10 @@ function damageMover(m, damage, srcX, srcY) {
     } else {
       spawnCollisionParticles(m.wx, m.wy);
       spawnCollisionParticles(m.wx + 8, m.wy - 8);
-      triggerFlash("rgba(255,255,255,0.18)", 0.12);
+      // 案帳 DT-677: 画面全体の白い光はエリート（図鑑で「エリート」の印の大型）だけ。
+      // 足軽のような弱い敵まで光らせると、剣の道の国では1分に数百回光り続けて目に障るため。
+      // 弱い敵は倒れた所の火花と振動だけで手応えを出す
+      if (m.def.elite) triggerFlash("rgba(255,255,255,0.18)", 0.12);
       hapticPulse(90);
     }
     // v0.42: 分裂体 — 壊れると小さいのが2体出る（世代が進むほど小さく速く弱い）
