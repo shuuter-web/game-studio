@@ -324,6 +324,20 @@ function overflowTailColor(body) {
   return out;
 }
 
+/** 竜を描く濃さ（ダウンのフェードアウト・復帰のフェードイン込み。ふだんは 0.85） */
+function boidDrawAlpha(i) {
+  if (boidDowned[i] && boidFadeTimer[i] > 0) return (boidFadeTimer[i] / FADE_DURATION) * 0.85;          // ダウン開始直後: フェードアウト
+  if (boidReviveTimer[i] > 0) return (1.0 - boidReviveTimer[i] / BOID_REVIVE_DURATION) * 0.85;          // 復帰フェードイン: 0→0.85 へ
+  if (boidDead[i]) return (boidFadeTimer[i] / FADE_DURATION) * 0.85;                                     // 従来の dead フェードアウト（ダウンモデル移行後はほぼ使われない）
+  return 0.85;
+}
+/** 竜のいまのコマの絵。特殊個体は専用の絵、滞空している蛙竜は跳躍ポーズ、色違いのある段階は番号で決めた色の絵 */
+function boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites) {
+  return spSprites ? spSprites[frameIdx]
+       : (spritesAir && boidHopAir[i] > 0.15) ? spritesAir[frameIdx]
+       : variantSprites ? variantSprites[i % variantSprites.length][frameIdx] : sprites[frameIdx];
+}
+
 function drawBoids() {
   satellitesDrawnWithBoids = false;   // 案帳 DT-626: 下で竜ごとに蜂を描いたときだけ立てる（途中で戻る場面は drawSatellites がまとめて描く）
   if (wispActive()) { drawWisp(); return; }   // v3.36.0: 鬼火は竜の絵を描かず、灯で描く
@@ -389,6 +403,32 @@ function drawBoids() {
     }
   }
 
+  // v3.284.0（案帳 DT-674 案E）: 竜の落とす影。どの竜の本体よりも下（あふれた竜＝遠くを飛ぶ竜よりも下の地面）に、先にまとめて描く。
+  // 玉に貼り付いた塊竜は玉の影があるので描かない。見た目だけ（乱数・ゲームの状態は読むだけ）
+  const shadowStyle = onBall ? null : postFxShadowStyle();
+  if (shadowStyle) {
+    beginDragonShadows();
+    for (let i = 0; i < N; i++) {
+      if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
+      if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0) continue;
+      const phase    = breathTime * DRAGON_FLAP_SPEED + BOID_FLAP_PHASE[i] * Math.PI * 2;
+      const frameIdx = Math.floor((Math.sin(phase) * 0.5 + 0.5) * DRAGON_FLAP_FRAMES) % DRAGON_FLAP_FRAMES;
+      const spKind   = boidSpecial[i];
+      const spVis    = spKind !== SPECIAL_NONE ? specialEvoVisual(spKind) : null;
+      const spRes    = spKind === SPECIAL_HEAVY ? spriteResForScale(effHeavyScale()) : 1;
+      const spSprites = spKind === SPECIAL_NONE ? null
+                      : spVis ? tintedSprites("sp:" + spKind + "#" + spRes, getSpecialSprites(spKind, spRes), spVis.tint)
+                      : getSpecialSprites(spKind, spRes);
+      const sprite   = boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites);
+      if (!sprite) continue;
+      const hopAir   = boidHopAir[i] > 0.01 ? boidHopAir[i] : 0;
+      const rot      = speciesNoTail && sp().spin && !spSprites ? breathTime * sp().spin + BOID_FLAP_PHASE[i] * Math.PI * 2 : Math.atan2(vy[i], vx[i]);
+      const drawScale = boidBodyScale(i) * (evoScale !== 1 && !spSprites ? evoScale : 1) * (1 + HOP_DRAW_SCALE * hopAir);
+      drawDragonShadow(shadowStyle, sprite, px[i], py[i], rot, drawScale, boidDrawAlpha(i) / 0.85, hopAir);
+    }
+    endDragonShadows();
+  }
+
   if (flockOverflow > 0 && !onBall) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
 
   // v3.170.0（案帳 DT-604・Shooter「特殊個体は通常竜種より優先表示」）: 群れが密になると特殊個体が通常の竜の下に埋もれて
@@ -407,17 +447,7 @@ function drawBoids() {
     // 変更2: ダウン中でフェードアウト完了（boidFadeTimer=0）かつ復帰フェードイン未開始 → 非表示
     if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0) continue;
 
-    let alpha = 0.85;
-    if (boidDowned[i] && boidFadeTimer[i] > 0) {
-      // ダウン開始直後: フェードアウト
-      alpha = (boidFadeTimer[i] / FADE_DURATION) * 0.85;
-    } else if (boidReviveTimer[i] > 0) {
-      // 復帰フェードイン: 0→0.85 へ
-      alpha = (1.0 - boidReviveTimer[i] / BOID_REVIVE_DURATION) * 0.85;
-    } else if (boidDead[i]) {
-      // 従来の dead フェードアウト（ダウンモデル移行後はほぼ使われない）
-      alpha = (boidFadeTimer[i] / FADE_DURATION) * 0.85;
-    }
+    let alpha = boidDrawAlpha(i);
 
     if (onBall && !boidDowned[i] && rollDepth[i] < 0) alpha *= ROLL_BACK_ALPHA;   // v3.30.0: 玉の裏側は薄く
 
@@ -443,9 +473,7 @@ function drawBoids() {
     const spSprites = spKind === SPECIAL_NONE ? null
                     : spVis ? tintedSprites("sp:" + spKind + "#" + spRes, getSpecialSprites(spKind, spRes), spVis.tint)
                     : getSpecialSprites(spKind, spRes);
-    const sprite    = spSprites ? spSprites[frameIdx]
-                    : (spritesAir && boidHopAir[i] > 0.15) ? spritesAir[frameIdx]
-                    : variantSprites ? variantSprites[i % variantSprites.length][frameIdx] : sprites[frameIdx];
+    const sprite    = boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites);
     // 尾は毎フレーム描くので、胴体を差し替えたら尾の色も合わせる
     const palette   = spSprites
       ? (DRAGON_ELEMENT_COLORS[SPECIAL_DEFS[spKind].key] ?? paletteFlock)
@@ -543,7 +571,7 @@ function drawBoids() {
     // ---- v0.37: 跳躍中は「浮いている」ぶん大きく描き、真下に影を落とす ----
     // トップビューなので高さは大きさでしか表せない。影は地面（=論理座標そのもの）に残す。
     const hopAir = boidHopAir[i];
-    if (hopAir > 0.01) {
+    if (hopAir > 0.01 && !shadowStyle) {   // v3.284.0（DT-674 案E）: 竜の影を描いているときは、跳んだ影もそちらで描く（ずれが高さで伸びる）
       ctx.save();
       ctx.globalAlpha = alpha * 0.28 * hopAir;
       ctx.fillStyle = "#000";

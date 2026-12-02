@@ -354,6 +354,8 @@ const DEBUG_ACTIONS = [
   { label: "📊 群れの計測",          run: () => { debugShowFlockMetrics = !debugShowFlockMetrics; }, keepOpen: true },
   { label: "🔢 ダメージ数字",        run: () => { optSet("damageNumbers", !optDamageNumbers()); if (!optDamageNumbers()) clearDamageNumbers(); }, keepOpen: true },
   { label: "🌀 惑竜のレーザー",      run: () => cycleLaserStyle(), keepOpen: true },   // v3.283.0（DT-651 手直し）A・B・C の見比べ。選ばれたら消す
+  { label: "🔭 ジオラマのぼかし",    run: () => cyclePostFxTilt(), keepOpen: true },     // v3.284.0（DT-674 案C）A・B・C・なしの見比べ。選ばれたら消す
+  { label: "🌑 竜の影",              run: () => cyclePostFxShadow(), keepOpen: true },   // v3.284.0（DT-674 案E）A・B・C・なしの見比べ。選ばれたら消す
   { label: "🛡 竜を無敵",            run: () => { debugInvincible = !debugInvincible; }, keepOpen: true },
   { label: "☠ 敵を全部消す",         run: () => debugClearEnemies(), keepOpen: true },
   { label: "🌊 堰を決壊させる",       run: () => debugBreakDam() },
@@ -759,6 +761,8 @@ function renderDebugPanel() {
     if (act.label.startsWith("🏷")) label += debugShowEnemyLabels ? "：ON" : "：OFF";
     if (act.label.startsWith("🛡")) label += debugInvincible ? "：ON" : "：OFF";
     if (act.label.startsWith("🌀")) label += "：" + laserStyleKey;
+    if (act.label.startsWith("🔭")) label += "：" + (postFxTiltKey === "off" ? "なし" : postFxTiltKey);
+    if (act.label.startsWith("🌑")) label += "：" + (postFxShadowKey === "off" ? "なし" : postFxShadowKey);
     b.textContent = label;
     dbgTap(b, (e) => {
       e.stopPropagation();
