@@ -74,6 +74,8 @@ SHOULDER_FIX = {
     "ball": (48, 149, 112),    # DT-656 2回目の手直し（金のスカラベの竜）: 胸の盾と翅の鞘の継ぎ目の横。自動の値は前脚の所に付く
     # DT-656 3回目の手直し（gen_dragon_design.py --v9 A|B|C。頭を真上から）: どれも胸の盾と翅の鞘の継ぎ目の横
     "ball:A": (38, 151, 165), "ball:B": (40, 148, 170), "ball:C": (55, 173, 138),
+    # DT-658 4回目（gen_dragon_design.py --v10 A|B|C。念竜）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は頭・角の所に付く
+    "magnet:A": (47, 94, 140), "magnet:B": (36, 102, 142), "magnet:C": (37, 92, 140),
     "magnet": (42, 158, 150),  # DT-658（サイコキネシスの幼い竜）: 大きな頭のすぐ後ろの背の横。自動の値は前脚の所に付く
     "twin": (52, 112, 128),    # DT-659 5回目（まっすぐな首）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は前脚の所に付く
 }
@@ -85,19 +87,24 @@ TURRET = {"cannon": dict(src="dragon_cannon_turret.png", pivot=(77, 122), at=(11
 # DT-659（11/28 Shooter「相方がいる仕様なので1人で双子になってはダメ。左右非対称のデザインに。翼も片方は小さく」）:
 # 右（相方の側）の翼をこの倍率で小さく描く。ゲームでは2列の片方を鏡写しにして、小さい翼・避雷針の角の側どうしを向き合わせる
 WING_SCALE_R = {"twin": 0.6}
+# 通りごとに翼の描く幅を変える（DRAGON_PART_SPRITES の wingDrawW。DT-658 4回目の念竜 B は念力で浮くので翼が縮んだ通り）
+WING_DRAW_W_VARIANT = {"magnet:B": 22}
 
 
 def new_parts(species, variant=None):
     bp, wp = (os.path.join(CAND, f"dragon_{species}_{p}.png") for p in ("body", "wing"))
     if variant:   # 見比べの通り（胴だけ dragon_<竜種>_body_<通り>.png。翼は共通）
         bp = os.path.join(CAND, f"dragon_{species}_body_{variant}.png")
+        wv = os.path.join(CAND, f"dragon_{species}_wing_{variant}.png")
+        if os.path.exists(wv):   # 翼も通りごとに描いた竜種（DT-658 4回目の念竜）
+            wp = wv
         species = f"{species}:{variant}"
     b, wg = body_meta(bp), wing_meta(wp)
     if species in SHOULDER_FIX:
         b["shoulder_l"], b["shoulder_r"], b["shoulder_y"] = SHOULDER_FIX[species]
     return dict(new=True, body=bp, wing=wp, cx=b["cx"], cy=b["cy"], sl=(b["shoulder_l"], b["shoulder_y"]),
                 sr=(b["shoulder_r"], b["shoulder_y"]), ax=wg["anchor_x"], ay=wg["anchor_y"],
-                wingDrawW=WING_DRAW_W, bodyDrawH=BODY_DRAW_H, meta=(b, wg))
+                wingDrawW=WING_DRAW_W_VARIANT.get(species, WING_DRAW_W), bodyDrawH=BODY_DRAW_H, meta=(b, wg))
 
 
 # 新しいデザインで色が変わる竜種の尻尾の色（ゲームの DRAGON_ELEMENT_COLORS は入れるときに合わせる。見本の「新」だけに使う）

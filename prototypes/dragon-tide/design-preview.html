@@ -53,7 +53,7 @@ code{font-size:12px}
 <p>借りている別の竜種の絵（DRAGON_PARTS_ALIAS ＋ spriteTint）の代わりの、専用の胴と翼。宝石にする前に見ていただくための見本で、ゲームにはまだ入れていません。
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
-<nav><a href="#ball">塊竜（A・B・C）</a> <a href="#mole">土竜</a> <a href="#magnet">磁竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
+<nav><a href="#ball">塊竜（A・B・C）</a> <a href="#mole">土竜</a> <a href="#magnet">念竜（A・B・C）</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
 <section id="ball"><h2>塊竜（ball）— 頭を真上から見た形に描き直した版 A・B・C（12/2 DT-656 3回目の手直し）</h2><p class="d">Shooter（11/29）「ゲームのサイズで見た時の出来は悪くなさそう」「竜の顔がこっち向きになってしまっています。アップの絵も図鑑でユーザーに見せたい」。
 金の有翼スカラベの竜の方向（磨いた金の1系統・2枚の翅の鞘の丸い甲羅・爪のある竜の脚・鷹の羽根の翼・尻尾なし）はそのままに、<strong>頭を真上から見た形</strong>（見えるのは頭のてっぺん、鼻先が前＝絵の上、目は左右の縁、角は後ろへ寝かせる）に描き直しました。
 顔が正面を向いたのは、角の間に掲げた太陽の円盤が「正面から見た護符」の構図を呼んでいたためなので、<strong>どの通りも円盤を頭の上から外し</strong>、太陽の置き場所を変えています。翼は前の版のまま（3通りで共通）。</p>
@@ -86,21 +86,21 @@ code{font-size:12px}
     wingDrawW: 30,
   },
 </pre></details></section>
-<section id="magnet"><h2>磁竜（magnet）— サイコキネシスの幼い竜にした版（11/29 DT-658 手直し）</h2><p class="d">Shooter「磁力ではなくサイコキネシスをコンセプトに。色はピンク系、ミュウの雰囲気（色合いと幼体っぽさだけ。デザインは似せない）」のとおり、電磁石をやめ、<strong>念力を使う幼い竜</strong>にした：体の3分の1ほどある<strong>大きな丸い頭</strong>・大きな目・短く丸い竜の鼻面・小さな丸い角の芽2つと後頭部の小さなひれ、ふっくらした小さな体・短い手足・背に小さな丸い棘の列。色は<strong>淡いピンク</strong>（鼻面と手足は桃がかったクリーム・影はローズ）で、頭の上に<strong>念力の印の小さな紫がかった光の点</strong>。似せないために、猫の耳・猫の顔・ひげ・先の膨らんだ尻尾は描いていない（はっきり竜：爬虫類の鼻面・角の芽・背の棘）。翼は丸く小さい幼い竜の膜の翼（ピンクの膜・クリーム色の短い骨・丸い波の縁・小さな光の点）。尻尾はゲームが描く細い1本（見本ではピンクにした。ゲームに入れるときに尻尾の色もピンクにする）。念力の光の輪などの効果は、ゲームの描き方で足す方がきれいなので絵には入れていない</p><div class="row">
-<figure><img src="assets/design_candidates/preview_magnet_now.png" alt=""><figcaption>いま（借りている絵：影竜（紫に色寄せ））</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_magnet_new.png" alt=""><figcaption>新しいデザイン（サイコキネシスの幼い竜）</figcaption></figure>
-<figure class="tiny"><div><img src="assets/design_candidates/preview_magnet_now.png" alt=""><img src="assets/design_candidates/preview_magnet_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
-<div class="row"><figure><img src="assets/design_candidates/preview_magnet_v4.png" alt=""><figcaption>くらべ：前の版（11/28 電磁石）</figcaption></figure></div>
-<div class="parts"><img src="assets/design_candidates/dragon_magnet_body.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing.png" alt=""></div>
-<details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  magnet: {
-    body: &quot;assets/dragon_magnet_body.png&quot;,
-    wing: &quot;assets/dragon_magnet_wing.png&quot;,
-    bodyPivot:  { cx: 99.6, cy: 162.3, w: 200, h: 320 },
-    shoulder:   { left: { x: 42, y: 150 }, right: { x: 158, y: 150 } },   // 手で測った（大きな頭のすぐ後ろの背の横。自動の値は前脚の所に付く）
-    wingAnchor: { x: 319, y: 70.7 },
-    bodyDrawH: 27,
-    wingDrawW: 30,
-  },
+<section id="magnet"><h2>念竜（magnet）— 成竜に描き直した版 A・B・C（12/2 DT-658 4回目）</h2><p class="d">Shooter（11/29）「絵の生成指示にポケモン要素を入れない。あくまで本作のテイストで」「幼体そのものにはしない。成竜だけど幼体っぽさがあり、それは超能力を使うから生まれたアンバランスさ」「念力の光の輪は不用」「名前は念竜」。
+生成の描写から、参考にした生き物・猫・幼体（赤ちゃん・かわいい）を指す言葉を全部外し、構図と絵柄の見本をほかの竜と同じ<strong>成竜の火竜</strong>の胴・翼にして描き直しました。どれも<strong>大人の竜の体</strong>（大人の爪・鋭い角・背の棘）に、念力のせいで崩れた釣り合いを1つ入れています。色は淡いピンク（明るい所はクリームがかった桃・影はローズ・輪郭は濃い梅色）。光の輪・光の点は描いていません。尻尾はゲームが描く細い1本（見本ではピンク。入れるときにゲームの尻尾の色もピンクにする）。<strong>ゲームにはまだ入れていません</strong>（名前も選ばれてから「念竜」に変えます）。</p>
+<div class="row">
+<figure><img src="assets/design_candidates/preview_magnet_A.png" alt=""><figcaption>A：念力で頭（脳）が膨らんだ。細身の成竜の体に、後ろへ丸く大きく張った頭（体に比べて大きすぎる）。翼はふつうの大きさ。頭がやや正面向きに見える</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_magnet_B.png" alt=""><figcaption>B：念力で浮くので手足と翼が縮んだ。長くたくましい成竜の胴に、胸より幅の広い大きな頭・大きな目・短い鼻面・短い手足・小さめの翼（描く幅 22。ほかは 30）、後ろへ反る長い2本の角</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_magnet_C.png" alt=""><figcaption>C：額だけが大きく前へ張り出した（念力の座）。首長めの優美な成竜の体、大きな目、後頭部に長い角とひれ。翼は大きく鋭い</figcaption></figure>
+<figure class="tiny"><div><img src="assets/design_candidates/preview_magnet_A.png" alt=""><img src="assets/design_candidates/preview_magnet_B.png" alt=""><img src="assets/design_candidates/preview_magnet_C.png" alt=""></div><figcaption>ゲームに近い大きさ（左から A・B・C）</figcaption></figure></div>
+<p class="d">図鑑の大きさ（胴・翼の絵そのまま。左から A・B・C）</p>
+<div class="parts"><img src="assets/design_candidates/dragon_magnet_body_A.png" alt=""><img src="assets/design_candidates/dragon_magnet_body_B.png" alt=""><img src="assets/design_candidates/dragon_magnet_body_C.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing_A.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing_B.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing_C.png" alt=""></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_magnet_new.png" alt=""><figcaption>くらべ：前の版（11/29 幼い竜。やめた版）</figcaption></figure><figure><img src="assets/design_candidates/preview_magnet_now.png" alt=""><figcaption>いま（借りている絵：影竜（紫に色寄せ））</figcaption></figure></div>
+<p class="d">絵は <code>tools/gen_dragon_design.py --v10 A|B|C body|wing</code>、並べた絵は <code>tools/compose_design_preview.py magnet:A magnet:B magnet:C</code>。</p>
+<details><summary>寸法（tools/sprite_meta.py の実測。選ばれた通りを DRAGON_PART_SPRITES に入れる値。肩は手で測った首の付け根の後ろ・胸の横）</summary><pre>  A: bodyPivot { cx: 70.4, cy: 145.2, w: 142, h: 320 }, shoulder { left: { x: 47, y: 140 }, right: { x: 94, y: 140 } }, wingAnchor { x: 319, y: 63.8 }, wingDrawW: 30
+  B: bodyPivot { cx: 69.0, cy: 160.3, w: 139, h: 320 }, shoulder { left: { x: 36, y: 142 }, right: { x: 102, y: 142 } }, wingAnchor { x: 319, y: 63.2 }, wingDrawW: 22
+  C: bodyPivot { cx: 64.5, cy: 163.9, w: 130, h: 320 }, shoulder { left: { x: 37, y: 140 }, right: { x: 92, y: 140 } }, wingAnchor { x: 319, y: 63.6 }, wingDrawW: 30
+  共通: bodyDrawH: 27（胴 dragon_magnet_body_&lt;通り&gt;.png・翼 dragon_magnet_wing_&lt;通り&gt;.png）
 </pre></details></section>
 <section id="twin"><h2>双子竜（twin）— まっすぐな首にした版（11/29 DT-659 5回目）</h2><p class="d">Shooter「首がぐねぐねしているのは変」「長い髭は無し」「翼が大きい側とツノが大きい側は同じ側に」「背中の半円の模様は不用」のとおり直した：<strong>首はまっすぐ</strong>（背骨と一直線・長さはふつう）で、体つきは<strong>ふつうの竜の割合のまま細身</strong>（構図の見本を首の長い燕竜の胴から、細身でも首のふつうな火竜の胴に替えた）。<strong>長い髭と背の半円の紋はなくした</strong>。三日月の長い角は<strong>左（大きい翼の側）</strong>に移し、右には小さな角だけ。小さい翼は前の版と同じ右（相方の側。左の 0.6 倍）のままにして、<strong>角を翼に合わせて動かした</strong>（翼の大きさを左右で変える組み方はそのままで済み、角は胴の絵を描き直すだけで済むため）。鏡写しの相方と並ぶと、<strong>長い角と大きい翼が外側</strong>、小さい翼どうしが内側で向き合い、2匹で左右対称の1つの形になる。翼は前の版のまま（細い骨に薄い膜・月と星の小さな模様）</p><div class="row">
 <figure><img src="assets/design_candidates/preview_twin_now.png" alt=""><figcaption>いま（借りている絵：燕竜（金に色寄せ））</figcaption></figure>
