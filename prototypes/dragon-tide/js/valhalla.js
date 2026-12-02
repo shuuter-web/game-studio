@@ -253,6 +253,7 @@ function applyValhallaBossRush() {
     if (dx * dx + dy * dy <= keepR2) continue;
     s.fallen = true; s.hp = 0; changed++;
   }
+  moveValhallaStartNearBoss(boss);   // v3.282.0（DT-642 7回目）: 首都のそばから始める
   if (!changed) return;
   recomputeTownRoles();
   markAllAsteroidsDirty();
@@ -263,10 +264,43 @@ function applyValhallaBossRush() {
   minimapBaseLastBuilt = -Infinity;
   beginTier(powerTier);
 }
+// v3.282.0（DT-642 7回目・Shooter指示「各ステージの開始地点をボスの近くに」）: ボスラッシュは外の町が廃墟なので、
+// いつもの開始地点（地図の端）からだと首都まで長い道のりを飛ぶだけになる。開始地点を首都の手前へ移す。
+// 向きはいつもの開始地点から首都へ向かう線の上（地域ごとの「入ってくる側」を保つ。海や崖の側から始まらないように）。
+// 距離は、首都の城壁の輪（〜484px）と守備隊の巡回（〜395px）の外で、始めの画面の端に首都が入るくらい。
+const VALHALLA_BOSS_START_DIST = 1100;
+function moveValhallaStartNearBoss(boss) {
+  const dx = START_X - boss.wx, dy = START_Y - boss.wy, d = Math.hypot(dx, dy);
+  if (d <= VALHALLA_BOSS_START_DIST) return;   // もともと近い地域はそのまま
+  const nx = Math.max(200, Math.min(WORLD_W - 200, boss.wx + dx / d * VALHALLA_BOSS_START_DIST));
+  const ny = Math.max(200, Math.min(WORLD_H - 200, boss.wy + dy / d * VALHALLA_BOSS_START_DIST));
+  // 群れはもう前の開始地点に置かれている（buildContinent）ので、同じだけずらす。地図は作り終えているので START_X を変えても形は変わらない
+  const shiftX = nx - START_X, shiftY = ny - START_Y;
+  START_X = nx; START_Y = ny;
+  for (let i = 0; i < N; i++) { px[i] += shiftX; py[i] += shiftY; }
+  resetLeader();
+  cam.x = START_X;
+  cam.y = START_Y;
+}
 // v3.274.0（DT-642 6回目）: 雑魚ラッシュ。襲撃隊（updateEnemyRush）の波を短い間隔で、大勢・前の波が残っていても送る
 const VALHALLA_MOB_RUSH_INTERVAL = 18;    // 波の間隔（秒。ふつうは 120）
 const VALHALLA_MOB_RUSH_MULT     = 2;     // 1波の数の倍率
 const VALHALLA_MOB_RUSH_MAX_ALIVE = 90;   // 襲撃隊の敵がこれだけ生きている間は次の波を待つ（処理落ちしないように）
+// v3.282.0（DT-642 7回目・Shooter指示「襲撃隊だけだと全部同じ。そのステージの動く敵がたくさん出るように」）:
+// 雑魚ラッシュの波は、そのステージ（時代）の動く敵の表（地図に巡回させる敵と同じ表。剣の道の国は斬る敵の表）から混ぜて出す。
+// 1波の量は、いままでの襲撃隊（襲撃兵×数＋衝撃兵）の体力の合計にそろえる（強さの釣り合いを変えないため）。
+const VALHALLA_MOB_ELITE_PER_WAVE = 1;    // 1波に混ぜる精鋭（大きな敵）の上限。精鋭ばかりで頭数が減らないように
+const VALHALLA_MOB_MAX_UNITS      = 60;   // 1波の頭数の上限（処理落ちしないように）
+// 1波の頭数の下限。後の時代の表は大きな敵ばかり（体力300〜900）で、体力の合計だけで決めると1波が10体ほどになり「たくさん」に見えないため
+const VALHALLA_MOB_MIN_UNITS      = 24;
+/** 雑魚ラッシュで出してよい敵の表 [[MOVER_DEFS の名前, 重み], …]。地図の外周を回る敵・止まっている敵・逃げる敵・部品・線路の敵は外す */
+function valhallaMobRushTable() {
+  const table = worldShape === SHAPE_SWORD ? swordSpawnTable(currentStage) : regionSpawnTable(MOVER_SPAWNS_BY_STAGE[currentStage] ?? []);
+  return table.filter(e => {
+    const d = MOVER_DEFS[e[0]];
+    return d && d.speed > 0 && d.moveType !== "loop" && !d.part && !d.railBound && !d.walker && !d.fleer && !d.stayOnRoute;
+  });
+}
 
 /** 世界図を通らない場所でステージを終えた → 時代を1つ進めて（最後の時代のあとはそのまま）次の地域へ */
 function valhallaArenaNext() {
