@@ -973,6 +973,7 @@ function updateRayBolts(dt) {
   if (rayBolts.length === 0) return;
   const targets = attackTargets(ATTACK_DEFS.raybolt);
   const hitMovers = targetHittable(targets, "mover");
+  const style = laserStyle();
   let w = 0;
   for (let n = 0; n < rayBolts.length; n++) {
     const b = rayBolts[n];
@@ -1006,8 +1007,8 @@ function updateRayBolts(dt) {
 // Shooter（11/27）「ホーミングレーザーで。よくある、後ろから発射され弧を描いて飛ぶレーザー。射程は影竜よりちょっと短いくらい。
 // 操作性が悪く竜がバラけるけど、乱雑な感じで撃たれたレーザーが綺麗で眺めが良い、となると良い」。
 // 竜ごとに LASER_INTERVAL ごと、射程の中に相手がいれば、近い順の相手へ1本ずつ（足りなければ同じ相手へ）レーザーを撃つ。
-// レーザーは竜の後ろの左右へ斜めに撃ち出され、はじめはゆっくり大きく曲がり、時間とともに速く・鋭く曲がって相手に向かう
-// （曲がる速さを時間で上げるので、撃ち出しは大きな弧、最後は確実に当たる）。触れた相手（狙った相手でなくても）に当たって消える。
+// レーザーは竜の後ろの左右へ斜めに撃ち出され、撃ってすぐ竜の斜め後ろで鋭く折れて、そのあと相手へまっすぐ伸びる
+// （v3.283.0 から。前は撃ち出しを大きな弧にして時間とともに鋭く曲げていた。LASER_STYLES の説明）。触れた相手（狙った相手でなくても）に当たって消える。
 // 狙った相手が先に落ちたら近くで狙い直す。尾（通った跡）は動きと一緒に覚える（描くだけで、当たりには使わない）。
 // 撃ち出しの角度のゆらぎはゲームの乱数 random()（当たる場所が変わるので見た目だけの乱数にしない）
 const LASER_RANGE        = 180;    // 撃つ相手を探す距離（px）。影竜（210）より少し短い
@@ -1018,11 +1019,45 @@ const LASER_DAMAGE       = 16;     // 1本の威力（ブレス＝shot）。強�
                                     // v3.254.0（DT-651 手直し）撃つ間隔を倍にしたので 7.5→16（1秒の傷を前と同じくらいに保つ）
 const LASER_LAUNCH_ANGLE = 2.2;    // 撃ち出す向き：進む向きから左右へ何ラジアン（π＝真後ろ。2.2 で斜め後ろ）
 const LASER_LAUNCH_JITTER = 0.35;  // 撃ち出す向きのゆらぎ（±ラジアン）
-const LASER_INIT_SPEED   = 230;    // 初速（px/s）
 const LASER_MAX_SPEED    = 560;    // 最高速（px/s）
-const LASER_ACCEL        = 700;    // 加速（px/s²）
-const LASER_TURN_BASE    = 2.6;    // 撃ち出した直後の曲がる速さ（rad/s）
-const LASER_TURN_GROW    = 9.0;    // 1秒ごとに曲がる速さが増える量（rad/s²）
+// v3.283.0（DT-651 手直し）Shooter「弧のRが一定なのがイマイチ。グラデーションして欲しい。撃ってすぐ、竜の斜め後ろで一番急角度になって、
+//   その後急激に真っ直ぐに近づく感じ」。前は曲がる速さを時間で上げ、速さも上げていたので、曲がり具合（＝速さ÷曲がる速さ）がほぼ一定の弧だった。
+//   いまは撃ち出した瞬間がいちばん遅く・いちばん速く曲がり（＝いちばん小さな R）、曲がる速さは turnFade 秒の速さで落ち、
+//   速さは急に上がるので、R が急に大きくなって相手へまっすぐ伸びる。向きが相手にそろえばそれ以上は曲がらない（まっすぐ）。
+//   launchHold 秒は曲がらずに斜め後ろへ飛び出す（折れる所が竜の体に隠れず、竜の斜め後ろに見えるように）。
+//   折れる向きは竜の前の側に決める（turnSign）。相手が反対の斜め前にいると近い回り方が竜の後ろ回りになり、大きな輪を描いたため。
+//   turnLate（rad/s²）は飛ぶほど少しずつ曲がる速さを足す分で、近すぎる相手のまわりを回り続けないため（前の LASER_TURN_GROW の役目）。
+// 見比べのため A・B・C の3通りを置く（デバッグの「🌀 惑竜のレーザー」か URL の ?laser=B で切り替え。選ばれたら1つにする）。
+//   曲がり方（initSpeed・accel・launchHold・turnStart・turnEnd・turnFade・turnLate）は当たる所が変わるのでロジック、色と太さは見た目だけ
+const LASER_STYLES = {
+  // A（おすすめ）：竜の斜め後ろで鋭く折れて、すぐまっすぐ。光は明るいラベンダーの太いにじみ＋白い芯
+  A: { initSpeed: 180, accel: 1600, launchHold: 0.06, turnStart: 20, turnEnd: 4, turnFade: 0.2,  turnLate: 6,
+       haloColor: "#a860ff", haloWidth: 9,  haloAlpha: 0.30,
+       bodyColor: "#c9a0ff", bodyWidth: 2.4, bodyAlpha: 0.85,
+       coreColor: "#fff2ff", coreWidth: 1.0, coreAlpha: 0.85, glow: "laserA" },
+  // B：折れ方はゆるめ（丸い弧が少しずつまっすぐになる）。光は赤みの紫（マゼンタ寄り）のにじみ＋薄桃の芯
+  B: { initSpeed: 200, accel: 1000, launchHold: 0.04, turnStart: 11, turnEnd: 4, turnFade: 0.32, turnLate: 6,
+       haloColor: "#d050ff", haloWidth: 7,  haloAlpha: 0.30,
+       bodyColor: "#e4a8ff", bodyWidth: 2.2, bodyAlpha: 0.85,
+       coreColor: "#ffe8fb", coreWidth: 1.0, coreAlpha: 0.85, glow: "laserB" },
+  // C：いちばん鋭く、斜め後ろへ少し飛んでから「くの字」に折れて一直線。光は青みの紫（電気っぽい）のいちばん太いにじみ＋白い芯
+  C: { initSpeed: 200, accel: 2200, launchHold: 0.10, turnStart: 30, turnEnd: 4, turnFade: 0.13, turnLate: 6,
+       haloColor: "#7c6cff", haloWidth: 11, haloAlpha: 0.26,
+       bodyColor: "#b9b0ff", bodyWidth: 2.2, bodyAlpha: 0.85,
+       coreColor: "#ffffff", coreWidth: 1.0, coreAlpha: 0.85, glow: "laserC" },
+};
+const LASER_STYLE_DEFAULT = "A";
+const LASER_TURN_FLIP = 2.4;   // 折れる向きと逆に、これ（rad）より大きく回ろうとするときは前の側から回る
+let laserStyleKey = (() => {
+  try { const k = (new URLSearchParams(location.search).get("laser") || "").toUpperCase(); return LASER_STYLES[k] ? k : LASER_STYLE_DEFAULT; }
+  catch (_) { return LASER_STYLE_DEFAULT; }
+})();
+function laserStyle() { return LASER_STYLES[laserStyleKey]; }
+/** デバッグ：A→B→C の順に切り替える */
+function cycleLaserStyle() {
+  const keys = Object.keys(LASER_STYLES);
+  laserStyleKey = keys[(keys.indexOf(laserStyleKey) + 1) % keys.length];
+}
 const LASER_LIFETIME     = 2.4;    // 当たらなかったときに消えるまで（秒）
 const LASER_HIT_PAD      = 3;      // 相手の半径に足す当たりの幅
 const LASER_MAX          = 500;    // 同時に飛ぶレーザーの上限（超えたら撃たずに待つ）
@@ -1052,6 +1087,7 @@ function updateHomingLaserAttacks(dt) {
   const dmg      = LASER_DAMAGE * effWeaponDmgMult("homing");
   const ways     = effLaserWays();
   const targets  = attackTargets(ATTACK_DEFS.hominglaser);
+  const style    = laserStyle();
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
@@ -1068,8 +1104,9 @@ function updateHomingLaserAttacks(dt) {
       const side = w % 2 === 0 ? 1 : -1;                       // 左右へ交互に
       const spreadMore = Math.floor(w / 2) * 0.35;             // 3本目からは少し外へ開く
       const a = heading + side * (LASER_LAUNCH_ANGLE - spreadMore) + (random() - 0.5) * 2 * LASER_LAUNCH_JITTER;
-      homingLasers.push({ x: px[i], y: py[i], vx: Math.cos(a) * LASER_INIT_SPEED, vy: Math.sin(a) * LASER_INIT_SPEED,
-                          age: 0, dmg, sIdx: tg.sIdx, mover: tg.mover, trail: [px[i], py[i], homingLaserClock] });
+      homingLasers.push({ x: px[i], y: py[i], vx: Math.cos(a) * style.initSpeed, vy: Math.sin(a) * style.initSpeed,
+                          age: 0, dmg, sIdx: tg.sIdx, mover: tg.mover, trail: [px[i], py[i], homingLaserClock],
+                          turnSign: -side });   // 竜の前の側へ折れる
     }
   }
 }
@@ -1096,6 +1133,7 @@ function updateHomingLasers(dt) {
   if (homingLasers.length === 0) return;
   const targets = attackTargets(ATTACK_DEFS.hominglaser);
   const hitMovers = targetHittable(targets, "mover");
+  const style = laserStyle();
   let w = 0;
   for (let n = 0; n < homingLasers.length; n++) {
     const b = homingLasers[n];
@@ -1103,13 +1141,19 @@ function updateHomingLasers(dt) {
     if (b.age > LASER_LIFETIME) { homingLaserGhosts.push(b.trail); continue; }
     const target = homingLaserTarget(b, targets);
     if (!target) { b.lost = (b.lost || 0) + dt; if (b.lost > LASER_LOST_LIFE) { homingLaserGhosts.push(b.trail); continue; } }
-    const speed = Math.min(LASER_MAX_SPEED, Math.hypot(b.vx, b.vy) + LASER_ACCEL * dt);
+    const speed = Math.min(LASER_MAX_SPEED, Math.hypot(b.vx, b.vy) + style.accel * dt);
     let heading = Math.atan2(b.vy, b.vx);
     if (target) {
       let diff = Math.atan2(target.wy - b.y, target.wx - b.x) - heading;
       while (diff >  Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      const maxTurn = (LASER_TURN_BASE + LASER_TURN_GROW * b.age) * dt;
+      // 前の側へ折れる向きと逆に大きく回ろうとするときは、前の側から回る（竜の後ろを回る大きな輪にしない）
+      if (diff * b.turnSign < 0 && Math.abs(diff) > LASER_TURN_FLIP) diff += b.turnSign * Math.PI * 2;
+      // 飛び出し（launchHold）の直後がいちばん速く曲がり、turnFade 秒の速さで turnEnd へ落ちる（＋飛ぶほど turnLate ずつ足す）
+      const turnAge = b.age - style.launchHold;
+      const turnRate = turnAge < 0 ? 0
+        : style.turnEnd + (style.turnStart - style.turnEnd) * Math.exp(-turnAge / style.turnFade) + style.turnLate * b.age;
+      const maxTurn = turnRate * dt;
       heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
     }
     b.vx = Math.cos(heading) * speed; b.vy = Math.sin(heading) * speed;

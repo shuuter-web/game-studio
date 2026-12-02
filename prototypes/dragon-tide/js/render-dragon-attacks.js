@@ -416,21 +416,20 @@ function drawRayBolts() {
 }
 
 const LASER_TRAIL_BANDS  = 6;      // 尾を古さで何段に分けて描くか（段ごとにまとめて描いて軽くする）
-const LASER_GLOW_WIDTH   = 3.2;    // 外の光の太さ（先の太さ。尾の端ほど細い）
-const LASER_CORE_WIDTH   = 1.1;    // 芯の太さ
-// v3.254.0（DT-651 手直し）Shooter「真っ白に見える。もっと色が出るように」。
-//   外の光を加算（lighter）で重ねると線どうしが重なって白に飛ぶため、外の光はふつうの重ね方の濃い紫にし、
-//   芯も白ではなく明るい紫にして、加算は芯だけ・薄めにした
-const LASER_COLOR        = "#9a3cff";
-const LASER_CORE_COLOR   = "#e0b0ff";
+// 色と太さは LASER_STYLES（dragon-attacks.js）の今の通り（A・B・C）から取る。
+// v3.254.0（DT-651 手直し）「真っ白に見える」：外の光を加算で濃く重ねると線どうしが重なって白に飛ぶため、線の本体はふつうの重ね方にした。
+// v3.283.0（DT-651 手直し）「紫が紫すぎる。もう少し光ってる感じ。半透明の部分（光ってる部分）はもう少し太くてよい」：
+//   本体の外に太く薄いにじみ（halo）を加算で重ね（薄いので数本重なっても白に飛ばず、重なった所はほんのり明るくなる）、
+//   本体は前の濃い紫より明るいラベンダーに、芯は白寄りにした。先には画面の仕上げ（DT-674）のにじみの光の玉も置く（render-postfx.js）
 const LASER_TIP_LENGTH   = 9;      // 先端の鋭い針の長さ（px）。Shooter「先端は鋭角にできますか」
 const LASER_TIP_HALF_WIDTH = 1.9;  // 針の根元の半分の幅（px）
 
-/** 追尾レーザー：通った跡を細い光の線で描く（外の淡い紫の光＋白い芯）。
+/** 追尾レーザー：通った跡を細い光の線で描く（太く薄いにじみ＋ラベンダーの本体＋白寄りの芯）。
  *  点の古さで LASER_TRAIL_BANDS 段に分け、新しい段ほど濃く太く、古い段ほど薄く細くして尾の端をフェードアウトさせる。
  *  段ごとに全レーザーの線をまとめて1回で描く（1本ずつ・1区間ずつ描くと数百本で重いため） */
 function drawHomingLasers() {
   if (homingLasers.length === 0 && homingLaserGhosts.length === 0) return;
+  const style = laserStyle();
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   const now = homingLaserClock;
@@ -445,27 +444,32 @@ function drawHomingLasers() {
       ctx.lineTo(t[k], t[k + 1]);
     }
   };
-  for (let pass = 0; pass < 2; pass++) {
-    // 外の光はふつうに重ね（重なっても白に飛ばない）、芯だけ加算で光らせる
-    ctx.globalCompositeOperation = pass === 0 ? "source-over" : "lighter";
-    ctx.strokeStyle = pass === 0 ? LASER_COLOR : LASER_CORE_COLOR;
+  // 0：にじみ（加算・太く薄い） 1：本体（ふつうの重ね方） 2：芯（加算）
+  const passes = [
+    ["lighter",     style.haloColor, style.haloWidth, style.haloAlpha],
+    ["source-over", style.bodyColor, style.bodyWidth, style.bodyAlpha],
+    ["lighter",     style.coreColor, style.coreWidth, style.coreAlpha],
+  ];
+  for (const [op, color, width, alpha] of passes) {
+    ctx.globalCompositeOperation = op;
+    ctx.strokeStyle = color;
     for (let band = 0; band < LASER_TRAIL_BANDS; band++) {
       const fresh = 1 - (band + 0.5) / LASER_TRAIL_BANDS;   // 1（先）→ 0（尾の端）
-      ctx.globalAlpha = (pass === 0 ? 0.75 : 0.55) * fresh;
-      ctx.lineWidth = (pass === 0 ? LASER_GLOW_WIDTH : LASER_CORE_WIDTH) * (0.45 + 0.55 * fresh);
+      ctx.globalAlpha = alpha * fresh;
+      ctx.lineWidth = width * (0.45 + 0.55 * fresh);
       ctx.beginPath();
       for (const b of homingLasers) if (b.trail.length >= 6) addBand(b.trail, band);
       for (const t of homingLaserGhosts) addBand(t, band);
       ctx.stroke();
     }
   }
-  // 先端：進む向きへ尖った細い針（外の光の色で塗り、芯の色の細い針を重ねる）
+  // 先端：進む向きへ尖った細い針（本体の色で塗り、芯の色の細い針を重ねる）
   ctx.globalCompositeOperation = "source-over";
   for (let pass = 0; pass < 2; pass++) {
     const len = LASER_TIP_LENGTH * (pass === 0 ? 1 : 0.7);
     const hw  = LASER_TIP_HALF_WIDTH * (pass === 0 ? 1 : 0.45);
     ctx.globalAlpha = pass === 0 ? 0.95 : 0.9;
-    ctx.fillStyle = pass === 0 ? LASER_COLOR : LASER_CORE_COLOR;
+    ctx.fillStyle = pass === 0 ? style.bodyColor : style.coreColor;
     ctx.beginPath();
     for (const b of homingLasers) {
       const sp = Math.hypot(b.vx, b.vy) || 1;
