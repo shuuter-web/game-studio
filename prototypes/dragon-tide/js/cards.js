@@ -200,7 +200,7 @@ function artifactExtraUps(id) { return ARTIFACT_SECOND_UPS * Math.max(0, upCount
 
 const ATTACK_CATEGORY_ORDER = ["direct", "impact", "blast", "shot"];
 
-// v2.9.0: 特殊個体の攻撃の成分。曳竜は自分では攻撃しないので持たない
+// v2.9.0: 特殊個体の攻撃の成分。煽る風は自分では攻撃しないので持たない
 const CODEX_SPECIAL_POWERS = {
   [SPECIAL_RAINBOW]: () => [{ label: "虹の薙ぎ払い（1体ごと）", shot: MOTHER_BREATH_DAMAGE }],
   [SPECIAL_BEACON]:  () => [{ label: "光条", shot: BEACON_DPS, perSec: true }],

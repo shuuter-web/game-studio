@@ -1697,7 +1697,7 @@ function codexSpecialHtml() {
       `</div>`;
   }
   html += `</div>`;
-  // 竜種ごとの差を持つのは巌竜だけなので、そこだけ補足を出す
+  // 竜種ごとの差を持つのは止まらぬ鉄塊だけなので、そこだけ補足を出す
   html += `<div class="cx-era">覚えておくこと</div><div class="cx-list">` +
     `<div class="cx-row"><div class="cx-thumb" style="font-size:22px">⚠️</div><div class="cx-body">` +
       `<div class="cx-name">止まらぬ鉄塊は遠隔攻撃を持たない</div>` +
@@ -2071,7 +2071,7 @@ function codexSpecialCanvas(kind) {
     codexDrawSpecialDragon(c, kind, 44);
   } else if (kind === SPECIAL_HEAVY) {
     // 巨体（他の2種より明らかに大きい丸）と砕けた破片
-    // 巌竜だけ大きく描く（本編でも体格が大きいのが特徴）
+    // 止まらぬ鉄塊だけ大きく描く（本編でも体格が大きいのが特徴）
     codexDrawSpecialDragon(c, kind, 56);
     c.fillStyle = "rgba(210,190,160,0.9)";
     for (let k = 0; k < 5; k++) {

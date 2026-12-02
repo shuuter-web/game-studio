@@ -269,7 +269,7 @@ function drawAimDragons() {
     ctx.strokeStyle = k >= 1 ? "#ffd060" : "#ff6a3a"; ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
     ctx.beginPath(); ctx.arc(px[i], py[i], 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
   }
-  // 描いている間は、指の下に照準（いちばん溜まっている指先竜の爆発の大きさ）
+  // 描いている間は、指の下に照準（いちばん溜まっている狙い火の爆発の大きさ）
   if (maxK >= AIM_MIN_CHARGE && isDrawing) {
     const r = AIM_R_MIN + (AIM_R_MAX - AIM_R_MIN) * maxK;
     ctx.globalAlpha = 0.35 + 0.25 * Math.sin(breathTime * 8);
@@ -477,8 +477,8 @@ function drawMechaRockets() {
 
 // ---- 描画 ----
 
-/** 竜より下のレイヤー: 灯竜の光条と、特殊個体の足元リング。 */
-/** v1.1.0: 曳竜の航跡。竜の下に敷く。古い節ほど細く薄くなる。 */
+/** 竜より下のレイヤー: 光剣の光条と、特殊個体の足元リング。 */
+/** v1.1.0: 煽る風の航跡。竜の下に敷く。古い節ほど細く薄くなる。 */
 function drawWakeTrail() {
   if (wakeSegs.length === 0) return;
   const col = SPECIAL_DEFS[SPECIAL_WAKE].color;
@@ -502,7 +502,7 @@ function drawWakeTrail() {
 }
 
 /**
- * v1.1.1: 楔竜が入れたひび。**効いているのが見えないと意味がない**ので、
+ * v1.1.1: 穿つ楔が入れたひび。**効いているのが見えないと意味がない**ので、
  * 相手の輪郭にギザついた線を重ねる。線の数と角度は相手ごとに固定
  * （毎フレーム乱数を振るとチカチカして読めない）。
  */
@@ -620,7 +620,7 @@ function drawSpecialUnder() {
   ctx.globalAlpha = 1;
 }
 
-/** 灯竜の光条。加算合成で「光っている棒」に見せる（先端に向けて細く・薄く）。 */
+/** 光剣の光条。加算合成で「光っている棒」に見せる（先端に向けて細く・薄く）。 */
 function drawBeaconBeam(i) {
   const len = effBeaconLength();
   ctx.save();
@@ -650,7 +650,7 @@ function drawBeaconBeam(i) {
   ctx.globalCompositeOperation = "source-over";
 }
 
-/** 呑竜の吸引域。吸える間だけ輪が出る（クールダウン中は消える＝吸えないことが分かる）。 */
+/** 暴食の吸引域。吸える間だけ輪が出る（クールダウン中は消える＝吸えないことが分かる）。 */
 function drawDeflectField(i, color) {
   if (boidSpecialCd[i] > 0) return;
   const r = effDeflectRadius();
@@ -667,7 +667,7 @@ function drawDeflectField(i, color) {
   ctx.restore();
 }
 
-/** 竜より上のレイヤー: 呑竜が溜めている弾（周回する球）。数が見えることが肝。 */
+/** 竜より上のレイヤー: 暴食が溜めている弾（周回する球）。数が見えることが肝。 */
 function drawSpecialOver() {
   for (let i = 0; i < N; i++) {
     if (boidSpecial[i] !== SPECIAL_DEFLECT) continue;
@@ -697,7 +697,7 @@ function drawSpecialOver() {
   ctx.globalAlpha = 1;
 }
 
-/** 呑竜が撃ち返した弾。吸った弾が返っていると読めるよう、尾を引く白青の粒で描く。 */
+/** 暴食が撃ち返した弾。吸った弾が返っていると読めるよう、尾を引く白青の粒で描く。 */
 function drawSpecialBolts() {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";

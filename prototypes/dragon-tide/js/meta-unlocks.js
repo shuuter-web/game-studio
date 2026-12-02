@@ -46,14 +46,14 @@ const INITIAL_SPECIES  = ["fire", "wyvern"];   // v3.98.0: 飛竜（DT-530）も
 // v3.5.0: 今の7体は全部最初から（Shooter「最初の要素が少なすぎる」）。解放条件は今後足す特殊個体に使う
 const INITIAL_SPECIALS = [SPECIAL_RAINBOW, SPECIAL_BEACON, SPECIAL_HEAVY, SPECIAL_DEFLECT, SPECIAL_MECHA, SPECIAL_WAKE, SPECIAL_WEDGE,
                           SPECIAL_HEAL, SPECIAL_FROST,   // v3.8.0: 癒し手・凍て霧も最初から
-                          SPECIAL_DRUM, SPECIAL_AIM, SPECIAL_RECALL,   // v3.72.0: 呼び戻し竜も最初から
+                          SPECIAL_DRUM, SPECIAL_AIM, SPECIAL_RECALL,   // v3.72.0: 還る槍も最初から
                           SPECIAL_HUSH,   // v3.92.0: 口封じも最初から（v3.140.0: 籠る殻・束ね陣・広げ陣はアーティファクトへ移したので外した）
                           SPECIAL_SKYBOW,    // v3.95.0: 虹弓も最初から
-                          SPECIAL_BROADSIDE, // v3.142.0（案帳 DT-351）: 片舷砲も最初から
+                          SPECIAL_BROADSIDE, // v3.142.0（案帳 DT-351）: 右舷砲も最初から
                           SPECIAL_BARRIER,
                           SPECIAL_CHAIN];    // v3.130.0（案帳 DT-550）: 鉄鎖を特殊個体に戻した。最初から使える
                           // v3.95.0: 虹弓も最初から（v3.119.0: 賽振りは強化カードへ移したので外した）
-                           // v3.31.0 / v3.64.0: 指先竜（v3.40.0: 鉄鎖は竜種になったので外した。v3.46.2: 結び竜は不採用）
+                           // v3.31.0 / v3.64.0: 狙い火（v3.40.0: 鉄鎖は竜種になったので外した。v3.46.2: 結び竜は不採用）
 
 // ctx = { clearedIdx: さっきクリアした時代の添字（無ければ -1）, runComplete: ラン完走か }
 const UNLOCK_DEFS = [

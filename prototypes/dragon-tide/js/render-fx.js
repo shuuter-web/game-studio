@@ -259,7 +259,7 @@ function drawDamageNumberPool(pool, onDragon) {
     if (onDragon) {
       ctx.fillStyle = DRAGON_DMG_NUM_COLOR;
     } else {
-      // v1.1.2: ひびが入っている相手への数字は楔竜の色で出す。
+      // v1.1.2: ひびが入っている相手への数字は穿つ楔の色で出す。
       // 「余計に通っている」ことは**数字が大きくなること**でしか分からないので、
       // どの数字がひびのぶんなのかを色で結びつける。
       const tgt = pool.target[i];

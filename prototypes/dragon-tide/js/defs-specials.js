@@ -17,12 +17,12 @@ const SPECIAL_DEFLECT = 3;
 // 以前はスロット0固定で**常に居て、レベルで体格だけ育っていた**。
 // 今は★カードで加入させる═引けないランには育つ竜が居ない。
 const SPECIAL_RAINBOW = 4;
-// v0.95: 機竜。初速0から加速する大きなロケットを扇状に連射する（Shooter指示）。
+// v0.95: ロケットマン。初速0から加速する大きなロケットを扇状に連射する（Shooter指示）。
 const SPECIAL_MECHA   = 5;
-// v1.1.0: 曳竜。**群れより前を飛び、航跡を残す**（docs/gdd/dragon-tide-vanguard-special.md 案2）。
+// v1.1.0: 煽る風。**群れより前を飛び、航跡を残す**（docs/gdd/dragon-tide-vanguard-special.md 案2）。
 // 突撃系ツリーの根。航跡を通った竜は**次の直接攻撃1ヒットだけ**威力が上がる。
 const SPECIAL_WAKE    = 6;
-// v1.1.1: 楔竜。曳竜と同じく群れの前を飛び、**最初に触った相手にひびを入れる**
+// v1.1.1: 穿つ楔。煽る風と同じく群れの前を飛び、**最初に触った相手にひびを入れる**
 // （docs/gdd/dragon-tide-vanguard-special.md 案3）。ひびが入っている間は
 // 誰の攻撃でも余計に通る＝先陣が壁を崩して本隊が雪崩れ込む形。
 const SPECIAL_WEDGE   = 7;
@@ -35,19 +35,20 @@ const SPECIAL_LASER   = 10;
 // v3.31.0: 案帳 DT-054／DT-058
 const SPECIAL_CHAIN   = 11;   // 鉄鎖：鎖でつながった鉄球を振り回す
 const SPECIAL_DRUM    = 12;   // 軍鼓：4秒ごとに群れ全員の攻撃を2秒だけ速くする
-const SPECIAL_AIM     = 14;   // v3.64.0 指先竜：時間で火の玉を溜め、指を離した所へ撃ち込む（案帳 DT-221）
-const SPECIAL_RECALL  = 15;   // v3.72.0 呼び戻し竜：指を離した所へ自分が飛んで叩きつけ、群れへ戻る（案帳 DT-483）
+const SPECIAL_AIM     = 14;   // v3.64.0 狙い火：時間で火の玉を溜め、指を離した所へ撃ち込む（案帳 DT-221）
+const SPECIAL_RECALL  = 15;   // v3.72.0 還る槍：指を離した所へ自分が飛んで叩きつけ、群れへ戻る（案帳 DT-483）
 const SPECIAL_HUSH    = 16;   // v3.92.0 押さえ竜→口封じ：自分が触れた建物を3秒撃てなくする（案帳 DT-163。デバフ系）
 const SPECIAL_SHELL   = 17;   // v3.92.0 籠り竜→籠る殻：指を離している間、群れ全体が殻にこもる（案帳 DT-164）
 const SPECIAL_BUNDLE  = 18;   // v3.94.0 束ね竜→束ね陣：群れの広がりを半分にする（案帳 DT-203）
-const SPECIAL_BARRIER = 21;   // v3.96.0 結界線竜：指を離すと、描いた線が5秒の光る壁になる（案帳 DT-211）
+const SPECIAL_BARRIER = 21;   // v3.96.0 結界線竜→結界線：指を離すと、描いた線が5秒の光る壁になる（案帳 DT-211）
 const SPECIAL_SKYBOW  = 20;   // v3.95.0 遠矢竜→虹弓：5秒ごとに、遠くの撃つ建物を1つ虹の矢で射抜く（案帳 DT-184。極光の単体・遠距離版）
 const SPECIAL_DICE    = 22;   // v3.113.0 博打竜→賽振り：町が陥落するたびに大きなサイコロを振り、出た目で6通りのことが起きる（案帳 DT-172）
 const SPECIAL_SCATTER = 19;   // v3.94.0 散らし竜→広げ陣：群れの広がりを1.8倍にする（案帳 DT-204）
 const SPECIAL_BROADSIDE = 23;   // v3.142.0 舷側竜→片舷砲（v3.147.1 右舷砲）：自分の右側にだけ、強いブレスを撃つ（案帳 DT-351）
 
 // v2.15.0: 名前を「竜」を付けない二つ名にした（Shooter指示）。
-// v2.15.1: 効果・見た目に合うかっこよさで付け直した。コメントや設計メモには旧名が残っているので対応表:
+// v2.15.1: 効果・見た目に合うかっこよさで付け直した。v3.280.0（案帳 DT-635）で js/ のコメントは今の名前にそろえたが、
+// 設計メモ（docs/）と改名の経緯を書いた行には旧名が残るので対応表（tools/dt-names.mjs の OLD_NAMES にもある）:
 // v2.15.3〜4: **修飾は「付けるな」ではなく「付け方」の問題**だった（Shooter判定）。
 // 良い修飾の条件は3つ:
 //   (1) 文語で詰める（止まらない→止まらぬ、3〜4拍に収める）
@@ -92,16 +93,16 @@ const SPECIAL_DEFS = {
 };
 
 // 特殊個体（SPECIAL_NONE / BEACON / HEAVY / DEFLECT）とその内部状態。
-// boidSpecialAngle = 灯竜の光条の向き / boidSpecialStock = 呑竜の溜め弾数 /
-// boidSpecialTimer = 汎用タイマー / boidSpecialCd = 呑竜のクールダウン。
+// boidSpecialAngle = 光剣の光条の向き / boidSpecialStock = 暴食の溜め弾数 /
+// boidSpecialTimer = 汎用タイマー / boidSpecialCd = 暴食のクールダウン。
 let boidSpecial;
 let boidSpecialAngle;
 let boidSpecialStock;
 let boidSpecialTimer;
 let boidSpecialCd;
-// v0.95: 機竜の「今の一連射で何発撃つか」。扇の割り付けに使う。
+// v0.95: ロケットマンの「今の一連射で何発撃つか」。扇の割り付けに使う。
 let boidSpecialTotal;
-// v1.1.0: 曳竜の航跡を通った印。1 = **次の直接攻撃1ヒット**だけ威力が上がる。
+// v1.1.0: 煽る風の航跡を通った印。1 = **次の直接攻撃1ヒット**だけ威力が上がる。
 // 当たった瞬間に 0 に戻る（積み増しはしない＝何周しても1発ぶん）。
 let boidWakeCharge;
 // v3.49.0: 強化カード「巨竜化」で巨大になった竜（ステージが変わると戻る）と、その踏みつけの時計

@@ -267,7 +267,7 @@ function inputEnd() {
     }
     promoteTapToDraw();   // 押している間に使えなくなった：ふつうの短い一押しとして扱う（下で線を終える）
   }
-  if (inputMode === "DRAW") { const v = swipeVelocity(); magnetOnSwipe(v.x, v.y); aimOnRelease(pointerWorldX, pointerWorldY); recallOnRelease(pointerWorldX, pointerWorldY); barrierOnRelease(); sfxDrawRelease(); }   // v3.204.0（DT-624）: 離したら上りきった所から和音   // v3.64.0: 指先竜は離した所へ撃つ   // v3.33.0: 磁竜は離したときのスワイプで破片を投げる
+  if (inputMode === "DRAW") { const v = swipeVelocity(); magnetOnSwipe(v.x, v.y); aimOnRelease(pointerWorldX, pointerWorldY); recallOnRelease(pointerWorldX, pointerWorldY); barrierOnRelease(); sfxDrawRelease(); }   // v3.204.0（DT-624）: 離したら上りきった所から和音   // v3.64.0: 狙い火は離した所へ撃つ   // v3.33.0: 磁竜は離したときのスワイプで破片を投げる
   isDrawing = false;
   inputMode = "NONE";
   touchRing.active = false;

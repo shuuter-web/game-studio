@@ -925,15 +925,15 @@ function updateTroopAirship(m, dt) {
 
 // ---- v3.62.0: 盾の列（案帳 DT-138）----
 const SHIELD_LINE_ENGAGE = 750;   // 群れがこれより近いと列を組む
-const SHIELD_LINE_GAP    = 30;    // 隣との間（盾兵の半径14×2＋すき間）
-const SHIELD_LINE_STEP   = 26;    // 列が群れへ進む速さ（ふつうの盾兵40より遅い）
+const SHIELD_LINE_GAP    = 30;    // 隣との間（鏡の盾兵の半径14×2＋すき間）
+const SHIELD_LINE_STEP   = 26;    // 列が群れへ進む速さ（ふつうの鏡の盾兵40より遅い）
 const SHIELD_LINE_STOP   = 150;   // 群れの重心からこの距離で列は止まる
 // v3.68.0（案帳 DT-138・Shooter判定「群れの方を向く能力が高すぎる」）: 列が群れの方へ向き直る速さ。
 // 前は毎フレーム群れの真正面へ向き直っていた（＝回り込んでも盾がついてくる）。
 // 「遅い」＝毎秒45度。群れが列から約230px以内を回り込めば、盾の向きが追いつかず横・後ろを取れる
 const SHIELD_LINE_TURN   = "slow";
 const shieldLines = new Map();    // packId → { x, y, fx, fy, at, members }
-/** 隊の列の中で、この盾兵が立つ場所と向き。群れが遠ければ null（ふつうの動きに任せる） */
+/** 隊の列の中で、この鏡の盾兵が立つ場所と向き。群れが遠ければ null（ふつうの動きに任せる） */
 function shieldLineSlot(m, centroid, dt) {
   let L = shieldLines.get(m.packId);
   if (!L || L.at !== breathTime) {

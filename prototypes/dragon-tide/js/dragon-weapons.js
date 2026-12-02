@@ -182,7 +182,7 @@ function updateBulletAttacks(dt) {
 
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
 
@@ -206,7 +206,7 @@ function updateMissileAttacks(dt) {
 
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
 
@@ -406,14 +406,14 @@ const DEFLECT_CAPACITY = 24;    // 溜められる弾数。満杯の間は吸わ
 const DEFLECT_BOLT_DMG = 20;    // 撃ち返す弾1発のダメージ
 
 // 印が乗った1ヒットの倍率。**体当たり（＝全竜種の直接攻撃）に掛かる**。
-// 緋竜25・巌竜60・それ以外8 のどれにも同じ倍率で乗るので、
+// 緋竜25・止まらぬ鉄塊60・それ以外8 のどれにも同じ倍率で乗るので、
 // 体当たりを主武装にしているビルドほど得をする＝突撃系の材料になる。
 const WAKE_HIT_MULT      = 2.6;
 
-// ---- 楔竜 ----
+// ---- 穿つ楔 ----
 // 自分の火力ではなく**相手を柔らかくする**のが仕事。常に一番先に触るので、
 // 群れは必ずひびの入った的を叩くことになる。
-const WEDGE_RAM_DAMAGE  = 22;   // 体当たり1発（通常8／緋竜25／巌竜60。ラムらしさは出すが主役にはしない）
+const WEDGE_RAM_DAMAGE  = 22;   // 体当たり1発（通常8／緋竜25／止まらぬ鉄塊60。ラムらしさは出すが主役にはしない）
 const WEDGE_RAM_CD      = 0.45; // 体当たりの再発動間隔
 const WEDGE_CRACK_MULT  = 1.45; // ひびが入っている間の被ダメージ倍率（誰の攻撃でも）
 
@@ -506,7 +506,7 @@ const BARRIER_LIFE          = 5.0;
 const BARRIER_LIFE_PER_UP   = 1.0;    // 長い結界：1つにつき +1秒
 const BARRIER_RATE_PER_UP   = 0.85;   // 速い結界：1つにつき 張り直し待ち ×0.85
 
-// ---- v3.64.0: 指先竜（案帳 DT-221・Shooter判定「火球は特殊個体の竜自身から発射。タップオフで発射。時間経過でチャージ。
+// ---- v3.64.0: 狙い火（案帳 DT-221・Shooter判定「火球は特殊個体の竜自身から発射。タップオフで発射。時間経過でチャージ。
 // チャージが少ないと弱い。群れから遠くにも落ちて良い」）----
 // 個体の溜めは boidSpecialTimer（0〜AIM_CHARGE_TIME 秒）。指を離すたびに、溜まっている分だけの火の玉を離した場所へ撃つ
 const AIM_CHARGE_TIME = 4.0;    // 満タンまでの秒数
@@ -528,10 +528,10 @@ const SKYLANCE_DPS       = 70;
 const HEAL_FX_LIFE = 0.6;
 
 // -----------------------------------------------------------------
-// v0.95: 機竜（mecha）
+// v0.95: ロケットマン（mecha）
 //
 // 初速 0 から加速する大きなロケットを**前方へ**連射する。
-//   - 発射頻度は虹竜と同じ（MOTHER_BREATH_INTERVAL）
+//   - 発射頻度は極光と同じ（MOTHER_BREATH_INTERVAL）
 //   - 誘導なし。撃った向きにまっすぐ進むだけ
 //   - 着弾したら爆発範囲攻撃
 //   - **同時発射ではなく** MECHA_SALVO_GAP 秒ごとに1発ずつ。

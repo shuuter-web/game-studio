@@ -63,7 +63,7 @@ function updateRainbowDragon(i, dt) {
       hitMover(tg.mover, { shot: dmg }, mx, my);
     } else {
       if (pos.fallen) continue;
-      hitBuilding(tg.sIdx, { shot: dmg }, mx, my);   // v1.1.1 の楔竜のひびは hitBuilding の中
+      hitBuilding(tg.sIdx, { shot: dmg }, mx, my);   // v1.1.1 の穿つ楔のひびは hitBuilding の中
       spawnHitParticles(pos.wx, pos.wy);
     }
     pushMotherBreathFx(mx, my, pos.wx, pos.wy, (hits * 60) % 360);   // 虹色に色相をずらす
@@ -79,12 +79,12 @@ function updateRainbowDragon(i, dt) {
 // 母竜（スロット0固定）とは別に、ラン中の★カードで **群れに1匹ずつ加わる**
 // 特別な竜。恒常ツリーで枠が増えるまでは同時に SPECIAL_SLOTS_BASE 体まで。
 //
-//   灯竜（beacon） : 自分の周りをゆっくり回る光条。触れたものが焼ける。
+//   光剣（beacon） : 自分の周りをゆっくり回る光条。触れたものが焼ける。
 //                    進行方向を向いている間は回転が遅く、後ろ向きでは速い
 //                    ＝直進すると前で粘り、旋回すると薙ぎ払いになる。
-//   巌竜（heavy）  : ブレスを撃たない。体当たりだけで建物を砕く。大きく・硬く・
+//   止まらぬ鉄塊（heavy）  : ブレスを撃たない。体当たりだけで建物を砕く。大きく・硬く・
 //                    ノックバックもヒットストップも受けずに轢き進む。
-//   呑竜（deflect）: 自分の周り 70px に来た通常弾だけを吸い込んで溜める。
+//   暴食（deflect）: 自分の周り 70px に来た通常弾だけを吸い込んで溜める。
 //                    満杯になると 1.5 秒後に前方へ束にして撃ち返し、
 //                    その後 3 秒は吸えない（＝弾幕そのものは無効化しない）。
 //
@@ -97,7 +97,7 @@ function updateRainbowDragon(i, dt) {
 const SPECIAL_SLOTS_BASE = 20;
 function effSpecialSlots() { return SPECIAL_SLOTS_BASE + permaBuff.specialSlots; }
 
-// ---- 灯竜 ----
+// ---- 光剣 ----
 const BEACON_LENGTH   = 150;   // 光条の長さ（px）
 const BEACON_WIDTH    = 18;    // 光条の半幅（当たり判定）。v3.130.0（案帳 DT-550 案B）: 13→18
 
@@ -108,14 +108,14 @@ const BEACON_WIDTH    = 18;    // 光条の半幅（当たり判定）。v3.130.
 const BEACON_SPIN_MIN = 1.00;  // 進行方向を向いているときの角速度（rad/s・遅い＝前で粘る）
 const BEACON_SPIN_MAX = 2.80;  // 真後ろを向いているときの角速度（rad/s・速い）
 
-// ---- 巌竜 ----
+// ---- 止まらぬ鉄塊 ----
 const HEAVY_SCALE        = 1.5;   // 基本の体格倍率（さらにレベルで育つ）
 const HEAVY_GROWTH       = 0.04;  // レベルごとの体格増分
 const HEAVY_GROWTH_MAX   = 0.60;  // 体格成長の上限
 
 const HEAVY_MOVER_CD     = 0.50;  // 移動敵を轢く間隔（建物とは別タイマー）
 
-// ---- 呑竜 ----
+// ---- 暴食 ----
 // v0.93: 70px だと実際にはほとんど吸えていなかった（Shooter判定）。
 // 発射後のクールダウンが長いので、**群れを覚う大きさ**にしても弾幕は残る。
 // 実測で群れの広がりは σ 64〜114px、最遠個体まで 106〜263px。
@@ -131,7 +131,7 @@ const DEFLECT_FAN      = 0.36;  // 撃ち返す扇の半角（rad）
 const WAKE_DROP_INTERVAL = 0.05; // 何秒ごとに航跡の節を落とすか
 const WAKE_SEG_LIFE      = 2.2;  // 節が消えるまでの秒数
 const WAKE_PICK_RADIUS   = 26;   // 節にこれだけ近づいたら印が付く
-const MAX_WAKE_SEGS      = 192;  // 節の上限（0.05秒 x 2.2秒 x 曳竜2匹でも足りる）
+const MAX_WAKE_SEGS      = 192;  // 節の上限（0.05秒 x 2.2秒 x 煽る風2匹でも足りる）
 
 function effWakeHitMult() {
   const bonus = (WAKE_HIT_MULT - 1) + 0.5 * upCount("sp_wake_dmg");
@@ -142,7 +142,7 @@ function effWakeSegLife() { return WAKE_SEG_LIFE * (1 + 0.35 * upCount("sp_wake_
 const WEDGE_CRACK_TIME  = 4.0;  // ひびが残る秒数
 // v1.1.2: **ひびは点ではなく面で入れる**（Shooter判定「見た目に全然わからない」）。
 // 1棟だけ割っても密集した街の中では見つけられないし、群れがそこを叩く保証もない。
-// 実測でも、高速で旋回している楔竜は建物の隙間をすり抜けて
+// 実測でも、高速で旋回している穿つ楔は建物の隙間をすり抜けて
 // **7秒間に一度もひびを入れられない**ことがあった。
 // ぶつかった場所を中心に一帯を割ると、光った範囲がそのまま「ここを殴れ」になる。
 const WEDGE_CRACK_RADIUS = 92;  // ぶつかった点から何pxまで割るか
@@ -263,7 +263,7 @@ function applyRunSpecials() {
   }
 }
 
-// ---- 特殊個体が撃つ弾（呑竜の撃ち返し）----
+// ---- 特殊個体が撃つ弾（暴食の撃ち返し）----
 // 自軍の氷弾・ミサイルとは独立した軽量プール。見た目も別物にして
 // 「吸った弾がそのまま返っている」ことが読めるようにする。
 const MAX_SBOLT = 200;
@@ -334,7 +334,7 @@ function updateSpecialBolts(dt) {
   }
 }
 
-// ---- 楔竜のひび ----
+// ---- 穿つ楔のひび ----
 // 期限は breathTime（プレイ中だけ進む時計）で持つ。建物は6000棟あるので
 // **毎フレーム全部を走査しない**。期限を建物側に書いておき、
 // 描画用に「今ひびが入っているもの」だけを小さな配列で覚えておく。
@@ -366,7 +366,7 @@ function crackMult(o) {
 }
 
 /**
- * v1.4.0: 建物が受けるダメージの倍率（全経路で共通）。楔竜のひび × 聖地の結界。
+ * v1.4.0: 建物が受けるダメージの倍率（全経路で共通）。穿つ楔のひび × 聖地の結界。
  * 結界は首都だけに掛かり、立っている祠1つにつき SANCTUARY_WARD_PER_SHRINE だけ通りにくくなる。
  */
 function incomingDamageMult(o) {
@@ -450,7 +450,7 @@ function applyCrackArea(cx, cy) {
   triggerShake(1.6, 0.08);
 }
 
-/** 楔竜: 体当たりで建物と移動敵にひびを入れる。建物側は衝突処理から呼ばれる。 */
+/** 穿つ楔: 体当たりで建物と移動敵にひびを入れる。建物側は衝突処理から呼ばれる。 */
 function updateWedgeDragon(i, dt) {
   if (boidSpecialCd[i] > 0) { boidSpecialCd[i] = Math.max(0, boidSpecialCd[i] - dt); return; }
   // 移動敵は衝突処理を通らない経路があるので、ここで自前に轢く
@@ -467,7 +467,7 @@ function updateWedgeDragon(i, dt) {
   }
 }
 
-// ---- 曳竜の航跡 ----
+// ---- 煽る風の航跡 ----
 // {x, y, life} の使い回しリング。節ごとに寿命を持ち、古いものから消える。
 const wakeSegs = [];
 let wakeSegHead = 0;
@@ -484,7 +484,7 @@ function pushWakeSeg(x, y) {
   wakeSegHead = (wakeSegHead + 1) % MAX_WAKE_SEGS;
 }
 
-/** 曳竜: 一定間隔で航跡の節を落とすだけ。印を配るのは updateWakeTrail。 */
+/** 煽る風: 一定間隔で航跡の節を落とすだけ。印を配るのは updateWakeTrail。 */
 function updateWakeDragon(i, dt) {
   boidSpecialTimer[i] -= dt;
   if (boidSpecialTimer[i] > 0) return;
@@ -533,10 +533,10 @@ function consumeWakeCharge(i) {
 
 // ---- 毎フレームの更新 ----
 const _specialBuf = [];
-const deflectSlots = [];   // 呑竜のスロット番号（updateSpecials で毎フレーム作り直す）
+const deflectSlots = [];   // 暴食のスロット番号（updateSpecials で毎フレーム作り直す）
 
 function updateSpecials(dt) {
-  // 呑竜のスロットを先に集め直す。tryDeflectAbsorb は弾1発ごとに呼ばれるので、
+  // 暴食のスロットを先に集め直す。tryDeflectAbsorb は弾1発ごとに呼ばれるので、
   // 群れ全体（最大150）を走査させると 弾900 x 150 になってしまう。
   deflectSlots.length = 0;
   frostFields.length = 0;   // v3.8.0
@@ -588,9 +588,9 @@ function updateSpecials(dt) {
   updateSkybowFx(dt);       // v3.95.0: 虹弓の矢の筋
   specialHitActive = true;
   updateSpecialBolts(dt);
-  updateMechaRockets(dt);   // v0.95: 飛んでいるロケットは機竜が落ちても進む
-  updateAimShots(dt);       // v3.64.0: 指先竜の火の玉
-  updateRecallFlights(dt);  // v3.72.0: 呼び戻し竜の行き帰り
+  updateMechaRockets(dt);   // v0.95: 飛んでいるロケットはロケットマンが落ちても進む
+  updateAimShots(dt);       // v3.64.0: 狙い火の火の玉
+  updateRecallFlights(dt);  // v3.72.0: 還る槍の行き帰り
   specialHitActive = false;
 }
 
@@ -735,7 +735,7 @@ function stepEbb(dt) {
   return true;
 }
 
-// ---- v3.142.0: 片舷砲（案帳 DT-351 舷側竜・Shooter「群れが、だと合わない竜種もいるので、シンプルにこいつが右側にだけ強いブレスを撃てるのが良い」）----
+// ---- v3.142.0: 右舷砲（案帳 DT-351 舷側竜・Shooter「群れが、だと合わない竜種もいるので、シンプルにこいつが右側にだけ強いブレスを撃てるのが良い」）----
 // この特殊個体だけが、自分の進む向きの右側（真横を中心にした扇）へ強いブレスを撃つ。前・左・後ろには撃たない。
 // 群れの竜種の攻撃は変えない（案は群れ全体の射撃を右へ向けるものだったが、弾を撃たない竜種に合わないため）。
 // 町の中へ入らず、町を右手に見ながら横をすれ違う線・時計回りに回る線を引くと撃ち続ける。向きを間違えると何も撃たないのが弱み。
@@ -1034,13 +1034,13 @@ const aimShots = [];
 const AIM_TRAIL_SPACING = 7;      // 火の粉を置く間隔 px
 const AIM_TRAIL_LIFE    = 0.42;   // 火の粉が消えるまでの秒数（長いほど尾が長い。650px/s × 0.42 ≒ 270px）
 const AIM_TRAIL_DRIFT   = 22;     // 火の粉の散る速さ px/s（尾が細い一本線にならないように少し広がる）
-const AIM_TRAIL_MAX     = 600;    // 同時に出す火の粉の上限（指先竜が多くても重くならないように）
+const AIM_TRAIL_MAX     = 600;    // 同時に出す火の粉の上限（狙い火が多くても重くならないように）
 const aimTrail = [];
 function aimChargeTime() { return AIM_CHARGE_TIME / (1 + 0.2 * upCount("sp_aim_charge")); }
 function updateAimDragon(i, dt) {
   boidSpecialTimer[i] = Math.min(aimChargeTime(), boidSpecialTimer[i] + dt);
 }
-/** 指を離した：生きている指先竜それぞれが、溜めた分の火の玉を (tx, ty) へ撃つ */
+/** 指を離した：生きている狙い火それぞれが、溜めた分の火の玉を (tx, ty) へ撃つ */
 function aimOnRelease(tx, ty) {
   if (gameState !== "playing") return;
   for (let i = 0; i < N; i++) {
@@ -1097,8 +1097,8 @@ function emitAimTrail(f, fromX, fromY) {
   if (aimTrail.length >= AIM_TRAIL_MAX) f.trailCarry = 0;
 }
 
-// ---- v3.72.0: 呼び戻し竜（案帳 DT-483・Shooter判定「指先竜の直接攻撃版ですね。差別化のため爆発は無しで直接攻撃＋衝撃で」）----
-// 指を離すと、準備のできた呼び戻し竜が離した場所へ自分で一直線に飛び、着いた所の相手へ直接叩きつける（爆発＝blast は使わない）。
+// ---- v3.72.0: 還る槍（案帳 DT-483・Shooter判定「狙い火の直接攻撃版ですね。差別化のため爆発は無しで直接攻撃＋衝撃で」）----
+// 指を離すと、準備のできた還る槍が離した場所へ自分で一直線に飛び、着いた所の相手へ直接叩きつける（爆発＝blast は使わない）。
 // 着いた所のまわりは衝撃（impact）だけで押しのける。行きと帰りの道の上の敵・建物にも体当たり（direct）で1回ずつ当たる。
 // 群れへ戻るまで次は使えない。飛んでいる間は群れの外にいるので撃たれやすい（無敵にはしない）。
 // 個体の状態：recallFlights（飛んでいる間だけ）、boidSpecialTimer＝戻ってからの休み（0 で準備完了）
@@ -1135,7 +1135,7 @@ function recallSpeedFrac(v) { return Math.max(0, Math.min(1, (v - RECALL_SPEED_S
 function updateRecallDragon(i, dt) {
   if (!recallFlights.has(i)) boidSpecialTimer[i] = Math.max(0, boidSpecialTimer[i] - dt);
 }
-/** 指を離した：準備のできた呼び戻し竜それぞれが (tx, ty) へ飛ぶ */
+/** 指を離した：準備のできた還る槍それぞれが (tx, ty) へ飛ぶ */
 function recallOnRelease(tx, ty) {
   if (gameState !== "playing") return;
   for (let i = 0; i < N; i++) {
@@ -1347,7 +1347,7 @@ function updateFrostDragon(i) {
 }
 
 /**
- * 灯竜: 光条を回しながら、触れた建物と移動敵を焼く。
+ * 光剣: 光条を回しながら、触れた建物と移動敵を焼く。
  * 角速度は「進行方向からどれだけずれているか」で決まる（前で遅く、後ろで速い）。
  */
 function updateBeaconDragon(i, dt) {
@@ -1385,7 +1385,7 @@ function updateBeaconDragon(i, dt) {
   }
 }
 
-/** 巌竜: 建物への体当たりは updateCollisionAttacks 側で処理。ここは移動敵を轢く分。 */
+/** 止まらぬ鉄塊: 建物への体当たりは updateCollisionAttacks 側で処理。ここは移動敵を轢く分。 */
 function updateHeavyDragon(i, dt) {
   if (boidSpecialTimer[i] > 0) { boidSpecialTimer[i] = Math.max(0, boidSpecialTimer[i] - dt); return; }
   const reach = 10 * effHeavyScale();
@@ -1402,7 +1402,7 @@ function updateHeavyDragon(i, dt) {
   }
 }
 
-/** 呑竜: 溜めと撃ち返しの状態機械。吸い込み自体は updateProjectiles 側から呼ばれる。 */
+/** 暴食: 溜めと撃ち返しの状態機械。吸い込み自体は updateProjectiles 側から呼ばれる。 */
 function updateDeflectDragon(i, dt) {
   if (boidSpecialCd[i] > 0) {                     // 撃ち返し直後のクールダウン
     boidSpecialCd[i] = Math.max(0, boidSpecialCd[i] - dt);
@@ -1435,7 +1435,7 @@ const MECHA_LIFE       = 3.2;   // 寿命（秒）。何にも当たらなけれ
 const MECHA_HIT_R      = 10;    // 弾体の当たり半径（これに触れたら爆発）
 
 function effMechaInterval() {
-  // 発射頻度は虹竜と同じ。特殊個体の共通強化（ツリー）は威力側にだけかける。
+  // 発射頻度は極光と同じ。特殊個体の共通強化（ツリー）は威力側にだけかける。
   return MOTHER_BREATH_INTERVAL;
 }
 function effMechaSalvo() {
@@ -1445,7 +1445,7 @@ function effMechaDamage() {
   return MECHA_DAMAGE * (1 + 0.30 * upCount("sp_mecha_dmg")) * permaBuff.specialDmg;
 }
 
-/** 機竜: 一連射中なら GAP ごとに1発、そうでなければ次の一連射を待つ。 */
+/** ロケットマン: 一連射中なら GAP ごとに1発、そうでなければ次の一連射を待つ。 */
 function updateMechaDragon(i, dt) {
   if (boidSpecialStock[i] > 0) {
     boidSpecialTimer[i] -= dt;
@@ -1545,7 +1545,7 @@ function updateMechaRockets(dt) {
 }
 
 /**
- * 敵弾を呑竜が吸い込めるか判定する（updateProjectiles から毎フレーム1回）。
+ * 敵弾を暴食が吸い込めるか判定する（updateProjectiles から毎フレーム1回）。
  * 吸えるのは通常弾（kind 0=矢 / 1=カタパルト弾）だけ。レーザー・着弾弾・
  * ロケット・ボス重弾は対象外なので、避ける種類の攻撃はそのまま残る。
  * @returns {boolean} 吸い込んだら true（弾はそこで消える）

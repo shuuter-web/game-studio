@@ -307,7 +307,7 @@ const MOVER_DEFS = {
   // 大型・超高HP＝育った群れを試す壁。舷側砲を高頻度化し弾幕（＝ダウン圧）を増やす。
   // 撃破報酬も大きい（XP・卵）＝倒せば一気に育つご褒美。
   warlord: {
-    name: "warlord", turnRate: 0.60,   // v0.63: ウォーロード（甲鉄艦の親玉）
+    name: "warlord", turnRate: 0.60,   // v0.63: ウォーロード（陸上甲鉄艦の親玉）
     elite: true,
     hp: 1400, speed: 26, xp: 400, eggDrop: 5, radius: 42,
     color: "#5a2a2a", glowColor: "#ff5030", moveType: "loop",
@@ -1171,13 +1171,13 @@ function hazardRadiusAt(h) {
 // **どれもその文明の顔ぶれ（MOVER_SPAWNS_BY_STAGE）の中から選んである**（外から借りない）。
 const BARRACKS_UNIT_BY_STAGE = [
   "clubmen",    // I    石器: 石打ちの衆 (hp60)
-  "shieldman",  // II   古代: 盾兵 (hp90)
+  "shieldman",  // II   古代: 鏡の盾兵 (hp90)
   "knights",    // III  中世: 騎士 (hp24)
   "grenadiers", // IV   近世: 擲弾兵 (hp55)
   "knights",    // V    産業: 兵士 (hp24)
   "colossus",   // VI   電気: 巨像 (hp250) — この文明の顔ぶれに軽い歩兵が居ない
   "knights",    // VII  大戦: 兵士 (hp24)
-  "shieldman",  // VIII 未来: 盾兵 (hp90)
+  "shieldman",  // VIII 未来: 鏡の盾兵 (hp90)
 ];
 // v3.84.0（案帳 DT-509 手直し・Shooter「岩の巨人以外の、巨像系の敵はこの地域では出ないように。存在として近いので変な感じがする」
 // 「巨獣と多脚戦車も出さないで」）: 巨岩信仰の荒地では、巨人の役は岩の巨人だけが担う。
@@ -1773,7 +1773,7 @@ function updateMovers(dt) {
     // v3.87.0（案帳 DT-124・2回目）: 天空城を回る浮き砦は輪の上を進む（漂う浮き砦はふつうの巡回・追跡）
     if (def.skyCarrier && m._skyOrbit) { const g = skyCarrierOrbitTarget(m); targetX = g.x; targetY = g.y; }
 
-    // v3.62.0（案帳 DT-138・Shooter判定「既存の敵の動きだけ変えるのはアリ」）: 盾兵の隊は群れが近いと
+    // v3.62.0（案帳 DT-138・Shooter判定「既存の敵の動きだけ変えるのはアリ」）: 鏡の盾兵の隊は群れが近いと
     // 横一列に並び、盾の面を群れへ向けてゆっくり進む（正面は弾く。横と後ろへ回り込む）
     const lineSlot = def.shieldLine && m.packId !== undefined ? shieldLineSlot(m, centroid, dt) : null;
     if (lineSlot) { targetX = lineSlot.x; targetY = lineSlot.y; }
@@ -1868,7 +1868,7 @@ function updateMovers(dt) {
     let moveSpeed = (laserLocked || m._ambushHold) ? 0
       : def.speed * (m.speedMult ?? 1) * (m._marching ? BOSS_REINFORCE_MARCH_MULT : 1)
         * (frostFields.length ? frostSpeedMultAt(m.wx, m.wy) : 1);   // v3.8.0: 凍て霧
-    // v3.62.0: 盾の列に並んだ盾兵は、自分の場所で止まる（行き過ぎて列の上で震えない）
+    // v3.62.0: 盾の列に並んだ鏡の盾兵は、自分の場所で止まる（行き過ぎて列の上で震えない）
     if (lineSlot) moveSpeed = Math.min(moveSpeed, Math.sqrt(dist2(targetX, targetY, m.wx, m.wy)) / Math.max(dt, 1e-3));
     if (bowStance) moveSpeed = bowStance.still ? 0 : moveSpeed * (bowStance.back ? def.keepRange.backSpeedMult : 1);
     if (swordMove) moveSpeed = swordMove.speed * (frostFields.length ? frostSpeedMultAt(m.wx, m.wy) : 1);
@@ -2228,7 +2228,7 @@ function damageMover(m, damage, srcX, srcY) {
   }
   if (m._petal) damage *= queenOpenMult();   // 女王花の花びらも、口が閉じている間はほぼ攻撃が通らない（11/17 Shooter「女王花も同様」）
   if (m._fl) damage *= eaterFlowerDamageMult(m);   // v3.147.0（案帳 DT-339）: 竜食い花は閉じている間は硬く、口が開いている間は柔らかい
-  damage *= incomingDamageMult(m);   // v1.1.1: 楔竜のひび
+  damage *= incomingDamageMult(m);   // v1.1.1: 穿つ楔のひび
   // v1.7.0: 関節パーツは殴られた向きへ押し込まれる（HPが減るだけだと置物に見える）
   if (m.def.part === "arm" || m.def.part === "leg") nudgeBehemothPart(m, srcX, srcY, damage);
   // v1.8.0: 脚を全部折られた多脚戦車は無防備（折りきった見返り）

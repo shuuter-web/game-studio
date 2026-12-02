@@ -731,7 +731,7 @@ function updateProjectiles(dt) {
       continue;
     }
 
-    // v0.85: 呑竜の周りに来た通常弾だけを吸い込む（建物に当たる判定より先）
+    // v0.85: 暴食の周りに来た通常弾だけを吸い込む（建物に当たる判定より先）
     // v3.96.0（DT-211）: 結界線の壁は敵の直進弾を止める（着弾弾は上で抜けている＝山なりに越える）
     if (barrierWalls.length && barrierBlocks(projTailX[i], projTailY[i], projWx[i], projWy[i])) { barrierPop(projWx[i], projWy[i]); projActive[i] = 0; continue; }
 
@@ -833,7 +833,7 @@ function checkProjectileHitBoids(projIdx) {
 function applyProjectileKnockback(boidIdx, projIdx) {
   // v0.6-p2: 緋竜（MELEE）はノックバック無効（突っ込み続ける。仕様 §6.4）
   if (flockWeapon === "melee") return;
-  // v0.85: 巌竜も押されない（重さが役割なので、弾でよろけたら噰）
+  // v0.85: 止まらぬ鉄塊も押されない（重さが役割なので、弾でよろけたら嘘）
   if (boidSpecial[boidIdx] === SPECIAL_HEAVY) return;
 
   const pvx    = projVx[projIdx];

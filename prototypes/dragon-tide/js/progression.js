@@ -112,7 +112,7 @@ function effBulletPierce()  { return 1 + upCount("pierce"); }
 function effMissileAoeMult(){ return 1 + 0.30 * upCount("blast"); }
 // v0.6-p2: 緋竜（MELEE）は個体HP +50%（仕様 §6.4）
 function effBoidMaxHp()     { return BOID_MAX_HP * effHpMult() * (flockWeapon === "melee" ? MELEE_HP_MULT : 1) * (sp().hpMult || 1) * (upCount("f_gamble") > 0 ? GAMBLE_HP_MULT : 1) * overflowHpMult() * starBoostMult(); }   // v3.68.0: ★の強化倍率   // v3.67.0: 上限超えの竜   // v3.8.0: 亀竜は素で硬い
-// v0.85: 特殊個体は役割ごとのHP倍率を持つ（巌竜は轢進む前提なので 3 倍）。
+// v0.85: 特殊個体は役割ごとのHP倍率を持つ（止まらぬ鉄塊は轢進む前提なので 3 倍）。
 // v3.10.0: 極光（旧母竜）だけに掛かっていた専用の倍率 motherHp は撤去（他の特殊個体と同じ扱い）
 function effBoidMaxHpFor(i) {
   const spDef = boidSpecial && SPECIAL_DEFS[boidSpecial[i]];

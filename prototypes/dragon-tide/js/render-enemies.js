@@ -1520,7 +1520,7 @@ function drawMovers() {
       } else if (def.name === "balloon") {
         ctx.rotate(Math.sin(breathTime * 0.9 + phase) * 0.07);
       } else if (!isRailVehicle(def)) {
-        // 地上ユニット: 歩行スイング（車両の甲鉄艦はごく控えめに）
+        // 地上ユニット: 歩行スイング（車両の陸上甲鉄艦はごく控えめに）
         // v2.1.0: 鉄路の敵は揺れない。レールに乗っているものが左右に首を振るのは変
         //（Shooter判定「列車が揺れながら走るのは変」）
         const swayAmp = def.name === "ironclad" ? 0.02 : 0.05;

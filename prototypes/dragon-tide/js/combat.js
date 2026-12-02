@@ -123,7 +123,7 @@ function initImpactShove(m) {
   if (m.shoveX === undefined) { m.shoveX = 0; m.shoveY = 0; m.shoveVx = 0; m.shoveVy = 0; }
 }
 
-// 竜の重さ。巌竜だけ重い＝押されにくい（体当たりが主武装なので押し返されると困る）
+// 竜の重さ。止まらぬ鉄塊だけ重い＝押されにくい（体当たりが主武装なので押し返されると困る）
 const DRAGON_MASS       = 1.0;
 const DRAGON_MASS_HEAVY = 2.5;
 
@@ -393,7 +393,7 @@ function hitBuilding(sIdx, hit, fromX, fromY, bySpecial = false) {
 /** 竜へ衝撃を与える。竜は耐衝撃1（押されるだけでダメージにはならない）。 */
 function applyImpactToBoid(i, nx, ny, impulse) {
   if (impulse <= 0) return;
-  // v3.9.5: 竜種の重さ（亀竜）。巌竜はそれと比べて重いほう
+  // v3.9.5: 竜種の重さ（亀竜）。止まらぬ鉄塊はそれと比べて重いほう
   const mass = boidSpecial[i] === SPECIAL_HEAVY ? Math.max(DRAGON_MASS_HEAVY, sp().mass || DRAGON_MASS)
              : (boidSpecial[i] === SPECIAL_NONE ? (sp().mass || DRAGON_MASS) : DRAGON_MASS);
   applyKick(i, nx, ny, impulse / Math.sqrt(mass));
@@ -499,7 +499,7 @@ function damageBuilding(settlementIdx, damage) {
   if (!settlement || settlement.fallen) return;
   sfxBreathHit();   // v3.176.0（DT-075）: ブレスのざわめきの大きさに数える
   if (beachHidden(settlement)) return;   // v3.169.0（案帳 DT-293）: 海に潜っているヤドカリには当たらない
-  damage *= incomingDamageMult(settlement);   // v1.1.1: 楔竜のひび
+  damage *= incomingDamageMult(settlement);   // v1.1.1: 穿つ楔のひび
   if (settlement._crab && settlement._crab.shut) damage *= BEACH_SHUT_MULT;   // v3.169.0: 岩場で籠ったヤドカリは少し固い
   if (settlement._queenFlower) damage *= queenCoreDamageMult();   // v3.147.0（案帳 DT-339）: 女王花の芯は、花びらが残っているほど傷が通らない
   if (settlement._bombWall) damage *= bombBlastNow ? BOMB_WALL_BLAST_MULT : BOMB_WALL_DRAGON_MULT;   // v3.146.0（案帳 DT-333）: 火薬庫の城の城壁は竜の攻撃をほぼ通さず、玉の爆発が3倍効く
