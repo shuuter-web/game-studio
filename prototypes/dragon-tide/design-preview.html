@@ -16,6 +16,77 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<h1 id="dt677">画面全体の光（フラッシュ）の見比べ（DT-677・12/2）</h1>
+<section id="flash"><h2>敵が倒れるたびに画面全体が白く光る — 直し方 A・B・C</h2><p class="d">
+Shooter のラン（v3.277.1・シード r888332902・剣の道の国・惑竜・特殊個体20体）と同じ組み合わせをヘッドレスで回して、画面全体の光（<code>triggerFlash</code>）を出どころごとに数えた。
+1分あたり <strong>敵が倒れたとき（<code>damageMover</code>）約230回</strong>・極光のブレス約20回（2体）・それ以外はほぼ0。<strong>軍鼓は画面全体の光を出さない</strong>（鳴るときは軍鼓のまわりの橙の輪と小さな揺れだけ）。
+下の4つの画面は、そのランで実際に光った時刻（34秒ぶん）をそのまま流したもの。白い点＝敵が倒れた所、虹色の線＝極光のブレス。上の数字は画面全体の光の回数（1分あたりに直した数。ステージの始めの34秒は倒す敵が多いので、1分通しより多い）。<br>
+<strong>今</strong>：倒れるたびに白（濃さ0.18・0.12秒）、極光で橙。剣の道の国は倒す敵の数が多いので、時間の3分の1ほど画面が白っぽい。<br>
+<strong>A</strong>：敵が倒れたときの画面全体の光だけやめる（倒れた所の火花・振動はそのまま。財宝馬車の金の光は残す）。極光などはいまのまま。<br>
+<strong>B</strong>：A に加えて、戦いの中で何度も起きる光（極光のブレス・暴食の撃ち返し・突進に入る合図など）は<strong>その竜のまわりだけの光</strong>に替え、画面全体の光は1ランに数回の大きな出来事（特殊個体の加入・進化・竜種の転換・財宝馬車・ラッシュ）だけにする。さらに画面全体の光は前の光から1秒は重ねない（特殊個体が2倍・3倍になっても連発しない）。<br>
+<strong>C</strong>：A に加えて、画面全体を塗る光をやめ、<strong>画面の縁だけが光る</strong>縁取りに替える（光る場面は今のまま。真ん中の盤面は白くならない）。</p>
+<canvas id="flashCanvas" width="720" height="380" style="max-width:100%;height:auto;border-radius:8px;background:#1f3a1c"></canvas>
+</section>
+<script>
+(() => {
+  // DT-677 の見本：Shooter のランと同じ組み合わせをヘッドレスで回して取った、画面全体の光の時刻 [秒, 出どころ]（k＝敵が倒れた・r＝極光のブレス）
+  const EVENTS = [[0.0,"k"],[0.0,"k"],[0.0,"k"],[0.5,"k"],[0.6,"k"],[1.1,"k"],[1.1,"k"],[1.1,"k"],[1.3,"k"],[1.6,"k"],[1.7,"k"],[1.7,"k"],[1.7,"k"],[1.7,"k"],[1.8,"k"],[2.0,"k"],[2.0,"k"],[2.3,"k"],[2.3,"k"],[2.7,"k"],[2.8,"k"],[2.8,"k"],[2.8,"k"],[2.8,"k"],[2.8,"k"],[2.8,"r"],[2.8,"r"],[2.9,"k"],[3.0,"k"],[3.1,"k"],[3.3,"k"],[3.4,"k"],[3.5,"k"],[3.5,"k"],[4.0,"k"],[4.0,"k"],[4.2,"k"],[4.3,"k"],[4.6,"k"],[4.8,"k"],[4.8,"k"],[4.9,"k"],[5.0,"k"],[5.0,"k"],[5.2,"k"],[5.5,"k"],[5.5,"k"],[6.0,"k"],[6.0,"k"],[6.0,"k"],[6.0,"k"],[6.1,"k"],[6.1,"k"],[6.1,"k"],[6.1,"k"],[6.3,"k"],[6.4,"k"],[6.8,"k"],[6.8,"k"],[6.8,"k"],[6.9,"k"],[6.9,"k"],[7.1,"k"],[7.1,"k"],[7.1,"k"],[7.5,"k"],[7.6,"k"],[7.7,"k"],[7.8,"k"],[7.9,"k"],[8.1,"k"],[8.4,"k"],[8.7,"k"],[8.7,"k"],[8.7,"k"],[8.8,"k"],[9.1,"k"],[9.3,"k"],[9.4,"k"],[9.5,"k"],[9.6,"k"],[9.8,"k"],[9.8,"k"],[9.8,"k"],[9.8,"r"],[10.6,"k"],[10.7,"k"],[10.8,"k"],[11.3,"k"],[11.4,"k"],[11.6,"k"],[11.7,"k"],[12.5,"k"],[12.7,"k"],[12.8,"k"],[12.9,"k"],[13.0,"k"],[13.0,"k"],[13.0,"k"],[13.1,"k"],[13.1,"k"],[13.1,"k"],[13.1,"k"],[13.1,"k"],[13.2,"k"],[13.2,"k"],[13.3,"k"],[13.3,"k"],[13.4,"k"],[13.4,"k"],[13.7,"k"],[13.7,"k"],[13.9,"k"],[13.9,"k"],[13.9,"k"],[14.1,"k"],[14.7,"k"],[14.7,"r"],[14.7,"k"],[14.7,"r"],[15.0,"k"],[15.1,"k"],[15.2,"k"],[15.2,"k"],[15.2,"r"],[15.2,"k"],[15.4,"k"],[15.5,"k"],[15.8,"k"],[16.2,"k"],[16.3,"k"],[16.5,"k"],[16.5,"k"],[16.7,"k"],[16.7,"k"],[16.9,"k"],[17.2,"k"],[17.9,"r"],[17.9,"k"],[17.9,"k"],[17.9,"k"],[17.9,"r"],[18.6,"k"],[18.9,"k"],[19.0,"k"],[19.4,"k"],[19.9,"k"],[20.6,"k"],[20.6,"r"],[20.6,"k"],[20.6,"r"],[21.2,"k"],[21.2,"k"],[21.4,"k"],[23.3,"r"],[28.7,"r"],[30.5,"k"],[33.3,"k"],[33.4,"k"],[33.7,"k"],[33.7,"k"],[33.9,"k"],[33.9,"k"],[34.0,"k"],[34.0,"k"],[34.1,"k"],[34.1,"r"]];
+  const LOOP = 35, W = 180, H = 380, TOP = 40;
+  const MODES = [["now", "今"], ["A", "A 撃破の光をやめる"], ["B", "B 竜のまわりの光＋柵"], ["C", "C 画面の縁だけ光る"]];
+  const cv = document.getElementById("flashCanvas"), c = cv.getContext("2d");
+  const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  // モードごとに「画面全体の光」を出す時刻を先に決めておく。B は撃破も極光も画面全体には出さない（大きな出来事だけで、この34秒には無い）
+  const FULL = { now: EVENTS, A: EVENTS.filter(([, k]) => k !== "k"), B: [], C: EVENTS.filter(([, k]) => k !== "k") };
+  const lastT = EVENTS[EVENTS.length - 1][0];
+  function panel(mode, label, ox, t) {
+    c.save(); c.beginPath(); c.rect(ox, TOP, W, H - TOP); c.clip();
+    c.fillStyle = "#24401f"; c.fillRect(ox, TOP, W, H - TOP);
+    for (let i = 0; i < 40; i++) { c.fillStyle = "rgba(170,90,60,0.8)"; c.fillRect(ox + hash(i) * W, TOP + hash(i + 99) * (H - TOP), 5, 5); }   // 街の屋根の点（雰囲気だけ）
+    const cx = ox + W / 2, cy = TOP + (H - TOP) / 2;
+    c.fillStyle = "#ff9a3c";   // 竜の群れ（橙の三角）
+    for (let i = 0; i < 26; i++) { const a = hash(i + 7) * 6.283, r = 6 + hash(i + 17) * 26, x = cx + Math.cos(a + t * 0.6) * r, y = cy + Math.sin(a + t * 0.6) * r;
+      c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x + 3, y + 3); c.lineTo(x - 3, y + 3); c.fill(); }
+    // その場の光：倒れた所の白い火花・極光のブレスの線（どのモードでも出る）
+    EVENTS.forEach(([et, k], n) => {
+      const age = t - et; if (age < 0 || age > 0.35) return;
+      const f = 1 - age / 0.35;
+      if (k === "k") { const x = ox + 14 + hash(n) * (W - 28), y = TOP + 14 + hash(n + 500) * (H - TOP - 28);
+        c.globalAlpha = f; c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 2 + 6 * (1 - f), 0, 6.283); c.fill(); }
+      if (k === "r") { c.globalAlpha = f; c.strokeStyle = "hsl(" + ((n * 60) % 360) + ",90%,70%)"; c.lineWidth = 2;
+        for (let j = 0; j < 4; j++) { c.beginPath(); c.moveTo(cx, cy); c.lineTo(ox + hash(n * 7 + j) * W, TOP + hash(n * 9 + j) * (H - TOP)); c.stroke(); }
+        if (mode === "B") {   // B：極光のまわりだけの光（橙の丸いにじみ）
+          const g = c.createRadialGradient(cx, cy, 0, cx, cy, 70); g.addColorStop(0, "rgba(255,180,60,0.45)"); g.addColorStop(1, "rgba(255,180,60,0)");
+          c.globalAlpha = Math.min(1, f * 1.4); c.fillStyle = g; c.fillRect(cx - 70, cy - 70, 140, 140); } }
+    });
+    c.globalAlpha = 1;
+    // 画面全体の光（最後に出た光がその長さのあいだ残る＝ゲームの triggerFlash と同じ上書き）
+    let cur = null;
+    for (const [et, k] of FULL[mode]) { const dur = k === "k" ? 0.12 : 0.14; if (et <= t && t < et + dur) cur = k; }
+    if (cur) {
+      const col = cur === "k" ? "255,255,255" : "255,180,60", a = cur === "k" ? 0.18 : 0.22;
+      if (mode === "C") {   // C：縁だけ（真ん中は塗らない）
+        const g = c.createRadialGradient(cx, cy, Math.min(W, H) * 0.35, cx, cy, Math.max(W, H) * 0.62);
+        g.addColorStop(0, "rgba(" + col + ",0)"); g.addColorStop(1, "rgba(" + col + "," + Math.min(1, a * 2.2) + ")");
+        c.fillStyle = g; c.fillRect(ox, TOP, W, H - TOP);
+      } else { c.fillStyle = "rgba(" + col + "," + a + ")"; c.fillRect(ox, TOP, W, H - TOP); }
+    }
+    c.restore();
+    const perMin = Math.round(FULL[mode].length / lastT * 60);
+    c.fillStyle = "#cfe0c8"; c.font = "13px system-ui"; c.fillText(label, ox + 4, 16);
+    c.fillStyle = perMin > 60 ? "#ff9a8a" : "#bfe3a8"; c.fillText("画面全体 " + perMin + "回/分", ox + 4, 33);
+    if (ox) { c.strokeStyle = "rgba(255,255,255,0.15)"; c.beginPath(); c.moveTo(ox, 0); c.lineTo(ox, H); c.stroke(); }
+  }
+  function frame(t) {
+    c.fillStyle = "#1f3a1c"; c.fillRect(0, 0, cv.width, cv.height);
+    MODES.forEach(([m, label], i) => panel(m, label, i * W, t));
+  }
+  const q = new URLSearchParams(location.search).get("t");
+  if (q !== null) { frame(Number(q)); return; }   // ?t=秒 で止めた1コマ
+  const t0 = performance.now();
+  const loop = (now) => { frame(((now - t0) / 1000) % LOOP); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+</script>
 <h1 id="dt656">専用の絵が無かった9竜種の本デザイン（DT-656〜664・11/28）</h1>
 <p>借りている別の竜種の絵（DRAGON_PARTS_ALIAS ＋ spriteTint）の代わりの、専用の胴と翼。宝石にする前に見ていただくための見本で、ゲームにはまだ入れていません。
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
