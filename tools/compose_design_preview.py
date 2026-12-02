@@ -72,6 +72,8 @@ SHOULDER_FIX = {
     "whale": (40, 172, 125),   # 前脚の鰭（y 145〜200 で幅 210）の前、胴の横
     # 11/29 の手直し（gen_dragon_design.py --v8）。前の版の値は git の履歴（DT-656 スカラベ 58,214,126・DT-659 4回目 34,67,148）
     "ball": (48, 149, 112),    # DT-656 2回目の手直し（金のスカラベの竜）: 胸の盾と翅の鞘の継ぎ目の横。自動の値は前脚の所に付く
+    # DT-656 3回目の手直し（gen_dragon_design.py --v9 A|B|C。頭を真上から）: どれも胸の盾と翅の鞘の継ぎ目の横
+    "ball:A": (38, 151, 165), "ball:B": (40, 148, 170), "ball:C": (55, 173, 138),
     "magnet": (42, 158, 150),  # DT-658（サイコキネシスの幼い竜）: 大きな頭のすぐ後ろの背の横。自動の値は前脚の所に付く
     "twin": (52, 112, 128),    # DT-659 5回目（まっすぐな首）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は前脚の所に付く
 }
@@ -85,8 +87,11 @@ TURRET = {"cannon": dict(src="dragon_cannon_turret.png", pivot=(77, 122), at=(11
 WING_SCALE_R = {"twin": 0.6}
 
 
-def new_parts(species):
+def new_parts(species, variant=None):
     bp, wp = (os.path.join(CAND, f"dragon_{species}_{p}.png") for p in ("body", "wing"))
+    if variant:   # 見比べの通り（胴だけ dragon_<竜種>_body_<通り>.png。翼は共通）
+        bp = os.path.join(CAND, f"dragon_{species}_body_{variant}.png")
+        species = f"{species}:{variant}"
     b, wg = body_meta(bp), wing_meta(wp)
     if species in SHOULDER_FIX:
         b["shoulder_l"], b["shoulder_r"], b["shoulder_y"] = SHOULDER_FIX[species]
@@ -186,7 +191,17 @@ def compose(parts, species, tint, no_tail, turret_deg=None):
 
 
 def main():
-    for species in sys.argv[1:]:
+    for arg in sys.argv[1:]:
+        if ":" in arg:   # ball:A … 見比べの通り A の見本だけを preview_ball_A.png に描く（DT-656 3回目の手直し）
+            species, variant = arg.split(":")
+            d = species_def(species)
+            new = new_parts(species, variant)
+            compose(new, species, None, d["noTail"]).save(os.path.join(CAND, f"preview_{species}_{variant}.png"), optimize=True)
+            b, wg = new["meta"]
+            print(f"{arg}: bodyPivot cx {b['cx']} cy {b['cy']} w {b['w']} h {b['h']} / shoulder L {b['shoulder_l']} R {b['shoulder_r']} "
+                  f"y {b['shoulder_y']} / wingAnchor {wg['anchor_x']},{wg['anchor_y']} (wing {wg['w']}x{wg['h']})")
+            continue
+        species = arg
         d = species_def(species)
         now = alias_parts(species)
         compose(now, species, d["tint"], d["noTail"]).save(os.path.join(CAND, f"preview_{species}_now.png"), optimize=True)
