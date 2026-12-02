@@ -40,7 +40,12 @@ function optDamageNumbers() { return optGet("damageNumbers"); }
 function optDragonDamageNumbers() { return optGet("dragonDamageNumbers"); }
 
 function openOptions()  { leaveTitleBgRun(); renderOptions(); optionsOverlayEl.classList.add("visible"); }   // v3.271.0: 裏のランを止めてから（保存が効くように）
-function closeOptions() { optionsOverlayEl.classList.remove("visible"); refreshTitleMenu(); }
+function closeOptions() {
+  optionsOverlayEl.classList.remove("visible");
+  refreshTitleMenu();
+  // v3.281.0（DT-640 手直し）: 手でのプレイの一時停止の窓から開いたときは、その窓へ戻す（言語を替えていたら文字も入れ直す）
+  if (autoplayPaused && document.body.classList.contains("manual-pause")) { refreshPauseLabels(); document.body.classList.add("autoplay-paused"); }
+}
 
 function renderOptions() {
   let html =

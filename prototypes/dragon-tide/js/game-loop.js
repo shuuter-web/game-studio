@@ -14,6 +14,7 @@ let timeScale   = 1;   // ワールド時間倍率（tick で dt に乗算）
 
 const CHARGE_HITSTOP_SCALE = 0.04;   // 止まっている間の世界の速さ（0 にすると割り算の多い処理が危ないので、ほぼ0）
 
+let pauseBtnShown = false;   // v3.281.0（DT-640 手直し）: body.can-pause を付けているか
 let hudHiddenForTitle = false;   // v3.71.0（案帳 DT-505）: body.on-title を付けているか
 
 // -----------------------------------------------------------------
@@ -159,6 +160,9 @@ function tick() {
   // ランの中の処理（世界図・ステージの始まり）はタイトルを隠すので、裏のランの間は出し直す
   if (titleBgRun && !titleOverlayEl.classList.contains("visible")) titleOverlayEl.classList.add("visible");
   if (onTitle !== hudHiddenForTitle) { hudHiddenForTitle = onTitle; document.body.classList.toggle("on-title", onTitle); }
+  // v3.281.0（案帳 DT-640 手直し）: 手でのプレイの「⏸ 一時停止」は、止められる場面（ステージの最中）だけ出す。切り替わった時だけ class を触る
+  const canPause = isManualRunPause();
+  if (canPause !== pauseBtnShown) { pauseBtnShown = canPause; document.body.classList.toggle("can-pause", canPause); }
   if (!onTitle) drawMinimap();   // 隠れている地図は描かない
   updateHUD();
   tickFps(now);

@@ -13,9 +13,36 @@ figcaption{font-size:13px;color:var(--sub);margin-top:4px}.parts img{max-height:
 #dt656 ~ section .row{align-items:flex-end}.tiny{flex:0 0 220px}.tiny div{display:flex;gap:10px;justify-content:center;align-items:flex-start;min-height:60px}.tiny img{width:60px;height:auto}
 details{margin-top:6px;font-size:12px;color:var(--sub)}pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#1a2a17;padding:8px;border-radius:6px}
 code{font-size:12px}
+/* DT-640 手直し：結果の画面の表示内容の見比べ（ゲームの #overlay・リザルトのカードの見た目を写した見本） */
+#dt640 .rx{display:flex;flex-wrap:wrap;gap:14px}#dt640 .opt{flex:1 1 330px}#dt640 .opt h3{font-size:15px;margin:0 0 6px}
+#dt640 .pair{display:flex;gap:8px}#dt640 .scr{flex:1;min-height:330px;border-radius:8px;background:#0b0f0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 8px;box-sizing:border-box;font-family:monospace;position:relative}
+#dt640 .scr .cap{position:absolute;top:4px;left:8px;font-size:11px;color:#8a9a86;font-family:system-ui}
+#dt640 .story{font-family:serif;font-size:12px;color:#d8cfb8;text-align:center;line-height:1.7}
+#dt640 .ttl{font-size:19px;color:#fff;text-shadow:0 0 14px rgba(255,200,80,.8);letter-spacing:.06em}
+#dt640 .stars{font-size:21px;letter-spacing:3px;color:#ffd23f}#dt640 .stars i{font-style:normal;color:rgba(255,210,63,.25)}
+#dt640 .rank{font-size:11px;color:#ffe0b0}#dt640 .best{color:#8cf0a0}
+#dt640 .st{font-size:12px;color:#d0e8ff;line-height:1.9;text-align:left}#dt640 .st b{color:#fff;font-weight:normal}
+#dt640 .btn{white-space:nowrap;padding:7px 16px;background:rgba(180,40,40,.85);border:2px solid rgba(255,100,100,.6);border-radius:20px;color:#fff;font-size:12px}
+#dt640 .rscr{background:radial-gradient(ellipse at 50% 45%,rgba(40,26,6,.85) 0%,rgba(4,4,10,.95) 70%)}
+#dt640 .rttl{font-size:16px;color:#ffe8b0;letter-spacing:.3em}
+#dt640 .card{border:2px solid #c9a24a;border-radius:10px;background:linear-gradient(180deg,rgba(52,36,10,.96),rgba(18,12,4,.96));padding:10px 14px;text-align:center;color:#f0e4c8;min-width:170px}
+#dt640 .card .rank{border-bottom:1px solid rgba(201,162,74,.45);padding-bottom:5px;margin-bottom:5px}
+#dt640 .tbl{display:grid;grid-template-columns:auto auto;gap:3px 12px;font-size:11px;text-align:left}#dt640 .tbl .v{text-align:right}
+#dt640 .bank{color:#ffe08a;font-size:16px;font-weight:bold}#dt640 .sum{border-top:1px solid rgba(255,224,138,.5);padding-top:4px}
+#dt640 .gone{text-decoration:line-through;opacity:.45}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<section id="dt640"><h2>結果の画面の表示内容の整理（12/2 DT-640 手直し）</h2><p class="d">Shooter「結果の画面は枠つきのカード1枚の形には揃えません。役割が分かれているので。ただ、表示内容の整理は要りそうです」。
+いまは<strong>ステージクリア（文字だけ）→ リザルト（枠つきのカード）の2段で、★と評価（警戒度Nで撃破）が両方に出ている</strong>のがいちばんの重なり。形（文字だけ→枠つきの2段）はそのままで、何をどちらに出すかを3通り並べました。
+数字・文は例（★3・警戒度3）。力尽きた・完走の画面はこの回では数字の見出しだけ直した（下）。</p>
+<div class="rx">
+<div class="opt"><h3>いま</h3><div class="pair"><div class="scr"><span class="cap">① ステージクリア</span><div class="story">竜たちは石の砦を焼き払い、<br>卵を取り戻した。</div><div class="ttl">STAGE 1 CLEAR</div><div class="stars">★★★<i>☆☆</i></div><div class="rank">警戒度3で撃破 <span class="best">自己ベスト更新</span></div><div class="st">ステージ時間: <b>3:42</b><br>群れの数: <b>86</b><br>残機: <b>3</b><br>以降の強化倍率: <b>×1.10</b> <span class="best">+10%</span></div><div class="btn">結果を見る</div></div><div class="scr rscr"><span class="cap">② リザルト</span><div class="rttl">── リザルト ──</div><div class="card"><div class="stars">★★★<i>☆☆</i></div><div class="rank">警戒度3で撃破</div><div class="tbl"><span>このステージのレベルアップ</span><span class="v">4</span><span class="sum">このステージで得た経験値</span><span class="v sum bank">✨1,234</span></div></div><div class="btn">世界図へ</div></div></div></div>
+<div class="opt"><h3>A ★と評価はリザルトだけ（おすすめ）</h3><div class="pair"><div class="scr"><span class="cap">① ステージクリア</span><div class="story">竜たちは石の砦を焼き払い、<br>卵を取り戻した。</div><div class="ttl">STAGE 1 CLEAR</div><div class="st">ステージ時間: <b>3:42</b><br>群れの数: <b>86</b><br>残機: <b>3</b></div><div class="btn">結果を見る</div></div><div class="scr rscr"><span class="cap">② リザルト</span><div class="rttl">── リザルト ──</div><div class="card"><div class="stars">★★★<i>☆☆</i></div><div class="rank">警戒度3で撃破 <span class="best">自己ベスト更新</span></div><div class="tbl"><span>以降の強化倍率</span><span class="v">×1.10 <span class="best">+10%</span></span><span>このステージのレベルアップ</span><span class="v">4</span><span class="sum">このステージで得た経験値</span><span class="v sum bank">✨1,234</span></div></div><div class="btn">世界図へ</div></div></div><p>クリア画面は物語と数字（時間・群れ・残機）の余韻、リザルトは★・評価・自己ベストと「以降の強化倍率」（★で上がるので★のすぐ下に）・レベルアップ・経験値＝<strong>評価と育ち</strong>に分ける。★は1回だけ、リザルトの★が1つずつ灯る演出が活きる。</p></div>
+<div class="opt"><h3>B ★と評価はクリア画面だけ</h3><div class="pair"><div class="scr"><span class="cap">① ステージクリア</span><div class="story">竜たちは石の砦を焼き払い、<br>卵を取り戻した。</div><div class="ttl">STAGE 1 CLEAR</div><div class="stars">★★★<i>☆☆</i></div><div class="rank">警戒度3で撃破 <span class="best">自己ベスト更新</span></div><div class="st">ステージ時間: <b>3:42</b><br>群れの数: <b>86</b><br>残機: <b>3</b><br>以降の強化倍率: <b>×1.10</b> <span class="best">+10%</span></div><div class="btn">結果を見る</div></div><div class="scr rscr"><span class="cap">② リザルト</span><div class="rttl">── リザルト ──</div><div class="card"><div class="tbl"><span>このステージのレベルアップ</span><span class="v">4</span><span class="sum">このステージで得た経験値</span><span class="v sum bank">✨1,234</span></div></div><div class="btn">世界図へ</div></div></div><p>クリア画面はいまのまま、リザルトから★と評価を外して、レベルアップ・経験値の数え上げだけにする。変える所がいちばん少ない。リザルトのカードがかなり寂しくなる。</p></div>
+<div class="opt"><h3>C クリア画面は見出しと物語だけ</h3><div class="pair"><div class="scr"><span class="cap">① ステージクリア</span><div class="story">竜たちは石の砦を焼き払い、<br>卵を取り戻した。</div><div class="ttl">STAGE 1 CLEAR</div><div class="btn">結果を見る</div></div><div class="scr rscr"><span class="cap">② リザルト</span><div class="rttl">── リザルト ──</div><div class="card"><div class="stars">★★★<i>☆☆</i></div><div class="rank">警戒度3で撃破 <span class="best">自己ベスト更新</span></div><div class="tbl"><span>ステージ時間</span><span class="v">3:42</span><span>群れの数</span><span class="v">86</span><span>残機</span><span class="v">3</span><span>以降の強化倍率</span><span class="v">×1.10 <span class="best">+10%</span></span><span>このステージのレベルアップ</span><span class="v">4</span><span class="sum">このステージで得た経験値</span><span class="v sum bank">✨1,234</span></div></div><div class="btn">世界図へ</div></div></div><p>クリア画面は物語と「STAGE 1 CLEAR」だけの間（ま）にして、数字は全部リザルトのカードへ。読む所が1か所になるが、カードの行が多くなる。</p></div>
+</div>
+<p class="d">この回で直した所（見比べなしで直した、はっきりした間違い）：ステージクリアの「最大群れ数」は実は<strong>その時の群れの数</strong>（HUD と同じ数）を出していたので見出しを「群れの数」に。力尽きた画面はクリアしていないのに「クリア時間」と出ていたので「プレイ時間」に（英語版は Flock size・Play time）。</p></section>
 <h1 id="dt656">専用の絵が無かった9竜種の本デザイン（DT-656〜664・11/28）</h1>
 <p>借りている別の竜種の絵（DRAGON_PARTS_ALIAS ＋ spriteTint）の代わりの、専用の胴と翼。宝石にする前に見ていただくための見本で、ゲームにはまだ入れていません。
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。

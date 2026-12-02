@@ -201,7 +201,7 @@ function triggerStageCleared() {
     `<div class="result-rank">${clearRankName(stars)}` +
       `${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
     `${STRINGS.statStageTime}: <span class="stat-value">${formatRunTime(stageTimeMs)}</span><br>` +
-    `${STRINGS.statFlock}: <span class="stat-value">${countFlockNow()}</span><br>` +   // DT-622: HUD と同じ数
+    `${STRINGS.statFlockNow}: <span class="stat-value">${countFlockNow()}</span><br>` +   // DT-622: HUD と同じ数（v3.281.0 DT-640: 「最大」ではないので見出しも合わせた）
     `${STRINGS.statLives}: <span class="stat-value">${runLives}</span><br>` +
     // v3.68.0（DT-497）: ★4以上で上がる強化倍率を明示する
     `${STRINGS.statStarBoost}: <span class="stat-value">×${starBoostMult().toFixed(2)}</span>` +
@@ -348,7 +348,7 @@ function triggerRunDefeat() {
   resultStatsEl.innerHTML =
     `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
     resultStoryHtml(runDefeatStoryLines()) +   // v3.41.0
-    `${STRINGS.statTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
+    `${STRINGS.statPlayTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
     `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
     `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span>`;
