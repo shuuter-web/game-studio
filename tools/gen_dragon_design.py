@@ -503,7 +503,64 @@ def main_v10(variant, part):
     print(dest, out.size, "alpha median", int(np.median(alpha[alpha > 40])))
 
 
+# DT-659 6回目（11/29 Shooter「華奢な竜が良かったのですが、元のゴツい竜に戻ってしまっています」「華奢な竜でお願いします。首はまっすぐに」。
+# 12/2「進めてください」）: 5回目（--v8）で構図の見本を火竜の胴に替えてがっしりした体に戻ってしまったので、細身の体（4回目の華奢な姿）に戻し、
+# 首はまっすぐ（うねらせない）、長い髭と背の半円の紋は無し、長い三日月の角は大きい翼の側（絵の左。右の翼が 0.6 倍）のまま。
+# 見た目なので3通り（--v11 A|B|C）を見本に並べて選んでもらう。翼は4回目（DESIGNS_V6）の絵のまま。尻尾はゲームが描く
+TWIN_COMMON = ("MYSTICAL and celestial (absolutely NOT mechanical: no metal, no rods, no wires, no plates, no rivets), NOT bulky, NOT "
+               "muscular, NOT stocky. Soft golden yellow (#ffe070) fine scales with pale gold (#e0c040) shading and a pearly cream "
+               "belly edge, a simple row of tiny scales down the spine. ONE dragon with ONE head, deliberately ASYMMETRIC: on the LEFT "
+               "side of the IMAGE ONLY (the viewer's left) ONE big elegant ivory CRESCENT-MOON shaped horn: it grows from the left side "
+               "of the head, arcs OUT to the LEFT in a wide curve like a bow, and its tip curls FORWARD so it points to the TOP of the "
+               "image, standing clearly apart from the neck (NOT lying back along the neck); on the right side only one TINY short stub "
+               "horn. NO whiskers, NO ribbons, NO back emblem, NO half circle, NO markings on the back. ")
+STRAIGHT_NECK = ("The NECK is perfectly STRAIGHT, running straight forward in line with the spine (NOT wavy, NOT S-curved, NOT "
+                 "serpentine, NOT bent to either side). ")
+DESIGNS_V11 = {
+    # A: 4回目の華奢な姿のまま首だけまっすぐに。首は長め（4回目の Shooter「首が長めで細身」）
+    "A": ("swallow", "a DELICATE, SLENDER, graceful TWIN DRAGON that looks like an ELF or a FAIRY among dragons: a LONG THIN elegant "
+          "neck (clearly longer than a normal dragon's neck), a small refined narrow head with a fine pointed muzzle, a NARROW slim "
+          "chest and waist, four long thin delicate legs with small dainty claws held close to the body. " + STRAIGHT_NECK),
+    # B: 首はふつうの長さにして、体をいっそう細く軽く（細い胴・細い手足だけで華奢を出す）
+    "B": ("falcon", "a very LIGHT, SLENDER, graceful TWIN DRAGON like a fairy: a medium-length thin neck (about one and a half times "
+          "the head), a small narrow refined head with a fine pointed muzzle, a VERY NARROW slender chest and waist (as thin as a "
+          "greyhound or a heron, much thinner than the input body), four very thin delicate legs with tiny claws tucked close to the "
+          "body. Airy and weightless. " + STRAIGHT_NECK),
+    # C: A に妖精らしい顔立ちを足す（頭の後ろに耳のような細く尖ったひれ一対・大きめの澄んだ目）
+    "C": ("swallow", "a DELICATE, SLENDER, graceful TWIN DRAGON like a FAIRY or an ELF: a long thin elegant neck, a small refined "
+          "head with a fine pointed muzzle, two LARGE clear gentle eyes, and a pair of long slender pointed ELF-EAR-like fins sweeping "
+          "back from the back of the head (both the same size, thin and translucent pale gold), a NARROW slim chest and waist, four "
+          "long thin delicate legs with small dainty claws held close to the body. " + STRAIGHT_NECK),
+}
+
+
+def main_v11(variant):
+    """DT-659 6回目: 双子竜の胴を描き直して design_candidates/dragon_twin_body_<A|B|C>.png に書く（ゲームの絵は書き換えない）"""
+    source, design = DESIGNS_V11[variant]
+    src = Image.open(os.path.join(ASSETS, f"dragon_{source}_body.png")).convert("RGBA")   # 構図・絵柄の見本＝細身の竜の胴
+    pad = int(max(src.size) * PAD_RATIO)
+    canvas = Image.new("RGBA", (src.width + pad * 2, src.height + pad * 2), GREEN + (255,))
+    canvas.alpha_composite(src, (pad, pad))
+    scale = 1024 / max(canvas.size)
+    canvas = canvas.resize((round(canvas.width * scale), round(canvas.height * scale)), Image.LANCZOS).convert("RGB")
+    prompt = FRAME["body"] + design + TWIN_COMMON + NO_TAIL + OPAQUE + " " + STYLE
+    raw = generate(prompt, canvas)
+    if os.environ.get("GEM_RAW_DIR"):
+        raw.save(os.path.join(os.environ["GEM_RAW_DIR"], f"design_twin_body_{variant}.png"))
+    out = key_green(raw)
+    out = out.crop(bbox(np.array(out)[..., 3]))
+    k = 320 / out.height   # 胴は高さ 320（ほかの竜種の絵と同じ決まり）
+    out = out.resize((max(1, round(out.width * k)), max(1, round(out.height * k))), Image.LANCZOS)
+    dest = os.path.join(ASSETS, "design_candidates", f"dragon_twin_body_{variant}.png")
+    out.save(dest, optimize=True)
+    alpha = np.array(out)[..., 3]
+    print(dest, out.size, "alpha median", int(np.median(alpha[alpha > 40])))
+
+
 def main():
+    if sys.argv[1] == "--v11":   # python3 tools/gen_dragon_design.py --v11 A|B|C（DT-659 6回目。双子竜の胴）
+        main_v11(sys.argv[2])
+        return
     if sys.argv[1] == "--v10":   # python3 tools/gen_dragon_design.py --v10 A|B|C body|wing（DT-658 4回目）
         main_v10(sys.argv[2], sys.argv[3])
         return
