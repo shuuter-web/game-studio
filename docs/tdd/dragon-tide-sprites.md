@@ -5,6 +5,7 @@
   「どのキャラをどう分割して作るか」を決める。
 - 生成の共通手順は `/gen-game-asset`（`.claude/commands/`）と `C:\forge\ClaudeCodeForge` が正。
   本書は**Dragon Tide 固有の分割・座標仕様**を扱う。
+- まだ絵が無い・仮の絵のもの（竜種・特殊個体・敵・首都など）の一覧と優先順は [dragon-tide-visual-backlog.md](../gdd/dragon-tide-visual-backlog.md)（案帳 DT-636・2026-12-02）。
 
 ---
 
