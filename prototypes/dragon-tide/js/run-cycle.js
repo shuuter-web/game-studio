@@ -199,7 +199,7 @@ function triggerStageCleared() {
     resultStoryHtml(stageClearStoryLines(clearedNumber - 1)) +   // v3.14.0
     `<div class="result-stars">${starsText(stars)}</div>` +
     `<div class="result-rank">${clearRankName(stars)}` +
-      `${starsBest ? ' <span class="result-best">自己ベスト更新</span>' : ""}</div>` +
+      `${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
     `${STRINGS.statStageTime}: <span class="stat-value">${formatRunTime(stageTimeMs)}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${countFlockNow()}</span><br>` +   // DT-622: HUD と同じ数
     `${STRINGS.statLives}: <span class="stat-value">${runLives}</span><br>` +
@@ -874,5 +874,5 @@ function epitaphToneFor(attacker, hit) {
 function dragonEpitaphName(i) {
   const sp = boidSpecial[i];
   if (sp !== SPECIAL_NONE && SPECIAL_DEFS[sp]) return SPECIAL_DEFS[sp].name;
-  return SPECIES_DEFS[flockSpecies]?.ja ?? "";
+  return SPECIES_DEFS[flockSpecies] ? speciesName(SPECIES_DEFS[flockSpecies]) : "";
 }

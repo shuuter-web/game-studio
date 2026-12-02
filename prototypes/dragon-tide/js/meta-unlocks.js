@@ -58,7 +58,7 @@ const INITIAL_SPECIALS = [SPECIAL_RAINBOW, SPECIAL_BEACON, SPECIAL_HEAVY, SPECIA
 // ctx = { clearedIdx: さっきクリアした時代の添字（無ければ -1）, runComplete: ラン完走か }
 const UNLOCK_DEFS = [
   // v3.7.0: 地域の解放は列車だけ。4ステージ目をクリア＝5ステージ目の地域3択の直前に開く
-  { kind: "region", id: SHAPE_RAILWAY, text: "ステージ5に到達", done: (c) => c.clearedIdx >= 3 },
+  { kind: "region", id: SHAPE_RAILWAY, get text() { return STRINGS.unlockCondReachStage(5); }, done: (c) => c.clearedIdx >= 3 },
 ];
 // ステージクリアと完走の evaluateUnlocks だけが clearedIdx を渡す（加入のたびの呼び出しでは開かない）
 // v3.237.0（案帳 DT-644・11/26 Shooter「条件を満たす → 竜晶で買うの2段に」「時代ではなく難易度で」「特殊個体条件だけでなく地域条件も混ぜて」
@@ -89,14 +89,14 @@ function speciesUnlockText(sid) {
   const p = SPECIES_UNLOCK_PLAN[sid];
   if (!p) return "";
   const stars = SPECIES_UNLOCK_TIERS[p.tier].stars;
-  if (p.complete) return STRINGS.unlockCondComplete(SPECIES_DEFS[p.complete].ja);
+  if (p.complete) return STRINGS.unlockCondComplete(speciesName(SPECIES_DEFS[p.complete]));
   if (p.nations) return STRINGS.unlockCondNations(p.nations);
   const where = p.region !== undefined ? STRINGS.unlockCondRegion(STRINGS.shapeNames[p.region], stars) : STRINGS.unlockCondAnyRegion(stars);
   if (p.region !== undefined) return where;
   if (p.specials) return STRINGS.unlockCondSpecials(p.specials) + where;
   const cx = SPECIES_PAIR_UNLOCKS.find(c => c.to === sid);
   return cx ? STRINGS.unlockCondWith(Object.keys(cx.needs)
-    .map(k => STRINGS.speciesPairNeed(SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[k]].name, cx.needs[k])).join("・"), where) : where;
+    .map(k => STRINGS.speciesPairNeed(SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[k]].name, cx.needs[k])).join(STRINGS.listSep), where) : capFirst(where);   // 英語は「destroy a region」が文の頭に来るので大文字にする
 }
 /** c＝evaluateUnlocks の ctx。地域を滅ぼしたとき（stars・shape あり）か完走のときだけ満たす */
 function speciesUnlockDone(sid, c) {
@@ -111,7 +111,7 @@ function speciesUnlockDone(sid, c) {
 }
 for (const sid of Object.keys(SPECIES_UNLOCK_PLAN)) {
   if (!SPECIES_DEFS[sid]) continue;
-  UNLOCK_DEFS.push({ kind: "species", id: sid, text: speciesUnlockText(sid), done: (c) => speciesUnlockDone(sid, c) });
+  UNLOCK_DEFS.push({ kind: "species", id: sid, get text() { return speciesUnlockText(sid); }, done: (c) => speciesUnlockDone(sid, c) });
 }
 
 function ensureUnlocks() {
@@ -144,7 +144,7 @@ function isUnlockedByDef(def) {
   return isRegionUnlocked(def.id);
 }
 function unlockLabel(def) {
-  if (def.kind === "species") return SPECIES_DEFS[def.id].ja;
+  if (def.kind === "species") return speciesName(SPECIES_DEFS[def.id]);
   if (def.kind === "special") return SPECIAL_DEFS[def.id].name;
   return STRINGS.shapeNames[def.id];
 }
@@ -171,9 +171,9 @@ function evaluateUnlocks(ctx = {}) {
   if (opened.length === 0 && ready.length === 0) return;
   saveProfile();
   const msgs = [];
-  if (opened.length) msgs.push(STRINGS.unlockedToast(opened.join("・")));
-  if (ready.length) msgs.push(STRINGS.unlockReadyToast(ready.join("・")));
-  showUnlockToast(msgs.join(" ／ "));
+  if (opened.length) msgs.push(STRINGS.unlockedToast(opened.join(STRINGS.listSep)));
+  if (ready.length) msgs.push(STRINGS.unlockReadyToast(ready.join(STRINGS.listSep)));
+  showUnlockToast(msgs.join(STRINGS.sepSlash));
 }
 
 const worldMapOverlayEl = document.getElementById("world-map-overlay");

@@ -17,13 +17,16 @@ function storyEgg(line) {
   return line.replaceAll("{egg}", word).replaceAll("{dragon}", dragon);
 }
 
+/** 物語の文に入れる竜種の名前（v3.279.0・DT-633: 言語で替える） */
+function storySpeciesName() { return SPECIES_DEFS[flockSpecies] ? speciesName(SPECIES_DEFS[flockSpecies]) : ""; }
+
 /** ステージ開始の一文：［時代］と［人間の強欲＋竜の怒り］の2段。 */
 function stageStartStoryLines() {
   const era = Math.max(0, Math.min(STRINGS.storyEraOpen.length - 1, runStageIndex));
   // v3.14.4: 1段目＝卵が文明に何をもたらしたか。2段目＝［卵の力に目が眩み取りすぎた人間］＋［竜種の怒り］の1文。
   // 卵の在処の文は外した（Shooter指示）
   const species = STRINGS.storySpeciesOpen[flockSpecies] ?? STRINGS.storySpeciesFallback;
-  return [STRINGS.storyEraOpen[era], STRINGS.storyEraGreed[era] + species + "。"].map(storyEgg);
+  return [STRINGS.storyEraOpen[era], STRINGS.storyGreedLine(STRINGS.storyEraGreed[era], species)].map(storyEgg);
 }
 
 /** ステージクリアの一文：その文明の滅亡だけ（v3.14.4: 次の時代の予兆は外した）。clearedIdx はクリアしたステージ。 */
@@ -34,13 +37,13 @@ function stageClearStoryLines(clearedIdx) {
 /** ラン完了の一文。 */
 function runClearStoryLines() {
   const last = STRINGS.storyEraFall[STRINGS.storyEraFall.length - 1];
-  return [last, STRINGS.storyRunClear(SPECIES_DEFS[flockSpecies]?.ja ?? "")].map(storyEgg);
+  return [last, STRINGS.storyRunClear(storySpeciesName())].map(storyEgg);
 }
 
 /** 力尽きたときの一文（v3.41.0）。 */
 function runDefeatStoryLines() {
   const era = Math.max(0, Math.min(STRINGS.storyEraDefeat.length - 1, runStageIndex));
-  return [STRINGS.storyEraDefeat[era], STRINGS.storyDefeatSpecies(SPECIES_DEFS[flockSpecies]?.ja ?? "")].map(storyEgg);
+  return [STRINGS.storyEraDefeat[era], STRINGS.storyDefeatSpecies(storySpeciesName())].map(storyEgg);
 }
 
 /** 結果画面に差し込む HTML（文はすべて STRINGS から来るので、そのまま埋めてよい）。 */

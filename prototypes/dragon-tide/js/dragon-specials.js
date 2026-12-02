@@ -234,7 +234,7 @@ function addRunSpecial(kind, stageOnly = false) {
   invalidateEvo();     // 特殊個体の突然変異・合成の候補と、竜種の解放の条件が変わる
   evaluateUnlocks();   // v3.3.0: 「特殊個体を3体同時に」
   const def = SPECIAL_DEFS[kind];
-  pushWorldText(px[idx], py[idx] - 24, def.name + " 加入", def.color);
+  pushWorldText(px[idx], py[idx] - 24, STRINGS.fxJoined(def.name), def.color);
   triggerFlash("rgba(255,220,150,0.30)", 0.16);
   hapticPulse(50);
 }

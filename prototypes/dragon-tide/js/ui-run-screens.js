@@ -76,7 +76,7 @@ function buildRunPathEl() {
                        `<div class="rp-stars">${h ? "★".repeat(h.stars) : ""}</div>`;
     } else if (k === runStageIndex) {
       cell.className = "rp-cell rp-now";
-      cell.innerHTML = `<div class="rp-box">？</div><div class="rp-stars">今回</div>`;
+      cell.innerHTML = `<div class="rp-box">？</div><div class="rp-stars">${STRINGS.runPathNow}</div>`;
     } else {
       cell.className = "rp-cell rp-future";
       cell.innerHTML = `<div class="rp-box"></div><div class="rp-stars"></div>`;
@@ -105,7 +105,7 @@ let stageIntroShownAt = 0;
 const STAGE_INTRO_INPUT_GRACE_MS = 700;
 function showStageStartBanner() {
   stageTextEl.textContent = STRINGS.stageBanner(runStageNumber);   // v3.185.0（DT-610）: 全部の数は出さない
-  stageSubEl.textContent  = `${CONTINENT_DEFS[runStageIndex].name} ／ ${runNationName()}`;
+  stageSubEl.textContent  = CONTINENT_DEFS[runStageIndex].name + STRINGS.sepSlash + runNationName();
   renderStageStory(stageStartStoryLines());   // v3.14.0: 卵を奪った文明へ、竜たちが集う
   stageOverlayEl.classList.remove("tier-up");   // DT-501
   stageOverlayEl.classList.add("visible");
@@ -304,7 +304,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
     `<div class="finale-credit">${STRINGS.endingCredits.map(c => `<div>${endingEscape(c.name)}</div>`).join("")}</div>` +
     `<div class="result-stars">${starsText(stars)}</div>` +
     `<div class="result-rank">${clearRankName(stars)}` +
-      `${starsBest ? ' <span class="result-best">自己ベスト更新</span>' : ""}</div>` +
+      `${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
     `${STRINGS.statTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
     `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
