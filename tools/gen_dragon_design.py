@@ -440,7 +440,73 @@ def main_v9(variant):
     print(dest, out.size, "alpha median", int(np.median(alpha[alpha > 40])))
 
 
+# DT-658 4回目（11/29 Shooter「テイストがポケモンに引っ張られている。絵の生成指示にポケモン要素を入れない。あくまで本作のテイストで」
+# 「幼体そのものにはしない。成竜だけど幼体っぽさがあり、それは超能力を使うから生まれたアンバランスさ」「念力の光の輪は不用」
+# 「名前は念竜」）→ 描写から参考にした生き物・ネコ科・幼体（baby・hatchling・cute）を指す言葉を全部外し、ほかの竜と同じ
+# 絵柄（構図の見本＝火竜の胴・翼）で、成竜の体に「念力で膨らんだ大きな頭」などの釣り合いの崩れを入れる。光の輪・光の点は描かない。
+# 見た目なので3通り（--v10 A|B|C body|wing）を見本に並べて選んでもらう。尻尾はゲームが描く（胴の絵には描かない）
+PSY_PINK = ("Colour: pastel PINK (#f4a6c8) scales with lighter pale cream-pink (#ffd6e8) highlights and belly edge, deeper rose "
+            "pink (#d0709c) shading and seams, dark plum ink outline. NO glowing halo, NO aura, NO rings, NO light dots, NO sparkles, "
+            "NO gems. ")
+ADULT = ("It is a fully grown ADULT dragon (strong adult proportions, adult claws, sharp adult horns), NOT a baby. ")
+DESIGNS_V10 = {
+    # A: 念力で頭（脳）が膨らんだ。成竜の細身の体に、大きく丸く張った額の頭。翼はふつうの大きさ
+    "A": {"body": ("a PSYCHIC DRAGON whose psychic power has made its skull swell: " + ADULT + "A lean, sleek adult dragon body with "
+                   "a normal neck, four slim clawed legs and a row of small sharp back spines, BUT the HEAD is clearly TOO BIG for the "
+                   "body (about 1.6 times the normal size): a large smooth ROUNDED DOMED CRANIUM bulging at the back of the head, with "
+                   "a short tapered dragon snout in front and two big eyes on the left and right edges of the head, two short sharp "
+                   "swept-back horns. The unbalanced big head on a strong adult body is the point. " + PSY_PINK),
+          "wing": ("ONE normal-sized adult dragon wing: pastel PINK (#f4a6c8) membrane between strong pale cream-pink (#ffd6e8) "
+                   "finger bones, deeper rose pink (#d0709c) shading, dark plum ink outline, a pointed sharp trailing edge like an "
+                   "adult dragon. NO glow, NO sparkles.")},
+    # B: 念力で浮くので手足と翼が縮んだ。大きな頭・大きな目と短い鼻面、成竜の胴に短い手足と小さめの翼
+    "B": {"body": ("a PSYCHIC DRAGON that floats by its psychic power, so its limbs have shrunk: " + ADULT + "A big, strong, "
+                   "long adult dragon torso with a long row of sharp back spines, BUT a clearly OVERSIZED wide rounded HEAD (WIDER than "
+                   "the chest, about a quarter of the whole length) with LARGE eyes on its left and right edges and a SHORT blunt "
+                   "snout, and SHORT STUBBY little legs held close to the body (it rarely walks). Two long sharp adult horns sweep "
+                   "backward from the head. The mismatch between the powerful adult torso and the big-eyed head and tiny legs is the "
+                   "point. " + PSY_PINK),
+          "wing": ("ONE SMALL, SHORT adult dragon wing (it flies mostly by psychic power, so the wing has shrunk): a short pastel "
+                   "PINK (#f4a6c8) membrane between three short pale cream-pink (#ffd6e8) finger bones, deeper rose pink (#d0709c) "
+                   "shading, dark plum ink outline, a sharp clawed thumb at the wrist. NO glow, NO sparkles.")},
+    # C: 額だけが大きく張り出した成竜。首は長め・体は大人の竜のまま、額の張り出しと大きな目の釣り合いの崩れ。翼は大きく鋭い
+    "C": {"body": ("a PSYCHIC DRAGON: " + ADULT + "An elegant adult dragon with a fairly long neck, a slim muscular body, four "
+                   "clawed legs and a crest of sharp fins along the spine, BUT its HEAD is out of balance: a big high rounded FOREHEAD "
+                   "swelling forward above the short snout (the seat of its psychic power) and two LARGE eyes, while two long sharp "
+                   "adult horns and a pair of fin-like frills grow at the back of the head. " + PSY_PINK),
+          "wing": ("ONE LARGE sharp adult dragon wing: long pastel PINK (#f4a6c8) membrane between long elegant pale cream-pink "
+                   "(#ffd6e8) finger bones, deeper rose pink (#d0709c) shading, dark plum ink outline, deeply pointed scalloped "
+                   "trailing edge. NO glow, NO sparkles.")},
+}
+
+
+def main_v10(variant, part):
+    """DT-658 4回目: 念竜の胴・翼を描き直して design_candidates/dragon_magnet_<part>_<A|B|C>.png に書く（ゲームの絵は書き換えない）"""
+    src = Image.open(os.path.join(ASSETS, f"dragon_fire_{part}.png")).convert("RGBA")   # 構図・絵柄の見本＝成竜の火竜
+    pad = int(max(src.size) * PAD_RATIO)
+    canvas = Image.new("RGBA", (src.width + pad * 2, src.height + pad * 2), GREEN + (255,))
+    canvas.alpha_composite(src, (pad, pad))
+    scale = 1024 / max(canvas.size)
+    canvas = canvas.resize((round(canvas.width * scale), round(canvas.height * scale)), Image.LANCZOS).convert("RGB")
+    tail = NO_TAIL if part == "body" else ""
+    prompt = FRAME[part] + DESIGNS_V10[variant][part] + tail + (OPAQUE if part == "body" else "") + " " + STYLE
+    raw = generate(prompt, canvas)
+    if os.environ.get("GEM_RAW_DIR"):
+        raw.save(os.path.join(os.environ["GEM_RAW_DIR"], f"design_magnet_{part}_{variant}.png"))
+    out = key_green(raw)
+    out = out.crop(bbox(np.array(out)[..., 3]))
+    k = 320 / (out.height if part == "body" else out.width)   # 胴は高さ 320・翼は幅 320（ほかの竜種の絵と同じ決まり）
+    out = out.resize((max(1, round(out.width * k)), max(1, round(out.height * k))), Image.LANCZOS)
+    dest = os.path.join(ASSETS, "design_candidates", f"dragon_magnet_{part}_{variant}.png")
+    out.save(dest, optimize=True)
+    alpha = np.array(out)[..., 3]
+    print(dest, out.size, "alpha median", int(np.median(alpha[alpha > 40])))
+
+
 def main():
+    if sys.argv[1] == "--v10":   # python3 tools/gen_dragon_design.py --v10 A|B|C body|wing（DT-658 4回目）
+        main_v10(sys.argv[2], sys.argv[3])
+        return
     if sys.argv[1] == "--v9":   # python3 tools/gen_dragon_design.py --v9 A|B|C（DT-656 3回目の手直し）
         main_v9(sys.argv[2])
         return
