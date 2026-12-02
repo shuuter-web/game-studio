@@ -399,12 +399,19 @@ const WISP_FLAME = {
   spriteS: 24,                     // 絵の中の頭の半径（px）。描くときに灯の大きさ R に縮める
   sizeK: 1.75,                     // 頭の半径＝灯の大きさ R のこれ倍（12/2 1.3→1.75。縁がぼけるぶん丸い灯より小さく見えたため。にじみまで含めて丸い灯の淡い円 2.2R より大きく見える）
   pulse: 0.3, pulseSpeed: 9,       // 脈動：大きさを 1±これ で揺らす（12/2 Shooter「もう少し大小つけて」。丸い灯の揺れ 0.85〜1.0 より大きく。速さは丸い灯と同じ）
-  // 真ん中のコア（12/2 Shooter「真ん中にコアとなる丸は欲しい」。白い炎に白い丸では見えず、青い輪は「イマイチ」だったので輪をやめた）。
-  // 炎をすべて足し合わせた後に上へ置く（source-over）。白く飛んだ炎の上でも、色の濃さと明るさの差で見えるようにする
-  coreStyle: "soul",               // "soul"＝濃い青の魂の玉（つやの光つき）／"heart"＝炎の中の小さな藍の炎／"deep"＝暗い芯に白い火の粉（見本で見比べ）
-  coreR: 0.42,                     // コアの半径（頭の半径の何倍か）
-  coreMinR: 1.6,                   // 小さな灯でもつぶれないコアの最小の半径（px）
-  corePulse: 0.12, corePulseSpeed: 5,   // コアの明るさの息づき（炎の脈動と別の遅い揺れ。1±これ）
+  // 真ん中のコア（12/2 Shooter「真ん中にコアとなる丸は欲しい」→ 4回目「今の実機デザインの二重丸の感じが結構いいのでコア部分のみこの感じに」）。
+  // いまの丸い灯（drawWispOrb）と同じ二重丸（縁の輪＋白い芯）を頭の真ん中に置く。炎の真ん中は光が足し合わさって白く飛ぶので、
+  // 二重丸の下に縁のぼけた青い地を敷いて白い炎を隠し、輪と芯が見えるようにする（炎をすべて描いた後に上へ置く）。
+  // 3通りを見本で見比べ中。大きさは灯の大きさ R の何倍か（丸い灯は 輪 1.1・芯 0.45）。
+  //   base＝青い地の色、baseR＝地の半径（ここから外へ baseFade 倍までぼけて炎に溶ける）、ringW＝輪の太さ（px）、
+  //   pulse＝"flame" なら炎の脈動（0.7〜1.3）に合わせて大きさが揺れる／数値なら炎と別に丸い灯と同じ揺れ（1-これ±これ。0.15 で丸い灯と同じ 0.7〜1.0）
+  coreStyle: "A",
+  coreStyles: {
+    A: { ringR: 1.1, dotR: 0.45, ringW: 1.5, baseR: 1.3, baseFade: 1.3, pulse: "flame", base: "rgb(50,110,220)", ring: "rgba(170,225,255,0.85)", dot: "#ffffff" },   // 実機の二重丸そのまま
+    B: { ringR: 0.8, dotR: 0.34, ringW: 2,   baseR: 1.0, baseFade: 1.4, pulse: 0.15,    base: "rgb(25,60,175)",  ring: "rgba(235,248,255,1)",    dot: "#ffffff" },   // 小さく締まった二重丸（濃い地・白い輪・炎が揺れても芯は丸い灯と同じ揺れ）
+    C: { ringR: 1.3, dotR: 0.55, ringW: 1.2, baseR: 1.5, baseFade: 1.2, pulse: "flame", base: "rgb(70,145,235)", ring: "rgba(200,240,255,0.9)",  dot: "#ffffff", dotGlow: 1.6 },   // 大きく淡い二重丸（芯ににじみ）
+  },
+  coreMinR: 1.2,                   // 小さな灯でもつぶれない芯の最小の半径（px）
   spriteW: 6.2, spriteH: 4.2,      // 絵の幅・高さ（頭の半径の何倍か）
   headX: 4.1,                      // 頭の中心の x（頭の半径の何倍か。後ろに尾が伸びる）
   tailLen: 3.2, taper: 1.6,        // 尾の長さ（頭の半径の何倍か）と細り方（大きいほど頭のすぐ後ろで細る＝しずく形）
@@ -417,10 +424,6 @@ const WISP_FLAME = {
     halo0: "rgba(110,180,255,0.6)", halo1: "rgba(110,180,255,0)", aura: "rgba(80,150,255,0.22)",
     outer: "rgba(60,130,255,0.6)", mid: "rgba(130,200,255,0.75)", inner: "rgba(215,240,255,0.9)",
     core0: "rgba(255,255,255,1)", core1: "rgba(255,255,255,0)",
-    // コアの色。白く飛んだ炎の上で埋もれないよう、炎の青よりも濃く・暗い青を不透明で置く
-    soulHi: "rgb(225,245,255)", soulMid: "rgb(70,150,255)", soulBody: "rgb(30,80,225)", soulEdge: "rgb(18,40,150)", soulGlow: "rgba(18,40,150,0)",
-    heartOuter: "rgb(50,60,215)", heartInner: "rgb(120,150,255)", heartTip: "rgb(235,245,255)",
-    deepBody: "rgba(10,28,95,0.95)", deepEdge: "rgba(10,28,95,0)", deepSpark: "rgb(240,250,255)", deepSparkGlow: "rgba(170,220,255,0)",
     tongue: "rgba(120,190,255,0.8)",
   },
 };
@@ -470,14 +473,14 @@ function drawWisp() {
   }
   // 案の鬼火のコアは、すべての炎を足し合わせ終えてから上に置く（炎の途中で置くと、後の灯の光が足されて白く飛ぶため）
   if (flame) {
-    for (let k = 0; k < Lc; k++) {
-      const cnt = wisp.cnt[k] || 0;
-      if (cnt <= 0) continue;
-      const L = ls[k];
-      const grow = Math.min(1, (wisp.ph - L.born) / 0.15);
-      const a = k > 0 ? ls[k - 1] : L, b = k > 0 ? L : (Lc > 1 ? ls[1] : null);
-      const ang = b ? Math.atan2(b.y - a.y, b.x - a.x) : -Math.PI / 2;
-      drawWispFlameCore(ctx, L.x, L.y, ang, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow), wisp.ph, k);
+    for (const layer of ["base", "mark"]) {
+      for (let k = 0; k < Lc; k++) {
+        const cnt = wisp.cnt[k] || 0;
+        if (cnt <= 0) continue;
+        const L = ls[k];
+        const grow = Math.min(1, (wisp.ph - L.born) / 0.15);
+        drawWispFlameCore(ctx, L.x, L.y, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow), wisp.ph, k, layer);
+      }
     }
   }
   ctx.restore();
@@ -558,46 +561,30 @@ function paintWispFlameFrame(c, t) {
   c.fillStyle = core; c.beginPath(); c.arc(hx + S * 0.1, hy, S * 0.42, 0, TAU); c.fill();
   c.globalCompositeOperation = "source-over";
 }
-/** 案の鬼火のコア。R は drawWispFlame と同じ灯の大きさ、ang は進む向き、ph は時間（秒）、k は灯の番号。
- *  炎をすべて描いた後に呼ぶ（足し合わせずに上に置く）。style を省くと WISP_FLAME.coreStyle */
-function drawWispFlameCore(c, x, y, ang, R, ph, k, style) {
-  const F = WISP_FLAME, C = F.colors, TAU = Math.PI * 2;
-  const r = Math.max(F.coreMinR, R * F.sizeK * F.coreR);
-  const breath = 1 + F.corePulse * Math.sin(ph * F.corePulseSpeed + k * 2.3);   // 炎の脈動より遅い息づき
+/** 案の鬼火のコア＝丸い灯と同じ二重丸。R は drawWispFlame と同じ灯の大きさ（炎の脈動込み）、ph は時間（秒）、k は灯の番号。
+ *  炎をすべて描いた後に呼ぶ（足し合わせずに上に置く）。layer "base"＝青い地／"mark"＝輪と芯。
+ *  全部の灯の地を敷いてから輪と芯を描く（大きな灯の地が隣の灯の輪を隠さないように）。style を省くと WISP_FLAME.coreStyle */
+function drawWispFlameCore(c, x, y, R, ph, k, layer, style) {
+  const F = WISP_FLAME, S = F.coreStyles[style || F.coreStyle] || F.coreStyles.A, TAU = Math.PI * 2;
+  // 炎の脈動に合わせない通りは、炎の揺れを外して丸い灯と同じ揺れ（速さ9）に置き換える
+  const r = S.pulse === "flame" ? R : R / wispFlamePulse(ph, k) * (1 - S.pulse + S.pulse * Math.sin(ph * 9 + k * 1.7));
   c.save();
   c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
-  c.translate(x, y); c.rotate(ang);   // +x が進む向き
-  const st = style || F.coreStyle;
-  if (st === "heart") {
-    // 炎の中の小さな藍の炎：前が丸く、後ろ（尾の側）へ細る。先の白い点が芯
-    const w = r * 0.95, len = r * 2.1 * breath;
-    const g = c.createRadialGradient(r * 0.25, 0, 0, 0, 0, len);
-    g.addColorStop(0, C.heartInner); g.addColorStop(1, C.heartOuter);
-    c.fillStyle = g;
-    c.beginPath(); c.arc(0, 0, w, -Math.PI / 2, Math.PI / 2, false);
-    c.quadraticCurveTo(-len * 0.45, w * 0.9, -len, Math.sin(ph * 7 + k) * w * 0.35);
-    c.quadraticCurveTo(-len * 0.45, -w * 0.9, 0, -w);
-    c.closePath(); c.fill();
-    c.fillStyle = C.heartTip; c.beginPath(); c.arc(r * 0.25, 0, w * 0.3, 0, TAU); c.fill();
-  } else if (st === "deep") {
-    // 暗い芯：炎の真ん中が深い紺に沈み、その中に白い火の粉が1つ灯る（明るさの差で見せる）
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.25);
-    g.addColorStop(0, C.deepBody); g.addColorStop(0.65, C.deepBody); g.addColorStop(1, C.deepEdge);
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.25, 0, TAU); c.fill();
-    const sr = r * 0.55 * breath;
-    const sg = c.createRadialGradient(0, 0, 0, 0, 0, sr);
-    sg.addColorStop(0, C.deepSpark); sg.addColorStop(0.4, C.deepSpark); sg.addColorStop(1, C.deepSparkGlow);
-    c.fillStyle = sg; c.beginPath(); c.arc(0, 0, sr, 0, TAU); c.fill();
+  if (layer === "base") {
+    const outer = r * S.baseR * S.baseFade;
+    const g = c.createRadialGradient(x, y, r * S.baseR * 0.8, x, y, outer);
+    g.addColorStop(0, S.base); g.addColorStop(1, S.base.replace("rgb(", "rgba(").replace(")", ",0)"));
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, outer, 0, TAU); c.fill();
   } else {
-    // 魂の玉：濃い青の玉。縁ほど暗く、前上につやの光。縁の外へ紺の影を少し落として白い炎から浮かせる
-    const shade = c.createRadialGradient(0, 0, r * 0.9, 0, 0, r * 1.35);
-    shade.addColorStop(0, C.soulEdge); shade.addColorStop(1, C.soulGlow);
-    c.fillStyle = shade; c.beginPath(); c.arc(0, 0, r * 1.35, 0, TAU); c.fill();
-    c.rotate(-ang);   // つやは画面の左上に固定（向きで回ると玉に見えないため）
-    const hx = -r * 0.35, hy = -r * 0.35;
-    const g = c.createRadialGradient(hx, hy, 0, 0, 0, r);
-    g.addColorStop(0, C.soulHi); g.addColorStop(0.28 / breath, C.soulMid); g.addColorStop(0.75, C.soulBody); g.addColorStop(1, C.soulEdge);
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    c.strokeStyle = S.ring; c.lineWidth = S.ringW;
+    c.beginPath(); c.arc(x, y, r * S.ringR, 0, TAU); c.stroke();
+    const dr = Math.max(F.coreMinR, r * S.dotR);
+    if (S.dotGlow) {   // 芯のまわりのにじみ（丸い灯の淡い円の代わり）
+      const g = c.createRadialGradient(x, y, dr, x, y, dr * S.dotGlow);
+      g.addColorStop(0, "rgba(220,240,255,0.6)"); g.addColorStop(1, "rgba(220,240,255,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, dr * S.dotGlow, 0, TAU); c.fill();
+    }
+    c.fillStyle = S.dot; c.beginPath(); c.arc(x, y, dr, 0, TAU); c.fill();
   }
   c.restore();
 }
