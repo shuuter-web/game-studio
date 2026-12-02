@@ -28,6 +28,8 @@
   - **3時間以上動きの無い「実装中」は引き継ぐ**（2026-11-05 Shooter指示）：`statusAt` と `thread` の最後の書き込みがどちらも3時間以上前なら、
     前の回が途中で止まったとみなす。thread に「引き継ぎます」と書いてから、master とチケットのやり取りで前の回がどこまで進んだかを確かめて続きを作る
   - master へ push する前に必ず `git pull` で最新を取り込む
+  - master へ push できなかったら、チケットを「実装中」のまま放置せず、thread に push できなかった理由を書いて「返答待ち」にする（前の起動文から移した）
+  - **報告**：対象が0件の回は、報告を一切しないで終わる（「変化なし」の一言も書かない。定時の知らせが毎回届かないように）。対応したときだけ、何をしたかとプレビューリンクを短く報告する（前の起動文から移した）
   - **チケットの作業は1件ずつサブエージェントに任せる**（2026-12-01 Shooter と合意）：定時チェックの会話は司令塔の仕事
     （query・「実装中」にして thread に書く・サブエージェントを呼ぶ・反映を確かめる・次の query）だけをし、
     ファイルを読む・実装・検証・反映・チケットの更新は **Agent ツールの `general-purpose` サブエージェント**にやらせる（担当AIの有無にかかわらず全チケット）。
@@ -64,10 +66,10 @@
 
 ```
 Dragon Tide 案帳の定時チェック（毎回新しい会話）。案帳：https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
-ArtifactData は ToolSearch の "select:ArtifactData" で読み込んでから使う。手順書は、対象があると分かるまで読まない。
+ArtifactData は ToolSearch の "select:ArtifactData" で読み込んでから使う。作業場所はこの定時チェックに付けてあるリポジトリ shuuter-web/game-studio（作業ディレクトリに clone 済み。無ければ git clone https://github.com/shuuter-web/game-studio で取る。gh は使えない）。手順書は、対象があると分かるまで読まない。
 1. ArtifactData で meta/running を get する。無ければ2へ進む。あって、その at が今から90分以内なら別の回が動いているので、何も書かずに終わる（90分より前なら落ちた回の残りなので2へ進む）。
 2. tickets を query する：status が 実装待ち・手直し・要修正・採用 のもの、と status が 実装中 のもの（実装中は statusAt と thread の最後の at がどちらも3時間以上前のものだけを数える）。
-3. 対象が0件なら、meta/lastCheck の at に始めた時刻（date -u +%Y-%m-%dT%H:%M:%S.000Z）を書いて終わる。リポジトリも手順書も読まない。
+3. 対象が0件なら、meta/lastCheck の at に始めた時刻（date -u +%Y-%m-%dT%H:%M:%S.000Z）を書いて終わる。リポジトリも手順書も読まない。報告も一切しない（「変化なし」も書かない）。
 4. 1件以上なら、meta/running に {at, startedAt, branch} を、meta/lastCheck に at を書いてから、リポジトリの docs/process/dragon-tide-board.md と docs/process/dragon-tide-board-check.md を読み、その手順で対象がなくなるまで処理する。
-5. 終わるときは meta/running を消す。
+5. 終わるときは meta/running を消し、何をしたかとプレビューリンクを短く報告する。
 ```
