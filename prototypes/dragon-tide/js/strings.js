@@ -32,6 +32,8 @@ const STRINGS = {
   statTime: "クリア時間",
   statKills: "総撃破数",
   statFlock: "最大群れ数",
+  statFlockNow: "群れの数",   // v3.281.0（DT-640 手直し）: ステージクリアの画面はその時の群れ（HUD と同じ数）なので「最大」と書かない
+  statPlayTime: "プレイ時間",   // v3.281.0: 力尽きた画面は「クリア」していないので
   statLevel: "最終レベル",
   statStageXp: "このステージで得た経験値",
   clearRankByTier: (t) => `警戒度${t}で撃破`,
@@ -396,6 +398,11 @@ const STRINGS = {
   autoplayPauseTitle: "⏸ 一時停止",                          // v3.121.0（DT-538 手直し）: タップで出すメニュー
   autoplayPauseName: (icon, name) => `👀 オートプレイ中 ${icon} ${name}`,
   autoplayNote: "記録は残りません",
+  // v3.281.0（案帳 DT-640 手直し・Shooter「手でのプレイにもポーズメニューを追加」）: 手でのプレイの一時停止
+  pauseBtn: "⏸ 一時停止",
+  manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
+  manualPauseNote: "タイトルへ戻っても「つづきから」で再開できます",
+  manualResume: "▶ 再開",
   // v3.132.0（案帳 DT-553 2回目）: ゲームから報告する窓
   reportTitle: "📝 報告（ゲームは止まっています）",
   reportKinds: ["不具合", "改善", "案"],   // 報告ポストが読む「種類:」の値。変えるときは案帳の読み取りと合わせる
@@ -776,6 +783,10 @@ const STRINGS_EN = {
   autoplayPauseTitle: "⏸ Paused",
   autoplayPauseName: (icon, name) => `👀 Autoplay ${icon} ${name}`,
   autoplayNote: "Nothing is recorded",
+  pauseBtn: "⏸ Pause",
+  manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
+  manualPauseNote: "You can pick up from \"Continue\" on the title",
+  manualResume: "▶ Resume",
   autoplayResume: "▶ Back to autoplay",
   autoplayStop: "■ Back to title",
   autoplayUi: (on) => `UI: ${on ? "on" : "off"} (tap to switch)`,
@@ -850,6 +861,8 @@ const STRINGS_EN = {
   statTime: "Clear time",
   statKills: "Total kills",
   statFlock: "Largest flock",
+  statFlockNow: "Flock size",
+  statPlayTime: "Play time",
   statLevel: "Final level",
   statStageXp: "XP earned this stage",
   clearRankByTier: (t) => `Cleared at alert ${t}`,
@@ -1174,6 +1187,9 @@ function applyLanguage(lang) {
   currentLang = LANGS.includes(lang) ? lang : "ja";
   for (const k of Object.keys(STRINGS_EN)) STRINGS[k] = currentLang === "en" ? STRINGS_EN[k] : STRINGS_JA[k];
   document.documentElement.lang = currentLang;
+  // v3.281.0（DT-640 手直し）: 手でのプレイの「⏸ 一時停止」はプレイ中に出しっぱなしのボタンなので、言語を替えたらここで入れ直す
+  const pauseBtn = document.getElementById("pause-btn");
+  if (pauseBtn) pauseBtn.textContent = STRINGS.pauseBtn;
 }
 function setLanguage(lang) {
   if (!profile.options) profile.options = {};
@@ -1182,6 +1198,11 @@ function setLanguage(lang) {
   applyLanguage(lang);
   // v3.279.0（DT-633）: 中身が変わったときだけ組み直す HUD の欄は、言語を替えたら組み直させる
   if (typeof hudAlertTier !== "undefined") { hudAlertTier = -1; tierGaugeKey = null; }
+  // v3.281.0（DT-640 手直し）: 手でのプレイの一時停止からオプションを開けるようになり、ランの途中で言語を替えられる。
+  // プレイ中に出しっぱなしのボタン（手動・半オート・オート／ヴァルハラの ☰ メニュー）も入れ直す
+  if (typeof refreshAssistButton === "function") refreshAssistButton();
+  const vhExit = document.getElementById("valhalla-exit");
+  if (vhExit && vhExit.textContent) vhExit.textContent = STRINGS.valhallaMenuBtn;
 }
 /** 英語の文の頭を大文字にする（日本語はそのまま） */
 function capFirst(text) { return text ? text[0].toUpperCase() + text.slice(1) : text; }

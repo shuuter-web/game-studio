@@ -124,16 +124,26 @@ const autoplayPauseEl = document.getElementById("autoplay-pause");
 /** 一時停止の窓の文字（開くたびに入れ直す：言語の切り替え・ヴァルハラかどうか・手動かオートかで変わる） */
 function refreshPauseLabels() {
   const vh = valhalla.active;
+  const manual = isManualRunPause();
   const q = (sel) => autoplayPauseEl.querySelector(sel);
   q(".ap-title").textContent = STRINGS.autoplayPauseTitle;
-  q(".ap-note").textContent = valhalla.shared ? STRINGS.valhallaSharedNote : vh ? STRINGS.valhallaPauseNote : STRINGS.autoplayNote;
-  q(".ap-resume").textContent = vh ? STRINGS.valhallaResume : STRINGS.autoplayResume;
+  q(".ap-note").textContent = valhalla.shared ? STRINGS.valhallaSharedNote : vh ? STRINGS.valhallaPauseNote : manual ? STRINGS.manualPauseNote : STRINGS.autoplayNote;
+  q(".ap-resume").textContent = vh ? STRINGS.valhallaResume : manual ? STRINGS.manualResume : STRINGS.autoplayResume;
+  q(".ap-options").textContent = STRINGS.openOptions;
   q(".ap-stop").textContent = valhalla.shared ? STRINGS.valhallaSharedPlay : STRINGS.autoplayStop;
   q(".ap-report").textContent = STRINGS.autoplayReport;
   q(".ap-take").textContent = autoplayActive ? STRINGS.valhallaTakeControl : STRINGS.valhallaWatchAuto;   // v3.271.0: 手動とオートを行き来する
   q(".ap-restart").textContent = STRINGS.valhallaRestart;
   q(".ap-vmenu").textContent = STRINGS.valhallaBackToMenu;
   q(".ap-ui").textContent = STRINGS.autoplayUi(autoplay.showUi);
+  // 竜種の名前（v3.281.0: ここに移した。手でのプレイの窓からオプションで言語を替えて戻ったときも入れ直すため）
+  const s = SPECIES_DEFS[flockSpecies];
+  const nameEl = q(".ap-name");
+  const pauseName = vh ? STRINGS.valhallaPauseName : STRINGS.autoplayPauseName;
+  nameEl.textContent = gameState === "title" ? "" :
+    manual ? STRINGS.manualPauseName(s ? s.icon : "", s ? speciesName(s) : "", runStageNumber, RUN_STAGES) :
+    pauseName(s ? s.icon : "", s ? speciesName(s) : "");
+  nameEl.style.color = s && gameState !== "title" ? s.color : "";
 }
 // v3.123.0: ボタンは「その上で押して離した」ときだけ効かせる。一時停止を開いたタップの指がボタンの上で離れても押したことにしない
 function bindPauseButton(sel, fn) {
@@ -144,6 +154,12 @@ bindPauseButton(".ap-stop", () => {
   if (valhalla.shared) exitSharedValhalla();   // v3.274.0（DT-642 6回目）: 共有された戦場からは、ゲームのタイトルへ
   else if (autoplayActive) stopAutoplay();
   else if (valhalla.active) { resumeAutoplay(); returnToTitle(); }   // v3.271.0: 自分で操作しているヴァルハラの窓から
+  else quitManualRunToTitle();   // v3.281.0（DT-640 手直し）: 手でのプレイ
+});
+// v3.281.0（DT-640 手直し）: 手でのプレイの一時停止からオプションへ。一時停止の窓はオプションの後ろに隠し（止めたまま）、閉じたら戻す（closeOptions）
+bindPauseButton(".ap-options", () => {
+  document.body.classList.remove("autoplay-paused");
+  openOptions();
 });
 bindPauseButton(".ap-take", () => { if (autoplayActive) valhallaTakeControl(); else valhallaToAuto(); });   // v3.236.0（DT-642 3回目）・v3.271.0（5回目）: 手動⇔オート
 // v3.271.0（DT-642 5回目・Shooter「タップすると手動オート切り替え、UI表示設定、リスタート、ヴァルハラのトップメニューに戻るなどの選択肢」）
@@ -189,23 +205,45 @@ function startAutoplay(species = AUTO_SPECIES_RANDOM) {
   refreshTitleMenu();
 }
 
+/**
+ * v3.281.0（案帳 DT-640 手直し・Shooter「手でのプレイにもポーズメニューを追加」）: 手でのプレイ（オートプレイでもヴァルハラでもないラン）の最中か。
+ * ステージの最中だけ止められる（クリア・リザルト・世界図・力尽きた画面はもともと時間が進まない画面なので出さない）
+ */
+function isManualRunPause() {
+  return !autoplayActive && !valhalla.active && !titleBgRun && gameState === "playing" && !regionPicking;
+}
+/** 手でのプレイの一時停止から「タイトルへ戻る」。今の状態を「つづきから」のセーブに書いてから戻す（ランは消さない＝中断） */
+function quitManualRunToTitle() {
+  resumeAutoplay();   // 先に戻して、止めていた間を時間から除いてから書く
+  if (gameState === "playing") snapshotRunSave();
+  inputEnd();
+  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferSlowmo = 0; perkOfferEl.classList.remove("visible", "artifact");
+  dismissLevelUpCards();
+  returnToTitle();
+}
+
+let autoplayPausedAt = 0;   // v3.281.0（DT-640 手直し）: 止めた時刻（止めていた間をステージの時間に数えないため）
 function pauseAutoplay() {
   // v3.271.0（DT-642 5回目）: 自分で操作しているヴァルハラも、右の「☰ メニュー」から同じ窓で止める
-  if (autoplayPaused || !(autoplayActive || (valhalla.active && gameState !== "title"))) return;
+  // v3.281.0（DT-640 手直し）: 手でのプレイも、右の「⏸ 一時停止」から同じ窓で止める
+  const manual = isManualRunPause();
+  if (autoplayPaused || !(autoplayActive || (valhalla.active && gameState !== "title") || manual)) return;
   autoplayPaused = true;
+  autoplayPausedAt = performance.now();
+  if (manual) inputEnd();   // 引いている途中の線を、止めている間に伸ばしたままにしない
+  document.body.classList.toggle("manual-pause", manual);
   refreshPauseLabels();
-  const s = SPECIES_DEFS[flockSpecies];
-  const nameEl = autoplayPauseEl.querySelector(".ap-name");
-  const pauseName = valhalla.active ? STRINGS.valhallaPauseName : STRINGS.autoplayPauseName;
-  nameEl.textContent = gameState === "title" ? "" : pauseName(s ? s.icon : "", s ? speciesName(s) : "");
-  nameEl.style.color = s && gameState !== "title" ? s.color : "";
   document.body.classList.add("autoplay-paused");
 }
 
 function resumeAutoplay() {
   if (!autoplayPaused) return;
   autoplayPaused = false;
-  document.body.classList.remove("autoplay-paused");
+  document.body.classList.remove("autoplay-paused", "manual-pause");
+  // v3.281.0（DT-640 手直し）: 止めていた間をステージ・ランの時間に数えない（★はステージの時間で決まる。報告の窓と同じ扱い）
+  const pausedMs = performance.now() - autoplayPausedAt;
+  stageStartTime += pausedMs;
+  runStartTime += pausedMs;
   lastTickTs = performance.now();   // 止めていた間の時間を次の1歩に持ち込まない
 }
 
@@ -579,3 +617,13 @@ function autoplayStroke() {
 
 const reportBtnEl = document.getElementById("report-btn");
 const reportPanelEl = document.getElementById("report-panel");
+
+// v3.281.0（案帳 DT-640 手直し）: 手でのプレイの右の「⏸ 一時停止」（ヴァルハラの「☰ メニュー」と同じ場所・同じ作り）
+const pauseBtnEl = document.getElementById("pause-btn");   // 文字は applyLanguage が入れる（言語を読んだ後に入れるため）
+pauseBtnEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); pauseAutoplay(); });
+// キーボードでは Esc で止める・戻す（オプション・報告の窓を開いているときはそちらを優先して触らない）
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || reportPaused || optionsOverlayEl.classList.contains("visible")) return;
+  if (autoplayPaused) resumeAutoplay();
+  else if (isManualRunPause()) pauseAutoplay();
+});

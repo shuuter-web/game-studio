@@ -167,7 +167,7 @@ function openReportPanel() {
   reportPaused = true;
   // v3.164.0（DT-599）: 一時停止の窓は報告の窓の後ろに隠す（止めたまま。tick は reportPaused / autoplayPaused のどちらでも世界を止め、
   // オートプレイも reportPaused の間は動かない）
-  reportFromAutoplayPause = autoplayActive && autoplayPaused;
+  reportFromAutoplayPause = autoplayPaused;   // v3.281.0（DT-640 手直し）: 手でのプレイ・自分で操作するヴァルハラの一時停止の窓からも（閉じたらその窓へ戻す）
   if (reportFromAutoplayPause) document.body.classList.remove("autoplay-paused");
   reportPausedAt = performance.now();
   inputEnd();   // 引きかけの線を切る（戻ったときに勝手に続かないように）
@@ -190,12 +190,13 @@ function openReportPanel() {
 function closeReportPanel() {
   if (!reportPaused) return;
   // 止めていた間を経過時間に数えない（★の時間・ランの時間がずれないように）
-  const pausedMs = performance.now() - reportPausedAt;
+  // v3.281.0（DT-640 手直し）: 一時停止の窓から開いたときは、窓を閉じて再開するときにまとめて除く（二重に除かない）
+  const pausedMs = reportFromAutoplayPause && autoplayPaused ? 0 : performance.now() - reportPausedAt;
   stageStartTime += pausedMs;
   runStartTime += pausedMs;
   reportPaused = false;
   reportPanelEl.classList.remove("visible");
-  if (reportFromAutoplayPause && autoplayActive && autoplayPaused) document.body.classList.add("autoplay-paused");
+  if (reportFromAutoplayPause && autoplayPaused) document.body.classList.add("autoplay-paused");
   reportFromAutoplayPause = false;
   lastTickTs = performance.now();   // 止めていた間の時間を次の1歩に持ち込まない
 }
