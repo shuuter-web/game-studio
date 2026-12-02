@@ -305,11 +305,9 @@ const STRINGS = {
   // v1.2.0: パネルの列（ステージの形）。順番は STAGE_SHAPES と同じ
   shapeNames: ["大陸", "大河の線状都市", "同心円の城塞都市", "長城の防衛線", "四方の祠の結界", "漂う岩塊の小惑星帯",
                "無人列車の走る軌道", "森に覆われた大樹海", "車列の流れる大都会", "光線の塔が立つ高原", "英雄が守る王国", "巨岩を拝む荒地",
-               "雲海に浮かぶ浮き城の空", "蛇神を祀る密林の国", "剣の道の国", "増えるキノコの里", "爆弾玉の国", "竜食い花の園", "宿借りの浜", "烽火の連なる丘陵", "星形の巨城"],
-  shapeShortNames: ["大陸", "大河", "城塞", "防衛線", "結界", "岩塊", "軌道", "樹海", "都会", "高原", "王国", "荒地", "浮島", "蛇神", "剣の道", "キノコ", "爆弾玉", "花園", "浜", "丘陵", "巨城"],
+               "雲海に浮かぶ浮き城の空", "蛇神を祀る密林の国", "剣の道の国", "増えるキノコの里", "爆弾玉の国", "竜食い花の園", "宿借りの浜", "烽火の連なる丘陵"],
+  shapeShortNames: ["大陸", "大河", "城塞", "防衛線", "結界", "岩塊", "軌道", "樹海", "都会", "高原", "王国", "荒地", "浮島", "蛇神", "剣の道", "キノコ", "爆弾玉", "花園", "浜", "丘陵"],
   wardHud: (n) => `結界${n}`,
-  // v3.218.0（案帳 DT-034）: 星形の巨城
-  starfortPointFall: "稜堡陥落", starfortTierOpen: "内の輪が開いた", starfortKeepOpen: "天守が現れた",
   // v1.6.0: 図鑑「地域」タブ。順番は STAGE_SHAPES と同じ
   regionHint: "地域ごとに土地の形と遊び方が変わる。時代（建物・敵・兵器）はどの地域でも同じ。",
   // v3.185.0（案帳 DT-610・Shooter「地域の変化条件は図鑑に列挙して下さい」）
@@ -370,9 +368,6 @@ const STRINGS = {
       rule: "家は1軒ずつ小さいヤドカリの背に載っている。格上の街・要塞都市には、ときどき数軒と城壁を背負った大きいヤドカリがいる。群れが近づくと、左右のうち群れから離れる側へ横歩きで逃げる（小さいほど遠くから気づいて速い。向きは変えない）。海に入ったヤドカリは潜って消え、10秒後に浜の別の場所へ上がってくる（削った傷はそのまま）。岩場に追い詰められたヤドカリは家に籠って動かなくなる（受ける傷が減る・もう逃げない）。首都は城を背負った城ヤドカリで、浜の真ん中に構えて、群れが近づくと大きなはさみで半円を薙ぎ払う（地面に赤い半円の予告）。体力が半分を切ると城を背負ったまま海へ歩き出し、海に入ると10秒後に別の浜から上がってくる（上がる場所には先に泡が立つ）。動く敵はその時代のいつもの敵" },
     { route: "角 → 対角の大きな炉", play: "丘の国。丘の上の火炎台が、近づいた群れへ扇の形の火炎を浴びせる。予告は無く、近づくとすぐ吐く。届く長さは光線の塔よりずっと短く、吐いている間は左右に振れる。町にも小さな火炎の砲がある。",
       rule: "火炎は竜だけを焼く。吐き終わると少し休むので、休んでいる間に火炎台を壊すか、輪で丘を回り込む。首都の大きな炉は4本の火炎を出したまま回る。火炎の切れ目に群れを入れる" },
-    // v3.218.0（案帳 DT-034 1回目）
-    { route: "角 → 巨城の真ん中の天守", play: "街が無い。地図の大半を、星の形をした巨大な城が1つ占めていて、ゆっくり回っている。星の角（稜堡）が順に群れの前を通り過ぎる。角を1つずつ落として、回る巨城を外から剥がしていく。",
-      rule: "稜堡は1段に5つ。先端の塔の色が攻撃の型（青＝巨弾の砲・黄＝重矢・赤＝扇の火炎・白＝押し出す弾・紫＝回る弾）。先端の塔を落とすと稜堡が崩れ、卵と経験値がまとめて出る（成長の元は街ではなく巨城の部位）。辺の石垣の石は撃たないが、壊すと経験値が出る（ときどき卵）。5つとも落とすと内側の小さい星が開いて逆向きに回る（全部で3段。内の段ほど固い）。外と中の段が落ちるたびに警戒度が1つ上がる。3段目を落とすと真ん中に天守（首都）が出て、落とすとクリア。動く敵はその時代のいつもの敵" },
   ],
   startRun: "はじめる",
   autoplayPauseTitle: "⏸ 一時停止",                          // v3.121.0（DT-538 手直し）: タップで出すメニュー
@@ -443,12 +438,11 @@ const STRINGS = {
   valhallaRow: (result, nations, lv, flock, date) => `${result}・${nations}か国・Lv.${lv}・群れ ${flock}・${date}`,
   valhallaSpecials: (names) => `特殊個体：${names}`,
   valhallaSaved: "群れをヴァルハラに残した",
-  // v3.236.0（DT-642 3回目・DT-034 手直し）: 挑む場所と操作の切り替え
-  valhallaArenaLabel: { world: "挑む場所：🌍 世界をめぐる", regions: "挑む場所：🗺 選んだ地域をめぐる", starfort: "挑む場所：⭐ 星形の巨城" },
+  // v3.236.0（DT-642 3回目）: 挑む場所と操作の切り替え
+  valhallaArenaLabel: { world: "挑む場所：🌍 世界をめぐる", regions: "挑む場所：🗺 選んだ地域をめぐる" },
   valhallaArenaNote: {
     world: "ふつうのランと同じく、世界の地域を1つずつ滅ぼしていく。世界を呑み尽くしたら、また新しい世界へ。",
     regions: "下で選んだ地域だけを、混ぜた順に1つずつ滅ぼしていく。滅ぼすたびに時代が1つ進む。押すたびに挑む場所が替わる。",
-    starfort: "始まってすぐ、回る星形の巨城と戦う。角（稜堡）は1つずつがボス並みに強い。滅ぼすたびに時代が1つ進み、また巨城から。",
   },
   valhallaTakeControl: "✋ 自分で操作する",
   // v3.271.0（DT-642 5回目）: 入るとすぐ出るメニュー（このまま眺める／戦場を整える／選んでいる群れ）と一時停止の窓
@@ -457,7 +451,7 @@ const STRINGS = {
   valhallaSetupHint: "挑む場所・敵の出方と AI の調整。🔒の項目は竜晶で解放する（解放はどの群れでも使える）。AI の値は群れごとに残る。挑む場所・地域・敵の出方を変えたら、戻るときにランを始め直す。",
   // v3.274.0（DT-642 6回目）: 出る地域・敵の出方（竜晶で解放）と、URL での共有
   valhallaFieldHead: "戦場（🔒は竜晶で解放）",
-  valhallaArenaShort: { world: "🌍 世界をめぐる", regions: "🗺 選んだ地域", starfort: "⭐ 星形の巨城" },
+  valhallaArenaShort: { world: "🌍 世界をめぐる", regions: "🗺 選んだ地域" },
   valhallaEnemyLabel: { normal: "敵の出方：ふつう", boss: "敵の出方：👑 ボスラッシュ", mob: "敵の出方：⚔ 雑魚ラッシュ" },
   valhallaEnemyNote: {
     normal: "ふつうのランと同じ。押すたびに敵の出方が替わる。",
@@ -713,18 +707,17 @@ const STRINGS_EN = {
   valhallaRow: (result, nations, lv, flock, date) => `${result} · ${nations} nations · Lv.${lv} · flock ${flock} · ${date}`,
   valhallaSpecials: (names) => `Specials: ${names}`,
   valhallaSaved: "Your flock now rests in Valhalla",
-  valhallaArenaLabel: { world: "Battlefield: 🌍 Roam the world", regions: "Battlefield: 🗺 Chosen regions", starfort: "Battlefield: ⭐ Star Fortress" },
+  valhallaArenaLabel: { world: "Battlefield: 🌍 Roam the world", regions: "Battlefield: 🗺 Chosen regions" },
   valhallaArenaNote: {
     world: "Destroy the regions of the world one by one, like a normal run. When the world is devoured, a new one begins.",
     regions: "Destroy only the regions chosen below, one by one in shuffled order. The era advances each time. Tap to switch the battlefield.",
-    starfort: "Fight the rotating Star Fortress right away. Every bastion is as strong as a boss. Each time it falls, the era advances and the fortress returns.",
   },
   valhallaTakeControl: "✋ Take control",
   valhallaWatch: "▶ Keep watching",
   valhallaSetup: "⚙ Prepare the battlefield",
   valhallaSetupHint: "Battlefield and AI tuning. AI settings are unlocked with crystals (for every flock); their values are kept per flock. If you change the battlefield, the run restarts when you go back.",
   valhallaFieldHead: "Battlefield (🔒 unlock with crystals)",
-  valhallaArenaShort: { world: "🌍 Roam the world", regions: "🗺 Chosen regions", starfort: "⭐ Star Fortress" },
+  valhallaArenaShort: { world: "🌍 Roam the world", regions: "🗺 Chosen regions" },
   valhallaEnemyLabel: { normal: "Enemies: normal", boss: "Enemies: 👑 Boss rush", mob: "Enemies: ⚔ Mob rush" },
   valhallaEnemyNote: {
     normal: "Same as a normal run. Tap to switch how enemies appear.",

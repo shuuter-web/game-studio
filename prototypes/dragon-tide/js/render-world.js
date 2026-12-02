@@ -18,7 +18,6 @@ function collectFrameMarkedSettlements() {
   f.emplacements.length = 0; f.ramparts.length = 0; f.dams.length = 0;
   for (const st of settlements) {
     if (!st || st.fallen) continue;
-    if (st._starHidden) continue;   // v3.218.0（案帳 DT-034）: 星形の巨城の開いていない段（地図の外に置いてある）は印を描かない
     if (st.isEggBearer) f.eggBearers.push(st);
     if (st._townRole === "granary" || (st._townRole === "dragonCage" && !st._cageOpened)) f.granaries.push(st);   // v3.175.0: 竜檻も屋根に卵の印
     if (st.isFirework) f.fireworks.push(st);
@@ -59,7 +58,6 @@ function render(now) {
 
   drawAsteroids();     // v1.5.0: 小惑星帯の岩塊とその上の町（動くので毎フレーム描く）
   drawBeachCrabs();    // v3.169.0（案帳 DT-293）: ヤドカリと背の家・城ヤドカリの体（城の絵は次の drawBossCitadel）
-  drawStarfort();      // v3.218.0（案帳 DT-034）: 星形の巨城（回るので毎フレーム描く。天守の絵は次の drawBossCitadel）
   drawBossCitadel();   // v0.7: ボス城塞スプライト（静的レイヤーのボス円の上に重ねる）
   drawRampartFansAndGuns();   // 案帳 DT-499: 台座の上で回る前哨堡の砲（地面の射界の扇は DT-499 手直しで撤去）
 
@@ -300,7 +298,6 @@ function drawBossCitadel() {
   if (boss._swordBoss) { if (!boss.fallen) drawSwordBoss(boss); return; }
   if (boss._queenFlower) return;   // v3.147.0（案帳 DT-339）: 女王花の芯は花びらの上に描く（drawFlowerUnder → drawQueenFlower）
   if (boss._crabSub) return;       // v3.169.0（案帳 DT-293）: 海に潜っている城ヤドカリは描かない（波紋と泡は drawBeachBoss）
-  if (boss._starHidden) return;    // v3.218.0（案帳 DT-034）: 星形の巨城の天守は3段目を落とすまで出てこない
   if (boss._mushBoss) { drawMushBoss(boss); return; }   // v3.134.0（案帳 DT-554）: 倒れた後も灰色にしぼんだ笠を描く   // v3.126.0（DT-535 手直し）   // v3.81.0: 倒れたら岩の山（crumbleRockGiant）だけが残る
   if (boss.fallen) return;
   if (worldShape === SHAPE_METRO && drawMetroTower(boss)) return;   // v3.22.0: 首都は巨大な高層ビル
@@ -402,7 +399,6 @@ function drawSettlementHPBars() {
     const settlement = settlements[s];
     if (settlement.fallen) continue;
     if (settlement._crabSub) continue;   // v3.169.0（案帳 DT-293）: 潜っている城ヤドカリ
-    if (settlement._starHidden) continue;   // v3.218.0（案帳 DT-034）: 開いていない段・出る前の天守
 
     // ビューポート外の建物はスキップ
     if (settlement.wx < bounds.minX || settlement.wx > bounds.maxX ||

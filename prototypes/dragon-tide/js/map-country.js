@@ -1402,7 +1402,6 @@ function generateStageLayout(stageIndex) {
   resetMushroom();   // v3.130.0（案帳 DT-551）: 前のワールドの里・胞子玉を捨てる
   resetFlowerGarden();   // v3.147.0（案帳 DT-339）: 前のワールドの花・蔓を捨てる
   resetBeach();   // v3.169.0（案帳 DT-293）: 前のワールドの海・ヤドカリを捨てる
-  resetStarfort();   // v3.218.0（案帳 DT-034）: 前のワールドの巨城を捨てる
   if (worldShape === SHAPE_BEACH) planBeach();   // 波打ち際と岩場の形（首都・町より先に決める。町はこの間にだけ建つ）
   resetBombland();   // v3.146.0（案帳 DT-333）: 前のワールドの爆弾玉・臼砲を捨てる
   swordPath = []; swordBamboo = []; swordFx.length = 0;   // v3.122.0（案帳 DT-535）: 剣の道・竹林・斬りの跡
@@ -1436,7 +1435,6 @@ function generateStageLayout(stageIndex) {
                     : worldShape === SHAPE_SKYLAND   ? placeSkylandTownCenters(townWanted, boss)   // v3.78.0: 浮島の格子に1町ずつ
                     : worldShape === SHAPE_SWORD     ? placeSwordTownCenters(townWanted, boss)     // v3.122.0: 剣の道の両脇に並べる
                     : worldShape === SHAPE_BEACH     ? placeTownCenters(townWanted, boss.wx, boss.wy).filter(c => beachOnLand(c.x, c.y, BEACH_TOWN_MARGIN))   // v3.169.0（案帳 DT-293）: 砂浜の上だけ
-                    : worldShape === SHAPE_STARFORT  ? []   // v3.218.0（案帳 DT-034）: 街は無い（巨城の部位だけ）
                     : placeTownCenters(townWanted, boss.wx, boss.wy);
 
   mapFingerprintMark("町", townCenters);   // 案帳 DT-602: 町の中心
@@ -1449,7 +1447,7 @@ function generateStageLayout(stageIndex) {
     townRoadEdges = buildFrontlineRoadNetwork(townCenters, boss, frontlinePlan);
   } else if (worldShape === SHAPE_SANCTUARY) {
     townRoadEdges = buildSanctuaryRoadNetwork(townCenters, boss);
-  } else if (worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_SKYLAND || worldShape === SHAPE_BEACH || worldShape === SHAPE_STARFORT) {
+  } else if (worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_SKYLAND || worldShape === SHAPE_BEACH) {
     townRoadEdges = [];   // v3.169.0: 宿借りの浜の町はヤドカリの背で歩き回るので、町どうしを結ぶ道は無い   // 岩塊どうしは道でつながらない／大都会は碁盤の目の道路を別に焼く／v3.78.0: 浮島どうしも道でつながらない
   } else if (worldShape === SHAPE_RAILWAY) {
     townRoadEdges = buildRailwayRoadNetwork(townCenters, boss);
@@ -1571,7 +1569,7 @@ function generateStageLayout(stageIndex) {
   // placeCapitalDistrict は config が必要なため、ここで仮実行して座標を取得する。
   // 首都建物と重なるクラスタ建物は remove してから result に残す。
   // v0.56: 首都区画は同じ文明の建築のまま、最初から最大段階で固定。
-  let capitalBuildings = worldShape === SHAPE_STARFORT ? [] : placeCapitalDistrict(boss, config);   // v3.218.0（案帳 DT-034）: 首都は巨城の真ん中の天守だけ
+  let capitalBuildings = placeCapitalDistrict(boss, config);
   // v3.22.0: 大都会は首都区画も碁盤の目の上。道路に掛かる首都の建物は建てない（高層ビル本体は残す）
   if (worldShape === SHAPE_METRO) capitalBuildings = capitalBuildings.filter(b => !metroOnRoad(b.wx, b.wy, b.radius * 0.6));
   for (const b of capitalBuildings) b._fixedTier = maxPowerTier();
@@ -1792,7 +1790,7 @@ function generateStageLayout(stageIndex) {
     for (const t of placeMiniFlames(result)) flameTowers.push(t);   // v3.193.0（案帳 DT-611）: 町の小さな火炎の砲
   }
   // 卵持ちフラグをステージ全体に散らばらせて付与する（町ごとに均等割当）。
-  if (result.length > 0) assignEggBearers(result);   // v3.218.0（案帳 DT-034）: 町の無い地域（星形の巨城）では配る建物が無い
+  if (result.length > 0) assignEggBearers(result);
   mapFingerprintMark("役", result);   // 案帳 DT-602: 首都区画と重なる棟を退け、城壁・役割の建物を置いた後
   // v1.4.0: 防衛線の本土は卵が多い（長城を抜けた先がご褒美＝成長のスパイク）
   if (frontlinePlan) {
@@ -1890,7 +1888,6 @@ function generateStageLayout(stageIndex) {
     if (onStartStream(b.wx, b.wy, (b.radius || 0) + 4)) return false;      // v3.68.0
     if (worldShape === SHAPE_CONTINENT) return true;
     if (worldShape === SHAPE_ASTEROIDS) return false;   // 宇宙に地面は無い＝散らばった家も無い
-    if (worldShape === SHAPE_STARFORT) return false;    // v3.218.0（案帳 DT-034）: 巨城のまわりは草地（散らばった家も無い）
     if (worldShape === SHAPE_SKYLAND) return skyIslandAt(b.wx, b.wy, (b.radius || 0) + 6) >= 0;   // v3.78.0: 雲海に家は建たない。島の上だけ
     if (worldShape === SHAPE_METRO) return false;       // v3.22.0: 大都会は区画の建物だけ（道路に家を建てない）
     if (worldShape === SHAPE_BEACH) return beachOnLand(b.wx, b.wy, (b.radius || 0) * BEACH_SHELL_SCALE + BEACH_LAND_MARGIN);   // v3.169.0: 海・岩場に家は建たない
@@ -1971,7 +1968,7 @@ function generateStageLayout(stageIndex) {
   mapFingerprintMark("田", result);   // 案帳 DT-602: 竜の檻・田園の後
   terrainObstacles = generateTerrainObstacles(result, boss);
   if (worldShape === SHAPE_WASTELAND) terrainObstacles = terrainObstacles.filter(o => o.type !== "lake");   // v3.77.0（案帳 DT-509）: 乾いた荒地に湖は無い（岩山は残す）
-  if (worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_SKYLAND || worldShape === SHAPE_BEACH || worldShape === SHAPE_STARFORT) terrainObstacles = [];   // v3.169.0: 浜に岩山・湖は無い（岩場は beachPlan）   // v1.5.0: 宇宙に岩山・湖は無い／v3.22.0: 都会に空き地は無い
+  if (worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_SKYLAND || worldShape === SHAPE_BEACH) terrainObstacles = [];   // v3.169.0: 浜に岩山・湖は無い（岩場は beachPlan）   // v1.5.0: 宇宙に岩山・湖は無い／v3.22.0: 都会に空き地は無い
   // v2.0.0: 岩山が線路を塞ぐと「通れないはずの線路を列車が走る」ことになる
   if (worldShape === SHAPE_RAILWAY) {
     terrainObstacles = terrainObstacles.filter(o => !onRail(o.wx, o.wy, RAIL_CLEAR + (o.radius || 0)));
@@ -1979,7 +1976,7 @@ function generateStageLayout(stageIndex) {
 
   // v0.17: 森（非ブロッキングの自然装飾。竜は上を飛ぶ）を空白地帯へ散布
   forestClusters = generateForests(result, boss);
-  if (worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_WASTELAND || worldShape === SHAPE_SKYLAND || worldShape === SHAPE_BEACH || worldShape === SHAPE_STARFORT) forestClusters = [];   // v3.77.0: 荒地に森は無い
+  if (worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_WASTELAND || worldShape === SHAPE_SKYLAND || worldShape === SHAPE_BEACH) forestClusters = [];   // v3.77.0: 荒地に森は無い
 
   // v3.18.0: 大樹海の樹冠（見た目だけ）。町ごとに覆う量を決めるので建物の後、
   // 森の伏兵が樹冠の下に隠れるので動く敵の前に敷く。他の地域では前の樹冠を消す
@@ -2062,7 +2059,6 @@ function generateStageLayout(stageIndex) {
   if (worldShape === SHAPE_FLOWER) attachQueenFlower(boss);    // v3.147.0（案帳 DT-339）: 首都は王宮を飲み込んだ女王花
   if (worldShape === SHAPE_MUSHROOM) attachMushBoss(boss);     // v3.134.0（案帳 DT-554）: 首都は動かない大キノコ「大笠茸」
   if (worldShape === SHAPE_BEACH) { buildBeachCrabs(result); attachBeachBoss(boss); }   // v3.169.0（案帳 DT-293）: 家をヤドカリに載せる・首都は城ヤドカリ
-  if (worldShape === SHAPE_STARFORT) buildStarfort(result, boss, config, stageIndex);   // v3.218.0（案帳 DT-034）: 星形の巨城（稜堡・石垣の部品）と、隠れた天守
   mapFingerprintMark("終", result);   // 案帳 DT-602: できあがった地図（岩山・森・動く敵・花火要塞の後）
 
   return result;

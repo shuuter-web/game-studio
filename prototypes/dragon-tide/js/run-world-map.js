@@ -43,15 +43,13 @@ const STRINGS = {
     beacon: "烽火の連なる丘陵",   // v3.273.0（案帳 DT-612）: 雲を突く峰の国は没にした
     // 9回目で新しく足した地域（ゲーム本体にはまだ無い。無人列車の走る軌道に変わる元）
     mine: "トロッコの走る鉱山の谷",
-    // 13回目（v3.218.0・案帳 DT-034）で足した地域
-    starfort: "星形の巨城",
   },
   // 地図に書く地名（区画に収まる短さ）
   mapLabels: {
     continent: "平原", riverline: "大河", citadel: "城塞都市", frontline: "長城", forest: "大樹海", badlands: "荒地",
     serpent: "蛇神の密林", mushroom: "キノコの里", flower: "花の園", metro: "大都会", railway: "軌道", bomb: "爆弾玉の国", asteroids: "小惑星帯",
     sanctuary: "祠の結界", beach: "宿借りの浜", plateau: "光線の高原", skyland: "浮き城", heroland: "英雄の王国", swordway: "剣の道",
-    beacon: "烽火の丘", mine: "鉱山の谷", starfort: "星形の巨城",
+    beacon: "烽火の丘", mine: "鉱山の谷",
   },
   // 地図のひな形の名前（サンプルの設定に出すだけ）
   templateNames: { broad: "横に広い大陸", isthmus: "地峡でつながる二つの大陸", slant: "斜めにのびる島", tall: "縦に長い大陸", round: "丸みのある大きな島" },
@@ -193,13 +191,6 @@ const STRINGS = {
       { title: "坑道の国", lore: "山の腹に坑道が掘られ、鉱夫の掛け声が谷に響く。" },
       { title: "トロッコの谷", lore: "坑道から谷底までレールが敷かれ、鉱石を積んだトロッコがひっきりなしに下りてくる。" },
       { title: "鉄の鉱都", lore: "掘り抜かれた山の下に鉄の街が広がり、昇降機は夜も止まらない。" },
-    ],
-    // 13回目（v3.218.0・案帳 DT-034）で足した地域
-    starfort: [
-      { title: "星形の砦", lore: "野にぽつんと星の形の砦が建ち、民はみな砦の中で暮らす。" },
-      { title: "星形の巨城", lore: "砦は国じゅうを呑むほどに広がり、石の星がゆっくりと回り始めた。" },
-      { title: "三重の星城", lore: "星の内にまた星が築かれ、角ごとに大砲と火の筒が据えられる。" },
-      { title: "鋼の星城", lore: "鋼で鎧った星が三重に回り、真ん中の天守は一度も破られたことがない。" },
     ],
   },
   // ここから下の説明文（フレーバー）は物語の声だけで書く。操作の案内は guide に分ける（11/22 手直し）
@@ -452,7 +443,7 @@ const REGION_COLORS = {
   badlands: "#d6b77c", serpent: "#9fbb7a", mushroom: "#d4a7a2", flower: "#c8a6c4",
   metro: "#b8b8b0", railway: "#c99d74", bomb: "#c9a066", asteroids: "#3b3554",
   sanctuary: "#c2b6cc", beach: "#e2d0a0", plateau: "#b9aa96", skyland: "#c3d5dd", heroland: "#cfab9c", swordway: "#aeb6be",
-  beacon: "#c7b98e", mine: "#b9a68a", starfort: "#b7b2a2",
+  beacon: "#c7b98e", mine: "#b9a68a",
 };
 const INK = "#4a321c";
 const INK_SOFT = "rgba(74, 50, 28, 0.55)";
@@ -486,7 +477,6 @@ const WORLD_RULES = {
 const BASE_REGIONS = ["continent", "riverline", "citadel", "frontline", "forest", "badlands", "serpent", "mushroom", "flower",
   "sanctuary", "beach", "heroland", "swordway", "beacon", "skyland", "mine"];
   // v3.273.0（案帳 DT-612・12/1 Shooter「峰の国は没にして、浮き城の空は最初から出るように」）: 峰の国を外し、その場所に浮き城の空を土台として入れた
-  // v3.236.0（DT-034 手直し・11/26 Shooter「通常のステージからはカットして下さい」）: 星形の巨城は土台から外した（ヴァルハラの「挑む場所」だけ）
 
 // ④ 特殊な地域に変わる表。candidates は前から順に、そのランでまだ出ていないものを使う（1ランに同じ地域は1度）
 // 変わるのは「この回の初めからその地域だった国」だけ（1回に2段跳びで変わらない）
@@ -1155,18 +1145,6 @@ function terrainMarks(regionKey, cellIndex) {
       out += `<path d="M${cx - 18},${cy - 12} h7 l-1,4 h-5Z" fill="#6a5a48" stroke="${INK}" stroke-width="0.5"/><circle cx="${cx - 16}" cy="${cy - 7.5}" r="0.9" fill="${INK}"/><circle cx="${cx - 12}" cy="${cy - 7.5}" r="0.9" fill="${INK}"/>`;
       break;
     }
-    // ---- 13回目（v3.218.0・案帳 DT-034）で足した地域 ----
-    case "starfort":
-      // 堀に囲まれた星形の城（五稜郭のような形）
-      each(3, (x, y) => {
-        let pts = "";
-        for (let k = 0; k < 10; k++) {
-          const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 === 0 ? 9 : 4.6;
-          pts += `${(x + Math.cos(a) * r).toFixed(1)},${(y + Math.sin(a) * r).toFixed(1)} `;
-        }
-        return `<polygon points="${pts.trim()}" fill="#9a958a" stroke="#4f6f7a" stroke-width="1.6"/><polygon points="${pts.trim()}" fill="none" stroke="${INK}" stroke-width="0.5"/><circle cx="${x}" cy="${y}" r="1.4" fill="#9a2a1a"/>`;
-      });
-      break;
     default:
       break;
   }
@@ -1498,7 +1476,7 @@ const REGION_CHOICE_COUNT = 3;
 const INITIAL_REGIONS     = [SHAPE_CONTINENT, SHAPE_RIVERLINE, SHAPE_CITADEL, SHAPE_FRONTLINE, SHAPE_SANCTUARY, SHAPE_ASTEROIDS,
                              SHAPE_FOREST, SHAPE_METRO, SHAPE_PLATEAU, SHAPE_HEROLAND, SHAPE_WASTELAND,
                              SHAPE_SKYLAND, SHAPE_SERPENT, SHAPE_SWORD, SHAPE_MUSHROOM, SHAPE_BOMB, SHAPE_FLOWER, SHAPE_BEACH, SHAPE_HILLS,
-                             ];   // v3.236.0: 星形の巨城は外した（ヴァルハラ専用・案帳 DT-034 手直し）   // v3.218.0: 星形の巨城も最初から（案帳 DT-034）   // v3.193.0: 烽火の連なる丘陵も最初から（案帳 DT-611）   // v3.169.0: 宿借りの浜も最初から（案帳 DT-293）   // v3.147.0: 竜食い花の園も最初から（案帳 DT-339）   // v3.146.0: 爆弾玉の国も最初から（案帳 DT-333）   // v3.130.0: 増えるキノコの里も最初から（案帳 DT-551）   // v3.122.0: 剣の道の国も最初から（案帳 DT-535）   // v3.102.0: 蛇神の国も最初から（案帳 DT-180）   // v3.78.0: 浮き城の空も最初から（案帳 DT-124）   // v3.77.0: 巨岩信仰の荒地も最初から（案帳 DT-509）／v3.34.0: 光線の高原も最初から／v3.35.0: 英雄の国も   // v3.22.0: 大都会も最初から   // v3.17.0: 大樹海も最初から（列車以外は最初から全部の方針どおり）
+                             ];   // v3.193.0: 烽火の連なる丘陵も最初から（案帳 DT-611）   // v3.169.0: 宿借りの浜も最初から（案帳 DT-293）   // v3.147.0: 竜食い花の園も最初から（案帳 DT-339）   // v3.146.0: 爆弾玉の国も最初から（案帳 DT-333）   // v3.130.0: 増えるキノコの里も最初から（案帳 DT-551）   // v3.122.0: 剣の道の国も最初から（案帳 DT-535）   // v3.102.0: 蛇神の国も最初から（案帳 DT-180）   // v3.78.0: 浮き城の空も最初から（案帳 DT-124）   // v3.77.0: 巨岩信仰の荒地も最初から（案帳 DT-509）／v3.34.0: 光線の高原も最初から／v3.35.0: 英雄の国も   // v3.22.0: 大都会も最初から   // v3.17.0: 大樹海も最初から（列車以外は最初から全部の方針どおり）
 
 let runStageIndex  = 0;          // 0..RUN_STAGES-1（＝時代）。v3.185.0（DT-610）: 選んだ国の時代（ステージの番号とは別）
 

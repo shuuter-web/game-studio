@@ -84,7 +84,6 @@ function updateBossArt(dt) {
   if (!boss || boss.fallen) return;
   if (boss._worldTree) return;   // v3.19.0: 巨大樹は灯と心臓の魔法で戦う（updateWorldTree）
   if (worldShape === SHAPE_SWORD) return;   // v3.122.0（案帳 DT-535）: 剣の道の国の首都は撃たない（剣鬼の技だけ。updateSwordCapital）
-  if (boss._starHidden) return;   // v3.218.0（案帳 DT-034）: 出る前の天守は撃たない
   if (boss._mushBoss || boss._queenFlower || boss._crabBoss) return;   // v3.134.0（案帳 DT-554）: 大笠茸は胞子の雨と菌糸の線だけ（updateMushBoss）／v3.147.0: 女王花は吸い込みだけ／v3.169.0: 城ヤドカリははさみだけ
 
   bossArtTimer -= dt;
@@ -186,7 +185,7 @@ function fireBossArt(boss, art, cx, cy, ang, color) {
   }
 }
 
-/** ボスの衝撃波を src の位置から出す（半径 radius の中の竜を弾き飛ばす）。v3.236.0: 星形の巨城の角も使う */
+/** ボスの衝撃波を src の位置から出す（半径 radius の中の竜を弾き飛ばす） */
 function emitNovaFrom(src, radius, color) {
   const r2 = radius * radius;
   shockwaveFxList.push({ x: src.wx, y: src.wy, maxR: radius, life: SHOCKWAVE_FX_DURATION, color });
@@ -212,7 +211,6 @@ function updateBossNova(dt) {
   const boss = settlements[bossSettlementIdx];
   if (!boss || boss.fallen) return;
   if (boss._worldTree) return;   // v3.19.0
-  if (boss._starHidden) return;   // v3.218.0（案帳 DT-034）: 出る前の天守は衝撃波を出さない
   if (boss._mushBoss || boss._queenFlower || boss._crabBoss) return;   // v3.134.0（案帳 DT-554）: 大笠茸は胞子の雨と菌糸の線だけ／v3.147.0: 女王花も／v3.169.0: 城ヤドカリも
 
   bossNovaTimer -= dt;
@@ -626,7 +624,7 @@ function updateBossReinforcements(dt) {
   releaseMarchingReinforcements(dt);
   if (bossSettlementIdx < 0) return;
   const boss = settlements[bossSettlementIdx];
-  if (!boss || boss.fallen || boss._starHidden) return;   // v3.218.0（案帳 DT-034）: 出る前の天守は増援を出さない
+  if (!boss || boss.fallen) return;
 
   // 出撃待ちを時間差で画面外へ出す（1体ずつ・別々の方向から）
   for (let i = bossReinforceQueue.length - 1; i >= 0; i--) {

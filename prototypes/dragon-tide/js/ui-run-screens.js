@@ -8,7 +8,7 @@
 
 /** v3.185.0（DT-610）: ステージとステージの間は、地域3択の代わりに世界図を出す（関数の名前は呼ぶ所が多いので前のまま） */
 function showRegionPick() {
-  if (valhallaArenaShape() !== null) { valhallaArenaNext(); return; }   // v3.236.0（DT-034 手直し）: 巨城を滅ぼしたら、時代を1つ進めてまた巨城
+  if (valhallaArenaShape() !== null) { valhallaArenaNext(); return; }   // v3.274.0（DT-642 6回目）: ヴァルハラの「選んだ地域をめぐる」は世界図を通らず次の地域へ
   if (!WORLD_MAP.world) rebuildRunWorld();
   regionPicking = true;
   worldMapShowing = true;

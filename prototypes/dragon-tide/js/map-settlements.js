@@ -60,11 +60,7 @@ function shapeStartPoint(shape, w, h) {
     return { x: 320, y: h - 320 };   // 左下の角（首都は中心か、v3.116.0 から右上寄り＝CAPITAL_FAR_SHAPES）
   }
   if (shape === SHAPE_FRONTLINE || shape === SHAPE_SANCTUARY) return { x: w * 0.5, y: h - 250 };   // 下辺の中央
-  if (shape === SHAPE_BEACH) return { x: 320, y: BEACH_START_Y };
-  if (shape === SHAPE_STARFORT) {   // v3.236.0（DT-034 手直し「いきなりボスから」）: 外の段の先端のすぐ外（左下の向き）
-    const d = (STARFORT_TIERS[0].ro + STARFORT_START_GAP) / Math.SQRT2;
-    return { x: w * 0.5 - d, y: h * 0.5 + d };
-  }   // v3.169.0（案帳 DT-293）: 左の辺の真ん中（上は海、下は岩場）
+  if (shape === SHAPE_BEACH) return { x: 320, y: BEACH_START_Y };   // v3.169.0（案帳 DT-293）: 左の辺の真ん中（上は海、下は岩場）
   return { x: 250, y: h * 0.5 };                                      // 左端中央（従来どおり）
 }
 
@@ -1140,9 +1136,8 @@ function placeBossBuilding(stageIndex, config) {
   const bossTheme = config.boss;
   // v1.2.0: 城塞都市は真ん中、線状都市は上流の端（川のほとり）
   // v3.116.0（案帳 DT-534）: 真ん中に意味がある地域（城塞の同心円・結界の四方の祠・小惑星帯の公転・軌道の放射路線）だけ真ん中に残す
-  // v3.218.0（案帳 DT-034）: 星形の巨城も真ん中（巨城が地図の大半を占め、天守はその中心）
   if (worldShape === SHAPE_CITADEL || worldShape === SHAPE_SANCTUARY ||
-      worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_RAILWAY || worldShape === SHAPE_STARFORT) {
+      worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_RAILWAY) {
     return makeBossBuilding(WORLD_W * 0.5, WORLD_H * 0.5, stageIndex, bossTheme);
   }
   // v3.116.0（案帳 DT-534・Shooter「基本スタート地点から遠くがボスの方が順当に街の強さを上げていける」）:
@@ -1457,7 +1452,6 @@ function generateWallRing(boss, stageIndex) {
   if (worldShape === SHAPE_BOMB) return [];   // v3.146.0（案帳 DT-333）: 爆弾玉の国の首都は四角い城壁（generateBombFort）。輪の城壁は張らない
   if (worldShape === SHAPE_FLOWER) return [];   // v3.147.0（案帳 DT-339）: 女王花は城壁ではなく花びら12枚が守る
   if (worldShape === SHAPE_BEACH) return [];    // v3.169.0（案帳 DT-293）: 城ヤドカリは海へ歩くので、地面に輪の城壁は張らない
-  if (worldShape === SHAPE_STARFORT) return [];   // v3.218.0（案帳 DT-034）: 天守を守るのは巨城の段（輪の城壁は張らない）
   boss = capitalAnchor(boss);   // v2.4.0: 軌道の首都は動く。城壁は生成時の中心に張る
 
   const result = [];
@@ -1504,9 +1498,6 @@ const BEACH_START_Y       = 4600;        // 開始地点の高さ（海と岩場
 
 const BEACH_BOSS_X_SWAY   = 500;         // 首都を浜の右の端から内へずらす幅（v3.182.0: 真ん中に置くのをやめた）
 const BEACH_BOSS_Y_SWAY   = 250;
-
-// 群れの始まりは外の段の先端のすぐ外（左下の向き）＝始まってすぐ巨城と戦う
-const STARFORT_START_GAP  = 420;
 
 const TERRAIN_COUNT_MIN   = 5;
 const TERRAIN_COUNT_MAX   = 9;

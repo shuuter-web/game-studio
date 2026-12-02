@@ -91,11 +91,8 @@ const STAGE_SHAPES = [
   // 群れが近づくと体の左右（横）へ歩いて逃げる。海に入ると潜って別の浜へ上がる。スタートは左の辺の真ん中、首都＝城ヤドカリは浜の真ん中
   { id: "beach",     w: 8400, h: 8400,  icon: "🦀" },
   { id: "beacon",    w: 8400, h: 8400,  icon: "⛰" },   // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵（id は世界図の地域の名前に合わせる）
-  // v3.218.0: 星形の巨城（正方形・案帳 DT-034 1回目）… 街が無い。地図の大半を星形の巨大な要塞1つが占め、ゆっくり回る。
-  // 稜堡（星の角）の先端の塔を1つずつ落とすと、内の小さい星（3段）、最後に真ん中の天守（首都）が出る
-  // v3.236.0（DT-034 手直し・11/26 Shooter「もっと狭くして、角は全部ボスくらい強くして、いきなりボスから始まる感じでヴァルハラモードで使う」）:
-  // 地図を 8400→4800 に狭め、石垣（崩していく作業）を外し、稜堡の先端の塔を1つずつボス並みにした。通常の地域選び（世界図）からは外し、ヴァルハラの「挑む場所」とデバッグからだけ出す
-  { id: "starfort",  w: 4800, h: 4800,  icon: "⭐" },
+  // v3.218.0〜v3.277.x にあった星形の巨城（id "starfort"・番号 20・案帳 DT-034）は v3.278.0 でカットした（12/2 Shooter「完全に没」）。
+  // 末尾だったので、ほかの地域の番号は変わらない。前の版の途中セーブ・記録に残った番号 20 は clampShape が大陸に読み替える
 ];
 const SHAPE_CONTINENT = 0;
 const SHAPE_RIVERLINE = 1;
@@ -114,7 +111,6 @@ const SHAPE_SERPENT   = STAGE_SHAPES.findIndex(sh => sh.id === "serpent");
 const SHAPE_FLOWER    = STAGE_SHAPES.findIndex(sh => sh.id === "flowergarden");   // v3.147.0（案帳 DT-339）
 const SHAPE_BEACH     = STAGE_SHAPES.findIndex(sh => sh.id === "beach");          // v3.169.0（案帳 DT-293）
 const SHAPE_HILLS     = STAGE_SHAPES.findIndex(sh => sh.id === "beacon");         // v3.193.0（案帳 DT-611）
-const SHAPE_STARFORT  = STAGE_SHAPES.findIndex(sh => sh.id === "starfort");       // v3.218.0（案帳 DT-034）
 
 const SHAPE_BOMB      = STAGE_SHAPES.findIndex(sh => sh.id === "bombland");   // v3.146.0（案帳 DT-333）
 const SHAPE_MUSHROOM  = STAGE_SHAPES.findIndex(sh => sh.id === "mushroom");   // v3.130.0（案帳 DT-551）

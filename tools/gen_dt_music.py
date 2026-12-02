@@ -244,13 +244,6 @@ SONGS = {
                  theme="0:4 4:4 7:8 | 6:6 3:2 1:8 | 5:4 7:4 9:8 | 8:12 r:4 | 7:4 4:4 2:4 4:4 | 6:8 3:8 | 5:6 2:2 0:8 | 4:16"),
         dragon=dict(lead="choir", octave=0, chords="0m 0m 5M 5M 3m 3m 4M 4M",
                     theme="0:8 2:8 | 4:6 2:2 0:8 | 5:8 2:8 | 0:16 | 3:8 5:8 | 7:6 5:2 3:8 | 6+:8 4:8 | 1:8 4:8")),
-    "starfort": dict(name="星形の巨城", mood="壮麗な宮廷と攻城の緊迫（短調）。オルガン・弦・ティンパニ、竜は金管の行進", mode="aeolian", tonic=62, tempo=90,
-        groove="baroque", bass="root4", counter="flow16",
-        pal=dict(counter="harp", double="choir", doubleOctave=0, bassInst="bass", drive="strings", driveDrum="timpani"),
-        civ=dict(lead="organ", octave=12, chords="0m 4M 5M 2M 3m 0m 3m 4M",
-                 theme="7:4 6+:4 7:8 | 8:8 4:8 | 5:4 7:4 9:8 | 6:6 4:2 2:8 | 3:4 5:4 7:8 | 9:6 7:2 4:8 | 5:8 3:8 | 4:4 6+:4 8:8"),
-        dragon=dict(lead="brass", octave=-12, chords="0m 5M 6M 4M 0m 5M 6M 4M",
-                    theme="0:4 2:4 4:4 7:4 | 5:8 2:8 | 6:6 3:2 1:8 | 6+:8 4:8 | 7:6 4:2 2:8 | 5:4 7:4 9:8 | 8:8 6:8 | 4:16")),
 }
 
 WARN = []

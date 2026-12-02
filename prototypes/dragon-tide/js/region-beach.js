@@ -95,7 +95,7 @@ function crabBossSettlement() {
   return b && b._crabBoss ? b : null;
 }
 /** 潜っている（当たらない・撃たない・描かない）建物か */
-function beachHidden(s) { return !!s && (s._crabSub || (s._crab && s._crab.sub > 0) || starfortHidden(s)); }   // v3.218.0（案帳 DT-034）: 星形の巨城の開いていない段・出る前の天守も同じく当たらない・撃たない
+function beachHidden(s) { return !!s && (s._crabSub || (s._crab && s._crab.sub > 0)); }
 function beachCrabAlive(crab) { for (const b of crab.buildings) if (!b.fallen) return true; return false; }
 
 function attachBeachBoss(boss) {
