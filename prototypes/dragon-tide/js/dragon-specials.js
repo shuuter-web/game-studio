@@ -580,7 +580,7 @@ function updateSpecials(dt) {
   updateBroadsideFx(dt);   // v3.142.0（DT-351）
   specialHitActive = false;
   updateDrumBeat(dt, drumAlive);   // v3.31.0: 軍鼓の拍は群れで1つ
-  updateFreeShards(dt);            // v3.33.0: 外れた破片（磁竜の投げ・鉄鎖のスマッシュ）はどの竜種でも動く
+  updateFreeShards(dt);            // v3.33.0: 外れた破片（念竜の投げ・鉄鎖のスマッシュ）はどの竜種でも動く
   updateShatterDebris(dt);         // v3.93.0（DT-516）: 砕けた建物の見た目だけのかけら
   updateWakeTrail(dt);      // v1.1.0: 航跡の寿命と、中に居る竜への印付け
   updateCrackBursts(dt);    // v1.1.2: ひびが入った瞬間の弾け

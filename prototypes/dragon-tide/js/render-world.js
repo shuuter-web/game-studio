@@ -147,7 +147,7 @@ function render(now) {
   drawBarrier();      // v3.96.0: 結界線の壁
   drawRecallDragons(); // v3.72.0: 還る槍の光の尾・地面の割れ
   drawChainBalls();   // v3.31.0: 鉄鎖の鎖と鉄球
-  drawMagnetShards(); // v3.31.0: 磁竜の破片
+  drawMagnetShards(); // v3.31.0: 念竜の破片
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
   drawBoids();
   drawHeatGlow();          // v3.213.0（DT-202）: いきり立つ血の熱（竜の赤い光と湯気）

@@ -61,6 +61,10 @@ GEMS = {
     "mole": ("cognac Madeira citrine gemstone: rich warm glowing golden-amber to cognac brown like dark honey held to the light "
              "(warm, luminous and saturated, NOT dull mud brown, NOT grey); the big claws are clear white quartz, the little round nose "
              "is pink rose quartz, the clods and pebbles on the back are dark smoky quartz"),
+    # DT-658（12/2）: 念竜（磁竜から改名。念力の竜・淡いピンク）。ピンク・サファイア（明るい桜色〜ローズ。ほかの竜種の石と重ならない）。
+    # 角・爪・翼の骨のクリーム色の所は白い真珠のような淡い桃色のモルガナイトにして、ピンク一色に潰さない
+    "magnet": ("brilliant pink sapphire gemstone: vivid luminous candy pink to rose pink, bright and clear (NOT purple, NOT red, "
+               "NOT dull); the pale cream parts (horns, claws, wing bones, snout) are pale peach-pink morganite"),
 }
 
 # 専用の絵が無く、別の竜種の絵を借りている竜種（index.html の DRAGON_PARTS_ALIAS と同じ）。宝石の絵はその輪郭のまま作る

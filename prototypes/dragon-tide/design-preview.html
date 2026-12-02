@@ -59,7 +59,7 @@ code{font-size:12px}
 <p>借りている別の竜種の絵（DRAGON_PARTS_ALIAS ＋ spriteTint）の代わりの、専用の胴と翼。宝石にする前に見ていただくための見本で、ゲームにはまだ入れていません。
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
-<nav><a href="#ball">塊竜（A・B・C）</a> <a href="#mole">土竜</a> <a href="#magnet">念竜（A・B・C）</a> <a href="#twin">双子竜（A・B・C）</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
+<nav><a href="#ball">塊竜（A・B・C）</a> <a href="#mole">土竜</a> <a href="#magnet">念竜</a> <a href="#twin">双子竜（A・B・C）</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
 <section id="ball"><h2>塊竜（ball）— 頭を真上から見た形に描き直した版 A・B・C（12/2 DT-656 3回目の手直し）</h2><p class="d">Shooter（11/29）「ゲームのサイズで見た時の出来は悪くなさそう」「竜の顔がこっち向きになってしまっています。アップの絵も図鑑でユーザーに見せたい」。
 金の有翼スカラベの竜の方向（磨いた金の1系統・2枚の翅の鞘の丸い甲羅・爪のある竜の脚・鷹の羽根の翼・尻尾なし）はそのままに、<strong>頭を真上から見た形</strong>（見えるのは頭のてっぺん、鼻先が前＝絵の上、目は左右の縁、角は後ろへ寝かせる）に描き直しました。
 顔が正面を向いたのは、角の間に掲げた太陽の円盤が「正面から見た護符」の構図を呼んでいたためなので、<strong>どの通りも円盤を頭の上から外し</strong>、太陽の置き場所を変えています。翼は前の版のまま（3通りで共通）。</p>
@@ -92,22 +92,13 @@ code{font-size:12px}
     wingDrawW: 30,
   },
 </pre></details></section>
-<section id="magnet"><h2>念竜（magnet）— 成竜に描き直した版 A・B・C（12/2 DT-658 4回目）</h2><p class="d">Shooter（11/29）「絵の生成指示にポケモン要素を入れない。あくまで本作のテイストで」「幼体そのものにはしない。成竜だけど幼体っぽさがあり、それは超能力を使うから生まれたアンバランスさ」「念力の光の輪は不用」「名前は念竜」。
-生成の描写から、参考にした生き物・猫・幼体（赤ちゃん・かわいい）を指す言葉を全部外し、構図と絵柄の見本をほかの竜と同じ<strong>成竜の火竜</strong>の胴・翼にして描き直しました。どれも<strong>大人の竜の体</strong>（大人の爪・鋭い角・背の棘）に、念力のせいで崩れた釣り合いを1つ入れています。色は淡いピンク（明るい所はクリームがかった桃・影はローズ・輪郭は濃い梅色）。光の輪・光の点は描いていません。尻尾はゲームが描く細い1本（見本ではピンク。入れるときにゲームの尻尾の色もピンクにする）。<strong>ゲームにはまだ入れていません</strong>（名前も選ばれてから「念竜」に変えます）。</p>
+<section id="magnet"><h2>念竜（magnet）— 決めた姿（12/2 DT-658 5回目・ゲームに入れた）</h2><p class="d">Shooter（12/2）「体はB、翼は前回の幼い竜のやつがいいと思います。進めてください。」のとおり、<strong>胴は 4回目の案 B</strong>（念力で浮くので手足が縮んだ成竜：長くたくましい胴・胸より幅の広い頭・大きな目・短い鼻面・短い手足・後ろへ反る長い角）、<strong>翼は 11/29 の幼い竜の版の翼</strong>（丸い膜・クリーム色の骨）にして、ゲームに入れた（v3.285.0）。名前は<strong>念竜</strong>、尻尾はピンク。選ばれなかった A・C の見本は消した。宝石の3段階は <a href="gem-evolution-sample.html#magnet">進化の見本</a>。</p>
 <div class="row">
-<figure><img src="assets/design_candidates/preview_magnet_A.png" alt=""><figcaption>A：念力で頭（脳）が膨らんだ。細身の成竜の体に、後ろへ丸く大きく張った頭（体に比べて大きすぎる）。翼はふつうの大きさ。頭がやや正面向きに見える</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_magnet_B.png" alt=""><figcaption>B：念力で浮くので手足と翼が縮んだ。長くたくましい成竜の胴に、胸より幅の広い大きな頭・大きな目・短い鼻面・短い手足・小さめの翼（描く幅 22。ほかは 30）、後ろへ反る長い2本の角</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_magnet_C.png" alt=""><figcaption>C：額だけが大きく前へ張り出した（念力の座）。首長めの優美な成竜の体、大きな目、後頭部に長い角とひれ。翼は大きく鋭い</figcaption></figure>
-<figure class="tiny"><div><img src="assets/design_candidates/preview_magnet_A.png" alt=""><img src="assets/design_candidates/preview_magnet_B.png" alt=""><img src="assets/design_candidates/preview_magnet_C.png" alt=""></div><figcaption>ゲームに近い大きさ（左から A・B・C）</figcaption></figure></div>
-<p class="d">図鑑の大きさ（胴・翼の絵そのまま。左から A・B・C）</p>
-<div class="parts"><img src="assets/design_candidates/dragon_magnet_body_A.png" alt=""><img src="assets/design_candidates/dragon_magnet_body_B.png" alt=""><img src="assets/design_candidates/dragon_magnet_body_C.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing_A.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing_B.png" alt=""><img src="assets/design_candidates/dragon_magnet_wing_C.png" alt=""></div>
-<div class="row"><figure><img src="assets/design_candidates/preview_magnet_new.png" alt=""><figcaption>くらべ：前の版（11/29 幼い竜。やめた版）</figcaption></figure><figure><img src="assets/design_candidates/preview_magnet_now.png" alt=""><figcaption>いま（借りている絵：影竜（紫に色寄せ））</figcaption></figure></div>
-<p class="d">絵は <code>tools/gen_dragon_design.py --v10 A|B|C body|wing</code>、並べた絵は <code>tools/compose_design_preview.py magnet:A magnet:B magnet:C</code>。</p>
-<details><summary>寸法（tools/sprite_meta.py の実測。選ばれた通りを DRAGON_PART_SPRITES に入れる値。肩は手で測った首の付け根の後ろ・胸の横）</summary><pre>  A: bodyPivot { cx: 70.4, cy: 145.2, w: 142, h: 320 }, shoulder { left: { x: 47, y: 140 }, right: { x: 94, y: 140 } }, wingAnchor { x: 319, y: 63.8 }, wingDrawW: 30
-  B: bodyPivot { cx: 69.0, cy: 160.3, w: 139, h: 320 }, shoulder { left: { x: 36, y: 142 }, right: { x: 102, y: 142 } }, wingAnchor { x: 319, y: 63.2 }, wingDrawW: 22
-  C: bodyPivot { cx: 64.5, cy: 163.9, w: 130, h: 320 }, shoulder { left: { x: 37, y: 140 }, right: { x: 92, y: 140 } }, wingAnchor { x: 319, y: 63.6 }, wingDrawW: 30
-  共通: bodyDrawH: 27（胴 dragon_magnet_body_&lt;通り&gt;.png・翼 dragon_magnet_wing_&lt;通り&gt;.png）
-</pre></details></section>
+<figure><img src="assets/design_candidates/preview_magnet_final.png" alt=""><figcaption>決めた姿（胴 B＋11/29 の翼。翼の幅 25）</figcaption></figure>
+<figure class="tiny"><div><img src="assets/design_candidates/preview_magnet_final.png" alt=""></div><figcaption>ゲームに近い大きさ</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_magnet_gem.png" alt=""><figcaption>左から：進化前（本デザイン）・原石・1回目の進化（全身カットのピンク・サファイア）・2回目の進化（念力で浮かせた白いオパールと金。見本では尾の先の飾りを胴の絵に付けている。ゲームでは動く尻尾の先）</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_magnet_B.png" alt=""><figcaption>くらべ：4回目の案 B（翼も B の小さな翼）</figcaption></figure><figure><img src="assets/design_candidates/preview_magnet_new.png" alt=""><figcaption>くらべ：11/29 の幼い竜の版（翼はこの版から）</figcaption></figure></div>
+</section>
 <section id="twin"><h2>双子竜（twin）— 華奢な姿に戻した版 A・B・C（12/2 DT-659 6回目）</h2><p class="d">Shooter（11/29）「華奢な竜が良かったのですが、元のゴツい竜に戻ってしまっています」「華奢な竜でお願いします。首はまっすぐにして下さい」。前の版（5回目）で構図の見本をがっしりした火竜の胴に替えてしまったので、<strong>細身の竜の胴</strong>（A・C は燕竜・B は隼竜）を見本に戻して描き直しました。どれも<strong>細い胸と腰・細い手足と小さな爪</strong>（エルフや妖精のような軽い姿）で、<strong>首はまっすぐ</strong>（背骨と一直線・うねらせない）。<strong>長い髭と背の半円の紋は無し</strong>。三日月の長い角は<strong>左（大きい翼の側）</strong>、右（相方の側・翼 0.6 倍）は小さな角だけ。翼は前の版のまま（細い骨に薄い膜・月と星の小さな模様）。尻尾はゲームが描く細い1本。<strong>ゲームにはまだ入れていません</strong>（選ばれてから入れます）。</p>
 <div class="row">
 <figure><img src="assets/design_candidates/preview_twin_A.png" alt=""><figcaption>A：4回目の華奢な姿のまま首だけまっすぐに。首は長め・細い胸と腰・細く長い手足</figcaption></figure>

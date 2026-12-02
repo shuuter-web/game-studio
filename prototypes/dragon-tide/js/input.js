@@ -199,7 +199,7 @@ function beginDraw(sx, sy, now) {
   const w = screenToWorld(sx, sy);
   pathPush(w.x, w.y);
   swipeSamples.length = 0; swipeSamples.push({ x: sx, y: sy, t: now });   // v3.33.0
-  magnetOnInputStart();   // v3.33.0: 磁竜はもう一度タップすると近くの破片が戻ってくる
+  magnetOnInputStart();   // v3.33.0: 念竜はもう一度タップすると近くの破片が戻ってくる
   moleRecordStroke(w.x, w.y, true);
   wispRecordStroke(w.x, w.y, true);   // v3.36.0   // v3.29.0: 土竜は描いた一筆に沿って割る
   addTrailPoint(w.x, w.y, now, true);   // DT-074 手直し: 新しい線の始まり（前の線とつながない）
@@ -267,7 +267,7 @@ function inputEnd() {
     }
     promoteTapToDraw();   // 押している間に使えなくなった：ふつうの短い一押しとして扱う（下で線を終える）
   }
-  if (inputMode === "DRAW") { const v = swipeVelocity(); magnetOnSwipe(v.x, v.y); aimOnRelease(pointerWorldX, pointerWorldY); recallOnRelease(pointerWorldX, pointerWorldY); barrierOnRelease(); sfxDrawRelease(); }   // v3.204.0（DT-624）: 離したら上りきった所から和音   // v3.64.0: 狙い火は離した所へ撃つ   // v3.33.0: 磁竜は離したときのスワイプで破片を投げる
+  if (inputMode === "DRAW") { const v = swipeVelocity(); magnetOnSwipe(v.x, v.y); aimOnRelease(pointerWorldX, pointerWorldY); recallOnRelease(pointerWorldX, pointerWorldY); barrierOnRelease(); sfxDrawRelease(); }   // v3.204.0（DT-624）: 離したら上りきった所から和音   // v3.64.0: 狙い火は離した所へ撃つ   // v3.33.0: 念竜は離したときのスワイプで破片を投げる
   isDrawing = false;
   inputMode = "NONE";
   touchRing.active = false;

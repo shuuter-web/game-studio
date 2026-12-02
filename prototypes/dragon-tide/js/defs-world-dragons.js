@@ -304,7 +304,7 @@ const ATTACK_DEFS = {
   rollcrush:      { ja: "押し潰し",   en: "Roll Crush",        kind: "roll",      recoilDist: 0,  fireStun: 0    },
   // v3.29.0: 土竜。描いた線に沿って地面が割れる（爆発）
   erupt:          { ja: "地割れ",     en: "Fissure",           kind: "erupt",     recoilDist: 0,  fireStun: 0    },
-  // v3.31.0: 磁竜。壊した建物の破片を周りに回して削り、急旋回で投げる（直接）
+  // v3.31.0: 念竜。壊した建物の破片を周りに回して削り、急旋回で投げる（直接）
   magnetshards:   { ja: "破片の輪",   en: "Shard Orbit",       kind: "magnet",    recoilDist: 0,  fireStun: 0    },
   ironflail:      { ja: "鉄球",       en: "Iron Flail",        kind: "flail",     recoilDist: 0,  fireStun: 0 },   // v3.40.0
   gravemist:      { ja: "屍の霧",     en: "Grave Mist",        kind: "mist",      recoilDist: 0,  fireStun: 0 },   // v3.172.0（DT-290）屍竜
@@ -518,10 +518,10 @@ const SPECIES_DEFS = {
     move: { maxSpeed: 165, accel: 320, turnRate: 2.2, pathEndMode: "stop" },
   },
   // ---- v3.31.0: 案帳 DT-047／DT-051（専用スプライトは仮の絵を色替え）----
-  // 磁竜: 群れの近くで壊れた建物の絵の破片が周りを回る（magnet）
+  // 念竜（12/2 案帳 DT-658 で磁竜から改名。念力の竜・ピンク）: 群れの近くで壊れた建物の絵の破片が周りを回る（magnet。内部の名前は変えない）
   magnet: {
-    ja: "磁竜", en: "Magnet Dragon", icon: "\u{1F9F2}", color: "#b090e0", element: "magnet",
-    attack: "magnetshards", spriteTint: "#8a70c0", magnet: true,
+    ja: "念竜", en: "Psychic Dragon", icon: "\u{1F52E}", color: "#f4a6c8", element: "magnet",
+    attack: "magnetshards", magnet: true,   // 案帳 DT-658: 専用の絵ができたので spriteTint（影竜の絵の色寄せ）を消した
     desc: "近くで壊れた建物の破片を周りに回して削る。急に曲がると破片が外へ飛んで遠くに刺さる",
     move: { maxSpeed: 165, accel: 320, turnRate: 2.3, pathEndMode: "stop" },
   },
