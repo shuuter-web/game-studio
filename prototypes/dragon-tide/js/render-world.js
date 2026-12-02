@@ -28,6 +28,7 @@ function collectFrameMarkedSettlements() {
 }
 
 function render(now) {
+  resetPostFxTiltCtx();   // v3.286.0（DT-674 手直し）: 動く敵の層へ差し替えた ctx が戻っていなければ戻す（落ちたフレームの後始末）
   collectFrameMarkedSettlements();
   const stageConfig = STAGE_CONFIGS[currentStage];
   ctx.fillStyle = stageBgColor(stageConfig);
@@ -60,7 +61,7 @@ function render(now) {
   drawBeachCrabs();    // v3.169.0（案帳 DT-293）: ヤドカリと背の家・城ヤドカリの体（城の絵は次の drawBossCitadel）
   drawBossCitadel();   // v0.7: ボス城塞スプライト（静的レイヤーのボス円の上に重ねる）
   drawRampartFansAndGuns();   // 案帳 DT-499: 台座の上で回る前哨堡の砲（地面の射界の扇は DT-499 手直しで撤去）
-  drawPostFxTiltShift();      // v3.284.0（案帳 DT-674 案C）: ジオラマのぼかし（上下の帯）。地面と建物だけをぼかし、HPバー・敵・竜・弾はこの上に描く
+  drawPostFxTiltShift();      // v3.284.0（案帳 DT-674 案C）: ジオラマのぼかし（上下の帯）。地面と建物をぼかす。動く敵は下の敵の層で同じ帯をぼかす（v3.286.0）。HPバー・竜・弾はぼかさない
 
   // v0.14: 建物の攻撃射程リング（薄い円の大量表示）は視覚ノイズだったため廃止
 
@@ -72,21 +73,25 @@ function render(now) {
   drawEggs();
   if (!forestActive) drawEmbers();   // v0.10: 燃える建物の火の粉・煙（建物の上・ユニットの下）。大樹海では樹冠の上で描く
   drawXpGems();              // v0.6: XPジェム（青白ダイヤ。金色の卵と区別）
-  drawMoverWrecks();         // v2.6.0: 崩れかけ／残骸の本体（生きている敵より下）
-  drawFlungMovers();         // v3.44.1: 鉄球で吹き飛ばした敵（見た目だけ）
-  drawBehemothLimbs();       // v1.7.0: 巨獣の関節（コア・拳の下に敷く）
-  drawWalkerLegs();          // v1.8.0: 多脚戦車の脚（胴と足の下に敷く）
   refreshOneShotHp();        // v3.80.0（DT-513）: 一発で落ちる体力をこのフレームぶん出す
   drawStoneTitanUnder();     // v3.74.0: 岩脚の巨像の岩の山・予告の輪・脚（胴の下に敷く）
   drawRockGiantUnder();      // v3.77.0（案帳 DT-509）: 岩の巨人の足・予告の輪・扇の予告
   drawTierRushUnder();       // v3.16.0: 猛進の残像・精鋭と輸送隊の輪（敵の下）
-  drawSerpents();            // v3.102.0（案帳 DT-180）: 大蛇の胴と頭（ほかの動く敵の下）
   drawSwordFx();             // v3.122.0（案帳 DT-535）: 剣鬼の技の予告・斬りの跡（敵の下）
   drawPoison();              // v3.103.0: 毒の弾と毒の竜の輪
   drawMushroomFx();          // v3.130.0（案帳 DT-551）: 胞子玉・生えたての家の光る縁・里の人
   drawFlowerUnder();         // v3.147.0（案帳 DT-339）: 茨の蔓・食べる範囲の予告・女王花の渦と花びら（敵の下）
   drawBombFx();              // v3.146.0（案帳 DT-333）: 爆弾玉・臼砲・火薬庫・届く範囲
   if (worldShape === SHAPE_MUSHROOM) drawMushBossFx();   // v3.134.0（案帳 DT-554）: 大笠茸の予告の輪・菌糸の線・粉
+  // v3.286.0（案帳 DT-674 手直し・Shooter「動く敵にも適用できますか」）: ここから endPostFxTiltEnemies() までの動く敵の本体は
+  // 別の層に描いて、画面の上下の帯でぼかす。予告の輪・毒や爆弾の弾は上（層の外・くっきり）に残すため、
+  // 残骸・脚・大蛇をこれまでの「予告の輪の下」からこの層の中（予告の輪の上・生きている敵の下）へ移した
+  beginPostFxTiltEnemies();
+  drawMoverWrecks();         // v2.6.0: 崩れかけ／残骸の本体（生きている敵より下）
+  drawFlungMovers();         // v3.44.1: 鉄球で吹き飛ばした敵（見た目だけ）
+  drawBehemothLimbs();       // v1.7.0: 巨獣の関節（コア・拳の下に敷く）
+  drawWalkerLegs();          // v1.8.0: 多脚戦車の脚（胴と足の下に敷く）
+  drawSerpents();            // v3.102.0（案帳 DT-180）: 大蛇の胴と頭（ほかの動く敵の下）
   drawMovers();              // v0.6-p4: 移動敵（竜より下のレイヤー）
   drawBoneSoldiers();        // v3.172.0（DT-290）: 骨の兵（地上を歩く。竜より下）
   drawWalkerTurrets();       // v1.8.0: 砲塔（胴の絵の上。胴とは別に旋回する）
@@ -97,6 +102,7 @@ function render(now) {
   drawFlowerFx();            // 包む瞬間の輪・吐き出し・枯れる蔓
   drawMushroomMoverCaps();   // v3.131.0（DT-551 手直し）: 増えるキノコの里の動く敵にキノコの笠
   drawRailExtras();          // v2.0.0: 前照灯・粘着編成の標識
+  endPostFxTiltEnemies();    // v3.286.0（DT-674 手直し）: 動く敵の層の帯をぼかして画面へ重ねる
   drawCanopy();              // v3.17.0: 大樹海の樹冠（敵と街の上・竜とブレスの下）
   drawBeachOverheadDecor();  // v3.212.0（DT-293 手直し）: 宿借りの浜の椰子（家・地上の敵の上、竜の下）
   drawSkylandCloudShadows(); // v3.78.0: 浮き城の空の雲の影（町・地面・地上の敵の上、竜の下）

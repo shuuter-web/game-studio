@@ -13,7 +13,9 @@ const canvas = document.getElementById("stage");
 // desynchronized:true は低レイテンシ描画パスを使うが、毎フレーム全画面を
 // 再描画する本作ではダブルバッファを経由せず未完成フレームが表示され、
 // 動的要素が点滅して見える。安定した合成のため無効化する。
-const ctx = canvas.getContext("2d", { alpha: false });
+// v3.286.0（案帳 DT-674 手直し）: let にした。ジオラマのぼかしで動く敵を別の層に描く間だけ、render-postfx.js が
+// ctx をその層に差し替えて戻す（描画の関数はどれもこの ctx に描くので、関数ごとに描き先を渡さずに済む）。ほかでは書き換えない
+let ctx = canvas.getContext("2d", { alpha: false });
 
 const minimapCanvas = document.getElementById("minimap");
 const minimapCtx = minimapCanvas.getContext("2d");

@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の描画：画面の仕上げ（周辺減光と色の味付け・光るもののにじみ・竜と敵の縁取り・ジオラマのぼかし・竜の落とす影）（案帳 DT-674）
+// Dragon Tide の描画：画面の仕上げ（周辺減光と色の味付け・光るもののにじみ・竜と敵の縁取り・ジオラマのぼかし）（案帳 DT-674）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -15,7 +15,7 @@
 // iOS Safari は ctx.filter を黙って無視し、getImageData は毎フレームには重いので、どれも重ねの方法・拡大・焼いた絵だけで作る。
 // どれも見た目だけ。ゲームの判定と乱数（random()）は触らない（揺らぎも使わない）ので、同じシードで同じランになる。
 // 重い端末では画質の段（render-quality.js の gfxLevel）で B を切る（低＝A と D だけ）。
-// 見比べ用に URL に ?nopostfx を付けると、A・B・D（2回目からは C・E も）を全部切る。
+// 見比べ用に URL に ?nopostfx を付けると、A・B・C・D を全部切る。
 
 const POSTFX_ENABLED = (() => {
   try { return !new URLSearchParams(location.search).has("nopostfx"); } catch (_) { return true; }
@@ -361,63 +361,37 @@ function postFxRimEnemySprite(key, img, drawW) {
 }
 
 // -----------------------------------------------------------------
-// 2回目（v3.284.0・案帳 DT-674 Shooter「次に進めてください」）＝案C＋案E。どちらも A・B・C の3通りを見比べられるようにした
-//   C ジオラマのぼかし … 地面と建物を描き終えたところ（敵・竜・弾の前）で、画面の上下の帯だけを縮めた canvas に写して
-//                         段々に縮め（1/2→1/4→1/8）、拡大して帯へ重ね戻す（縮めて広げる＝安いぼかし）。竜・敵・弾はぼかさない。
-//                         タイトル（裏のランも）・ステージクリア・全クリアの間は強く、プレイ中は弱く（または掛けない）。
-//   E 竜の落とす影     … 竜の絵の形を黒く塗ってにじませた「影の絵」を、絵ごとに最初に使うときに1回だけ焼き、
-//                         群れの竜（特殊個体も）を描く前に、右下へ少しずらして薄く描く。あふれた竜（遠くを飛ぶ竜）には付けない。
-//                         DT-583（「追加の竜が影に見える」）の経緯があるので、影は竜より暗く・小さく・地面寄り（ずれを小さく）にする。
-// 切り替え：URL に ?tilt=A|B|C|off・?shadow=A|B|C|off。デバッグの「🔭 ジオラマのぼかし」「🌑 竜の影」で A→B→C→なし。
-// 選ばれなかった通りは、選ばれた後の回で消す（ゲームの中に切り替えを残し続けない）。
-// 重さの段：自動で重いのが1段目に入ったら C を切り、2段目（画質「低」）で B・E も切る（低＝A と D だけ）。
+// 2回目（v3.284.0・案帳 DT-674 Shooter「次に進めてください」）＝案C ジオラマのぼかし
+//   地面と建物を描き終えたところ（敵・竜・弾の前）で、画面の上下の帯だけを縮めた canvas に写して
+//   段々に縮め（1/2→1/4→1/8）、拡大して帯へ重ね戻す（縮めて広げる＝安いぼかし）。竜・敵の弾はぼかさない。
+//   タイトル（裏のランも）・ステージクリア・全クリアの間は強く、プレイ中も帯をはっきり掛ける。
+// 手直し（v3.286.0・Shooter 12/3 6:55「ジオラマのぼかしはBのプレイ中もかける形。動く敵にも適用できますか」）:
+//   A・B・C の見比べから B（プレイ中もはっきり）に決めて、切り替え（?tilt=・デバッグ）は消した。
+//   動く敵もぼかす：動く敵の本体（残骸・脚・大蛇・砲塔・笠なども）だけを画面と同じ大きさの透明な canvas（敵の層）に描き、
+//   その層の上下の帯を地面と同じ方法でぼかして、くっきりの層は帯のぶんだけ消して（destination-out）から画面へ重ねる。
+//   予告の輪・毒や爆弾の弾・HPバーは敵の層に入れない（帯の中で細い線がぼけて消えると、避けられなくなるため）。
+//   描画の関数はどれも共通の ctx に描くので、敵の層を描く間だけ ctx を敵の層に差し替える（canvas-camera.js の ctx を let にした）。
+// 案E（竜の落とす影）は Shooter 12/2 21:20「構成要素の一体感がなくなりよくなかったのでやめましょう」で消した（v3.286.0）。
+// 重さの段：自動で重いのが1段目に入ったら、地面と敵の層のぼかしをまとめて切る（敵はふつうに画面へ直に描く）。
 // -----------------------------------------------------------------
 
-// C：play＝プレイ中、show＝タイトル・ステージクリアの間。
+// play＝プレイ中、show＝タイトル・ステージクリアの間。
 //   band＝画面の高さに対する帯の長さ（上と下それぞれ。端から band の所でぼかしが消える）、
 //   solid＝帯のうち端からこの割合まではぼかしを全部の濃さで重ねる、alpha＝重ねる濃さ、levels＝半分に縮める回数（2＝1/4・3＝1/8）
-const TILT_STYLES = {
-  A: { play: { band: 0.20, solid: 0.35, alpha: 0.75, levels: 2 }, show: { band: 0.34, solid: 0.45, alpha: 1.0, levels: 3 } },   // プレイ中は弱く（おすすめ）
-  B: { play: { band: 0.27, solid: 0.45, alpha: 1.0,  levels: 3 }, show: { band: 0.34, solid: 0.45, alpha: 1.0, levels: 3 } },   // プレイ中もはっきり
-  C: { play: null,                                                show: { band: 0.34, solid: 0.45, alpha: 1.0, levels: 3 } },   // プレイ中は掛けない
+const TILT_STYLE = {
+  play: { band: 0.27, solid: 0.45, alpha: 1.0, levels: 3 },
+  show: { band: 0.34, solid: 0.45, alpha: 1.0, levels: 3 },
 };
-const TILT_STYLE_DEFAULT = "A";
 const TILT_MAX_LEVEL     = 0;     // gfxLevel がこれを超えたら（自動で重いのが続いた1段目から）切る。いちばん重いので最初に切る
 const TILT_EASE_PER_SEC  = 2.5;   // プレイ中⇔タイトル・クリアの強さの移り変わりの速さ（/秒）
 const TILT_MAX_LEVELS    = 3;
+const TILT_MIN_BAND_PX   = 8;     // 帯がこれより細いときは掛けない（画面がまだ大きさを持たないときなど）
 
-// E：dx・dy＝影のずれ（ワールドの px。光は左上から＝影は右下）、scale＝竜に対する影の大きさ、alpha＝濃さ、
-//   blur＝にじみの幅（竜の絵の論理 px）、shape＝"sprite"（竜の形）か "blob"（丸い影）
-const SHADOW_STYLES = {
-  A: { shape: "sprite", dx: 3.5, dy: 5,  scale: 0.86, alpha: 0.55, blur: 2.0 },   // 地面すれすれの竜の形の影（おすすめ）
-  B: { shape: "sprite", dx: 8,   dy: 11, scale: 0.80, alpha: 0.42, blur: 3.5 },   // 高く飛んでいる、大きくずれた薄い影
-  C: { shape: "blob",   dx: 3.5, dy: 5,  scale: 1.0,  alpha: 0.50, blur: 0   },   // 形を出さない丸い影（いちばん軽い）
-};
-const SHADOW_STYLE_DEFAULT = "A";
-const SHADOW_MAX_LEVEL     = 1;     // gfxLevel がこれを超えたら（2段目＝画質「低」）切る
-const SHADOW_BLOB_W        = 30;    // 丸い影の長さ・幅（竜の絵の論理 px。竜の胴と畳んだ翼くらい）
-const SHADOW_BLOB_H        = 16;
-const SHADOW_HOP_SPREAD    = 1.6;   // 跳んでいる竜は、高さ（boidHopAir）に合わせて影をこの倍までずらす
-const SHADOW_HOP_SHRINK    = 0.2;   // 跳んでいる竜は影をこの割合まで小さく
-const SHADOW_BLUR_RINGS    = [[0.5, 6, 0.30], [1.0, 10, 0.16]];   // にじみの焼き方：[半径の割合, 置く数, 1つの濃さ]（中心に1つ濃く置いた上に輪を重ねる）
+// shape＝このフレームの帯の形（地面のぼかしで決めて、敵の層でも同じものを使う。掛けないフレームは null）
+// enemy＝敵の層の canvas、mainCtx＝敵の層を描く間に差し替えた元の ctx（差し替えていないときは null）
+const postFxTilt = { levels: [], showK: 0, lastMs: 0, shape: null, bandPx: 0, blurred: null, enemy: null, mainCtx: null };
 
-const POSTFX_STYLE_KEYS = ["A", "B", "C", "off"];
-function postFxStyleFromUrl(name, table, fallback) {
-  try {
-    const k = (new URLSearchParams(location.search).get(name) || "").toUpperCase();
-    if (k === "OFF") return "off";
-    return table[k] ? k : fallback;
-  } catch (_) { return fallback; }
-}
-let postFxTiltKey   = postFxStyleFromUrl("tilt", TILT_STYLES, TILT_STYLE_DEFAULT);
-let postFxShadowKey = postFxStyleFromUrl("shadow", SHADOW_STYLES, SHADOW_STYLE_DEFAULT);
-/** デバッグ：A→B→C→なし の順に切り替える */
-function cyclePostFxTilt()   { postFxTiltKey   = POSTFX_STYLE_KEYS[(POSTFX_STYLE_KEYS.indexOf(postFxTiltKey) + 1) % POSTFX_STYLE_KEYS.length]; }
-function cyclePostFxShadow() { postFxShadowKey = POSTFX_STYLE_KEYS[(POSTFX_STYLE_KEYS.indexOf(postFxShadowKey) + 1) % POSTFX_STYLE_KEYS.length]; }
-
-const postFxTilt = { levels: [], showK: 0, lastMs: 0 };
-
-/** C：半分ずつ縮めた canvas の列（[0]＝1/2・[1]＝1/4・[2]＝1/8）。画面の大きさが変わったら作り直す */
+/** 半分ずつ縮めた canvas の列（[0]＝1/2・[1]＝1/4・[2]＝1/8）。画面の大きさが変わったら作り直す */
 function postFxTiltLevels() {
   const L = postFxTilt.levels;
   let w = canvas.width, h = canvas.height;
@@ -429,40 +403,44 @@ function postFxTiltLevels() {
   return L;
 }
 
-/** C：いまの場面の帯の形（play と show を移り変わりの度合いで混ぜる）。掛けないときは null */
+/** いまの場面の帯の形（play と show を移り変わりの度合いで混ぜる） */
 function postFxTiltShape() {
-  const style = TILT_STYLES[postFxTiltKey];
-  if (!style) return null;
   const showing = gameState === "title" || titleBgRun || gameState === "stage-clear" || gameState === "all-clear";
   const nowMs = performance.now();
   const dt = Math.min(0.1, Math.max(0, (nowMs - postFxTilt.lastMs) / 1000));
   postFxTilt.lastMs = nowMs;
   postFxTilt.showK += ((showing ? 1 : 0) - postFxTilt.showK) * (1 - Math.exp(-TILT_EASE_PER_SEC * dt));
-  const k = postFxTilt.showK, a = style.play, b = style.show;
-  if (!a) return k < 0.01 ? null : { band: b.band, solid: b.solid, alpha: b.alpha * k, levels: b.levels };
+  const k = postFxTilt.showK, a = TILT_STYLE.play, b = TILT_STYLE.show;
   return {
     band: a.band + (b.band - a.band) * k, solid: a.solid + (b.solid - a.solid) * k,
     alpha: a.alpha + (b.alpha - a.alpha) * k, levels: k > 0.5 ? b.levels : a.levels,
   };
 }
 
+/** 帯の形の縦のグラデーション（端は 1、内側へ 0）。g の座標で高さ h の canvas に合わせる */
+function postFxTiltMask(g, h, shape) {
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  const b = shape.band, s = shape.band * shape.solid;
+  grad.addColorStop(0, "rgba(0,0,0,1)");
+  grad.addColorStop(s, "rgba(0,0,0,1)");
+  grad.addColorStop(s + (b - s) * 0.5, "rgba(0,0,0,0.45)");
+  grad.addColorStop(b, "rgba(0,0,0,0)");
+  grad.addColorStop(1 - b, "rgba(0,0,0,0)");
+  grad.addColorStop(1 - s - (b - s) * 0.5, "rgba(0,0,0,0.45)");
+  grad.addColorStop(1 - s, "rgba(0,0,0,1)");
+  grad.addColorStop(1, "rgba(0,0,0,1)");
+  return grad;
+}
+
 /**
- * C：ジオラマのぼかし。render() の中、地面と建物を描き終えたところ（HPバー・敵・竜の前）で呼ぶ。カメラの変換のまま呼んでよい
- * 画面の上下の帯だけを読み、縮めた絵へ写して拡大して戻す（getImageData・ctx.filter は使わない）
+ * source（画面と同じ大きさの canvas）の上下の帯をぼかして、target（画素の座標の 2D の文脈）へ帯の形の濃さで重ねる。
+ * getImageData・ctx.filter は使わない（縮めた canvas に写して広げ戻す）。
+ * 縮めた canvas に写し終えてから target に描くので、source と target が同じ canvas でもよい。target が null なら写すだけ（描くのは postFxTiltDrawBands）
  */
-function drawPostFxTiltShift() {
-  if (!POSTFX_ENABLED || gfxLevel > TILT_MAX_LEVEL || canvas.width <= 0 || canvas.height <= 0) return;
-  const shape = postFxTiltShape();
-  if (!shape || shape.alpha <= 0.01) return;
+function postFxTiltBlurBandsOnto(source, target) {
+  const shape = postFxTilt.shape, bandPx = postFxTilt.bandPx;
   const W = canvas.width, H = canvas.height;
-  const bandPx = Math.min(Math.floor(H * 0.5), Math.ceil(H * shape.band));
-  if (bandPx < 8) return;
   const L = postFxTiltLevels();
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = "source-over";
-  ctx.imageSmoothingEnabled = true;
   // 1/2 へ：上の帯と下の帯だけを写す（真ん中は読まない＝写す量を帯のぶんだけにする）
   const first = L[0], fw = first.c.width, fh = first.c.height;
   const bh = Math.ceil(bandPx / 2);
@@ -471,8 +449,8 @@ function drawPostFxTiltShift() {
   first.g.globalAlpha = 1;
   first.g.imageSmoothingEnabled = true;
   first.g.clearRect(0, 0, fw, fh);
-  first.g.drawImage(canvas, 0, 0, W, bandPx, 0, 0, fw, bh);
-  first.g.drawImage(canvas, 0, H - bandPx, W, bandPx, 0, fh - bh, fw, bh);
+  first.g.drawImage(source, 0, 0, W, bandPx, 0, 0, fw, bh);
+  first.g.drawImage(source, 0, H - bandPx, W, bandPx, 0, fh - bh, fw, bh);
   // 1/4・1/8 へ段々に縮める（いっぺんに縮めると画素を飛ばして読むので、ぼけずにちらつく）
   const levels = Math.max(1, Math.min(TILT_MAX_LEVELS, shape.levels));
   for (let i = 1; i < levels; i++) {
@@ -486,18 +464,8 @@ function drawPostFxTiltShift() {
   }
   // 一番小さい絵に帯の形（端は濃く、内側へ消える）を destination-in で掛ける。縦のグラデーション1回
   const last = L[levels - 1], lg = last.g, lh = last.c.height;
-  const grad = lg.createLinearGradient(0, 0, 0, lh);
-  const b = shape.band, s = shape.band * shape.solid;
-  grad.addColorStop(0, "rgba(0,0,0,1)");
-  grad.addColorStop(s, "rgba(0,0,0,1)");
-  grad.addColorStop(s + (b - s) * 0.5, "rgba(0,0,0,0.45)");
-  grad.addColorStop(b, "rgba(0,0,0,0)");
-  grad.addColorStop(1 - b, "rgba(0,0,0,0)");
-  grad.addColorStop(1 - s - (b - s) * 0.5, "rgba(0,0,0,0.45)");
-  grad.addColorStop(1 - s, "rgba(0,0,0,1)");
-  grad.addColorStop(1, "rgba(0,0,0,1)");
   lg.globalCompositeOperation = "destination-in";
-  lg.fillStyle = grad;
+  lg.fillStyle = postFxTiltMask(lg, lh, shape);
   lg.fillRect(0, 0, last.c.width, lh);
   lg.globalCompositeOperation = "source-over";
   // 広げ戻す：1つ上の段へ1回広げてから画面へ（いっぺんに8倍に広げると格子が見えるので）
@@ -508,89 +476,102 @@ function drawPostFxTiltShift() {
     up.g.drawImage(last.c, 0, 0, up.c.width, up.c.height);
     src = up;
   }
+  postFxTilt.blurred = src;
+  if (target) postFxTiltDrawBands(target);
+}
+
+/** postFxTiltBlurBandsOnto で作ったぼかしの帯を target（画素の座標）へ広げて描く。重ねの方法は target のいまの設定のまま */
+function postFxTiltDrawBands(target) {
+  const src = postFxTilt.blurred, bandPx = postFxTilt.bandPx;
+  const W = canvas.width, H = canvas.height;
   const sw = src.c.width, sh = src.c.height;
   const sb = Math.ceil(sh * (bandPx / H)) + 1;   // 帯の行（src の画素）
-  ctx.globalAlpha = Math.min(1, shape.alpha);
-  ctx.drawImage(src.c, 0, 0, sw, sb, 0, 0, W, sb * H / sh);
-  ctx.drawImage(src.c, 0, sh - sb, sw, sb, 0, H - sb * H / sh, W, sb * H / sh);
-  ctx.restore();
-}
-
-// -----------------------------------------------------------------
-// E：竜の落とす影
-// -----------------------------------------------------------------
-const postFxShadowCache = new Map();   // 通りのキー → WeakMap（竜の1コマの canvas → 影の canvas）
-let postFxShadowBlob = null;
-
-/** E：竜の1コマから影の絵を焼く（形を少しずつずらして重ね、黒く塗る＝にじんだ影。ctx.filter を使わない） */
-function postFxShadowSprite(frame, style) {
-  let byFrame = postFxShadowCache.get(postFxShadowKey);
-  if (!byFrame) { byFrame = new WeakMap(); postFxShadowCache.set(postFxShadowKey, byFrame); }
-  let c = byFrame.get(frame);
-  if (c) return c;
-  const w = frame.width, h = frame.height;
-  c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  const g = c.getContext("2d");
-  const r = style.blur * w / DRAGON_SPRITE_LOGICAL;
-  g.globalAlpha = 0.55;
-  g.drawImage(frame, 0, 0);
-  for (const [k, count, a] of SHADOW_BLUR_RINGS) {
-    g.globalAlpha = a;
-    for (let j = 0; j < count; j++) {
-      const t = (j / count) * Math.PI * 2;
-      g.drawImage(frame, Math.cos(t) * r * k, Math.sin(t) * r * k);
-    }
-  }
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = "source-in";
-  g.fillStyle = "#000";
-  g.fillRect(0, 0, w, h);
-  byFrame.set(frame, c);
-  return c;
-}
-
-/** E：丸い影の絵（1枚だけ） */
-function postFxShadowBlobSprite() {
-  if (postFxShadowBlob) return postFxShadowBlob;
-  const S = 64, c = document.createElement("canvas");
-  c.width = S; c.height = S;
-  const g = c.getContext("2d");
-  const grad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-  grad.addColorStop(0, "rgba(0,0,0,1)");
-  grad.addColorStop(0.55, "rgba(0,0,0,0.8)");
-  grad.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, S, S);
-  postFxShadowBlob = c;
-  return c;
-}
-
-/** E：いまの影の通り（描かないときは null） */
-function postFxShadowStyle() {
-  if (!POSTFX_ENABLED || gfxLevel > SHADOW_MAX_LEVEL) return null;
-  return SHADOW_STYLES[postFxShadowKey] || null;
+  target.globalAlpha = Math.min(1, postFxTilt.shape.alpha);
+  target.drawImage(src.c, 0, 0, sw, sb, 0, 0, W, sb * H / sh);
+  target.drawImage(src.c, 0, sh - sb, sw, sb, 0, H - sb * H / sh, W, sb * H / sh);
 }
 
 /**
- * E：竜1匹の影を描く。drawBoids が竜の本体を描く前のまとめの1周で呼ぶ（影がどの竜の本体よりも下になるように）。
- * sprite＝その竜のいまのコマ、rot＝絵の向き、drawScale＝絵の大きさの倍率（体格・進化・跳躍込み）、hopAir＝跳躍の高さ（0〜1）
+ * ジオラマのぼかし（地面と建物）。render() の中、地面と建物を描き終えたところ（HPバー・敵・竜の前）で呼ぶ。カメラの変換のまま呼んでよい。
+ * このフレームの帯の形もここで決める（後の敵の層も同じ形でぼかす）
  */
-function drawDragonShadow(style, sprite, wx, wy, rot, drawScale, alpha, hopAir) {
-  const spread = 1 + (SHADOW_HOP_SPREAD - 1) * hopAir;
-  const sc = drawScale * style.scale * (1 - SHADOW_HOP_SHRINK * hopAir);
-  ctx.globalAlpha = alpha * style.alpha * (1 - 0.3 * hopAir);
-  ctx.setTransform(postFxShadowBase);
-  ctx.translate(wx + style.dx * spread, wy + style.dy * spread);
-  ctx.rotate(rot);
-  ctx.scale(sc, sc);
-  if (style.shape === "blob") {
-    ctx.drawImage(postFxShadowBlobSprite(), -SHADOW_BLOB_W / 2, -SHADOW_BLOB_H / 2, SHADOW_BLOB_W, SHADOW_BLOB_H);
-  } else {
-    const img = postFxShadowSprite(sprite, style), half = DRAGON_SPRITE_LOGICAL / 2;
-    ctx.drawImage(img, 0, 0, img.width, img.height, -half, -half, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
-  }
+function drawPostFxTiltShift() {
+  postFxTilt.shape = null;
+  if (!POSTFX_ENABLED || gfxLevel > TILT_MAX_LEVEL || canvas.width <= 0 || canvas.height <= 0) return;
+  const shape = postFxTiltShape();
+  if (shape.alpha <= 0.01) return;
+  const H = canvas.height;
+  const bandPx = Math.min(Math.floor(H * 0.5), Math.ceil(H * shape.band));
+  if (bandPx < TILT_MIN_BAND_PX) return;
+  postFxTilt.shape = shape;
+  postFxTilt.bandPx = bandPx;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.imageSmoothingEnabled = true;
+  postFxTiltBlurBandsOnto(canvas, ctx);
+  ctx.restore();
 }
-let postFxShadowBase = null;   // 影の1周の始めのカメラの変換（竜ごとに save/restore しないで戻すため）
-function beginDragonShadows() { ctx.save(); postFxShadowBase = ctx.getTransform(); }
-function endDragonShadows()   { ctx.restore(); postFxShadowBase = null; }
+
+/** render() の頭で呼ぶ：前のフレームが敵の層を描く途中で落ちていたら、ctx を画面へ戻す（戻さないと以後の絵が全部見えない層へ描かれる） */
+function resetPostFxTiltCtx() {
+  if (postFxTilt.mainCtx) { ctx = postFxTilt.mainCtx; postFxTilt.mainCtx = null; }
+}
+
+/**
+ * 動く敵のぼかし（敵の層）の始め。ここから endPostFxTiltEnemies() までの描画は、ctx を差し替えた敵の層に入る。
+ * このフレームにぼかしを掛けないとき（画質の段・タイトルの準備中など）は何もしない＝敵はそのまま画面に描かれる
+ */
+function beginPostFxTiltEnemies() {
+  if (!postFxTilt.shape || postFxTilt.mainCtx) return;
+  const W = canvas.width, H = canvas.height;
+  let e = postFxTilt.enemy;
+  if (!e) { const c = document.createElement("canvas"); e = postFxTilt.enemy = { c, g: c.getContext("2d") }; }
+  if (e.c.width !== W || e.c.height !== H) { e.c.width = W; e.c.height = H; }
+  const g = e.g;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "source-over";
+  g.clearRect(0, 0, W, H);
+  // 画面の ctx と同じ変換（カメラ・揺れ）と絵のなめらかさで描く
+  g.setTransform(ctx.getTransform());
+  g.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+  postFxTilt.mainCtx = ctx;
+  ctx = g;
+}
+
+/**
+ * 動く敵のぼかしの終わり。ctx を画面へ戻し、敵の層の帯をぼかして画面へ重ねる。
+ * 層の中で「くっきりの絵×(1−帯の形)」と「ぼかした絵×帯の形」を足し合わせ（lighter）てから1回で重ねる＝
+ * 帯の端の移り変わりでも敵が二重に見えたり、濃さが変わったりしない
+ */
+function endPostFxTiltEnemies() {
+  const main = postFxTilt.mainCtx;
+  if (!main) return;
+  ctx = main;
+  postFxTilt.mainCtx = null;
+  const e = postFxTilt.enemy, g = e.g, shape = postFxTilt.shape, bandPx = postFxTilt.bandPx;
+  const W = canvas.width, H = canvas.height;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.imageSmoothingEnabled = true;
+  // 1) 帯の元を縮めた canvas へ写す（2) で層の帯を消す前に写す。足すのは 3)）
+  postFxTiltBlurBandsOnto(e.c, null);
+  // 2) くっきりの層の帯を、帯の形の濃さだけ消す
+  g.globalAlpha = Math.min(1, shape.alpha);
+  g.globalCompositeOperation = "destination-out";
+  g.fillStyle = postFxTiltMask(g, H, shape);
+  g.fillRect(0, 0, W, bandPx);
+  g.fillRect(0, H - bandPx, W, bandPx);
+  // 3) ぼかした帯を足す
+  g.globalCompositeOperation = "lighter";
+  postFxTiltDrawBands(g);
+  g.globalCompositeOperation = "source-over";
+  g.globalAlpha = 1;
+  // 画面へ1回で重ねる
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+  ctx.drawImage(e.c, 0, 0);
+  ctx.restore();
+}
