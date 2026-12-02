@@ -77,7 +77,9 @@ SHOULDER_FIX = {
     # DT-658 4回目（gen_dragon_design.py --v10 A|B|C。念竜）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は頭・角の所に付く
     "magnet:A": (47, 94, 140), "magnet:B": (36, 102, 142), "magnet:C": (37, 92, 140),
     "magnet": (42, 158, 150),  # DT-658（サイコキネシスの幼い竜）: 大きな頭のすぐ後ろの背の横。自動の値は前脚の所に付く
-    "twin": (52, 112, 128),    # DT-659 5回目（まっすぐな首）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は前脚の所に付く
+    "twin": (52, 112, 128),
+    # DT-659 6回目（gen_dragon_design.py --v11 A|B|C。華奢な体・まっすぐな首）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は角・前脚の所に付く
+    "twin:A": (48, 94, 148), "twin:B": (67, 113, 148), "twin:C": (29, 66, 157),    # DT-659 5回目（まっすぐな首）: 首の付け根の後ろ・前脚の前の胸の横。自動の値は前脚の所に付く
 }
 
 # DT-663（11/28 Shooter「ずんぐりデカい体に砲塔が乗るかたちで。砲塔はパーツ分けして回転できるように」）: 砲塔は別の絵を胴の台座に重ねる。
@@ -197,13 +199,25 @@ def compose(parts, species, tint, no_tail, turret_deg=None):
     return canvas.resize((round(canvas.width / SS), round(canvas.height / SS)), Image.LANCZOS)
 
 
+def save_pair(one, species, suffix):
+    """相方と並んだ姿（右の竜は鏡写し。小さい翼の側どうしが向き合う）を preview_<竜種>_pair<suffix>.png に書く"""
+    gap = round(one.width * 0.15)
+    pair = Image.new("RGBA", (one.width * 2 + gap, one.height), (0, 0, 0, 0))
+    pair.alpha_composite(one, (0, 0))
+    pair.alpha_composite(one.transpose(Image.FLIP_LEFT_RIGHT), (one.width + gap, 0))
+    pair.save(os.path.join(CAND, f"preview_{species}_pair{suffix}.png"), optimize=True)
+
+
 def main():
     for arg in sys.argv[1:]:
         if ":" in arg:   # ball:A … 見比べの通り A の見本だけを preview_ball_A.png に描く（DT-656 3回目の手直し）
             species, variant = arg.split(":")
             d = species_def(species)
             new = new_parts(species, variant)
-            compose(new, species, None, d["noTail"]).save(os.path.join(CAND, f"preview_{species}_{variant}.png"), optimize=True)
+            one = compose(new, species, None, d["noTail"])
+            one.save(os.path.join(CAND, f"preview_{species}_{variant}.png"), optimize=True)
+            if species in WING_SCALE_R:   # 相方と並んだ姿も通りごとに（DT-659 6回目）
+                save_pair(one, species, f"_{variant}")
             b, wg = new["meta"]
             print(f"{arg}: bodyPivot cx {b['cx']} cy {b['cy']} w {b['w']} h {b['h']} / shoulder L {b['shoulder_l']} R {b['shoulder_r']} "
                   f"y {b['shoulder_y']} / wingAnchor {wg['anchor_x']},{wg['anchor_y']} (wing {wg['w']}x{wg['h']})")
@@ -214,13 +228,8 @@ def main():
         compose(now, species, d["tint"], d["noTail"]).save(os.path.join(CAND, f"preview_{species}_now.png"), optimize=True)
         new = new_parts(species)
         compose(new, species, None, d["noTail"], 0 if species in TURRET else None).save(os.path.join(CAND, f"preview_{species}_new.png"), optimize=True)
-        if species in WING_SCALE_R:   # 相方と並んだ姿（右の竜は鏡写し。小さい翼の側どうしが向き合う）
-            one = compose(new, species, None, d["noTail"])
-            gap = round(one.width * 0.15)
-            pair = Image.new("RGBA", (one.width * 2 + gap, one.height), (0, 0, 0, 0))
-            pair.alpha_composite(one, (0, 0))
-            pair.alpha_composite(one.transpose(Image.FLIP_LEFT_RIGHT), (one.width + gap, 0))
-            pair.save(os.path.join(CAND, f"preview_{species}_pair.png"), optimize=True)
+        if species in WING_SCALE_R:
+            save_pair(compose(new, species, None, d["noTail"]), species, "")
         if species in TURRET:   # 砲塔を回した姿（左へ40°・右へ70°）
             for deg in (-40, 70):
                 compose(new, species, None, d["noTail"], deg).save(os.path.join(CAND, f"preview_{species}_new_turret{deg}.png"), optimize=True)
