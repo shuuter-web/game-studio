@@ -369,7 +369,81 @@ STYLE = ("Flat cel-shaded game sprite, clean bold silhouette, thick dark ink out
 PAD_RATIO = 0.18
 
 
+# DT-656 3回目の手直し（11/29 Shooter「ゲームのサイズで見た時の出来は悪くなさそう」「竜の顔がこっち向きになってしまっています。
+# アップの絵も図鑑でユーザーに見せたい」）→ 有翼スカラベの竜の方向はそのままに、頭を真上から見た形（鼻先が前＝絵の上、
+# 見えるのは頭のてっぺん・目は横向きに左右の縁）に描き直す。見た目なので3通り（--v9 A|B|C）を見本に並べて選んでもらう。
+# 翼は前の版（DESIGNS_V8 の鷹の翼）のまま。顔が正面を向いたのは、角の間に掲げた太陽の円盤が「正面から見た護符」の構図を
+# 呼んでいたため、どの通りも円盤を頭の上から外す
+TOP_HEAD = ("THE HEAD IS SEEN FROM DIRECTLY ABOVE, exactly like the head of the input dragon: we look down on the TOP OF THE SKULL, "
+            "the snout is a long narrow wedge pointing STRAIGHT UP to the top edge of the image, the nostrils are two small dots at the "
+            "very tip, the eyes are small slits on the LEFT and RIGHT EDGES of the head seen from above (NOT looking at the viewer), "
+            "NO mouth, NO chin, NO front-facing face, NOT a frontal portrait. ")
+SCARAB_GOLD = ("Colour: shining polished GOLD (#f2c04a) with bright pale-gold highlights and deep warm bronze-amber (#a8642a) seams "
+               "and outline, like a precious gold amulet, a big bright specular shine on each wing case. Wealthy, lucky, glorious. "
+               "NO separate gems, NO other colours. NO tail (the shell is round at the back). Big simple shapes that stay readable "
+               "when tiny.")
+DESIGNS_V9 = {
+    # A: 前の版の胴をそのまま直す（頭だけ真上から。円盤は胸の盾に彫った丸い太陽の紋に移す）
+    "A": {"ref": "design_candidates/dragon_ball_body.png", "edit": True,
+          "text": ("Keep this exact golden scarab dragon, its round domed shell, the two wing cases, the seam with small spines, the "
+                   "four clawed dragon legs, the colours and the art style EXACTLY as they are. ONLY redraw the HEAD and the sun disc: "
+                   "REMOVE the round sun disc above the head and instead ENGRAVE a flat round SUN EMBLEM with short rays on the middle "
+                   "of the rounded shield right behind the head. " + TOP_HEAD.replace("exactly like the head of the input dragon", "like a lizard seen from a bird's eye")
+                   + "Two curved dragon horns lie flat on the top of the skull and sweep BACKWARD over the shield. The whole sprite is "
+                   "a strictly top-down view, the head points to the TOP of the image.")},
+    # B: スカラベが太陽を転がす姿。鼻先の前に金の太陽の玉を前脚で抱える（塊竜＝玉になって転がる群れとも重なる）
+    "B": {"ref": "dragon_fire_body.png", "edit": False,
+          "text": ("a radiant golden SCARAB DRAGON inspired by ancient Egyptian winged-scarab jewellery, that is clearly a DRAGON: "
+                   "a short strong dragon neck and DRAGON HEAD at the front, then a broad rounded scarab PRONOTUM shield, and the rest of "
+                   "the body is a big domed OVAL scarab shell of two glossy WING CASES meeting in a straight line down the middle, with "
+                   "engraved jewellery-like grooves and a row of short dragon spines along the seam. The body is much WIDER and more "
+                   "OVAL than the input (about 0.62 times as wide as long). " + TOP_HEAD +
+                   "Two curved dragon horns sweep BACKWARD from the back of the skull. In FRONT of the snout the two front clawed legs "
+                   "hold a big round polished golden SUN BALL (like a sacred scarab rolling the sun), seen from above as a simple "
+                   "circle. Two more short sturdy DRAGON LEGS with sharp claws stick out at the back sides. " + SCARAB_GOLD)},
+    # C: 首を少し長くして竜らしさを強める。頭の周りに扇形のスカラベの頭の盾（冠）を付け、円盤は無し
+    "C": {"ref": "dragon_fire_body.png", "edit": False,
+          "text": ("a radiant golden SCARAB DRAGON inspired by ancient Egyptian winged-scarab jewellery, that is clearly a DRAGON: "
+                   "a noticeable dragon NECK and a proud DRAGON HEAD sticking out in front, the head framed by a wide flat fan-shaped "
+                   "scarab head crown with a serrated front edge (like a sacred scarab's clypeus) BEHIND the eyes, then a broad "
+                   "rounded scarab PRONOTUM shield, and the rest of the body is a big domed OVAL scarab shell of two glossy WING CASES "
+                   "meeting in a straight line down the middle, with engraved jewellery-like grooves and a row of short dragon spines "
+                   "along the seam. The body is much WIDER and more OVAL than the input (about 0.6 times as wide as long). " + TOP_HEAD +
+                   "Two long curved dragon horns sweep BACKWARD from the back of the skull over the crown. Four short sturdy DRAGON LEGS "
+                   "with sharp claws stick out at the sides (not thin insect legs). " + SCARAB_GOLD)},
+}
+
+
+def main_v9(variant):
+    """DT-656 3回目の手直し: 胴だけを描き直して design_candidates/dragon_ball_body_<A|B|C>.png に書く（ゲームの絵は書き換えない）"""
+    spec = DESIGNS_V9[variant]
+    src = Image.open(os.path.join(ASSETS, spec["ref"])).convert("RGBA")
+    pad = int(max(src.size) * PAD_RATIO)
+    canvas = Image.new("RGBA", (src.width + pad * 2, src.height + pad * 2), GREEN + (255,))
+    canvas.alpha_composite(src, (pad, pad))
+    scale = 1024 / max(canvas.size)
+    canvas = canvas.resize((round(canvas.width * scale), round(canvas.height * scale)), Image.LANCZOS).convert("RGB")
+    if spec["edit"]:
+        prompt = spec["text"] + OPAQUE + " Same art style. Solid flat pure green background (#00FF00), no shadow, no text."
+    else:
+        prompt = FRAME["body"] + spec["text"] + OPAQUE + " " + STYLE
+    raw = generate(prompt, canvas)
+    if os.environ.get("GEM_RAW_DIR"):
+        raw.save(os.path.join(os.environ["GEM_RAW_DIR"], f"design_ball_body_{variant}.png"))
+    out = key_green(raw)
+    out = out.crop(bbox(np.array(out)[..., 3]))
+    k = 320 / out.height   # 胴は高さ 320（ほかの竜種の絵と同じ決まり）
+    out = out.resize((max(1, round(out.width * k)), max(1, round(out.height * k))), Image.LANCZOS)
+    dest = os.path.join(ASSETS, "design_candidates", f"dragon_ball_body_{variant}.png")
+    out.save(dest, optimize=True)
+    alpha = np.array(out)[..., 3]
+    print(dest, out.size, "alpha median", int(np.median(alpha[alpha > 40])))
+
+
 def main():
+    if sys.argv[1] == "--v9":   # python3 tools/gen_dragon_design.py --v9 A|B|C（DT-656 3回目の手直し）
+        main_v9(sys.argv[2])
+        return
     species, part = sys.argv[1:3]
     v2 = "--v2" in sys.argv   # DT-650: 2回目のデザインを assets/design_candidates/ に書く（ゲームの絵は書き換えない。見せて決まってから入れる）
     v4_edit = "--v4" in sys.argv and species in EDITS_V4 and "--v5" not in sys.argv

@@ -53,22 +53,23 @@ code{font-size:12px}
 <p>借りている別の竜種の絵（DRAGON_PARTS_ALIAS ＋ spriteTint）の代わりの、専用の胴と翼。宝石にする前に見ていただくための見本で、ゲームにはまだ入れていません。
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
-<nav><a href="#ball">塊竜</a> <a href="#mole">土竜</a> <a href="#magnet">磁竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
-<section id="ball"><h2>塊竜（ball）— 金のスカラベの竜にした版（11/29 DT-656 2回目の手直し）</h2><p class="d">Shooter「完全にスカラベではなく、いい感じにドラゴン要素を入れて、幸運と富を呼ぶ感じに輝かしく」「スカラベのアクセサリーを参考に。翼は鳥の翼っぽくするのがセオリー」のとおり、<strong>エジプトの有翼スカラベの護符</strong>のような竜にした：前は<strong>竜の頭</strong>（短く強い鼻面・鋭い目・後ろへ反る2本の角）で、角の間に<strong>丸い太陽の円盤</strong>を掲げる（スカラベが太陽を運ぶ言い伝えから。幸運の印）。その後ろに丸い胸の盾、体はつやのある<strong>2枚の翅の鞘の丸い甲羅</strong>（継ぎ目に小さな竜の棘の列・装身具の彫りのような筋）。脚は虫の細い脚ではなく<strong>爪のある竜の脚4本</strong>。尻尾は無し（ゲームが尻尾を描かない竜種）。翼は護符の<strong>鷹の翼</strong>：根元に短い覆い羽、先へ長い風切り羽を扇に並べた<strong>羽根の翼</strong>（構図の見本は隼竜の翼）。色は<strong>磨いた金の1系統</strong>（明るい照り返し・深い琥珀の筋と輪郭）で、富と幸運の輝き。宝石は埋め込まない（進化でカットの宝石にするとき、甲羅の面・羽根の1枚ずつが切子の面になる形を考えています。カラフルは2回目の進化だけ）。外形は甲羅の楕円と左右に大きく張る翼で、小さくても読める</p><div class="row">
-<figure><img src="assets/design_candidates/preview_ball_now.png" alt=""><figcaption>いま（ゲームの絵：丸まる竜。v3.262.0）</figcaption></figure>
-<figure><img src="assets/design_candidates/preview_ball_new.png" alt=""><figcaption>新しいデザイン（金のスカラベの竜）</figcaption></figure>
-<figure class="tiny"><div><img src="assets/design_candidates/preview_ball_now.png" alt=""><img src="assets/design_candidates/preview_ball_new.png" alt=""></div><figcaption>ゲームに近い大きさ（左いま・右新）</figcaption></figure></div>
-<div class="row"><figure><img src="assets/design_candidates/preview_ball_v7.png" alt=""><figcaption>くらべ：前の版（11/29 スカラベそのもの。琥珀の橙・甲虫の薄い翅）</figcaption></figure></div>
-<div class="parts"><img src="assets/design_candidates/dragon_ball_body.png" alt=""><img src="assets/design_candidates/dragon_ball_wing.png" alt=""></div>
-<details><summary>寸法（tools/sprite_meta.py の実測。DRAGON_PART_SPRITES に入れる値）</summary><pre>  ball: {
-    body: &quot;assets/dragon_ball_body.png&quot;,
-    wing: &quot;assets/dragon_ball_wing.png&quot;,
-    bodyPivot:  { cx: 98.1, cy: 181.6, w: 197, h: 320 },
-    shoulder:   { left: { x: 48, y: 112 }, right: { x: 149, y: 112 } },   // 手で測った（胸の盾と翅の鞘の継ぎ目の横。自動の値は前脚の所に付く）
-    wingAnchor: { x: 319, y: 32.7 },
-    bodyDrawH: 27,
-    wingDrawW: 30,
-  },
+<nav><a href="#ball">塊竜（A・B・C）</a> <a href="#mole">土竜</a> <a href="#magnet">磁竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
+<section id="ball"><h2>塊竜（ball）— 頭を真上から見た形に描き直した版 A・B・C（12/2 DT-656 3回目の手直し）</h2><p class="d">Shooter（11/29）「ゲームのサイズで見た時の出来は悪くなさそう」「竜の顔がこっち向きになってしまっています。アップの絵も図鑑でユーザーに見せたい」。
+金の有翼スカラベの竜の方向（磨いた金の1系統・2枚の翅の鞘の丸い甲羅・爪のある竜の脚・鷹の羽根の翼・尻尾なし）はそのままに、<strong>頭を真上から見た形</strong>（見えるのは頭のてっぺん、鼻先が前＝絵の上、目は左右の縁、角は後ろへ寝かせる）に描き直しました。
+顔が正面を向いたのは、角の間に掲げた太陽の円盤が「正面から見た護符」の構図を呼んでいたためなので、<strong>どの通りも円盤を頭の上から外し</strong>、太陽の置き場所を変えています。翼は前の版のまま（3通りで共通）。</p>
+<div class="row">
+<figure><img src="assets/design_candidates/preview_ball_A.png" alt=""><figcaption>A：前の版の胴をそのまま直す。頭だけ真上から（鼻面の長い竜の頭・後ろへ寝た2本の角）、太陽は胸の盾に彫った紋に</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_ball_B.png" alt=""><figcaption>B：太陽を転がすスカラベ。鼻先の前に金の太陽の玉を前脚で抱える（塊竜の「玉」とも重なる）。後ろの脚は細め</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_ball_C.png" alt=""><figcaption>C：頭の後ろに扇形のぎざぎざの冠（スカラベの頭の盾）を背負う。甲羅は幅広で、継ぎ目に装身具の彫り</figcaption></figure>
+<figure class="tiny"><div><img src="assets/design_candidates/preview_ball_A.png" alt=""><img src="assets/design_candidates/preview_ball_B.png" alt=""><img src="assets/design_candidates/preview_ball_C.png" alt=""></div><figcaption>ゲームに近い大きさ（左から A・B・C）</figcaption></figure></div>
+<p class="d">図鑑の大きさ（胴の絵そのまま。左から A・B・C）</p>
+<div class="parts"><img src="assets/design_candidates/dragon_ball_body_A.png" alt=""><img src="assets/design_candidates/dragon_ball_body_B.png" alt=""><img src="assets/design_candidates/dragon_ball_body_C.png" alt=""><img src="assets/design_candidates/dragon_ball_wing.png" alt=""></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_ball_new.png" alt=""><figcaption>くらべ：前の版（11/29。顔がこちらを向いていた）</figcaption></figure><figure><img src="assets/design_candidates/preview_ball_now.png" alt=""><figcaption>いま（ゲームの絵：丸まる竜。v3.262.0）</figcaption></figure></div>
+<p class="d">絵は <code>tools/gen_dragon_design.py --v9 A|B|C</code>（胴だけ）、並べた絵は <code>tools/compose_design_preview.py ball:A ball:B ball:C</code>。</p>
+<details><summary>寸法（tools/sprite_meta.py の実測。選ばれた通りを DRAGON_PART_SPRITES に入れる値。肩は手で測った胸の盾と翅の鞘の継ぎ目の横）</summary><pre>  A: bodyPivot { cx: 94.1, cy: 189.6, w: 189, h: 320 }, shoulder { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } }
+  B: bodyPivot { cx: 93.5, cy: 176.4, w: 188, h: 320 }, shoulder { left: { x: 40, y: 170 }, right: { x: 148, y: 170 } }
+  C: bodyPivot { cx: 113.5, cy: 169.7, w: 228, h: 320 }, shoulder { left: { x: 55, y: 138 }, right: { x: 173, y: 138 } }
+  共通: wing: &quot;assets/dragon_ball_wing.png&quot;, wingAnchor: { x: 319, y: 32.7 }, bodyDrawH: 27, wingDrawW: 30
 </pre></details></section>
 <section id="mole"><h2>土竜（mole）— 鼻を描き直した版（11/28 DT-657 手直し）</h2><p class="d">ホシバナモグラの竜から、<strong>鼻の先の触手（星形の鼻）をやめ、ふつうのモグラの小さな丸い桃色の鼻</strong>にした（Shooter「鼻の頭のイソギンチャクみたいな部分が気持ち悪い」）。ほかは前の版のまま：左右に張り出す大きなシャベルの前足と象牙の爪・背に土くれと小石・背骨に石の棘。翼は縁に岩と土がこびり付いた茶色の膜と手首の掘る爪</p><div class="row">
 <figure><img src="assets/design_candidates/preview_mole_now.png" alt=""><figcaption>いま（借りている絵：緋竜（茶に色寄せ））</figcaption></figure>
