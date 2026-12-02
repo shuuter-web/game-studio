@@ -118,7 +118,6 @@ function stageBgColor(config) {
   if (worldShape === SHAPE_SKYLAND) return SKY_CLOUD_BG;   // v3.78.0: 雲海
   if (worldShape === SHAPE_FLOWER) return FLOWER_GROUND_BG;   // v3.147.0（案帳 DT-339）: 花畑の緑
   if (worldShape === SHAPE_BEACH) return BEACH_SAND_BG;       // v3.169.0（案帳 DT-293）: 明るい砂浜
-  if (worldShape === SHAPE_STARFORT) return STARFORT_GROUND_BG;   // v3.218.0（案帳 DT-034）: 城のまわりの草地
   if (worldShape === SHAPE_BOMB) return BOMB_GROUND_BG;   // v3.146.0（案帳 DT-333）: 火薬で煤けた土
   if (worldShape === SHAPE_MUSHROOM) return MUSHROOM_GROUND_BG;   // v3.130.0（案帳 DT-551）: 暗い紫がかった土
   if (worldShape === SHAPE_SWORD) return SWORD_GROUND_BG;       // v3.122.0（案帳 DT-535）: 竹林の暗い緑
@@ -187,8 +186,6 @@ const SERPENT_GROUND_BG   = "#1d3322";   // 密林の暗い緑（ほかの地域
 const FLOWER_GROUND_BG      = "#2f5a2c";   // 明るめの緑の草地（ほかの地域より明るいが、竜と弾が沈まない暗さ）
 
 const BEACH_SAND_BG       = "#c4ae7e";   // 明るい砂色（竜と弾が沈まないよう、白っぽくはしない）
-
-const STARFORT_GROUND_BG  = "#3d4c2c";                 // 城のまわりの草地（暗めの緑。灰色の石と竜が浮いて見える明るさ）
 
 // -----------------------------------------------------------------
 // v3.146.0（案帳 DT-333）: 爆弾玉の国

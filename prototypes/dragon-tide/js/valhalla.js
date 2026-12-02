@@ -59,11 +59,12 @@ function spendToUnlockValhalla() {
 }
 // v3.236.0（DT-642 3回目）／v3.271.0（DT-642 5回目・12/1 Shooter「ゲームトップ画面の裏で動いている竜とステージは、最後にヴァルハラに行った群れと、
 // 前回のヴァルハラの設定が読み込まれ、ひとまずランが始まる」）: 見ている人ごとの好みなので端末に覚える（消えても困らない）。
-// arena＝挑む場所（世界をめぐる／星形の巨城）、flockId＝最後にヴァルハラで選んだ群れ（タイトルの裏のランもこの群れ）。
+// arena＝挑む場所（世界をめぐる／選んだ地域をめぐる）、flockId＝最後にヴァルハラで選んだ群れ（タイトルの裏のランもこの群れ）。
 // 3回目の「操作（眺める／自分で操作する）」はやめた：入るといつも眺めるランが走っていて、一時停止の窓から手動に切り替える
 const VALHALLA_PREFS_KEY = "dragonTide.valhallaPrefs";
 // v3.274.0（DT-642 6回目）: 「regions」＝選んだ地域をめぐる（竜晶で解放）
-const VALHALLA_ARENAS = ["world", "regions", "starfort"];
+// v3.278.0（DT-034・12/2 Shooter「完全に没」）: 挑む場所「星形の巨城」（starfort）はカットした。端末に覚えた・共有された戦場の starfort は "world" に読み替わる
+const VALHALLA_ARENAS = ["world", "regions"];
 // v3.274.0（DT-642 6回目・Shooter「登場する地域や敵の出方も色々オプションをつける。ボスラッシュとか雑魚ラッシュとか」）:
 // 敵の出方。normal＝ふつう／boss＝ボスラッシュ（首都区画のほかの町は最初から廃墟。首都を落としたら次へ）／mob＝雑魚ラッシュ（襲撃隊が短い間隔で大勢来る）
 const VALHALLA_ENEMY_MODES = ["normal", "boss", "mob"];
@@ -75,19 +76,19 @@ const VALHALLA_FIELD_DEFS = [
   { key: "enemyMob",     cost: 40 },   // 敵の出方「雑魚ラッシュ」
 ];
 const VALHALLA_ENEMY_UNLOCK = { boss: "enemyBoss", mob: "enemyMob" };
-/** 「選んだ地域をめぐる」で選べる地域（星形の巨城は「挑む場所」に別にあるので外す。軌道は解放していれば） */
+/** 「選んだ地域をめぐる」で選べる地域（軌道は解放していれば） */
 function valhallaRegionChoices() {
   const list = [];
-  for (let sh = 0; sh < STAGE_SHAPES.length; sh++) if (sh !== SHAPE_STARFORT && isRegionUnlocked(sh)) list.push(sh);
+  for (let sh = 0; sh < STAGE_SHAPES.length; sh++) if (isRegionUnlocked(sh)) list.push(sh);
   return list;
 }
-/** 地域の並び（STAGE_SHAPES の id）を、正しい地域の番号だけにする（星形の巨城・知らない id は外す） */
+/** 地域の並び（STAGE_SHAPES の id）を、正しい地域の番号だけにする（知らない id＝カットした星形の巨城など は外す） */
 function valhallaSanitizeRegions(ids) {
   const out = [];
   if (!Array.isArray(ids)) return out;
   for (const id of ids) {
     const sh = STAGE_SHAPES.findIndex(def => def.id === id);
-    if (sh >= 0 && sh !== SHAPE_STARFORT && !out.includes(sh)) out.push(sh);
+    if (sh >= 0 && !out.includes(sh)) out.push(sh);
   }
   return out;
 }
@@ -219,7 +220,6 @@ function migrateValhallaAiToFlocks() {
  */
 function valhallaArenaShape() {
   if (!valhalla.active) return null;
-  if (valhalla.arena === "starfort") return SHAPE_STARFORT;
   if (valhalla.arena === "regions") return valhallaRegionAt(valhalla.arenaStep);
   return null;
 }
@@ -235,14 +235,13 @@ function valhallaRegionAt(step) {
   }
   return order[step % pool.length];
 }
-/** 巨城に挑むときの最初の時代：その群れが滅ぼした地域の数ぶん進めた時代から（完走した群れは最後の時代から） */
+/** 世界図を通らない場所に挑むときの最初の時代：その群れが滅ぼした地域の数ぶん進めた時代から（完走した群れは最後の時代から） */
 function valhallaArenaStartEra(entry) { return Math.max(0, Math.min(RUN_STAGES - 1, ((entry && entry.nations) | 0) - 1)); }
 // v3.274.0（DT-642 6回目）: ボスラッシュ。ステージの始めに、首都区画（首都の町と首都のまわり）より外の建物を最初から廃墟にする。
 // 城壁は残す（障害物で、撃たない）。廃墟にするのは途中セーブから戻すときと同じやり方（fallen を立てて索引と絵を作り直す）。
-// 星形の巨城は町が無く、角を順に落とす仕掛けなので触らない
 const VALHALLA_BOSS_KEEP_RADIUS = 560;   // 首都からこの距離の建物は残す（首都の城下 360px と城壁の輪 420〜484px を含む）
 function applyValhallaBossRush() {
-  if (valhallaEnemyMode() !== "boss" || runShape === SHAPE_STARFORT) return;
+  if (valhallaEnemyMode() !== "boss") return;
   const boss = settlements.find(s => s && s.isBoss);
   if (!boss) return;
   const keepR2 = VALHALLA_BOSS_KEEP_RADIUS * VALHALLA_BOSS_KEEP_RADIUS;
@@ -269,7 +268,7 @@ const VALHALLA_MOB_RUSH_INTERVAL = 18;    // 波の間隔（秒。ふつうは 1
 const VALHALLA_MOB_RUSH_MULT     = 2;     // 1波の数の倍率
 const VALHALLA_MOB_RUSH_MAX_ALIVE = 90;   // 襲撃隊の敵がこれだけ生きている間は次の波を待つ（処理落ちしないように）
 
-/** 巨城を滅ぼした → 時代を1つ進めて（最後の時代のあとはそのまま）また巨城 */
+/** 世界図を通らない場所でステージを終えた → 時代を1つ進めて（最後の時代のあとはそのまま）次の地域へ */
 function valhallaArenaNext() {
   runStageIndex = Math.min(RUN_STAGES - 1, runStageIndex + 1);
   valhalla.arenaStep++;   // v3.274.0: 選んだ地域をめぐるときは次の地域へ

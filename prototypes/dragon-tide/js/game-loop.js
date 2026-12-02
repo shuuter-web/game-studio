@@ -61,7 +61,6 @@ function tick() {
     updateRailBoss(wdt);          // v2.4.0: 司令列車（軌道のボス）を御召線の上で進める
     updateGiantBoss(wdt);         // v3.81.0: 荒地の首都の大巨人を区画の中で歩かせる
     updateBeach(wdt);             // v3.169.0（案帳 DT-293）: ヤドカリの横歩き・潜る・城ヤドカリのはさみ（当たり判定より先に位置を確定）
-    updateStarfort(wdt);          // v3.218.0（案帳 DT-034）: 星形の巨城を回す・崩れた稜堡・段を開く（当たり判定より先に位置を確定）
     simStep(wdt);
     maybeAutoSaveRun(now);        // v1.0.0: 壊した建物の自動セーブ（間隔を空けて書く）
     applyObstaclePushout();       // v0.6-p3: 城壁・地形の侵入不可

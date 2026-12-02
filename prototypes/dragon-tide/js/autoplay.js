@@ -426,7 +426,7 @@ function autoplayPlan(c) {
   let left = 0, all = 0;
   for (const b of settlements) { if (!b || b.isBoss || b._isWall) continue; all++; if (!b.fallen) left++; }
   const bossFlock = Math.min(valhallaAi("bossFlock"), Math.max(1, Math.round(effFlockTotalCap() * AUTO_BOSS_MIN_CAP_RATIO)));   // DT-646
-  const bossOk = !!boss && !boss.fallen && !boss._starHidden &&   // v3.218.0（案帳 DT-034）: 出る前の天守は狙わない
+  const bossOk = !!boss && !boss.fallen &&
     (standing + flockOverflow >= bossFlock || stageS > AUTO_BOSS_LATE_S || (all > 0 && left / all < AUTO_BOSS_LEFT_RATIO));
   // 卵（群れが増える＝この先が楽になる）。首都を狙ってよくなったら、すぐそばの卵と首都の方角の卵だけ拾う
   // （DT-646: 全部の卵を追うと首都へ向かえなかった。手直しで 100px 以内か首都の方角±60°・首都より手前の卵は拾う）
@@ -460,22 +460,19 @@ function autoplayPlan(c) {
   const near = [];
   const strongAvoid = valhallaAi("strongAvoid"), hamletSkip = valhallaAi("hamletSkip");   // v3.257.0（DT-642 4回目）
   for (const b of settlements) {
-    if (!b || b.fallen || b.isBoss || b._isWall || b._starHidden) continue;   // v3.218.0（案帳 DT-034）: 開いていない段は狙わない
+    if (!b || b.fallen || b.isBoss || b._isWall) continue;
     let score = Math.sqrt(dist2(b.wx, b.wy, c.x, c.y));
     if (small && autoplayStrongBuilding(b) && strongAvoid) score += AUTO_STRONG_PENALTY;
     if (b._townIndex === undefined && hamletSkip) score += AUTO_HAMLET_PENALTY;
     if (ramparts.length && ramparts.some(r => r !== b && dist2(r.wx, r.wy, b.wx, b.wy) < AUTO_RAMPART_R * AUTO_RAMPART_R)) score += AUTO_RAMPART_PENALTY;
     if (!bossOk && boss && !boss.fallen && dist2(b.wx, b.wy, boss.wx, boss.wy) < AUTO_BOSS_AVOID_R * AUTO_BOSS_AVOID_R) score += AUTO_BOSS_AREA_PENALTY;
-    if (b._starTip) score -= AUTO_STARFORT_TIP_PULL;   // v3.218.0（案帳 DT-034）: 星形の巨城は稜堡の先端の塔を落とすのが本筋（石垣だけ崩して回らないように）
     if (near.length < AUTO_TARGET_NEAREST) { near.push({ b, score }); near.sort((p, q) => p.score - q.score); }
     else if (score < near[near.length - 1].score) { near[near.length - 1] = { b, score }; near.sort((p, q) => p.score - q.score); }
   }
-  // v3.218.0（DT-034）: いちばん点の良いのが稜堡の先端の塔なら、くじを引かずにそれを狙い続ける（石垣へ気が散って塔を削り残さないように）
-  const pick = near.length && near[0].b._starTip ? near[0] : autoPickFrom(near);
+  const pick = autoPickFrom(near);
   if (pick && pick.b._crab) { const lead = autoplayCrabLead(pick.b, c); return { kind: "target", x: lead.wx, y: lead.wy, t: lead }; }   // v3.169.0（DT-293）
-  if (pick && pick.b._star) { const lead = autoplayStarfortLead(pick.b, c); return { kind: "target", x: lead.wx, y: lead.wy, t: lead }; }   // v3.218.0（DT-034）
   if (pick) return { kind: "target", x: pick.b.wx, y: pick.b.wy, t: pick.b };
-  return boss && !boss.fallen && !boss._starHidden ? { kind: "target", x: boss.wx, y: boss.wy, t: boss } : null;
+  return boss && !boss.fallen ? { kind: "target", x: boss.wx, y: boss.wy, t: boss } : null;
 }
 
 /**
@@ -496,7 +493,7 @@ function autoplayOnWayTownBuilding(c, bdx, bdy, bossD) {
   if (town === undefined) return null;
   let best = null, bestD2 = Infinity;
   for (const b of settlements) {
-    if (!b || b.fallen || b._townIndex !== town || b.isBoss || b._isWall || b._filler || b._starHidden) continue;
+    if (!b || b.fallen || b._townIndex !== town || b.isBoss || b._isWall || b._filler) continue;
     const d2 = dist2(b.wx, b.wy, c.x, c.y);
     if (d2 < bestD2) { bestD2 = d2; best = b; }
   }
@@ -525,20 +522,6 @@ function autoplayRailBossLead(boss, c) {
  * 群れが着くまでに逃げる先（横の向き×速さ×着くまでの時間。上限 AUTO_CRAB_LEAD_MAX_S）を狙う。籠った・止まれないものはそのまま
  */
 const AUTO_CRAB_LEAD_MAX_S = 2.5;
-/**
- * v3.218.0（案帳 DT-034）: 星形の巨城の部品を狙う点。巨城は回っているので、群れが着くまでの時間（上限 AUTO_STARFORT_LEAD_MAX_S）だけ
- * 段の回る向きへ先へ回した位置を狙う
- */
-const AUTO_STARFORT_LEAD_MAX_S = 4;
-const AUTO_STARFORT_TIP_PULL   = 1200;   // 先端の塔の点から引く距離（石垣より先に狙う）
-function autoplayStarfortLead(b, c) {
-  const S = starfort;
-  if (!S) return b;
-  const tier = S.tiers[b._star.tier];
-  const t = Math.min(AUTO_STARFORT_LEAD_MAX_S, Math.hypot(b.wx - c.x, b.wy - c.y) / AUTO_RAIL_BOSS_FLOCK_SPEED);
-  const a = tier.ang + tier.omega * t + b._star.la;
-  return { wx: S.cx + Math.cos(a) * b._star.lr, wy: S.cy + Math.sin(a) * b._star.lr, radius: b.radius, _starLead: true };
-}
 function autoplayCrabLead(b, c) {
   const crab = b._crab;
   if (crab.shut) return b;
@@ -557,7 +540,6 @@ function autoplayStroke() {
   if (!plan) return;
   const t = plan.t;   // 狙う建物（退く・卵のときは無い）
   if (t && t._railBossLead) autoplay.strokeWait = Math.min(autoplay.strokeWait, AUTO_RAIL_BOSS_STROKE_S);   // v3.164.0（DT-599）
-  if (t && t._starLead) autoplay.strokeWait = Math.min(autoplay.strokeWait, AUTO_RAIL_BOSS_STROKE_S);   // v3.218.0（DT-034）: 回る巨城の部品にも輪を付いて行かせる
   const pts = [];
   if (plan.kind !== "target") {
     // 退く・卵を拾う：まっすぐ引く（卵は先まで伸ばして確実に通る）

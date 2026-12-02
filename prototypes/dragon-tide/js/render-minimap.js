@@ -218,8 +218,6 @@ const _minimapBossBuf = [];
 function drawMinimapBoss(c) {
   _minimapBossBuf.length = 0;
   for (const b of minimapBosses) _minimapBossBuf.push(b);
-  const keep = starfortKeepSettlement();   // v3.218.0（案帳 DT-034）: 天守は出る前から巨城の真ん中に印を出す（巨城そのものが首都）
-  if (keep) _minimapBossBuf.push({ mx: keep._capitalX * (MINIMAP_W / WORLD_W), my: keep._capitalY * (MINIMAP_H / WORLD_H), fallen: !!keep.fallen });
   const moving = railBossSettlement() || giantBossSettlement() || swordBossSettlement() || crabBossSettlement();   // v3.169.0: 城ヤドカリも   // v3.81.0: 荒地の首都の大巨人も動く / v3.126.0: 剣鬼も
   if (moving) {
     _minimapBossBuf.push({
@@ -301,7 +299,6 @@ function drawMinimap() {
 
   // v0.99.5: ボスは建物と移動敵の**後**に描く（何にも隠れない）
   drawMinimapRocks(minimapCtx);     // v1.5.0: 動く岩塊
-  drawStarfortOnMinimap(minimapCtx);   // v3.218.0（案帳 DT-034）: 回る巨城
   drawMinimapBoss(minimapCtx);
   drawMinimapShrines(minimapCtx);   // v1.4.0: 聖地の祠（壊すべき目標）
 

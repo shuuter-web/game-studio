@@ -32,7 +32,7 @@ function drawHillsOnLayer(bctx, bounds) {
 
 /** 炎（扇。芯が白っぽい黄で外が橙→赤）と、火炎台・砲の炉（竜の下） */
 function drawFlames(now) {
-  if (!(hillsInRegion() || starfortInRegion())) return;
+  if (!hillsInRegion()) return;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   const flick = (k) => 1 + 0.06 * Math.sin(now * 0.025 + k * 1.7);

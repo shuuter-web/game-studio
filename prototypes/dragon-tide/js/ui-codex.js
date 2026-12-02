@@ -6,10 +6,8 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-// v3.236.0（DT-034 手直し）: ヴァルハラの「挑む場所」だけで出る地域。世界図・踏破表・解放の一覧には出さない
-const VALHALLA_ONLY_SHAPES = [SHAPE_STARFORT];
-/** 踏破表・解放の一覧に並べる地域（ヴァルハラ専用の地域を除く） */
-function codexMapShapes() { return STAGE_SHAPES.map((_, sh) => sh).filter(sh => !VALHALLA_ONLY_SHAPES.includes(sh)); }
+/** 踏破表・解放の一覧に並べる地域（v3.278.0: ヴァルハラ専用だった星形の巨城をカットしたので、今は全部の地域） */
+function codexMapShapes() { return STAGE_SHAPES.map((_, sh) => sh); }
 
 const ATTRIBUTES = {
   [ATTRIBUTE_FIRE]:    { ja: "火", icon: "\u{1F525}", color: "#ff8a3c" },
@@ -1246,15 +1244,14 @@ function codexAutoplayHtml() {
       q(`動く竜のうち立っている竜が${pct(AUTO_RETREAT_RATIO)}未満？<small>または、立っている竜が${AUTO_BIG_AVOID_FLOCK}匹未満で、大きい動く敵（マンモスなど）が${AUTO_BIG_MOVER_NEAR}px以内</small>`,
         `<b>退く</b><small>${AUTO_DANGER_R}px以内の撃ってくる建物・敵・即死の弾（赤丸の付く弾と、赤く点滅する着弾の円）から離れる向き（首都は重く数える）へ${AUTO_RETREAT_LEN}pxまっすぐ</small>`, "stop") +
       no() +
-      `<div class="cx-flow-q">首都を狙ってよい？<small>首都が残っていて姿を見せていて（星形の巨城の天守は出てから）、次のどれか：` +
+      `<div class="cx-flow-q">首都を狙ってよい？<small>首都が残っていて、次のどれか：` +
         `立っている竜＋上限超えの竜が${bossFlock}以上／ステージが${Math.round(AUTO_BOSS_LATE_S / 60)}分を超えた／首都以外の建物の残りが${pct(AUTO_BOSS_LEFT_RATIO)}未満</small></div>` +
       `<div class="cx-flow-head grow">いいえ → 群れを育てる</div>` +
       q(`${AUTO_EGG_RANGE}px以内に卵？`, `<b>いちばん近い卵へ</b><small>まっすぐ、卵の${AUTO_EGG_OVERSHOOT}px先まで</small>`) +
       no() +
       `<div class="cx-flow-a"><b>建物を狙う</b><small>近い順に${AUTO_TARGET_NEAREST}棟を選び、その中からくじで1棟。距離に次の分を足して遠いものとして数える：` +
         `小集落 +${AUTO_HAMLET_PENALTY}／立っている竜が${AUTO_STRONG_MIN_FLOCK}匹未満なら格上の街・要塞都市 +${AUTO_STRONG_PENALTY}／` +
-        `立っている竜が${AUTO_RAMPART_FLOCK}匹未満なら前哨堡の${AUTO_RAMPART_R}px以内 +${AUTO_RAMPART_PENALTY}／首都の${AUTO_BOSS_AVOID_R}px以内 +${AUTO_BOSS_AREA_PENALTY}。` +
-        `星形の巨城の稜堡の先端の塔は −${AUTO_STARFORT_TIP_PULL}（いちばん点が良ければくじを引かずに狙い続ける）</small></div>` +
+        `立っている竜が${AUTO_RAMPART_FLOCK}匹未満なら前哨堡の${AUTO_RAMPART_R}px以内 +${AUTO_RAMPART_PENALTY}／首都の${AUTO_BOSS_AVOID_R}px以内 +${AUTO_BOSS_AREA_PENALTY}</small></div>` +
       `<div class="cx-flow-head go">はい → 首都へ向かう</div>` +
       q(`卵が${AUTO_BOSS_EGG_NEAR}px以内？<small>または、首都の方角±${AUTO_BOSS_EGG_CONE_DEG}°・${AUTO_EGG_RANGE}px以内・首都より手前</small>`,
         `<b>その卵へ</b><small>寄り道。首都の方角の卵は拾っても首都に近づく</small>`) +
@@ -1267,7 +1264,7 @@ function codexAutoplayHtml() {
     `<div class="cx-box"><div class="cx-name">線の形</div><ul class="cx-bullets">` +
       `<li>退く・卵：まっすぐ1本</li>` +
       `<li>建物・首都：${pct(AUTO_SWEEP_CHANCE)}は群れから建物を突き抜けて${AUTO_SWEEP_OVERSHOOT}px先まで薙ぐ線、残りは建物を囲む閉じた輪（半径は建物の大きさ＋${AUTO_LOOP_MARGIN}px、${AUTO_LOOP_RADIUS_MIN}px以上）</li>` +
-      `<li>ヤドカリ・星形の巨城の部品・司令列車は、群れが着くころの位置を狙う</li>` +
+      `<li>ヤドカリ・司令列車は、群れが着くころの位置を狙う</li>` +
       `<li>砲撃竜は狙った建物に${pct(AUTO_CANNON_FLAG_CHANCE)}の割合で旗を立てる</li>` +
     `</ul></div>` +
     `<div class="cx-box"><div class="cx-name">三択の選び方</div><ul class="cx-bullets">` +
@@ -2489,23 +2486,6 @@ function codexRegionCanvas(shape) {
     for (const [x, y, r] of [[8, 48, 4], [18, 50, 3.4], [30, 47, 4.4], [42, 49, 3.6], [50, 46, 3]]) dot(x, y, r, BEACH_ROCK_FILL);
     for (const [x, y] of [[12, 22], [38, 20], [10, 36], [40, 36], [22, 40]]) { dot(x, y, 3.2, BEACH_CRAB_COLORS.shell); dot(x, y, 1.6, BEACH_CRAB_COLORS.roofA); dot(x + 3.2, y + 1, 1, BEACH_CRAB_COLORS.claw); }
     dot(26, 28, 5, BEACH_CRAB_COLORS.shell); diamond(26, 28, 3); dot(4, 28, 2.2, CODEX_RG.start);
-  } else if (shape === SHAPE_STARFORT) {
-    // v3.218.0（案帳 DT-034）: 草地に堀と灰色の星（外の段）、内に小さい星。先端に攻撃の型の色の印、真ん中に天守
-    const star = (cx, cy, ro, ri, rot, fill, edge) => {
-      c.beginPath();
-      for (let i = 0; i < STARFORT_POINTS; i++) {
-        const a = rot + i * STARFORT_STEP, va = a + STARFORT_STEP / 2;
-        if (i === 0) c.moveTo(cx + Math.cos(a) * ro, cy + Math.sin(a) * ro); else c.lineTo(cx + Math.cos(a) * ro, cy + Math.sin(a) * ro);
-        c.lineTo(cx + Math.cos(va) * ri, cy + Math.sin(va) * ri);
-      }
-      c.closePath(); c.fillStyle = fill; c.fill(); if (edge) { c.strokeStyle = edge; c.lineWidth = 1; c.stroke(); }
-    };
-    c.fillStyle = STARFORT_GROUND_BG; c.fillRect(0, 0, S, S);
-    star(26, 26, 25, 14, -Math.PI / 2, STARFORT_COLORS.moat, null);
-    star(26, 26, 22, 11.5, -Math.PI / 2, STARFORT_COLORS.stone, STARFORT_COLORS.stoneEdge);
-    star(26, 26, 9.5, 5.2, Math.PI / 2, STARFORT_COLORS.dormant, STARFORT_COLORS.dormantEdge);
-    STARFORT_POINT_KINDS.forEach((k, i) => { const a = -Math.PI / 2 + i * STARFORT_STEP; dot(26 + Math.cos(a) * 19, 26 + Math.sin(a) * 19, 2.4, k.color); });
-    diamond(26, 26, 3); dot(4, 48, 2.2, CODEX_RG.start);
   } else if (shape === SHAPE_HILLS) {
     // v3.193.0（案帳 DT-611）: 明るい緑の丘の上に火炎台（灰の台に橙の炉）。丘のふもとに町（点）。1つの台から橙の扇の火炎、右上に大きな炉と4本の火炎
     for (const [x, y] of [[14, 14], [36, 38], [12, 38], [30, 14]]) {

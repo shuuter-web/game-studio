@@ -136,9 +136,6 @@ const EMBER_TOWER_RADIUS   = 145;
 const EMBER_TOWER_LIFE     = 4.0;
 const EMBER_TOWER_DPS      = 4.0;
 
-// 先端の塔をボス並みに：撃つ間隔を縮め（×これ）、ボスと同じ衝撃波（近づいた群れを弾き飛ばす）を出す
-const STARFORT_BOSS_FIRE_INTERVAL = 0.45;
-
 const TR_WIND_PROJ     = 0.35;  // 敵の弾を流す割合
 
 // -----------------------------------------------------------------
@@ -410,7 +407,7 @@ function fireEmplacement(s, targetIdx) {
   const key = s._emplacement;
   const def = EMPLACEMENT_DEFS[key];
   if (!def) return;
-  s.attackTimer = def.interval * (s._starBoss ? STARFORT_BOSS_FIRE_INTERVAL : 1);   // v3.236.0（DT-034 手直し）: 星形の巨城の角はボス並みに速く撃つ
+  s.attackTimer = def.interval;
   const tx = px[targetIdx], ty = py[targetIdx];
   const base = Math.atan2(ty - s.wy, tx - s.wx);
 

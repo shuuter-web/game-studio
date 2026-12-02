@@ -324,7 +324,6 @@ const FORTIFIED_XP_MULT = 10;
 const CAPITAL_DISTRICT_XP = 110;
 
 function xpValueOf(settlement) {
-  if (settlement._starXp)    return settlement._starXp;   // v3.218.0（案帳 DT-034）: 星形の巨城の部位（先端の塔は段ごとにまとめて）
   if (settlement.isBoss)     return 300;
   if (settlement._isWall)    return 12;
   if (settlement._isCapital) return CAPITAL_DISTRICT_XP;

@@ -1193,7 +1193,6 @@ function regionSpawnTable(table) {
 function barracksUnitFor(stageIdx) {
   if (worldShape === SHAPE_SWORD) return "sword_runner";   // v3.122.0（DT-535）: 道場（兵舎）は剣士を送り出す
   let key = BARRACKS_UNIT_BY_STAGE[stageIdx];
-  if (worldShape === SHAPE_STARFORT && key === "colossus") key = STARFORT_BARRACKS_UNIT_FALLBACK;   // v3.243.0（DT-034）: 城の兵舎は兵隊だけ
   if (key && !wastelandAllowsMover(key)) key = WASTELAND_BARRACKS_FALLBACK;
   return MOVER_DEFS[key] ? key : null;
 }
@@ -1604,8 +1603,6 @@ function moverHeadPoint(m) {
   _headPoint.x = m.wx + Math.cos(a) * r; _headPoint.y = m.wy + Math.sin(a) * r;
   return _headPoint;
 }
-
-const STARFORT_BARRACKS_UNIT_FALLBACK = "shieldman";   // 兵舎が兵隊でない敵（電気の巨像）を出す時代の代わり
 
 // 敵どうしの押し合い（updateMovers の最後）で使い回す入れ物。毎フレーム作り直さない
 const _sepList = [];

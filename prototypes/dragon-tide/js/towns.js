@@ -92,7 +92,7 @@ let movingBuildingIdx = [];   // settlements のうち動く建物の添字（re
 
 /** この建物はステージ中に動くか（＝焼いてはいけない／格子を作り直す必要がある）。 */
 function isMovingBuilding(b) {
-  return !!b && (!!b._rock || !!b._railRide || !!b._giantBoss || !!b._swordBoss || !!b._crab || !!b._crabBoss || !!b._star || !!b._starKeep);   // v3.218.0（案帳 DT-034）: 星形の巨城の部品・天守   // v3.169.0: 宿借りの浜のヤドカリ・城ヤドカリ   // v3.81.0: 荒地の首都の大巨人 / v3.126.0: 剣の道の国の剣鬼
+  return !!b && (!!b._rock || !!b._railRide || !!b._giantBoss || !!b._swordBoss || !!b._crab || !!b._crabBoss);   // v3.169.0: 宿借りの浜のヤドカリ・城ヤドカリ   // v3.81.0: 荒地の首都の大巨人 / v3.126.0: 剣の道の国の剣鬼
 }
 
 // v3.84.0（案帳 DT-509 手直し）: 当たりが格子のセルより大きい動く建物（荒地の首都の大巨人・半径110）は、
@@ -452,7 +452,6 @@ function settlementFall(settlementIndex) {
     }
   }
 
-  if (settlement._starTip) starfortOnTipFallen(settlement);   // v3.218.0（案帳 DT-034）: 稜堡の先端の塔は卵をまとめて出し、稜堡ごと崩れる
 
   // v0.78: 役割を持つ建物。穀倉は卵をまとめて吐き、鐘楼は町の加速を解く。
   if (settlement._townRole === "granary") {

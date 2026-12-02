@@ -47,11 +47,11 @@ function hillsCapital() {
 /** 火炎台・町の火炎の砲・首都の炉の毎フレーム（見つける→吐く→休む）と、当たりの判定（FLAME_TICK ごと） */
 function updateFlameTowers(dt) {
   flameJets.length = 0;
-  if (!(hillsInRegion() || starfortInRegion()) || gameState !== "playing") return;   // v3.218.0（案帳 DT-034）: 星形の巨城の炎の稜堡も火炎台
+  if (!hillsInRegion() || gameState !== "playing") return;
   const n = countAliveBoids();
   const c = calcFriendlyCentroid();
   for (const t of flameTowers) {
-    if (t.fallen || t._starHidden) continue;
+    if (t.fallen) continue;
     const f = t.flame, P = FLAME_KINDS[f.kind];
     if (n === 0 || (t._miniFlame && isTownSurrendered(t._townIndex))) { f.state = "idle"; continue; }
     if (f.state === "idle") {

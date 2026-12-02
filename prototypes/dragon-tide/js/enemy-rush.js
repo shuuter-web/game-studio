@@ -308,7 +308,7 @@ function trName(kind) { return storyEgg(STRINGS.trNames[kind] ?? kind); }
 /** 警戒度が上がったときに1つ予約する（triggerTierAdvance の最後）。 */
 function scheduleTierRush() {
   const boss = bossSettlementIdx >= 0 ? settlements[bossSettlementIdx] : null;
-  const pool = TR_KINDS.filter(k => !tierRush.used.has(k) && (k !== "convoy" || (boss && !boss.fallen && !boss._starHidden))   // v3.218.0: 出る前の天守へは逃げ込めない
+  const pool = TR_KINDS.filter(k => !tierRush.used.has(k) && (k !== "convoy" || (boss && !boss.fallen))
     && (k !== "titan" || wastelandAllowsMover("stone_titan"))
     && (k !== "ringride" || worldShape !== SHAPE_SKYLAND)
     && (k !== "blastrock" || worldShape !== SHAPE_SKYLAND)
@@ -1149,7 +1149,7 @@ function resetRaiderState() {
 function updateRaiderSpawns(dt) {
   if (bossSettlementIdx < 0) return;
   const boss = settlements[bossSettlementIdx];
-  if (!boss || boss.fallen || boss._starHidden) return;   // v3.218.0（案帳 DT-034）: 出る前の天守からは湧かない
+  if (!boss || boss.fallen) return;
 
   // 残存建物率のチェック（1秒間隔）
   raiderCheckTimer -= dt;
