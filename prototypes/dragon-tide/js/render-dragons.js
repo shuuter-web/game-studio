@@ -405,32 +405,6 @@ function drawBoids() {
     }
   }
 
-  // v3.284.0（案帳 DT-674 案E）: 竜の落とす影。どの竜の本体よりも下（あふれた竜＝遠くを飛ぶ竜よりも下の地面）に、先にまとめて描く。
-  // 玉に貼り付いた塊竜は玉の影があるので描かない。見た目だけ（乱数・ゲームの状態は読むだけ）
-  const shadowStyle = onBall ? null : postFxShadowStyle();
-  if (shadowStyle) {
-    beginDragonShadows();
-    for (let i = 0; i < N; i++) {
-      if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
-      if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0) continue;
-      const phase    = breathTime * DRAGON_FLAP_SPEED + BOID_FLAP_PHASE[i] * Math.PI * 2;
-      const frameIdx = Math.floor((Math.sin(phase) * 0.5 + 0.5) * DRAGON_FLAP_FRAMES) % DRAGON_FLAP_FRAMES;
-      const spKind   = boidSpecial[i];
-      const spVis    = spKind !== SPECIAL_NONE ? specialEvoVisual(spKind) : null;
-      const spRes    = spKind === SPECIAL_HEAVY ? spriteResForScale(effHeavyScale()) : 1;
-      const spSprites = spKind === SPECIAL_NONE ? null
-                      : spVis ? tintedSprites("sp:" + spKind + "#" + spRes, getSpecialSprites(spKind, spRes), spVis.tint)
-                      : getSpecialSprites(spKind, spRes);
-      const sprite   = boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites);
-      if (!sprite) continue;
-      const hopAir   = boidHopAir[i] > 0.01 ? boidHopAir[i] : 0;
-      const rot      = speciesNoTail && sp().spin && !spSprites ? breathTime * sp().spin + BOID_FLAP_PHASE[i] * Math.PI * 2 : Math.atan2(vy[i], vx[i]);
-      const drawScale = boidBodyScale(i) * (evoScale !== 1 && !spSprites ? evoScale : 1) * (1 + HOP_DRAW_SCALE * hopAir);
-      drawDragonShadow(shadowStyle, sprite, px[i], py[i], rot, drawScale, boidDrawAlpha(i) / 0.85, hopAir);
-    }
-    endDragonShadows();
-  }
-
   if (flockOverflow > 0 && !onBall) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
 
   // v3.170.0（案帳 DT-604・Shooter「特殊個体は通常竜種より優先表示」）: 群れが密になると特殊個体が通常の竜の下に埋もれて
@@ -575,7 +549,7 @@ function drawBoids() {
     // ---- v0.37: 跳躍中は「浮いている」ぶん大きく描き、真下に影を落とす ----
     // トップビューなので高さは大きさでしか表せない。影は地面（=論理座標そのもの）に残す。
     const hopAir = boidHopAir[i];
-    if (hopAir > 0.01 && !shadowStyle) {   // v3.284.0（DT-674 案E）: 竜の影を描いているときは、跳んだ影もそちらで描く（ずれが高さで伸びる）
+    if (hopAir > 0.01) {
       ctx.save();
       ctx.globalAlpha = alpha * 0.28 * hopAir;
       ctx.fillStyle = "#000";

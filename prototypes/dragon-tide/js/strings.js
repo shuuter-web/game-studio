@@ -552,7 +552,7 @@ const STRINGS = {
   // v3.224.0（案帳 DT-066）: 画質
   gfxOptionName: "画質",
   gfxModeName: { auto: "自動", high: "高", low: "低" },
-  gfxOptionDesc: "たたくたびに替わる。自動＝重い状態が続くと火の粉・煙・光の粒を減らして画面の上下のぼかしを切り、続けば光のにじみと竜の影を切り、さらに続いたときだけ小さいダメージ数字を間引く（軽くなれば戻す）／高＝いつも全部描く／低＝火の粉・煙・光の粒をいつも減らし、上下のぼかし・光のにじみ・竜の影を切る（数字は減らさない）。見た目だけが変わり、ゲームの進み方は変わらない。",
+  gfxOptionDesc: "たたくたびに替わる。自動＝重い状態が続くと火の粉・煙・光の粒を減らして画面の上下のぼかしを切り、続けば光のにじみを切り、さらに続いたときだけ小さいダメージ数字を間引く（軽くなれば戻す）／高＝いつも全部描く／低＝火の粉・煙・光の粒をいつも減らし、上下のぼかし・光のにじみを切る（数字は減らさない）。見た目だけが変わり、ゲームの進み方は変わらない。",
   challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}🔷`,
   continueRun: (stageNum) => `つづきから　STAGE ${stageNum}/8`,
   heroRepelled: "英雄 撃退",   // v3.35.0
@@ -848,7 +848,7 @@ const STRINGS_EN = {
   optBgmAboutDesc: "Each region has its own song with two themes, the civilization's and the dragons'. Every 4 bars one of them plays. The civilization's theme leads at first; the more towns you burn, the more the dragon theme takes over, and only the dragon theme remains once the capital falls. As you conquer, more instruments join the band (chords and theme → bass → drums → counter-melody → everything), and a driving part swells while buildings keep crumbling.",
   gfxOptionName: "Graphics",
   gfxModeName: { auto: "Auto", high: "High", low: "Low" },
-  gfxOptionDesc: "Tap to switch. Auto = if the game stays slow, fewer sparks, smoke and light particles and no edge blur, then no glow or dragon shadows; only if it stays slow even longer, small damage numbers are thinned out (restored once it runs smoothly) / High = always draw everything / Low = always fewer sparks, smoke and particles, and no edge blur, glow or dragon shadows (numbers untouched). Only visuals change, never the gameplay.",
+  gfxOptionDesc: "Tap to switch. Auto = if the game stays slow, fewer sparks, smoke and light particles and no edge blur, then no glow; only if it stays slow even longer, small damage numbers are thinned out (restored once it runs smoothly) / High = always draw everything / Low = always fewer sparks, smoke and particles, and no edge blur or glow (numbers untouched). Only visuals change, never the gameplay.",
   // ---- v3.279.0（案帳 DT-633 2回目）: 竜の解放の条件・HUD・レベルアップ・ステージの始めと結果・店・ラッシュ・物語の一文・地域の名前 ----
   bestLine: (timeStr, kills) => `BEST: ${timeStr} / ${kills} kills`,
   noRecord: "— No record —",

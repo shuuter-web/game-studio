@@ -33,12 +33,13 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
-<section id="dt674"><h2>画面の仕上げ 2回目：ジオラマのぼかし（案C）と竜の落とす影（案E）（12/2 DT-674）</h2><p class="d">1回目（v3.277.0：周辺減光と色の味付け・光るもののにじみ・縁取り）の続き。Shooter「次に進めてください」。
-どちらも3通り。<strong>ゲームでは右上のバージョン表示 → デバッグの「🔭 ジオラマのぼかし」「🌑 竜の影」で A→B→C→なし と切り替えられます</strong>（URL に <code>?tilt=B</code>・<code>?shadow=C</code>・<code>off</code> でも可）。既定はどちらも A。
-<strong>ジオラマのぼかし</strong>は地面と建物だけを上下の帯でぼかし（竜・敵・弾・HPバーはぼかさない）、タイトル（裏のランも）・ステージクリアの間は強く（下の右端の絵）、プレイ中は通りごとの強さ。
-<strong>竜の影</strong>は群れの竜と特殊個体の右下に、竜の形をにじませた影を落とす（あふれた竜＝遠くを飛ぶ竜には付けない）。下の絵は同じ場面（飛竜・シード3・80秒あたり）を通りだけ変えて撮ったもの（ぼかしと影を同じ記号で並べた）。</p>
-<div class="row"><figure><img src="assets/design_candidates/dt674_off.jpg" alt=""><figcaption>なし（1回目の仕上げだけ）</figcaption></figure><figure><img src="assets/design_candidates/dt674_A.jpg" alt=""><figcaption>A：ぼかしはプレイ中は弱い帯（上下20%・1/4）／影は地面すれすれの竜の形（右下に小さくずらす）</figcaption></figure><figure><img src="assets/design_candidates/dt674_B.jpg" alt=""><figcaption>B：ぼかしはプレイ中もはっきり（上下27%・1/8）／影は大きくずらした薄い竜の形（高く飛ぶ感じ）</figcaption></figure><figure><img src="assets/design_candidates/dt674_C.jpg" alt=""><figcaption>C：ぼかしはプレイ中は掛けない（タイトル・クリアだけ）／影は形を出さない丸い影</figcaption></figure><figure><img src="assets/design_candidates/dt674_show.jpg" alt=""><figcaption>タイトル・ステージクリアの間の強いぼかし（A・B・C 共通。上下34%・1/8）</figcaption></figure></div>
-<div class="row"><figure><img src="assets/design_candidates/dt674_shadow.jpg" alt=""><figcaption>影の拡大（左から なし・A・B・C）</figcaption></figure></div></section>
+<section id="dt674"><h2>画面の仕上げ 2回目：ジオラマのぼかし（案C）（12/3 DT-674 手直し）</h2><p class="d">1回目（v3.277.0：周辺減光と色の味付け・光るもののにじみ・縁取り）の続き。
+ジオラマのぼかしは A・B・C を見比べて、<strong>Shooter「ジオラマのぼかしはBのプレイ中もかける形。動く敵にも適用できますか」で B に決めました</strong>（12/3。A・C とデバッグの切り替え・<code>?tilt=</code> は消した）。
+プレイ中も上下27%の帯をはっきり（1/8 まで縮めて）ぼかし、タイトル（裏のランも）・ステージクリアの間は上下34%。
+<strong>動く敵も同じ帯でぼかします</strong>（v3.286.0）。予告の輪・毒や爆弾の弾・敵の弾・HPバー・竜はぼかしません。
+案E（竜の落とす影）は Shooter「構成要素の一体感がなくなりよくなかったのでやめましょう」で消しました（<code>?shadow=</code> も無し）。</p>
+<div class="row"><figure><img src="assets/design_candidates/dt674_enemy.jpg" alt=""><figcaption>動く敵のぼかし：左＝ぼかしなし／右＝B（地面・建物と動く敵をぼかす）。見本のために動く敵を画面の上下の帯へ並べ直して撮った絵（飛竜・シード1・2分あたり）</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/dt674_off.jpg" alt=""><figcaption>なし（1回目の仕上げだけ）</figcaption></figure><figure><img src="assets/design_candidates/dt674_B.jpg" alt=""><figcaption>B（決定）：プレイ中もはっきり（上下27%・1/8）。この絵は v3.284.0 のもので、動く敵はまだぼけていない</figcaption></figure><figure><img src="assets/design_candidates/dt674_show.jpg" alt=""><figcaption>タイトル・ステージクリアの間の強いぼかし（上下34%・1/8）</figcaption></figure></div></section>
 <section id="dt651"><h2>惑竜の追尾レーザーの曲がり方と光（12/2 DT-651 手直し）</h2><p class="d">Shooter「弧のRが一定なのがイマイチ。撃ってすぐ、竜の斜め後ろで一番急角度になって、その後急激に真っ直ぐに近づく感じ」「紫が紫すぎるので、もう少し光ってる感じ。半透明の部分（光ってる部分）はもう少し太くてよい」。
 3通り（A・B・C）を見比べて、<strong>Shooter「Aで行きましょう」で A に決めました</strong>（12/2。B・C とデバッグの切り替え・<code>?laser=</code> は消した）。
 上の図は、止まった竜（橙の三角・右向き）から左右へ撃ったレーザーが2つの建物へ飛ぶ道筋（ゲームと同じ式で計算）。下の絵はゲームの画面（画面の仕上げ DT-674 込み・20匹で町へ向かう所の2コマ）。</p>
