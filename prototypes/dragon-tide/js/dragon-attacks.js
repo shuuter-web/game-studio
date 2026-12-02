@@ -1548,7 +1548,7 @@ function updateWeaponAttacks(dt) {
   } else if (flockWeapon === "erupt") {
     updateMoleAttacks(dt);  // v3.29.0: 土竜
   } else if (flockWeapon === "magnet") {
-    updateMagnetAttacks(dt);  // v3.31.0: 磁竜
+    updateMagnetAttacks(dt);  // v3.31.0: 念竜
   } else if (flockWeapon === "arc") {
     updateTwinArcs(dt);       // v3.31.0: 双子竜
   } else if (flockWeapon === "wisp") {

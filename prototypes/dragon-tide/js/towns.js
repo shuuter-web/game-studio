@@ -427,7 +427,7 @@ function settlementFall(settlementIndex) {
   rollBallOnBuildingFall(settlement);   // v3.29.0: 塊竜の玉が巻き込むと大きくなる
   boneOnBuildingFall(settlement);       // v3.172.0（DT-290）: 屍竜の群れが落とした建物の瓦礫から骨の兵が起き上がる
   magnetOnBuildingFall(settlement);
-  wispOnBuildingFall(settlement);       // v3.36.0: 取り憑かれた建物が壊れたら隣へ燃え移る     // v3.31.0: 磁竜は近くで壊れた建物の破片を纏う
+  wispOnBuildingFall(settlement);       // v3.36.0: 取り憑かれた建物が壊れたら隣へ燃え移る     // v3.31.0: 念竜は近くで壊れた建物の破片を纏う
   // v0.6: XPジェムを撒く＋撃破数を記録（仕様 §5.1）
   spawnXpGems(settlement.wx, settlement.wy, xpValueOf(settlement));
   runKills++;

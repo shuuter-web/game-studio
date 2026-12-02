@@ -286,9 +286,9 @@ const IMPACT_SHATTER_MIN_SPEED = 260;   // 破片の基の速さの下限（px/�
 const IMPACT_SHATTER_MAX_SPEED = 700;   // 上限（鉄鎖のスマッシュの速い鉄球くらい）
 
 // DT-510 手直し（Shooter「破片が遠くに飛びすぎ。鉄鎖竜の設定は鉄鎖専用に、通常の衝撃は残る時間1秒・初速半分に」）
-// 鉄鎖のスマッシュ（chainSmashCtx）・磁竜の破片はこれまでどおり。衝撃で砕けた破片だけこの2つを使う
+// 鉄鎖のスマッシュ（chainSmashCtx）・念竜の破片はこれまでどおり。衝撃で砕けた破片だけこの2つを使う
 const IMPACT_SHATTER_SPEED_MULT = 0.5;  // 初速（鉄鎖の砕け方の速さのこの倍）
-const IMPACT_SHATTER_LIFE       = 1.0;  // 地面に残る時間（秒）。鉄鎖・磁竜は MAG_GROUND_LIFE
+const IMPACT_SHATTER_LIFE       = 1.0;  // 地面に残る時間（秒）。鉄鎖・念竜は MAG_GROUND_LIFE
 let impactShatterCtx = null;
 function impactShatterFrom(st, impulse, fromX, fromY) {
   let dx = 0, dy = 0;

@@ -1968,6 +1968,91 @@ def mole_wing(src):
     return None
 
 
+# 念竜（ピンク・サファイア）：DT-658（12/2。磁竜から改名した念力の竜）。飾りは石と別の色・素材＝白いオパール（遊色の粒）と金。
+# 念力で宝石を浮かせている竜なので、体に付ける飾りより「体から離れて浮かぶ石」を主にした（上に乗る飾り・輪郭の外へ浮かぶ飾り）。
+#   うなじ（角の間の後ろ）に金の座金の大きな楕円のオパール、背骨の上に浮かぶ菱形のオパール3つ（後ろほど小さく）、
+#   腰の左右の外に浮かぶ先の尖ったオパールの結晶2本ずつ（輪郭からはみ出して形が変わる）、尾の先に金の環から下がる菱形のオパール（`tip`）。
+# 念力の光の輪は描かない（11/29 Shooter「念力の光の輪は不用」）。
+WHITE_OPAL = dict(light=(255, 255, 255), base=(228, 240, 252), dark=(148, 168, 222), line=(36, 30, 86))
+OPAL_FLECKS = ((90, 230, 220), (140, 240, 150), (190, 150, 255), (255, 170, 120))   # 遊色（水色・緑・藤色・橙）
+MAGNET_PAD_ROOT = dict(left=40, top=0, right=40, bottom=64)   # 左右は腰の外に浮かぶ結晶、下は尾の付け根から下がるオパールの分
+MAGNET_PAD_TIP = dict(left=40, top=0, right=40, bottom=0)
+MAGNET_CX = 69.0                 # 背骨の真ん中（dragon_magnet_body.png・幅 139）
+MAGNET_NAPE = (90, 17, 13)       # うなじのオパール（y, 横の半径, 縦の半径）
+MAGNET_BACK_GEMS = ((166, 19, 26), (208, 16, 22), (248, 13, 18))   # 背骨の上に浮かぶ菱形（y, 横の半径, 縦の半径）
+MAGNET_HIP_FLOAT = ((232, -14, -110, 50, 21), (276, -8, -142, 42, 18))   # 左の腰の外に浮かぶ結晶（根元 y, 根元 x（体の縁から外へ）, 向き°, 長さ, 太さ）
+MAGNET_HIP_EDGE = 12             # 腰の左の縁（元の絵の x）
+MAGNET_TAIL_Y = 312
+
+
+def opal_flecks(canvas, cx, cy, rx, ry, n=5):
+    """オパールの遊色の粒（乱数を使わず、角度を決めて置く）"""
+    for k in range(n):
+        a = math.radians(k * 360 / n + 25)
+        r = 0.45 + 0.2 * (k % 2)
+        col = OPAL_FLECKS[k % len(OPAL_FLECKS)]
+        canvas.shape([ellipse_poly(cx + math.cos(a) * rx * r, cy + math.sin(a) * ry * r, max(1.6, rx * 0.16), max(1.4, ry * 0.12), 8)],
+                     dict(light=col, base=col, dark=col, line=col), outline=0.1)
+
+
+def opal_kite(canvas, cx, cy, rx, ry):
+    """上から見た菱形のカットのオパール（上半分が明るく、右の面が暗い）"""
+    poly = [(cx, cy - ry), (cx + rx, cy), (cx, cy + ry), (cx - rx, cy)]
+    canvas.shape([poly], WHITE_OPAL, axis=(-0.5, 1.0), outline=3.0, ridge=[(cx, cy - ry), (cx, cy + ry)],
+                 facet=[(cx, cy - ry), (cx + rx, cy), (cx, cy + ry)])
+    opal_flecks(canvas, cx, cy, rx, ry)
+    canvas.shape([star4(cx - rx * 0.3, cy - ry * 0.35, max(4, rx * 0.4), 1.4, 0)], GLINT, outline=0.1)
+
+
+def magnet_nape(canvas, cx, cy, rx, ry):
+    """うなじの金の座金に、楕円のカボションのオパール"""
+    canvas.shape([ellipse_poly(cx, cy, rx + 5, ry + 5, 24)], GOLD, axis=(-0.4, 1.0), outline=3.0)
+    for k in range(4):   # 座金の爪（斜め4か所）
+        a = math.radians(45 + k * 90)
+        canvas.shape([ellipse_poly(cx + math.cos(a) * (rx + 4), cy + math.sin(a) * (ry + 4), 3.4, 3.4, 10)], GOLD, outline=2.0)
+    canvas.shape([ellipse_poly(cx, cy, rx, ry, 24)], WHITE_OPAL, axis=(-0.5, 1.0), outline=2.4)
+    opal_flecks(canvas, cx, cy, rx, ry, n=6)
+    canvas.shape([ellipse_poly(cx - rx * 0.35, cy - ry * 0.4, rx * 0.28, ry * 0.2, 10)], GLINT, outline=0.1)
+
+
+def magnet_pendant(canvas, x, y):
+    """尾の先：金の小さな環から下がる、縦長の菱形のオパール"""
+    canvas.shape([ellipse_poly(x, y + 5, 7, 7, 16)], GOLD, axis=(0.4, 1.0), outline=3.0)
+    canvas.shape([ellipse_poly(x, y + 5, 3, 3, 10)], dict(light=(120, 60, 10), base=(120, 60, 10), dark=(120, 60, 10), line=(70, 30, 4)), outline=0.1)
+    opal_kite(canvas, x, y + 13 + 22, 15, 24)
+
+
+def magnet_body(src, tail="root"):
+    p = MAGNET_PAD_ROOT if tail == "root" else MAGNET_PAD_TIP
+    sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
+    back = Canvas(*sprite.size)
+    front = Canvas(*sprite.size)
+    cx = p["left"] + MAGNET_CX
+    for sd in (-1, 1):   # 腰の外に浮かぶ結晶（体から離して描く＝念力で浮かせている）
+        for y, dx, ang, length, width in MAGNET_HIP_FLOAT:
+            x = cx + sd * (MAGNET_CX - MAGNET_HIP_EDGE - dx)
+            a = math.radians(ang * -sd)
+            poly, dark, ridge = crystal(x, y + p["top"], length, width, a)
+            front.shape([poly], WHITE_OPAL, axis=(math.sin(a), -math.cos(a)), outline=3.0, ridge=ridge, facet=dark)
+    ny, nrx, nry = MAGNET_NAPE
+    magnet_nape(front, cx, ny + p["top"], nrx, nry)
+    for y, rx, ry in MAGNET_BACK_GEMS:
+        opal_kite(front, cx, y + p["top"], rx, ry)
+    if tail == "root":
+        magnet_pendant(back, cx, MAGNET_TAIL_Y + p["top"])
+    return stack(back, sprite, front)
+
+
+def magnet_tailtip():
+    c = Canvas(40, 76)
+    magnet_pendant(c, 20, 4)
+    return c.finish(), (20, 4)
+
+
+def magnet_wing(src):
+    return None
+
+
 def ray_set():
     """光線竜の1回目（ray_crystal）・2回目（ray_jewel）の進化の絵をまとめて書き出す（下絵は生成の絵 *_sparkle）"""
     sb = Image.open(os.path.join(ASSETS, "dragon_ray_sparkle_body.png")).convert("RGBA")
@@ -2126,6 +2211,7 @@ SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel 
     "ray": dict(cx=64.5, cy=171.5, sl=(14.5, 159), sr=(114.5, 159), wa=(319, 63.7)),
     "cannon": dict(cx=113.1, cy=177.3, sl=(18.1, 125), sr=(207.9, 125), wa=(319, 48.2)),   # DT-663
     "mole": dict(cx=104.4, cy=155.3, sl=(45, 140), sr=(157, 140), wa=(319, 85.8)),   # DT-657: 肩は手で測った値（compose_design_preview.py の SHOULDER_FIX）
+    "magnet": dict(cx=69.0, cy=160.3, sl=(36, 142), sr=(102, 142), wa=(319, 70.7)),   # DT-658: 念竜（胴は案 B・翼は 11/29 の版）。肩は手で測った値
 }
 
 
@@ -2155,6 +2241,7 @@ TAIL_TIP = {   # v3.233.0: 尾の飾りを動く尻尾の先にも付けられ�
     "whale": (WHALE_PAD_TIP, whale_tailtip),        # DT-662
     "cannon": (CANNON_PAD_TIP, cannon_tailtip),      # DT-663
     "mole": (MOLE_PAD_TIP, mole_tailtip),           # DT-657
+    "magnet": (MAGNET_PAD_TIP, magnet_tailtip),     # DT-658
 }
 
 
@@ -2185,6 +2272,7 @@ def main():
         ("whale", whale_body, whale_wing, WHALE_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),
         ("cannon", cannon_body, cannon_wing, CANNON_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-663
         ("mole", mole_body, mole_wing, MOLE_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-657
+        ("magnet", magnet_body, magnet_wing, MAGNET_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-658
     ):
         if only and element not in only:
             continue

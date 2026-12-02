@@ -506,7 +506,7 @@ const SPECIES_FLASH_COLOR = {
   thunder: "rgba(255,240,120,0.7)",
   ball:    "rgba(224,144,74,0.6)",
   mole:    "rgba(176,136,80,0.6)",
-  magnet:  "rgba(176,144,224,0.6)",
+  magnet:  "rgba(244,166,200,0.6)",   // 案帳 DT-658: 念竜はピンク
   twin:    "rgba(255,224,112,0.7)",
   wisp:    "rgba(160,216,255,0.7)",
   flail:   "rgba(184,188,196,0.6)",
