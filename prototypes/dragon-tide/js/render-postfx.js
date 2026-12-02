@@ -56,10 +56,8 @@ const POSTFX_GLOW_COLORS = {
   spark: [255, 225, 150],
   xp:    [80, 190, 255],
   egg:   [255, 200, 60],
-  // 惑竜の追尾レーザーの先（v3.283.0 DT-651 手直し。LASER_STYLES の A・B・C の glow）
-  laserA: [180, 110, 255],
-  laserB: [225, 100, 255],
-  laserC: [130, 120, 255],
+  // 惑竜の追尾レーザーの先（v3.283.0 DT-651 手直し。LASER_STYLE の glow。A・B・C から A に決めた）
+  laser: [180, 110, 255],
 };
 // B：光の玉の大きさ（ワールドの px）と濃さ
 const POSTFX_GLOW = {
@@ -235,7 +233,7 @@ function postFxBuildGlowLayer(worldMatrix) {
   }
   // 惑竜の追尾レーザー：先と、尾の少し後ろ2か所（v3.283.0 DT-651 手直し「もう少し光ってる感じ」）
   if (homingLasers.length > 0) {
-    const laserSpr = spr[laserStyle().glow];
+    const laserSpr = spr[LASER_STYLE.glow];
     for (const b of homingLasers) {
       put(laserSpr, b.x, b.y, G.laserR, G.laserA);
       const t = b.trail;
