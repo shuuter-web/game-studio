@@ -522,6 +522,9 @@ const SPECIES_DEFS = {
   magnet: {
     ja: "念竜", en: "Psychic Dragon", icon: "\u{1F52E}", color: "#f4a6c8", element: "magnet",
     attack: "magnetshards", magnet: true,   // 案帳 DT-658: 専用の絵ができたので spriteTint（影竜の絵の色寄せ）を消した
+    // 案帳 DT-658 手直し（12/3 Shooter「デザインは良いです。心持ち小さくしてくれますか。15%くらい」）: 描く大きさだけ 0.85 倍。
+    // 当たり判定・攻撃の届く距離は bodyScale 側なので変えない（見た目だけ。render-dragons.js の drawBoids が胴・翼・尻尾・あふれた竜・影に掛ける）
+    artScale: 0.85,
     desc: "近くで壊れた建物の破片を周りに回して削る。急に曲がると破片が外へ飛んで遠くに刺さる",
     move: { maxSpeed: 165, accel: 320, turnRate: 2.3, pathEndMode: "stop" },
   },

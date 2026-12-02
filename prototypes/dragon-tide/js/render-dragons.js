@@ -351,7 +351,9 @@ function drawBoids() {
   const element       = sp().element ?? "fire";
   // v3.2.0: 進化の分岐・進化形の色と大きさ
   const evoVis        = flockEvoVisual();
-  const evoScale      = evoVis ? evoVis.scale : 1;
+  // 案帳 DT-658 手直し: 竜種の見た目だけの大きさ（artScale。当たり判定には効かない）も、進化の大きさと同じく群れの竜の絵に掛ける（特殊個体は自分の絵の大きさのまま）
+  const speciesArtScale = sp().artScale || 1;
+  const evoScale      = (evoVis ? evoVis.scale : 1) * speciesArtScale;
   // v3.195.0（DT-620）: 鯨竜のように大きく描く竜種は細かく焼いた絵を使う（巨竜化・一番槍は1匹だけなのでふつうの絵のまま）
   const flockRes      = spriteResForScale((sp().bodyScale || 1) * evoScale);
   const sprites       = evoVis ? tintedSprites(flockSpecies + "#" + flockRes, getSpeciesSprites(flockSpecies, undefined, flockRes), evoVis.tint)
@@ -455,6 +457,8 @@ function drawBoids() {
     const angle = Math.atan2(vy[i], vx[i]);
     // 体格（止まらぬ鉄塊の巨体など）。当たり判定と共通の boidBodyScale
     const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1);   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
+    // 案帳 DT-658 手直し: 尻尾も胴と同じ割合で縮める（胴だけ縮めると尻尾が相対的に長くなり、決まったデザインの釣り合いが変わる）
+    const tailScale = unitScale * (boidSpecial[i] === SPECIAL_NONE ? speciesArtScale : 1);
 
     // ---- 羽ばたきフレーム選択 ----
     // breathTime（毎フレーム dt 加算済み）に個体ごとの位相オフセットを加算
@@ -496,7 +500,7 @@ function drawBoids() {
     // （preview_eval で火竜の12コマ目を実測して確認済み。v0.34以降は
     //   getSpeciesSprites("fire")[12] で同じものが取れる）。
     // 尻尾の根本が実際の見た目上の胴体終端と自然につながるよう、実測に合わせて採用。
-    const TAIL_ROOT_OFFSET = 10 * unitScale;
+    const TAIL_ROOT_OFFSET = 10 * tailScale;
     const tailRootOffX = -Math.cos(angle) * TAIL_ROOT_OFFSET;
     const tailRootOffY = -Math.sin(angle) * TAIL_ROOT_OFFSET;
     let segX = wx + tailRootOffX;
@@ -525,12 +529,12 @@ function drawBoids() {
       const curl       = angleDiff * (1 - speedRatio * 0.6) + wobble * (1 - s / TAIL_SEGS);
       // セグメント方向：進行方向の逆 + 旋回差による横ずれ
       const segAngle   = angle + Math.PI + curl;
-      const nextX      = segX + Math.cos(segAngle) * TAIL_SEG_LEN * unitScale;
-      const nextY      = segY + Math.sin(segAngle) * TAIL_SEG_LEN * unitScale;
+      const nextX      = segX + Math.cos(segAngle) * TAIL_SEG_LEN * tailScale;
+      const nextY      = segY + Math.sin(segAngle) * TAIL_SEG_LEN * tailScale;
 
       // テーパリング：根元太く先細り
       const taper      = (1 - (s + 1) / (TAIL_SEGS + 1));
-      const lineW      = Math.max(0.4, TAIL_WIDTH0 * taper * unitScale);
+      const lineW      = Math.max(0.4, TAIL_WIDTH0 * taper * tailScale);
       // 先端に向けて少し透明に
       const tailAlpha  = alpha * (0.75 + 0.25 * taper);
 
@@ -561,7 +565,7 @@ function drawBoids() {
       ctx.globalAlpha = alpha;
       for (let k = 0; k < gemTailCount; k++) {
         const o = k * 4;
-        drawGemTailTip(ctx, sparkleFlock.tailTip, gemTailScratch[o], gemTailScratch[o + 1], gemTailScratch[o + 2], unitScale, gemTailScratch[o + 3]);
+        drawGemTailTip(ctx, sparkleFlock.tailTip, gemTailScratch[o], gemTailScratch[o + 1], gemTailScratch[o + 2], tailScale, gemTailScratch[o + 3]);
       }
     }
 
