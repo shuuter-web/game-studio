@@ -16,7 +16,7 @@ node tools/check.mjs prototypes/dragon-tide/index.html
 
 ## 2. プレビュー動作確認
 
-`preview_start`（launch.json の `dragon-tide`、port 5503）→ `preview_eval` で変更内容を数値検証、`preview_console_logs`（level: error）でエラーなしを確認。**プレビュー環境の既知の落とし穴はプロジェクト CLAUDE.md の該当セクションを必ず参照**（screenshotタイムアウト、viewH=0、FPS計測不能、reload直後のレース）。
+`preview_start`（launch.json の `dragon-tide`、port 5503）→ `preview_eval` で変更内容を数値検証、`preview_console_logs`（level: error）でエラーなしを確認。**プレビュー環境の既知の落とし穴は `docs/process/dragon-tide-tools.md` の該当セクションを必ず参照**（screenshotタイムアウト、viewH=0、FPS計測不能、reload直後のレース）。
 
 ## 3. GAME_VERSION のバンプ（毎回必須）
 
