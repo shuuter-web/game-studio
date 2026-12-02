@@ -46,7 +46,7 @@ function updateBeamAttacks(dt) {
   for (let i = 0; i < N; i++) {
     // 変更2: ダウン中はブレスを吐かない
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
 
     // v2.13.0: 建物・動く敵・城壁のうち、この攻撃が狙う分類から近い順に maxTargets 件。
     // それまでは建物を優先し、射程内に建物が1棟も無いときだけ動く敵を照らしていた。
@@ -65,7 +65,7 @@ function updateBeamAttacks(dt) {
       const settlement = settlements[sIdx];
       if (settlement.fallen) continue; // 同フレーム内で先の照射により陥落済み
 
-      // ダメージ適用（v1.1.1: 楔竜のひびはブレスにも乗る＝hitBuilding の中）
+      // ダメージ適用（v1.1.1: 穿つ楔のひびはブレスにも乗る＝hitBuilding の中）
       hitBuilding(sIdx, { shot: damageThisFrame }, px[i], py[i]);
       if (fireBreath) canopyApplyFire(settlement.wx, settlement.wy, damageThisFrame);   // v3.18.0
 
@@ -135,9 +135,9 @@ function updateCollisionAttacks(dt) {
       if (!s || s.fallen) continue;
 
       // 衝突判定: ドラゴン半径6px + 建物半径 の合計以内に入ったら衝突
-      // v0.85: 巌竜は体が大きいので当たりもその分広げる（見た目と判定を一致させる）
+      // v0.85: 止まらぬ鉄塊は体が大きいので当たりもその分広げる（見た目と判定を一致させる）
       // v0.87: 突進中は届く範囲が伸びる（溜めに比例）
-      // v1.1.2: 楔竜は装甲が張り出しているぶん当たりも広い。
+      // v1.1.2: 穿つ楔は装甲が張り出しているぶん当たりも広い。
       // これが無いと高速で旋回している間に建物の隙間をすり抜ける。
       const collideR = s.radius + 6 * boidBodyScale(i) + chargeReachBonusFor(i)
                      + (boidSpecial[i] === SPECIAL_WEDGE ? WEDGE_REACH_BONUS : 0);
@@ -149,16 +149,16 @@ function updateCollisionAttacks(dt) {
 
       // 建物にダメージ（ブレスより大きい単発ダメージ）
       // v0.6-p2: 緋竜（MELEE）は体当たりが主武装（威力約3倍・クールダウン短縮。仕様 §6.4）
-      // v0.85: 巌竜は体当たりが唯一の攻撃手段なので、通常の8や緋竜の25とは別格の威力を持つ
+      // v0.85: 止まらぬ鉄塊は体当たりが唯一の攻撃手段なので、通常の8や緋竜の25とは別格の威力を持つ
       const isHeavy = boidSpecial[i] === SPECIAL_HEAVY;
       const isWedge = boidSpecial[i] === SPECIAL_WEDGE;
       const isMelee = flockWeapon === "melee";
-      // v1.1.1: 楔竜は触った相手にひびを入れる。**倍率を掛ける前に**入れるので、
+      // v1.1.1: 穿つ楔は触った相手にひびを入れる。**倍率を掛ける前に**入れるので、
       // この一撃自体もひびの恩恵を受ける（先陣が自分で崩し始める絵になる）。
       // v1.1.2: 1棟ではなく**ぶつかった一帯**を割る
       if (isWedge) applyCrackArea(s.wx, s.wy);
       // v0.87: 突進中は直接攻撃の威力が上がる（溜めに比例）
-      // v1.1.0: 曳竜の航跡を通っていれば、この1ヒットだけ倍率が乗って印が消える。
+      // v1.1.0: 煽る風の航跡を通っていれば、この1ヒットだけ倍率が乗って印が消える。
       // 突進の倍率とは**掛け算で重なる**（突撃系のビルドで伸びるのが狙い）。
       const collisionDmg = (isHeavy
         ? effHeavyDamage()
@@ -170,13 +170,13 @@ function updateCollisionAttacks(dt) {
         * bundleRamMult() * speciesRamDmgMult() * speciesBodyRamMult(i);   // v3.105.0（DT-174）: 砲撃竜は弱い   // v3.98.0（DT-530）: 飛竜の突進系   // v3.94.0（DT-203）: 束ねた群れは体当たりが強い
       // v2.5.0: 突進の衝撃力。建物は耐衝撃0＝逃げ場が無いので全部ダメージになる。
       // **通常ダメージとは別勘定**で、ここで初めて建物が「押せない代償」を払う。
-      // v2.10.0: 楔竜のひび・陥落判定は hitBuilding（damageBuilding）が持つ
+      // v2.10.0: 穿つ楔のひび・陥落判定は hitBuilding（damageBuilding）が持つ
       hitBuilding(sIdx, { direct: collisionDmg, impact: chargeKnockbackFor(i) }, px[i], py[i], boidSpecial[i] !== SPECIAL_NONE);
 
       // ヒットストップ: この個体だけ一瞬止める（3フレーム相当）。
       // v0.33: 攻撃の fireStun（硬直）が長ければそちらを使う
       // ＝爪撃（緋竜）は当たった後にぐっと重く止まる。v0.34: 攻撃側から引く。
-      // v0.85: 巌竜は止まらない（ヒットストップを受けずに轢進むのが見せ場）
+      // v0.85: 止まらぬ鉄塊は止まらない（ヒットストップを受けずに轢進むのが見せ場）
       // v0.87: 突進中も同じ。ここで凍らせると群れが減速し、自分の攻撃で突進が切れる
       if (!isHeavy && !(boidChargeOn[i] && chg().plowThrough)) {
         boidHitStopTimer[i] = Math.max(HITSTOP_DURATION, atk().fireStun);
@@ -195,7 +195,7 @@ function updateCollisionAttacks(dt) {
         spawnMeleeImpactFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]));
         triggerShake(2.2, 0.09);
       }
-      // v0.85: 巌竜の一撃は「押し潰した」と読めるよう衝撃波と揺れを出す
+      // v0.85: 止まらぬ鉄塊の一撃は「押し潰した」と読めるよう衝撃波と揺れを出す
       if (isHeavy) {
         emitShockwave(s.wx, s.wy, 34 * boidBodyScale(i), { impact: impactFromPushDist(26) });
         triggerShake(3.2, 0.11);
@@ -331,7 +331,7 @@ function updateBladeAttacks(dt) {
   const r2     = range * range;
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
 
@@ -387,7 +387,7 @@ function updateScatterAttacks(dt) {
   const arcHalf = breathArcHalf();   // v0.90
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
 
@@ -431,7 +431,7 @@ function updateSatelliteAttacks(dt) {
   const count = effSatCount();
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     for (let k = 0; k < count; k++) {
       satellitePos(i, k, _satPos, count);
       hitInRadius(_satPos.x, _satPos.y, hitR, hit, targets);
@@ -453,7 +453,7 @@ function updateDivebombAttacks(dt) {
   const inter  = DIVE_INTERVAL * effFireIntervalMult("divebomb");
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
 
@@ -484,7 +484,7 @@ function updateBombDrops(dt) {
   const inter  = BOMB_INTERVAL * effFireIntervalMult("bomb");
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     // 炸裂したとき当たるものが今この場所にあるか（空振りでは落とさない＝他武器と同じ作法）
@@ -533,7 +533,7 @@ function updateTongueAttacks(dt) {
 
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 巌竜は遠隔攻撃を持たない（体当たり一本）
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
 
@@ -599,7 +599,7 @@ function updateBoulderAttacks(dt) {
   const arcHalf = breathArcHalf();
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 巌竜は遠隔攻撃を持たない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     const tg = findNearestAimTarget(px[i], py[i], range, targets, i, arcHalf);
@@ -712,7 +712,7 @@ function updateFireballAttacks(dt) {
   const arcHalf = breathArcHalf();
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 巌竜は遠隔攻撃を持たない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     const tg = findNearestAimTarget(px[i], py[i], FIREBALL_RANGE, targets, i, arcHalf);
@@ -866,7 +866,7 @@ function updateCannonAttacks(dt) {
   const reach2  = CANNON_BARRAGE_RANGE * CANNON_BARRAGE_RANGE;
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 巌竜は遠隔攻撃を持たない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     if (barrage && dist2(px[i], py[i], cannon.x, cannon.y) <= reach2) {
@@ -953,7 +953,7 @@ function updateRayAttacks(dt) {
   const len   = RAY_LEN * form.len, width = form.width;
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 巌竜は遠隔攻撃を持たない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     if (rayBolts.length >= RAY_MAX) continue;
@@ -1054,7 +1054,7 @@ function updateHomingLaserAttacks(dt) {
   const targets  = attackTargets(ATTACK_DEFS.hominglaser);
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 巌竜は遠隔攻撃を持たない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     if (homingLasers.length + ways > LASER_MAX) continue;
@@ -1225,7 +1225,7 @@ function updateMistAttacks(dt) {
   const arcHalf = breathArcHalf();
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
-    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 巌竜は遠隔攻撃を持たない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     if (mistClouds.length >= MIST_MAX) continue;

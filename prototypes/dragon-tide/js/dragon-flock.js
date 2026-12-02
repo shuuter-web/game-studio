@@ -571,14 +571,14 @@ function currentFireInterval() {
 // -----------------------------------------------------------------
 const MAX_DPROJ = 300;
 
-// ---- 曳竜 ----
+// ---- 煽る風 ----
 // **前に出る**ための性能差。操縦点に貼り付けるとUFOと同じ挙動になるので、
 // 慣性モデルは群れと同じまま、最高速と加速だけ上げる（設計メモ §1）。
 // 動いている間は操縦点が逃げ続けるので前に出るし、止まれば追いついて落ち着く。
 const WAKE_SPEED_MULT   = 1.25;  // 最高速の倍率
 const WAKE_ACCEL_MULT   = 1.60;  // 加速の倍率
 
-/** 描画・当たり判定に使う体格倍率（母竜の成長と巌竜の巨体を一本化）。 */
+/** 描画・当たり判定に使う体格倍率（母竜の成長と止まらぬ鉄塊の巨体を一本化）。 */
 function boidBodyScale(i) {
   return i === lanceIdx ? boidBodyScaleBase(i) * LANCE_SCALE : boidBodyScaleBase(i);   // v3.125.0（DT-548）: 一番槍
 }
@@ -702,10 +702,10 @@ function updateFlockMetrics(dt) {
   let cx = 0, cy = 0, svx = 0, svy = 0, n = 0;
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i]) continue;
-    // v1.1.0: 曳竜は隊列に加わらない（整列も結合も切ってある）ので、
+    // v1.1.0: 煽る風は隊列に加わらない（整列も結合も切ってある）ので、
     // **群れの計測からも外す**。外さないと、最高速を超えて飛ぶ1匹が
     // 重心速度を押し上げ／押し下げして、突進の発動条件（重心速度が最高速の99.5%）を
-    // 揺らしてしまう。突進の判定は曳竜と無関係であるべき。
+    // 揺らしてしまう。突進の判定は煽る風と無関係であるべき。
     if (isVanguardSpecial(boidSpecial[i])) continue;
     cx += px[i]; cy += py[i];
     svx += vx[i]; svy += vy[i];
@@ -1088,11 +1088,11 @@ function simStep(dt) {
     const sep2  = sepR * sepR;
     const xi = px[i], yi = py[i];
 
-    // v1.1.0: 曳竜は**群れない**。整列と結合を切って操縦点だけを追わせる。
+    // v1.1.0: 煽る風は**群れない**。整列と結合を切って操縦点だけを追わせる。
     // これを切らないと整列が周りの速度に合わせてしまい、最高速を上げても前に出ない
     // （実測: 切る前は群れの重心より平均17pxしか前に出なかった）。
     // 分離は残す＝仲間と重ならない。慣性モデルは群れと同じまま。
-    // v1.1.1: 楔竜も同じ先行の動きをする（設計メモ §1）。
+    // v1.1.1: 穿つ楔も同じ先行の動きをする（設計メモ §1）。
     const spK     = boidSpecial[i];
     const isWake  = spK === SPECIAL_WAKE;
     const isVan   = isVanguardSpecial(spK);   // v3.125.1（DT-163 手直し）: 口封じも前に出る
@@ -1278,15 +1278,15 @@ function simStep(dt) {
     // 望む速さ: 基本は最高速。リーダーに近いほど落として最低速に寄せる
     // ＝ minSpeed が 0 の竜種は操縦点の上でその場に留まれる。
     // minSpeed === maxSpeed の竜種（UFO）はこの減速が丸ごと無効になり**等速**になる。
-    // v1.1.0: 曳竜だけ最高速と加速を上げる。**追う先も動き方も群れと同じ**なので、
+    // v1.1.0: 煽る風だけ最高速と加速を上げる。**追う先も動き方も群れと同じ**なので、
     // 動いている間は操縦点が逃げ続けて前に出るし、止まれば追いついて落ち着く。
     // 操縦点に貼り付けないのが肝（貼り付けると慣性ゼロ＝UFOと同じ動きになる）。
-    // 楔竜は装甲のぶん曳竜より鈍い（前には出るが、切れ味では負ける）
+    // 穿つ楔は装甲のぶん煽る風より鈍い（前には出るが、切れ味では負ける）
     const vanSpd    = isWake ? WAKE_SPEED_MULT : 1.14;
     const vanAcc    = isWake ? WAKE_ACCEL_MULT : 1.35;
     const maxSpI    = isVan ? maxSp * vanSpd : maxSp;
     const accelLimI = isVan ? accelLim * vanAcc : accelLim;
-    // v1.1.0: 曳竜は操縦点に近づいても減速しない＝**行き過ぎて弧を描いて戻る**。
+    // v1.1.0: 煽る風は操縦点に近づいても減速しない＝**行き過ぎて弧を描いて戻る**。
     // これが「速い斥候」の見た目を作る。減速させると操縦点に貼り付いて
     // 群れと同じ位置で止まり、前に出ているように見えない（実測: 群れの重心より平均3px）。
     let desiredSpeed = isVan ? maxSpI : maxSpI * Math.min(1, aDist / BOID_ARRIVE_DIST);

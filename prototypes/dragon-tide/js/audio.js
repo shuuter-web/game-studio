@@ -622,7 +622,7 @@ function sfxDrawRelease() {
 }
 
 const CODEX_SPECIAL_ORDER = [SPECIAL_RAINBOW, SPECIAL_BEACON, SPECIAL_HEAVY, SPECIAL_DEFLECT, SPECIAL_MECHA, SPECIAL_WAKE, SPECIAL_WEDGE, SPECIAL_HEAL, SPECIAL_FROST,
-                             SPECIAL_DRUM, SPECIAL_AIM, SPECIAL_RECALL, SPECIAL_HUSH, SPECIAL_SKYBOW, SPECIAL_BROADSIDE, SPECIAL_BARRIER, SPECIAL_CHAIN, SPECIAL_LASER];   // v3.140.0: 籠る殻・束ね陣・広げ陣はアーティファクトへ（DT-578）   // v3.130.0: 鉄鎖を戻した（DT-550）   // v3.119.0: 賽振りは強化カード「博打の賽」へ（DT-172）   // v3.31.0 / v3.64.0: 指先竜: 軍鼓（v3.40.0: 鉄鎖は竜種へ）
+                             SPECIAL_DRUM, SPECIAL_AIM, SPECIAL_RECALL, SPECIAL_HUSH, SPECIAL_SKYBOW, SPECIAL_BROADSIDE, SPECIAL_BARRIER, SPECIAL_CHAIN, SPECIAL_LASER];   // v3.140.0: 籠る殻・束ね陣・広げ陣はアーティファクトへ（DT-578）   // v3.130.0: 鉄鎖を戻した（DT-550）   // v3.119.0: 賽振りは強化カード「博打の賽」へ（DT-172）   // v3.31.0 / v3.64.0: 狙い火: 軍鼓（v3.40.0: 鉄鎖は竜種へ）
 
 // v3.4.1: デバッグ盤の「進化ツリーを全部見る」。保存しない（profile.evoSeen は触らない）
 let debugRevealEvo = false;

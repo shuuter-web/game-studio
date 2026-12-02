@@ -1,39 +1,39 @@
 # Dragon Tide 名前の表（竜種・特殊個体・敵・強化カード・アーティファクト・地域）
 
-ゲームの版 v3.278.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
+ゲームの版 v3.280.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
 「図鑑」は図鑑の各ページを組み立てて、その文字の中に画面の名前があるかで見ている。× は図鑑に載っていないもの。
 
 ## 竜種（27）
 
-| 内部の名前 | 画面の名前 | 英語 | 説明 | 図鑑 |
-|---|---|---|---|---|
-| fire | 火竜 | Fire Dragon | ○ | ○ |
-| ice | 氷竜 | Ice Dragon | ○ | ○ |
-| shadow | 影竜 | Shadow Dragon | ○ | ○ |
-| crimson | 緋竜 | Crimson Dragon | ○ | ○ |
-| falcon | 隼竜 | Falcon Dragon | ○ | ○ |
-| swallow | 燕竜 | Swallow Dragon | ○ | ○ |
-| hornet | 蜂竜 | Hornet Dragon | ○ | ○ |
-| gargoyle | ガーゴイル | Gargoyle | ○ | ○ |
-| ufo | UFO | Saucer | ○ | ○ |
-| comet | 彗星竜 | Comet Dragon | ○ | ○ |
-| bomber | 爆竜 | Bomber Dragon | ○ | ○ |
-| wayward | 惑竜 | Wayward Dragon | ○ | ○ |
-| frog | 蛙竜 | Frog Dragon | ○ | ○ |
-| shark | 鮫竜 | Shark Dragon | ○ | ○ |
-| tortoise | 亀竜 | Tortoise Dragon | ○ | ○ |
-| thunder | 雷雲竜 | Thunderhead Dragon | ○ | ○ |
-| ball | 塊竜 | Clump Dragon | ○ | ○ |
-| mole | 土竜 | Mole Dragon | ○ | ○ |
-| magnet | 磁竜 | Magnet Dragon | ○ | ○ |
-| twin | 双子竜 | Twin Dragon | ○ | ○ |
-| wisp | 鬼火 | Will-o'-Wisp | ○ | ○ |
-| flail | 鉄鎖竜 | Flail Dragon | ○ | ○ |
-| whale | 鯨竜 | Whale Dragon | ○ | ○ |
-| wyvern | 飛竜 | Wyvern | ○ | ○ |
-| cannon | 砲撃竜 | Bombard Dragon | ○ | ○ |
-| ray | 光線竜 | Laser Dragon | ○ | ○ |
-| bone | 屍竜 | Bone Dragon | ○ | ○ |
+| 内部の名前 | 画面の名前 | 英語 | 説明 | 英語の説明 | 図鑑 |
+|---|---|---|---|---|---|
+| fire | 火竜 | Fire Dragon | ○ | ○ | ○ |
+| ice | 氷竜 | Ice Dragon | ○ | ○ | ○ |
+| shadow | 影竜 | Shadow Dragon | ○ | ○ | ○ |
+| crimson | 緋竜 | Crimson Dragon | ○ | ○ | ○ |
+| falcon | 隼竜 | Falcon Dragon | ○ | ○ | ○ |
+| swallow | 燕竜 | Swallow Dragon | ○ | ○ | ○ |
+| hornet | 蜂竜 | Hornet Dragon | ○ | ○ | ○ |
+| gargoyle | ガーゴイル | Gargoyle | ○ | ○ | ○ |
+| ufo | UFO | Saucer | ○ | ○ | ○ |
+| comet | 彗星竜 | Comet Dragon | ○ | ○ | ○ |
+| bomber | 爆竜 | Bomber Dragon | ○ | ○ | ○ |
+| wayward | 惑竜 | Wayward Dragon | ○ | ○ | ○ |
+| frog | 蛙竜 | Frog Dragon | ○ | ○ | ○ |
+| shark | 鮫竜 | Shark Dragon | ○ | ○ | ○ |
+| tortoise | 亀竜 | Tortoise Dragon | ○ | ○ | ○ |
+| thunder | 雷雲竜 | Thunderhead Dragon | ○ | ○ | ○ |
+| ball | 塊竜 | Clump Dragon | ○ | ○ | ○ |
+| mole | 土竜 | Mole Dragon | ○ | ○ | ○ |
+| magnet | 磁竜 | Magnet Dragon | ○ | ○ | ○ |
+| twin | 双子竜 | Twin Dragon | ○ | ○ | ○ |
+| wisp | 鬼火 | Will-o'-Wisp | ○ | ○ | ○ |
+| flail | 鉄鎖竜 | Flail Dragon | ○ | ○ | ○ |
+| whale | 鯨竜 | Whale Dragon | ○ | ○ | ○ |
+| wyvern | 飛竜 | Wyvern | ○ | ○ | ○ |
+| cannon | 砲撃竜 | Bombard Dragon | ○ | ○ | ○ |
+| ray | 光線竜 | Laser Dragon | ○ | ○ | ○ |
+| bone | 屍竜 | Bone Dragon | ○ | ○ | ○ |
 
 ## 特殊個体（22）
 
@@ -228,28 +228,60 @@
 
 ## 地域（20）
 
-| 内部の名前 | 画面の名前 | 図鑑 |
-|---|---|---|
-| continent | 大陸 | ○ |
-| riverline | 大河の線状都市 | ○ |
-| citadel | 同心円の城塞都市 | ○ |
-| frontline | 長城の防衛線 | ○ |
-| sanctuary | 四方の祠の結界 | ○ |
-| asteroids | 漂う岩塊の小惑星帯 | ○ |
-| railway | 無人列車の走る軌道 | ○ |
-| forest | 森に覆われた大樹海 | ○ |
-| metro | 車列の流れる大都会 | ○ |
-| plateau | 光線の塔が立つ高原 | ○ |
-| heroland | 英雄が守る王国 | ○ |
-| wasteland | 巨岩を拝む荒地 | ○ |
-| skyland | 雲海に浮かぶ浮き城の空 | ○ |
-| serpent | 蛇神を祀る密林の国 | ○ |
-| swordway | 剣の道の国 | ○ |
-| mushroom | 増えるキノコの里 | ○ |
-| bombland | 爆弾玉の国 | ○ |
-| flowergarden | 竜食い花の園 | ○ |
-| beach | 宿借りの浜 | ○ |
-| beacon | 烽火の連なる丘陵 | ○ |
+| 内部の名前 | 画面の名前 | 英語 | 図鑑 |
+|---|---|---|---|
+| continent | 大陸 | Continent | ○ |
+| riverline | 大河の線状都市 | River Ribbon Towns | ○ |
+| citadel | 同心円の城塞都市 | Concentric Citadel | ○ |
+| frontline | 長城の防衛線 | Great Wall Frontier | ○ |
+| sanctuary | 四方の祠の結界 | Ward of the Four Shrines | ○ |
+| asteroids | 漂う岩塊の小惑星帯 | Drifting Asteroid Belt | ○ |
+| railway | 無人列車の走る軌道 | Ghost Train Railway | ○ |
+| forest | 森に覆われた大樹海 | Great Forest Sea | ○ |
+| metro | 車列の流れる大都会 | Gridlocked Metropolis | ○ |
+| plateau | 光線の塔が立つ高原 | Plateau of Beam Towers | ○ |
+| heroland | 英雄が守る王国 | Hero's Kingdom | ○ |
+| wasteland | 巨岩を拝む荒地 | Wasteland of Stone Worship | ○ |
+| skyland | 雲海に浮かぶ浮き城の空 | Sky of Floating Castles | ○ |
+| serpent | 蛇神を祀る密林の国 | Jungle of the Serpent God | ○ |
+| swordway | 剣の道の国 | Land of the Sword Road | ○ |
+| mushroom | 増えるキノコの里 | Spreading Mushroom Village | ○ |
+| bombland | 爆弾玉の国 | Land of Bomb Balls | ○ |
+| flowergarden | 竜食い花の園 | Dragon-Eater Garden | ○ |
+| beach | 宿借りの浜 | Hermit Crab Beach | ○ |
+| beacon | 烽火の連なる丘陵 | Beacon Hills | ○ |
+
+英語の名前は竜種と地域に入っている（DT-633 の1〜2回目）。特殊個体・敵・強化カード・アーティファクトの名前はまだ日本語だけ（英語で遊ぶと日本語のまま出る）。
+
+## 古い呼び名（23）
+
+改名した名前の古い呼び名が、画面の文（js/ の文字列・図鑑の各ページ）とコメントに残っていないか。改名の経緯を書いた行（「旧」「→」を含む行など）は数えない。
+
+| 古い呼び名 | 今の名前 | 種類 | 改めた版 | 画面の文 | 図鑑 | コメント |
+|---|---|---|---|---|---|---|
+| 虹竜 | 極光 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 灯竜 | 光剣 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 巌竜 | 止まらぬ鉄塊 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 呑竜 | 暴食 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 機竜 | ロケットマン | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 曳竜 | 煽る風 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 楔竜 | 穿つ楔 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 指先竜 | 狙い火 | 特殊個体 | v3.80.0 | なし | なし | なし |
+| 呼び戻し竜 | 還る槍 | 特殊個体 | v3.80.0 | なし | なし | なし |
+| 押さえ竜 | 口封じ | 特殊個体 | v3.92.0 | なし | なし | なし |
+| 籠り竜 | 籠る殻 | 特殊個体（今はアーティファクト） | v3.92.0 | なし | なし | なし |
+| 束ね竜 | 束ね陣 | 特殊個体（今はアーティファクト） | v3.94.0 | なし | なし | なし |
+| 散らし竜 | 広げ陣 | 特殊個体（今はアーティファクト） | v3.94.0 | なし | なし | なし |
+| 遠矢竜 | 虹弓 | 特殊個体 | v3.95.0 | なし | なし | なし |
+| 結界線竜 | 結界線 | 特殊個体 | v3.96.0 | なし | なし | なし |
+| 博打竜 | 賽振り | 特殊個体（今は強化カード「博打の賽」） | v3.113.0 | なし | なし | なし |
+| 舷側竜 | 右舷砲 | 特殊個体 | v3.142.0 | なし | なし | なし |
+| 片舷砲 | 右舷砲 | 特殊個体 | v3.147.1 | なし | なし | なし |
+| 団子竜 | 塊竜 | 竜種 | v3.30.0 | なし | なし | なし |
+| 号令竜 | 砲撃竜 | 竜種 | v3.104.0 | なし | なし | なし |
+| 号令弾 | 砲弾 | 竜種の弾 | v3.104.0 | なし | なし | なし |
+| 盾兵 | 鏡の盾兵 | 敵 | v3.225.0（デバッグの名札） | なし | なし | なし |
+| 甲鉄艦 | 陸上甲鉄艦 | 敵 | v3.225.0（デバッグの名札） | なし | なし | なし |
 
 ## そろっていない所
 

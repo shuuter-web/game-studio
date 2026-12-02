@@ -1792,7 +1792,7 @@ const DRAGON_PARTS_ALIAS = {
   // 案帳 DT-657: 土竜は専用の絵（DRAGON_PART_SPRITES の mole）ができたので外した（v3.29.0〜 緋竜の絵を茶に色寄せしていた）
   magnet: "shadow", twin: "swallow", chain: "heavy", drum: "rainbow",   // v3.31.0
   aim: "mecha",   // v3.64.0
-  recall: "wedge",   // v3.72.0: 呼び戻し竜は専用の絵ができるまで穿つ楔の絵を水色に
+  recall: "wedge",   // v3.72.0: 還る槍は専用の絵ができるまで穿つ楔の絵を水色に
   hush: "shadow", shell: "heavy",   // v3.92.0: 専用の絵ができるまで既存の絵を灰に
   bundle: "heavy", scatter: "swallow",   // v3.94.0
   barrier: "ice_classic",   // v3.96.0: 専用の絵ができるまで氷の絵を水色に

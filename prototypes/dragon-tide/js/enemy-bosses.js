@@ -702,7 +702,7 @@ function updateBossReinforcements(dt) {
   }
   let planned = picks.reduce((n, k) => n + (MOVER_DEFS[k]?.packCount ?? 1), 0);
   // v0.61: **最低3方向**から出す。隊（packCount 4〜5）を1つ引くと頭数だけで budget を
-  // 満たしてしまい、結局「1か所から出てくる」に戻るため（実測: 第1波が盾兵4体×1方向だけ）。
+  // 満たしてしまい、結局「1か所から出てくる」に戻るため（実測: 第1波が鏡の盾兵4体×1方向だけ）。
   const minGroups = Math.min(BOSS_REINFORCE_MIN_GROUPS, budget);
   const headCap   = budget * 2;   // 隊を足しすぎて一気に増えないための上限
   while ((planned < budget || picks.length < minGroups) && planned < headCap) {

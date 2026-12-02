@@ -130,21 +130,21 @@ function render(now) {
   drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
   drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
   drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
-  drawSpecialUnder();        // v0.85: 灯竜の光条と特殊個体の足元リング（竜の下）
+  drawSpecialUnder();        // v0.85: 光剣の光条と特殊個体の足元リング（竜の下）
   drawMoleCracks();   // v3.29.0: 土竜の地割れの跡
   drawTwinArcs();     // v3.31.0: 双子竜の雷のアーチ
   drawWhaleInhale();  // v3.57.0: 鯨竜の吸い込み
   drawHeroMateFx();   // v3.60.0: 英雄の仲間の盾・魔法陣
   drawKites();        // v3.61.0: 雷凧の兵の糸と凧
-  drawAimDragons();   // v3.64.0: 指先竜の溜め・照準・火の玉
+  drawAimDragons();   // v3.64.0: 狙い火の溜め・照準・火の玉
   drawHushMarks();    // v3.92.0: 口封じで黙った建物の口の印
   drawShell();        // v3.92.0: 籠る殻
   drawEbb();   // v3.140.0（DT-417）: 退き潮の残像と、次に使えるまでの輪
   drawSpreadMarks();  // v3.94.0: 束ね陣・広げ陣の印
   drawSkybow();       // v3.95.0: 虹弓の矢の筋と弓
-  drawBroadside();    // v3.142.0（DT-351）: 片舷砲の扇とブレス
+  drawBroadside();    // v3.142.0（DT-351）: 右舷砲の扇とブレス
   drawBarrier();      // v3.96.0: 結界線の壁
-  drawRecallDragons(); // v3.72.0: 呼び戻し竜の光の尾・地面の割れ
+  drawRecallDragons(); // v3.72.0: 還る槍の光の尾・地面の割れ
   drawChainBalls();   // v3.31.0: 鉄鎖の鎖と鉄球
   drawMagnetShards(); // v3.31.0: 磁竜の破片
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
@@ -154,13 +154,13 @@ function render(now) {
   drawRollBallHpGauge();   // v3.35.0: 塊竜の群れ全体のHPゲージ（玉の下）
   drawHeroFx();            // v3.35.0: 英雄の斬撃・割れた竜・光の筋（竜の上）
   drawDrumRings();         // v3.31.0: 軍鼓の拍の輪
-  drawCrackMarks();          // v1.1.1: 楔竜が入れたひび（相手の上）
+  drawCrackMarks();          // v1.1.1: 穿つ楔が入れたひび（相手の上）
   drawWakeCharged();         // v1.1.0: 次の一撃が乗っている竜の輪（竜の上）
   drawLance();               // v3.125.0（DT-548）: 一番槍の金の縁取りと突き
   drawChargeHitFx();         // v0.88: 突進が乗った一撃の衝撃（当たった面なので竜の上）
-  drawSpecialOver();         // v0.85: 呑竜が溜めている弾（竜の上）
-  drawSpecialBolts();        // v0.85: 呑竜が撃ち返した弾
-  drawMechaRockets();        // v0.95: 機竜のロケット
+  drawSpecialOver();         // v0.85: 暴食が溜めている弾（竜の上）
+  drawSpecialBolts();        // v0.85: 暴食が撃ち返した弾
+  drawMechaRockets();        // v0.95: ロケットマンのロケット
   drawSatellites();          // v0.35: 蜂竜の衛星蜂。DT-626 からは drawBoids が竜ごとに描き、ここは竜を描かない場面（鬼火・地中）だけ
   drawChainFx();             // v0.43: 連鎖電撃（竜の上に描く）
   drawEnemyDebugLabels();    // v0.44: デバッグ「敵の名札」（既定OFF）
