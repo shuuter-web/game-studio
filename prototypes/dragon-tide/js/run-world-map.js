@@ -678,7 +678,21 @@ let world = null;
 let selectedRegionId = null;
 let selectedBurnedCell = null;
 
-function regionName(region) { return STRINGS.regionNames[region]; }
+// v3.279.0（案帳 DT-633 2回目）: 国の名前の英語（ステージの始めの見出しにも出るため先に英語にした。地図の地名・文は次の回）。
+// 名前は strings.js の STRINGS_EN.shapeNames と同じ。currentLang は strings.js（world-map-sample.html には無いので日本語のまま）
+const REGION_NAMES_EN = {
+  continent: "Plain of Scattered Towns", riverline: "River Ribbon Towns", citadel: "Concentric Citadel", frontline: "Great Wall Frontier",
+  forest: "Great Forest Sea", badlands: "Wasteland of Stone Worship", serpent: "Jungle of the Serpent God",
+  mushroom: "Spreading Mushroom Village", flower: "Dragon-Eater Garden",
+  metro: "Gridlocked Metropolis", railway: "Ghost Train Railway", bomb: "Land of Bomb Balls", asteroids: "Drifting Asteroid Belt",
+  sanctuary: "Ward of the Four Shrines", beach: "Hermit Crab Beach",
+  plateau: "Plateau of Beam Towers", skyland: "Sky of Floating Castles", heroland: "Hero's Kingdom", swordway: "Land of the Sword Road",
+  beacon: "Beacon Hills", mine: "Minecart Mining Valley",
+};
+function regionName(region) {
+  if (typeof currentLang === "string" && currentLang === "en" && REGION_NAMES_EN[region]) return REGION_NAMES_EN[region];
+  return STRINGS.regionNames[region];
+}
 
 // 8回目：どこにどの地域があるか・卵を奪った国をシードで引く。変わる元の地域は少なくとも minChangeSources 個
 function rollLayout(seed) {
@@ -1432,7 +1446,7 @@ function mount(container, onAttack) {
 }
 /** 図鑑に並べる地域の変わり方（表から作る） */
 function changeRules() {
-  const names = (keys) => keys.map((k) => STRINGS.regionNames[k]);
+  const names = (keys) => keys.map((k) => regionName(k));
   return {
     grow: SPECIAL_RULES.grow.map((g) => ({ from: names(g.from), to: names(g.candidates), era: g.atEra })),
     merge: SPECIAL_RULES.merge.map((m) => ({ from: names(m.from), to: names(m.candidates), era: m.minEra })),
@@ -1454,7 +1468,7 @@ function endingRoute() {
 return {
   newWorld, destroy, mount, changeRules, choosableIds, regionById, flavorOf, endingRoute,
   get world() { return world; },
-  regionName: (key) => STRINGS.regionNames[key],
+  regionName,
   eraTitle: (region) => eraEntry(region).title,
 };
 })();

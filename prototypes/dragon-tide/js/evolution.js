@@ -374,11 +374,11 @@ SPECIES_EVO_SPEC.wayward = {
 
 /** v3.197.0（DT-618）: その竜種の解放の条件の文（「ロケットマン×2 を連れてステージをクリア」）。組み合わせで解放する竜種でなければ ""。 */
 function speciesPairUnlockText(sid) {
-  if (SPECIES_UNLOCK_PLAN[sid]) return `${speciesUnlockText(sid)}（${STRINGS.unlockCostLine(speciesUnlockCost(sid))}）`;   // v3.237.0（DT-644）: 段と地域の条件・値段
+  if (SPECIES_UNLOCK_PLAN[sid]) return STRINGS.unlockCondWithCost(speciesUnlockText(sid), STRINGS.unlockCostLine(speciesUnlockCost(sid)));   // v3.237.0（DT-644）: 段と地域の条件・値段
   const cx = SPECIES_PAIR_UNLOCKS.find(c => c.to === sid);
   if (!cx) return "";
   return STRINGS.lockedSpeciesPair(Object.keys(cx.needs)
-    .map(k => STRINGS.speciesPairNeed(SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[k]].name, cx.needs[k])).join("・"));
+    .map(k => STRINGS.speciesPairNeed(SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[k]].name, cx.needs[k])).join(STRINGS.listSep));
 }
 
 // ---- 特殊個体のツリー（§6）。効果は旧カードidと枚数で書く ----
@@ -881,7 +881,7 @@ function currentFormName() {
     if (br.t20) { const o = tier2Options(flockSpecies, br.t10).find(o => o.id === br.t20); if (o) return o.name; }
     return SPECIES_EVO_SPEC[flockSpecies][br.t10].name;
   }
-  return sp().ja;
+  return speciesName(sp());   // v3.279.0（DT-633）: 進化していなければ竜種の名前（言語で替える）
 }
 function spFormName(key) {
   const br = runSpBranch[key];
@@ -995,7 +995,7 @@ function unlockSpeciesForever(speciesId) {
   if (profile.unlocks.species[speciesId]) return;
   profile.unlocks.species[speciesId] = true;
   saveProfile();
-  showUnlockToast(STRINGS.speciesUnlocked(SPECIES_DEFS[speciesId].ja));
+  showUnlockToast(STRINGS.speciesUnlocked(speciesName(SPECIES_DEFS[speciesId])));
 }
 
 // v3.11.7: 合成の画面を出している最中か（選んだら「出した」に記録する）

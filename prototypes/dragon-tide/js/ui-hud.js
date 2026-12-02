@@ -164,10 +164,10 @@ function updateHUDStage() {
   const config = STAGE_CONFIGS[currentStage];
   hudStage.textContent =
     // v3.0.0: 何ステージ目か・残機を先頭に（ランが8ステージになったため）
-    (gameState === "title" ? "" : `${runStageNumber} ${STRINGS.hudLives(livesShown())} ／ `) +   // v3.185.0（DT-610）: ステージの数は世界図で変わる
+    (gameState === "title" ? "" : `${runStageNumber} ${STRINGS.hudLives(livesShown())}${STRINGS.sepSlash}`) +   // v3.185.0（DT-610）: ステージの数は世界図で変わる
     config.name +
     // v1.2.0: 地域の名前（v3.0.0: 地域を毎ステージ選ぶので大陸でも出す）
-    "・" + STRINGS.shapeShortNames[worldShape];
+    STRINGS.sepDot + STRINGS.shapeShortNames[worldShape];
   updateHUDAlert();   // DT-501: 警戒度はこの行から外し、数字と目盛りの専用の表示にした
 }
 

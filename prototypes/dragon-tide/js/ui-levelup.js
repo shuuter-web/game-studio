@@ -125,7 +125,7 @@ function buildDragonTree(sel, opts) {
   const rows = [];
   // 過去の形態（1つずつ）
   const curName = currentFormName(), curTint = flockEvoVisual()?.tint || base.color;
-  if (br.t10) rows.push(treeRow([treeNode(base.ja, base.color, "done", speciesThumbUrl(sid))]));
+  if (br.t10) rows.push(treeRow([treeNode(speciesName(base), base.color, "done", speciesThumbUrl(sid))]));
   if (br.t20) rows.push(treeRow([treeNode(spec[br.t10].name, spec[br.t10].tint, "done", speciesThumbUrl(sid))]));
   // 今の形態（v3.55.0: レベルを刻まないので1つの箱）
   rows.push(treeRow([treeNode(curName, curTint, "now", speciesThumbUrl(sid), STRINGS.treeNow)]));

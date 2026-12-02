@@ -242,8 +242,8 @@ function buildShopDragonTree(offers) {
   }
   const baseRow = document.createElement("div"); baseRow.className = "st-row st-base";
   const baseState = spec && br.t10 ? "done" : "now";
-  baseRow.appendChild(node("base", "", spec ? base.ja : currentFormName(), base.color, baseState, speciesThumbUrl(sid), baseState === "now" ? STRINGS.treeNow : "",
-    { name: base.ja, desc: base.desc || "", note: baseState === "now" ? STRINGS.shopInfoNow : STRINGS.shopInfoDone }));
+  baseRow.appendChild(node("base", "", spec ? speciesName(base) : currentFormName(), base.color, baseState, speciesThumbUrl(sid), baseState === "now" ? STRINGS.treeNow : "",
+    { name: speciesName(base), desc: speciesDesc(sid), note: baseState === "now" ? STRINGS.shopInfoNow : STRINGS.shopInfoDone }));
   body.appendChild(baseRow);
   wrap.appendChild(body);
   wrap._links = links;

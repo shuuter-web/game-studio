@@ -487,7 +487,7 @@ function settlementFall(settlementIndex) {
         st.surrendered = true;
         townJustSurrendered = true;
         sfxTownFall(false);   // v3.176.0（DT-075）
-        pushWorldText(st.cx, st.cy, "陥落", "#ffe08a", true);   // v3.28.0: 画面の外なら画面の端に寄せて出す
+        pushWorldText(st.cx, st.cy, STRINGS.fxFallen, "#ffe08a", true);   // v3.28.0: 画面の外なら画面の端に寄せて出す
         onTownFallFx(settlement._townIndex, st);   // v3.36.0: 守りが崩れる輪・警戒度へ飛ぶ光の粒
         hapticPulse(120);
       }

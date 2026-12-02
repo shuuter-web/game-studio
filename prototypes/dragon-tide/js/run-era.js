@@ -287,24 +287,24 @@ function triggerTierAdvance() {
   const parts = [];
   // v1.0.5: 段の数を5つに抑える（375px幅で2行）。再建が無い回は
   // 「残った街を補強」を出していたが、段階名だけで伝わるので落とした。
-  if (rebuilt.towns > 0)      parts.push(`街${rebuilt.towns}つ復活(${rebuilt.count}棟)`);
-  else if (rebuilt.count > 0) parts.push(`${rebuilt.count}棟再建`);
-  parts.push(`HP×${(nowBoost.hp / prevBoost.hp).toFixed(1)}`);
-  parts.push(`火力×${(nowBoost.dmg / prevBoost.dmg).toFixed(1)}`);
+  if (rebuilt.towns > 0)      parts.push(STRINGS.tierUpParts.townsBack(rebuilt.towns, rebuilt.count));
+  else if (rebuilt.count > 0) parts.push(STRINGS.tierUpParts.rebuilt(rebuilt.count));
+  parts.push(STRINGS.tierUpParts.hp((nowBoost.hp / prevBoost.hp).toFixed(1)));
+  parts.push(STRINGS.tierUpParts.dmg((nowBoost.dmg / prevBoost.dmg).toFixed(1)));
   // v1.0.5: 何が苛烈になったのかを出す。数字が無いと「硬くなっただけ」に見える
-  parts.push(`連射×${(prevBoost.interval / nowBoost.interval).toFixed(1)}`);
-  if (nowBoost.count > prevBoost.count) parts.push(`弾数+${nowBoost.count - prevBoost.count}`);
-  parts.push(`射程+${Math.round((nowBoost.range / prevBoost.range - 1) * 100)}%`);
+  parts.push(STRINGS.tierUpParts.rate((prevBoost.interval / nowBoost.interval).toFixed(1)));
+  if (nowBoost.count > prevBoost.count) parts.push(STRINGS.tierUpParts.shots(nowBoost.count - prevBoost.count));
+  parts.push(STRINGS.tierUpParts.range(Math.round((nowBoost.range / prevBoost.range - 1) * 100)));
 
   // v0.99.7: 増えた部隊の実数を出す（倍率だけだと何体来たのか分からない）
   const nowMovers = movers.filter(m => m.alive).length;
-  parts.push(`部隊 ${prevMovers}→${nowMovers}`);
+  parts.push(STRINGS.tierUpParts.units(prevMovers, nowMovers));
 
   // DT-501（Shooter指摘「「動員」とかが目立ってて何が起きたかよく分からない。今何レベルなのかもよく分からない」）:
   // 見出しは「警戒度アップ！」、その下に「警戒度 1 → 2 /4」と目盛りを大きく。段階名（動員など）と内訳は小さな添え書き
   stageTextEl.textContent = STRINGS.tierUpTitle;
   stageEpitaphEl.innerHTML = alertLevelBannerHtml(powerTier);
-  stageSubEl.textContent  = STRINGS.tierUpSub(TIER_NAMES[powerTier] ?? "", parts.join(" ／ "));
+  stageSubEl.textContent  = STRINGS.tierUpSub(STRINGS.tierNames[powerTier] ?? "", parts.join(STRINGS.sepSlash));   // v3.279.0（DT-633）: 段階名と内訳も言語で替える
   stageIntroShowing = false;   // v3.14.0/v3.15.0: 開始の一文を残さない（中身は上で置き換えた）
   stageOverlayEl.dataset.tier = String(powerTier);
   stageOverlayEl.classList.add("visible", "tier-up");
@@ -313,7 +313,7 @@ function triggerTierAdvance() {
   // 復活した街の上にも目印を出す。どこが戻ったのかは
   // 画面の中央のバナーでは伝わらないため。
   for (const c of _tierRevivedCenters) {
-    pushWorldText(c.x, c.y, `再建 ${c.n}棟`, "#ffd48a");
+    pushWorldText(c.x, c.y, STRINGS.fxRebuilt(c.n), "#ffd48a");
   }
   scheduleTierRush();   // v3.16.0: 帯が引いたあとに山場を1つ
 }
