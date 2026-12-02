@@ -46,6 +46,44 @@ function spawnRushMover(def, centroid) {
   m.maxHp = def.hp; m.hp = def.hp; m.xpValue = def.xp;
   m._rushWave = true;   // この波の生き残り判定用
   movers.push(m);
+  return m;
+}
+
+/**
+ * v3.282.0（DT-642 7回目）: ヴァルハラの雑魚ラッシュの1波。そのステージの動く敵の表から重みで引き、体力の合計が hpBudget に届き、頭数が下限に届くまで出す。
+ * 隊で動く敵（騎士・盾兵など）は隊ごと出す。全員が群れを追う（襲撃兵と違って巡回の足が遅い敵も、外周に立ったままにならないように）。
+ * 出せる敵が無い表なら false（呼び出し側がいつもの襲撃隊を出す）。
+ */
+function spawnValhallaMobWave(centroid, hpBudget) {
+  const table = valhallaMobRushTable();
+  if (!table.length) return false;
+  const totalWeight = table.reduce((sum, e) => sum + e[1], 0);
+  let hpLeft = hpBudget, units = 0, elites = 0;
+  for (let guard = 0; (hpLeft > 0 || units < VALHALLA_MOB_MIN_UNITS) && units < VALHALLA_MOB_MAX_UNITS && guard < VALHALLA_MOB_MAX_UNITS * 4; guard++) {
+    let roll = random() * totalWeight, key = table[table.length - 1][0];
+    for (const e of table) { roll -= e[1]; if (roll < 0) { key = e[0]; break; } }
+    const def = MOVER_DEFS[key];
+    if (def.elite && elites >= VALHALLA_MOB_ELITE_PER_WAVE) continue;
+    if (def.elite) elites++;
+    const pack = def.packCount ?? 1;
+    const leader = spawnRushMover(def, centroid);
+    const members = [leader];
+    for (let p = 1; p < pack; p++) {
+      const member = spawnRushMover(def, centroid);
+      member.wx = leader.wx + randRange(-70, 70);
+      member.wy = leader.wy + randRange(-70, 70);
+      members.push(member);
+    }
+    for (const m of members) {
+      m._trChase = true;
+      // 隊で動く敵は地図の上の隊と同じく隊の番号と歩調のゆらぎを持たせる（盾の列などの隊の動きが番号を見るため）
+      if (def.packCount) { m.packId = nextPackId; m.speedMult = randRange(0.92, 1.08); }
+    }
+    if (def.packCount) nextPackId++;
+    hpLeft -= def.hp * pack;
+    units += pack;
+  }
+  return true;
 }
 
 function updateEnemyRush(dt) {
@@ -66,8 +104,12 @@ function updateEnemyRush(dt) {
   const c = calcFriendlyCentroid();
   const mult = mob ? VALHALLA_MOB_RUSH_MULT : 1;
   const raiders = Math.min(RUSH_MAX_RAIDERS, RUSH_BASE_RAIDERS + Math.floor(alive / 10) * RUSH_PER_10) * mult;
-  for (let k = 0; k < raiders; k++) spawnRushMover(MOVER_DEFS.raider, c);
-  for (let k = 0; k < RUSH_HEAVY_COUNT * mult; k++) spawnRushMover(MOVER_DEFS.shockman, c);   // 苛烈さ
+  if (mob && spawnValhallaMobWave(c, raiders * MOVER_DEFS.raider.hp + RUSH_HEAVY_COUNT * mult * MOVER_DEFS.shockman.hp)) {
+    // v3.282.0（DT-642 7回目）: 雑魚ラッシュはそのステージの動く敵を混ぜて出した
+  } else {
+    for (let k = 0; k < raiders; k++) spawnRushMover(MOVER_DEFS.raider, c);
+    for (let k = 0; k < RUSH_HEAVY_COUNT * mult; k++) spawnRushMover(MOVER_DEFS.shockman, c);   // 苛烈さ
+  }
 
   triggerFlash("rgba(210,40,40,0.16)", 0.28);
   hapticPulse(120);
