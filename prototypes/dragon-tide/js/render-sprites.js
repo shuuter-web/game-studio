@@ -1119,12 +1119,15 @@ const DRAGON_PART_SPRITES = {
   // ガーゴイル・燕竜の絵を借りて色を寄せていた（DRAGON_PARTS_ALIAS）。翼の幅は見本ページで見せた 30。
   // *_rough・*_sparkle は本デザインの輪郭のまま描き直した（tools/gen_gem_restyle.py）ので同じ寸法、*_jewel は飾りの余白ぶんずらす（tools/gen_gem_ornaments.py）。
   // 光線竜は全身を宝石にせず（Shooter「水晶の部分が増えて光る方向で。メカっぽさは残す」）、進化前は本デザインのまま、*_sparkle は水晶を増やした絵
+  // DT-656 手直し（12/3 Shooter「Aでお願いします」）: 進化前の塊竜を金の有翼スカラベの竜（頭を真上から見た版 A・鷹の羽根の翼）に差し替えた。
+  // 寸法は design-preview.html に載せた tools/sprite_meta.py の実測（肩は胸の盾と翅の鞘の継ぎ目の横を手で測った値）。
+  // ball_sparkle・ball_jewel* はまだ前の丸まる竜の絵（進化はカット宝石の形で作り直す予定）なので、寸法は別のまま
   ball: {
     body: "assets/dragon_ball_body.png",
     wing: "assets/dragon_ball_wing.png",
-    bodyPivot:  { cx: 120.7, cy: 180.1, w: 236, h: 320 },
-    shoulder:   { left: { x: 18.5, y: 142 }, right: { x: 212.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
