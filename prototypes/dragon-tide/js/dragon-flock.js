@@ -504,7 +504,7 @@ const SPECIES_FLASH_COLOR = {
   shark:   "rgba(106,168,224,0.6)",
   tortoise:"rgba(140,192,112,0.6)",
   thunder: "rgba(255,240,120,0.7)",
-  ball:    "rgba(224,144,74,0.6)",
+  ball:    "rgba(240,180,50,0.6)",    // DT-656 手直し: 金（金の有翼スカラベの竜）
   mole:    "rgba(176,136,80,0.6)",
   magnet:  "rgba(244,166,200,0.6)",   // 案帳 DT-658: 念竜はピンク
   twin:    "rgba(255,224,112,0.7)",

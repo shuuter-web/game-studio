@@ -503,7 +503,7 @@ const SPECIES_DEFS = {
   // 塊竜: 群れが1つの玉になって転がる（rollBall）。竜は玉の表面に貼り付くので尻尾は描かない
   ball: {
     // v3.30.0: 名前を「団子竜」→「塊竜」（Shooter指示）。玉は竜と巻き込んだ建物だけで描く（茶色の球はやめた）
-    ja: "塊竜", en: "Clump Dragon", icon: "\u{1F7E0}", color: "#e0904a", element: "ball",
+    ja: "塊竜", en: "Clump Dragon", icon: "\u{1F7E0}", color: "#f0b432", element: "ball",   // DT-656 手直し: 色を橙→金（金の有翼スカラベの竜に合わせて）
     attack: "rollcrush", rollBall: true, noTail: true,
     // 竜が1つの玉に固まっているので範囲攻撃をまとめて受けやすい。そのぶん少し硬くする（突然全滅しにくく）
     hpMult: 1.3,
