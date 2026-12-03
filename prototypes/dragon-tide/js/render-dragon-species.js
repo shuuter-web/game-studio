@@ -389,18 +389,17 @@ function drawDrumRings() {
 
 // ---- v3.36.0: 鬼火（案帳 DT-083）— 飛ばずに、描いた線の上に灯を並べて尺取りで進む（続き。この節の説明は dragon-species.js）----
 const WISP_LAMP_R         = 7;      // 灯の大きさ（竜が1体のとき。1つの灯に複数いると √ で大きくなる）
-const WISP_COLORS = { core: "#ffffff", glow: "rgba(150,215,255,0.35)", rim: "rgba(170,225,255,0.85)", haunt: "rgba(110,190,255,0.75)" };
+const WISP_RIM_COLOR = "rgba(170,225,255,0.85)";   // 灯るときに広がる輪の色
 
-// DT-660 案（11/30）：灯の見た目。"orb"＝いまの丸い灯／"flame"＝鬼火らしい人魂の形（見本 design-preview.html#wisp）。
-// Shooter の OK が出たら "flame" に替えるだけでゲームに入る（描くだけの違いで、ロジック・乱数には触れない）
-const WISP_LOOK = "orb";
+// DT-660（v3.294.1 でゲームに入れた）：灯と取り憑き火は鬼火らしい人魂の形の炎で描く（前の丸い灯は 12/4 Shooter の採用で置き換えた）。
+// 描くだけの違いで、ロジック・乱数には触れない
 const WISP_FLAME = {
   frames: 12, fps: 14,             // 揺らめきの絵の枚数と、1秒に進める枚数
   spriteS: 24,                     // 絵の中の頭の半径（px）。描くときに灯の大きさ R に縮める
   sizeK: 1.75,                     // 頭の半径＝灯の大きさ R のこれ倍（12/2 1.3→1.75。縁がぼけるぶん丸い灯より小さく見えたため。にじみまで含めて丸い灯の淡い円 2.2R より大きく見える）
   pulse: 0.3, pulseSpeed: 9,       // 脈動：大きさを 1±これ で揺らす（12/2 Shooter「もう少し大小つけて」。丸い灯の揺れ 0.85〜1.0 より大きく。速さは丸い灯と同じ）
   // 真ん中のコア（12/2 Shooter「真ん中にコアとなる丸は欲しい」→ 4回目「今の実機デザインの二重丸の感じが結構いいのでコア部分のみこの感じに」）。
-  // いまの丸い灯（drawWispOrb）と同じ二重丸（縁の輪＋白い芯）を頭の真ん中に置く。炎の真ん中は光が足し合わさって白く飛ぶので、
+  // 前の丸い灯（v3.294.1 で置き換えた）と同じ二重丸（縁の輪＋白い芯）を頭の真ん中に置く。炎の真ん中は光が足し合わさって白く飛ぶので、
   // 二重丸の下に縁のぼけた青い地を敷いて白い炎を隠し、輪と芯が見えるようにする（炎をすべて描いた後に上へ置く）。
   // 12/3 5回目：Shooter「コア部分がデカすぎてせっかくいい感じの鬼火部分が隠れてしまってる」「鬼火の新しいデザインで使われている青を使って」
   //   → 丸い灯と同じ大きさ（輪 1.1・芯 0.45・地は外へ 1.7 倍まで＝頭をほぼ覆っていた）から、頭（灯の 1.75 倍）の内側の白い所に収まる大きさへ縮め、
@@ -431,7 +430,6 @@ const WISP_FLAME = {
 /** 灯と取り憑き火（竜の代わりに描く） */
 function drawWisp() {
   if (!wispActive() || !wisp) return;
-  const flame = WISP_LOOK === "flame";
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   // 取り憑かれた建物の屋根に立つ青い炎
@@ -439,13 +437,9 @@ function drawWisp() {
     const s = settlements[h.sIdx];
     if (!s || s.fallen) continue;
     const fl = 0.7 + 0.3 * Math.sin(wisp.ph * 11 + h.sIdx);
-    if (flame) {   // DT-660 案：屋根の上で上へ伸びる鬼火（頭を下・尾を上に向けると炎の舌が立つ）
-      ctx.globalAlpha = 0.85;
-      drawWispFlame(ctx, s.wx, s.wy - 2, Math.PI / 2, WISP_FLAME.hauntR * (0.85 + 0.15 * fl), wisp.ph, h.sIdx);
-      continue;
-    }
-    ctx.fillStyle = WISP_COLORS.haunt; ctx.globalAlpha = 0.6 * fl;
-    ctx.beginPath(); ctx.ellipse(s.wx, s.wy - 4, 6, 10 * fl, 0, 0, Math.PI * 2); ctx.fill();
+    // 屋根の上で上へ伸びる鬼火（頭を下・尾を上に向けると炎の舌が立つ）
+    ctx.globalAlpha = 0.85;
+    drawWispFlame(ctx, s.wx, s.wy - 2, Math.PI / 2, WISP_FLAME.hauntR * (0.85 + 0.15 * fl), wisp.ph, h.sIdx);
   }
   const ls = wisp.lamps, Lc = ls.length;
   for (let k = 0; k < Lc; k++) {
@@ -454,49 +448,32 @@ function drawWisp() {
     const L = ls[k];
     const age = wisp.ph - L.born;
     const grow = Math.min(1, age / 0.15);   // 灯るときは輪が広がる
-    // 揺らめき：丸い灯は 0.85〜1.0、案の鬼火は脈動を大きく（wispFlamePulse）
-    const flick = flame ? wispFlamePulse(wisp.ph, k) : 0.85 + 0.15 * Math.sin(wisp.ph * 9 + k * 1.7);
-    const R = WISP_LAMP_R * Math.sqrt(cnt) * flick * (0.4 + 0.6 * grow);
+    // 脈動（wispFlamePulse。丸い灯の 0.85〜1.0 より大きく揺らす）
+    const R = WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow);
     ctx.globalAlpha = 1;
-    if (flame) {
-      // 進む向き＝後ろの灯から前の灯へ（列は線の上を最後尾→先頭へ進む）。尾は来た道へたなびく
-      const a = k > 0 ? ls[k - 1] : L, b = k > 0 ? L : (Lc > 1 ? ls[1] : null);
-      const ang = b ? Math.atan2(b.y - a.y, b.x - a.x) : -Math.PI / 2;
-      drawWispFlame(ctx, L.x, L.y, ang, R, wisp.ph, k);
-    } else {
-      drawWispOrb(ctx, L.x, L.y, R);
-    }
+    // 進む向き＝後ろの灯から前の灯へ（列は線の上を最後尾→先頭へ進む）。尾は来た道へたなびく
+    const a = k > 0 ? ls[k - 1] : L, b = k > 0 ? L : (Lc > 1 ? ls[1] : null);
+    const ang = b ? Math.atan2(b.y - a.y, b.x - a.x) : -Math.PI / 2;
+    drawWispFlame(ctx, L.x, L.y, ang, R, wisp.ph, k);
     if (grow < 1) {
-      ctx.strokeStyle = WISP_COLORS.rim; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = WISP_RIM_COLOR; ctx.lineWidth = 1.5;
       ctx.globalAlpha = 1 - grow; ctx.beginPath(); ctx.arc(L.x, L.y, R * (1.2 + 2 * grow), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
     }
   }
-  // 案の鬼火のコアは、すべての炎を足し合わせ終えてから上に置く（炎の途中で置くと、後の灯の光が足されて白く飛ぶため）
-  if (flame) {
-    for (const layer of ["base", "mark"]) {
-      for (let k = 0; k < Lc; k++) {
-        const cnt = wisp.cnt[k] || 0;
-        if (cnt <= 0) continue;
-        const L = ls[k];
-        const grow = Math.min(1, (wisp.ph - L.born) / 0.15);
-        drawWispFlameCore(ctx, L.x, L.y, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow), layer);
-      }
+  // コアは、すべての炎を足し合わせ終えてから上に置く（炎の途中で置くと、後の灯の光が足されて白く飛ぶため）
+  for (const layer of ["base", "mark"]) {
+    for (let k = 0; k < Lc; k++) {
+      const cnt = wisp.cnt[k] || 0;
+      if (cnt <= 0) continue;
+      const L = ls[k];
+      const grow = Math.min(1, (wisp.ph - L.born) / 0.15);
+      drawWispFlameCore(ctx, L.x, L.y, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow), layer);
     }
   }
   ctx.restore();
 }
 
-/** いまの灯（丸）：にじみ・縁の輪・白い芯 */
-function drawWispOrb(c, x, y, R) {
-  c.fillStyle = WISP_COLORS.glow;
-  c.beginPath(); c.arc(x, y, R * 2.2, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = WISP_COLORS.rim; c.lineWidth = 1.5;
-  c.beginPath(); c.arc(x, y, R * 1.1, 0, Math.PI * 2); c.stroke();
-  c.fillStyle = WISP_COLORS.core;
-  c.beginPath(); c.arc(x, y, R * 0.45, 0, Math.PI * 2); c.fill();
-}
-
-// ---- DT-660 案：鬼火らしい灯（人魂の形）。WISP_LOOK を "flame" にすると灯と取り憑き火がこの絵になる ----
+// ---- DT-660：鬼火らしい灯（人魂の形）。灯と取り憑き火をこの絵で描く ----
 // 丸い頭が進む向きの先、細る尾が来た道へ揺れながらたなびき、尾の縁から小さな炎の舌がちぎれて後ろへ流れて消える。
 // 芯は白、外へ水色・青、まわりに淡いにじみ。揺らめきは WISP_FLAME.frames 枚を一周で描いた絵を時間で順に出す
 // （絵は初めて使うときに1回だけ作る。灯ごとは drawImage 1回なので数が多くても軽い。乱数は使わない）。
@@ -561,7 +538,7 @@ function paintWispFlameFrame(c, t) {
   c.fillStyle = core; c.beginPath(); c.arc(hx + S * 0.1, hy, S * 0.42, 0, TAU); c.fill();
   c.globalCompositeOperation = "source-over";
 }
-/** 案の鬼火のコア＝丸い灯と同じ二重丸（小さく、炎の青で）。R は drawWispFlame と同じ灯の大きさ（炎の脈動込み）。
+/** 鬼火のコア＝丸い灯と同じ二重丸（小さく、炎の青で）。R は drawWispFlame と同じ灯の大きさ（炎の脈動込み）。
  *  炎をすべて描いた後に呼ぶ（足し合わせずに上に置く）。layer "base"＝青い地／"mark"＝輪と芯。
  *  全部の灯の地を敷いてから輪と芯を描く（大きな灯の地が隣の灯の輪を隠さないように） */
 function drawWispFlameCore(c, x, y, R, layer) {
@@ -580,7 +557,7 @@ function drawWispFlameCore(c, x, y, R, layer) {
   }
   c.restore();
 }
-/** 案の鬼火の脈動（大きさに掛ける倍率）。k は灯の番号（灯ごとに揺れをずらす） */
+/** 鬼火の脈動（大きさに掛ける倍率）。k は灯の番号（灯ごとに揺れをずらす） */
 function wispFlamePulse(ph, k) { return 1 + WISP_FLAME.pulse * Math.sin(ph * WISP_FLAME.pulseSpeed + k * 1.7); }
 /** 鬼火を1つ描く。R は頭の半径（ゲームの px）、ang は進む向き、ph は時間（秒）、seed は灯ごとに揺れをずらす整数 */
 function drawWispFlame(c, x, y, ang, R, ph, seed) {
