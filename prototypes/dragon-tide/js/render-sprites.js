@@ -1131,6 +1131,20 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 30,
   },
+  // DT-659 手直し（12/3 Shooter「Cにしましょう」「翼は肩甲骨のところから生えていて欲しい」）: 双子竜の専用の絵（華奢な体・まっすぐな首・
+  // 長い三日月の角と大きい翼が左、相方の側の右は小さな角と 0.6 倍の翼）。それまでは燕竜の絵を金に色寄せして借りていた（DRAGON_PARTS_ALIAS）。
+  // 肩は前脚の後ろの背の左右の板（肩甲骨）の所を手で測った値（前の見本は首の付け根の後ろ y157 で、前に寄りすぎていた）。
+  // bodyPivot・wingAnchor は tools/sprite_meta.py の実測。2列の右の列は鏡写しで描く（render-dragons.js の drawBoids）
+  twin: {
+    body: "assets/dragon_twin_body.png",
+    wing: "assets/dragon_twin_wing.png",
+    bodyPivot:  { cx: 45.5, cy: 179.6, w: 95, h: 320 },
+    shoulder:   { left: { x: 29, y: 185 }, right: { x: 62, y: 185 } },
+    wingAnchor: { x: 319, y: 53.9 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+    wingScaleRight: 0.6,   // 右（相方の側）の翼だけ小さく描く倍率。付け根は肩のまま
+  },
   ball_sparkle: {
     body: "assets/dragon_ball_sparkle_body.png",
     wing: "assets/dragon_ball_sparkle_wing.png",
@@ -1844,7 +1858,8 @@ const DRAGON_PARTS_ALIAS = {
   heal: "rainbow", frost: "deflect", laser: "beacon",
   // 案帳 DT-657: 土竜は専用の絵（DRAGON_PART_SPRITES の mole）ができたので外した（v3.29.0〜 緋竜の絵を茶に色寄せしていた）
   // 案帳 DT-658: 念竜（旧 磁竜）は専用の絵（DRAGON_PART_SPRITES の magnet）ができたので外した（v3.31.0〜 影竜の絵を紫に色寄せしていた）
-  twin: "swallow", chain: "heavy", drum: "rainbow",   // v3.31.0
+  // 案帳 DT-659: 双子竜は専用の絵（DRAGON_PART_SPRITES の twin）ができたので外した（v3.31.0〜 燕竜の絵を金に色寄せしていた）
+  chain: "heavy", drum: "rainbow",   // v3.31.0
   aim: "mecha",   // v3.64.0
   recall: "wedge",   // v3.72.0: 還る槍は専用の絵ができるまで穿つ楔の絵を水色に
   hush: "shadow", shell: "heavy",   // v3.92.0: 専用の絵ができるまで既存の絵を灰に
@@ -2593,7 +2608,9 @@ function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
   // ---- 右翼: 左翼と左右対称の同一画像を水平反転して使う ----
   c.save();
   c.translate(rightShoulder.localY, -rightShoulder.localX);
-  c.scale(-flapFactor, 1);
+  // DT-659: 左右で翼の大きさが違う竜（双子竜）は右の翼を付け根を中心に縮める（付け根が肩からずれないよう肩へ移した後に掛ける）
+  const rightWingScale = spec.wingScaleRight ?? 1;
+  c.scale(-flapFactor * rightWingScale, rightWingScale);
   c.drawImage(wingArt, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
   c.restore();
   }
