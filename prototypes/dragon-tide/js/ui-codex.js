@@ -1679,7 +1679,7 @@ function codexDragonFormsHtml(species) {
 function codexSpecialHtml() {
   let html =
     `<div class="tree-hint">ラン中の★カードで群れに1匹ずつ加わる。` +
-      `同時に連れ歩けるのは${SPECIAL_SLOTS_BASE}体まで。加入の選択肢には、まだ連れていない種類だけが出る（同じ種類を増やすのは強化カード「${STRINGS.perkCards.fsp_more.name}」）。` +
+      `同時に連れ歩けるのは${SPECIAL_SLOTS_BASE}体まで。同じ種類の加入カードは1ランで${CARD_DEFS.find(d => d.specialJoin).max}回まで選べる（ほかに強化カード「${STRINGS.perkCards.fsp_more.name}」でも増える）。` +
       `ダウン中は能力ごと消える。</div>` +
     codexPowerLegend("dragon") +
     `<div class="cx-list">`;
