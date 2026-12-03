@@ -269,6 +269,7 @@ function checkFlockWipe(dt) {
 function triggerWipe() {
   cancelTierRush(true);   // v3.16.0: 全滅したらラッシュは終わり
   if (!valhalla.active) runLives--;   // v3.229.0（DT-642 2回目）: ヴァルハラは残機無限
+  setBackValhallaBossRamp();   // v3.290.0（DT-642 8回目）: ボスラッシュの強さの段を少し戻す
   // v3.12.2: すぐには戻さず、その場で全滅の様子を見せる（この間は復活しない）
   wipeShowTimer = WIPE_SHOW_SECONDS;
   triggerFlash("rgba(40,0,0,0.6)", 0.5);

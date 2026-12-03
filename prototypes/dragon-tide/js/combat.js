@@ -511,6 +511,7 @@ function damageBuilding(settlementIdx, damage) {
   sfxBreathHit();   // v3.176.0（DT-075）: ブレスのざわめきの大きさに数える
   if (beachHidden(settlement)) return;   // v3.169.0（案帳 DT-293）: 海に潜っているヤドカリには当たらない
   damage *= incomingDamageMult(settlement);   // v1.1.1: 穿つ楔のひび
+  damage /= valhallaEnemyHpMult();   // v3.290.0（DT-642 8回目）: ボスラッシュは時間で敵が硬くなる（ほかは 1）
   if (settlement._crab && settlement._crab.shut) damage *= BEACH_SHUT_MULT;   // v3.169.0: 岩場で籠ったヤドカリは少し固い
   if (settlement._queenFlower) damage *= queenCoreDamageMult();   // v3.147.0（案帳 DT-339）: 女王花の芯は、花びらが残っているほど傷が通らない
   if (settlement._bombWall) damage *= bombBlastNow ? BOMB_WALL_BLAST_MULT : BOMB_WALL_DRAGON_MULT;   // v3.146.0（案帳 DT-333）: 火薬庫の城の城壁は竜の攻撃をほぼ通さず、玉の爆発が3倍効く

@@ -373,7 +373,7 @@ function updateAssist(dt) {
 
 function autoplayTitle() {
   if (autoplay.wait > 0) return;
-  if (valhalla.active && valhalla.entry) { autoplay.wait = AUTO_UI_WAIT_S; startValhallaRun(valhalla.entry); return; }   // v3.229.0: 世界を呑み尽くしたら同じ群れで次の世界へ
+  if (valhalla.active && valhalla.entry) { autoplay.wait = AUTO_UI_WAIT_S; startValhallaRun(valhalla.entry, { continueWorld: true }); return; }   // v3.229.0: 世界を呑み尽くしたら同じ群れで次の世界へ
   // 「今選べる竜種」＝竜種の一覧で鍵の付いていないもの。v3.123.0: 一覧で選んだ竜（ランダムならランのたびに引く）
   const unlocked = SPECIES_CHOICES.map(ch => ch.species).filter(isSpeciesUnlocked);
   const sid = autoplay.species !== AUTO_SPECIES_RANDOM && unlocked.includes(autoplay.species) ? autoplay.species

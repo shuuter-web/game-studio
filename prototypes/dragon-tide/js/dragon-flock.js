@@ -900,7 +900,8 @@ function applyDamageToBoid(boidIndex, damage, hit) {
   const dealt = damage * effDmgTakenMult() * (1 - chargeDamageReductionFor(boidIndex))
               * (shellOn ? shellTakenMult() : 1)    // v3.92.0（DT-164）: 殻の中は7割減
               * scatterTakenMult()                  // v3.94.0（DT-204）: 広げ陣の「散り身」
-              * (boidIndex === lanceIdx ? LANCE_TAKEN_MULT : 1);   // v3.125.0（DT-548）: 一番槍
+              * (boidIndex === lanceIdx ? LANCE_TAKEN_MULT : 1)   // v3.125.0（DT-548）: 一番槍
+              * valhallaEnemyDamageMult();   // v3.290.0（DT-642 8回目）: ボスラッシュは時間で敵の攻撃が強くなる（ほかは 1）
   boidHp[boidIndex] -= dealt;
   sfxHit();   // v3.176.0（DT-075）
   reportDragonDamage(boidIndex, dealt);   // v2.11.0: 軽減を掛けた後の、実際に減った量を出す

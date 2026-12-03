@@ -293,6 +293,80 @@ const VALHALLA_MOB_ELITE_PER_WAVE = 1;    // 1波に混ぜる精鋭（大きな�
 const VALHALLA_MOB_MAX_UNITS      = 60;   // 1波の頭数の上限（処理落ちしないように）
 // 1波の頭数の下限。後の時代の表は大きな敵ばかり（体力300〜900）で、体力の合計だけで決めると1波が10体ほどになり「たくさん」に見えないため
 const VALHALLA_MOB_MIN_UNITS      = 24;
+// v3.290.0（DT-642 8回目・Shooter「竜がボスに直行すると置いて行かれ、生き残っているから再生成されない。離されたら竜の周り（画面外）にワープ」）:
+// 実測（時代IV・VI・VIII、群れが首都へ直行）で、首都へ飛ぶ間に襲撃隊の敵の半分ほどが群れから1500px以上後ろに取り残され、
+// 生きている数が上限（VALHALLA_MOB_RUSH_MAX_ALIVE）に届いて次の波が止まっていた。足の遅い敵（マンモス・コロッサスなど）は追いつけない。
+// 群れから離れすぎた襲撃隊の敵は、群れのまわりの画面の外へ移す（体力はそのまま。消して出し直すと倒しかけの敵がまっさらになるため）。
+const VALHALLA_MOB_LEASH_DIST  = 1500;   // 群れの重心からこれより離れたら移す（画面外に出す距離 offscreenSpawnRadius の上限 1150px より外）
+const VALHALLA_MOB_LEASH_CHECK = 1.0;    // 調べる間（秒。毎フレーム全部の敵を見ないように）
+const VALHALLA_MOB_LEASH_PACK_SPREAD = 70;   // 隊で動く敵を移すとき、隊の中で散らす幅（px）
+let valhallaMobLeashTimer = 0;
+/** 雑魚ラッシュ：群れから離れすぎた襲撃隊の敵を、群れのまわりの画面外へ移す。移した数を返す */
+function leashValhallaMobRush(dt) {
+  valhallaMobLeashTimer -= dt;
+  if (valhallaMobLeashTimer > 0) return 0;
+  valhallaMobLeashTimer = VALHALLA_MOB_LEASH_CHECK;
+  const c = calcFriendlyCentroid();
+  const radius = offscreenSpawnRadius();
+  const limit2 = VALHALLA_MOB_LEASH_DIST * VALHALLA_MOB_LEASH_DIST;
+  const packAngles = new Map();   // 隊は同じ向きへまとめて移す（隊がばらばらの方角から来ないように）
+  let moved = 0;
+  for (const m of movers) {
+    if (!m.alive || !m._rushWave) continue;
+    const dx = m.wx - c.x, dy = m.wy - c.y;
+    if (dx * dx + dy * dy <= limit2) continue;
+    const inPack = m.packId !== undefined;
+    let angle = inPack ? packAngles.get(m.packId) : undefined;
+    if (angle === undefined) {
+      angle = random() * Math.PI * 2;
+      if (inPack) packAngles.set(m.packId, angle);
+    }
+    const spread = inPack ? VALHALLA_MOB_LEASH_PACK_SPREAD : 0;
+    m.wx = Math.max(60, Math.min(WORLD_W - 60, c.x + Math.cos(angle) * radius + randRange(-spread, spread)));
+    m.wy = Math.max(60, Math.min(WORLD_H - 60, c.y + Math.sin(angle) * radius + randRange(-spread, spread)));
+    moved++;
+  }
+  return moved;
+}
+
+// v3.290.0（DT-642 8回目・Shooter「ボスラッシュが竜によっては一瞬で終わる。クリア時間に応じて敵がどんどん強く。強さと増援の数と両方」）:
+// ボスラッシュは、始めてから経った時間で敵が段ごとに強くなる。時計はステージをまたいで進む（地域ごとに戻すと、速く落とす群れほど強い敵に会わないため）。
+// 強さ＝敵（建物・首都・動く敵）の硬さと、竜が受ける傷。数＝首都の増援の1波の頭数と、同時に生きていられる数。
+// 全滅したら少し段を戻す（残機が無限なので、上がりきった敵に毎回全滅し続けて進めなくなるのを避ける）。
+const VALHALLA_BOSS_RAMP = {
+  stepSeconds: 30,         // この秒数ごとに1段上がる
+  maxStep: 40,             // 段の上限（20分）
+  hpPerStep: 0.2,          // 1段ごとの敵の硬さ（受ける傷を 1/(1＋段×これ) にする。10段で3倍）
+  damagePerStep: 0.1,      // 1段ごとの、竜が受ける傷の増え方（10段で2倍）
+  reinforcePerStep: 0.15,  // 1段ごとの首都の増援の数の増え方（1波の頭数と同時に生きていられる数）
+  reinforceMaxMult: 4,     // 増援の数の倍率の上限（同時に生きている増援が 22×4＝88体まで。処理落ちしないように）
+  wipeBackSteps: 2,        // 全滅したときに戻す段の数
+};
+/** ボスラッシュの今の段（ボスラッシュの外はいつも 0＝ふつうのランとヘッドレスは変わらない） */
+function valhallaBossRampStep() {
+  if (valhallaEnemyMode() !== "boss") return 0;
+  return Math.min(VALHALLA_BOSS_RAMP.maxStep, Math.floor(valhalla.bossClock / VALHALLA_BOSS_RAMP.stepSeconds));
+}
+/** 敵の硬さの倍率（受ける傷をこれで割る） */
+function valhallaEnemyHpMult() { return 1 + valhallaBossRampStep() * VALHALLA_BOSS_RAMP.hpPerStep; }
+/** 竜が受ける傷の倍率 */
+function valhallaEnemyDamageMult() { return 1 + valhallaBossRampStep() * VALHALLA_BOSS_RAMP.damagePerStep; }
+/** 首都の増援の数の倍率 */
+function valhallaReinforceMult() { return Math.min(VALHALLA_BOSS_RAMP.reinforceMaxMult, 1 + valhallaBossRampStep() * VALHALLA_BOSS_RAMP.reinforcePerStep); }
+/** ボスラッシュの時計を進め、段が上がったら知らせる（遊んでいる間だけ進む） */
+function updateValhallaBossRamp(dt) {
+  if (valhallaEnemyMode() !== "boss" || gameState !== "playing") return;
+  const before = valhallaBossRampStep();
+  valhalla.bossClock += dt;
+  const after = valhallaBossRampStep();
+  if (after > before) showUnlockToast(STRINGS.valhallaBossRampUp(after, valhallaEnemyHpMult(), valhallaEnemyDamageMult(), valhallaReinforceMult()));
+}
+/** 全滅したとき：段を少し戻す */
+function setBackValhallaBossRamp() {
+  if (valhallaEnemyMode() !== "boss") return;
+  const step = Math.max(0, valhallaBossRampStep() - VALHALLA_BOSS_RAMP.wipeBackSteps);
+  valhalla.bossClock = Math.min(valhalla.bossClock, step * VALHALLA_BOSS_RAMP.stepSeconds);
+}
 /** 雑魚ラッシュで出してよい敵の表 [[MOVER_DEFS の名前, 重み], …]。地図の外周を回る敵・止まっている敵・逃げる敵・部品・線路の敵は外す */
 function valhallaMobRushTable() {
   const table = worldShape === SHAPE_SWORD ? swordSpawnTable(currentStage) : regionSpawnTable(MOVER_SPAWNS_BY_STAGE[currentStage] ?? []);
@@ -407,6 +481,7 @@ function startValhallaRun(entry, opts = {}) {
   const field = valhallaFieldSettings();
   valhalla.arena = field.arena; valhalla.regions = field.regions.slice(); valhalla.enemy = field.enemy;
   valhalla.arenaStep = 0;
+  if (opts.continueWorld !== true) valhalla.bossClock = 0;   // v3.290.0（DT-642 8回目）: 世界を呑み尽くして次の世界へ続くときは、ボスラッシュの強さを持ち越す
   document.body.classList.add("valhalla-run");
   document.body.classList.toggle("valhalla-manual", manual);
   valhallaExitEl.textContent = STRINGS.valhallaMenuBtn;

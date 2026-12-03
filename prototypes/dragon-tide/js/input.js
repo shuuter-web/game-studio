@@ -339,7 +339,7 @@ let autoplayPaused = false;
 
 // v3.274.0（DT-642 6回目）: regions＝選んだ地域をめぐるときの地域の番号・arenaStep＝その何番目か・enemy＝敵の出方・
 // shared＝URL で共有された戦場を見ているとき { field }（見る人は眺めるだけ。null＝自分のヴァルハラ）
-const valhalla = { active: false, entry: null, arena: "world", manual: false, regions: [], arenaStep: 0, enemy: "normal", shared: null };
+const valhalla = { active: false, entry: null, arena: "world", manual: false, regions: [], arenaStep: 0, enemy: "normal", shared: null, bossClock: 0 };   // bossClock: ボスラッシュの経った秒数（DT-642 8回目。敵が強くなる段の元）
 
 // =====================================================================
 // v3.271.0（案帳 DT-642 5回目・12/1 Shooter）:

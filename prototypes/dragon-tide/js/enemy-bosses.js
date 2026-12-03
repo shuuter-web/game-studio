@@ -592,6 +592,8 @@ function spawnBossReinforcement(defKey, boss, angle) {
     const off = offAt(k);
     const mem = spawnOne(off[0], off[1]);
     mem.waypoints = leader.waypoints;   // 隊は同じ経路を共有する（本編の湧き方と同じ）
+    // v3.290.0（DT-642 8回目）: 経路の番号も隊長にそろえる。自分の経路の番号のまま隊長の短い経路を見ると、番号が経路の外を指して落ちていた（ボスラッシュで実測）
+    mem.wpIdx = leader.wpIdx; mem.wpDir = leader.wpDir;
     mem.packId    = leader.packId ?? (leader.packId = nextPackId++);
     mem.speedMult = randRange(0.92, 1.08);
   }
@@ -654,7 +656,10 @@ function updateBossReinforcements(dt) {
   if (bossReinforceTimer > 0) return;
 
   // 溜まりすぎているあいだは出さない（処理落ちと囲まれ殺しの両方を避ける）
-  if (aliveReinforce >= BOSS_REINFORCE_MAX_ALIVE) {
+  // v3.290.0（DT-642 8回目）: ボスラッシュは時間で増援の数が増える（ほかは 1）
+  const reinforceMult = valhallaReinforceMult();
+  const maxAlive = Math.round(BOSS_REINFORCE_MAX_ALIVE * reinforceMult);
+  if (aliveReinforce >= maxAlive) {
     bossReinforceTimer = BOSS_REINFORCE_RECHECK;
     return;
   }
@@ -689,8 +694,10 @@ function updateBossReinforcements(dt) {
   }
   if (roster.length === 0) roster.push("raider");
 
-  const budget = Math.min(BOSS_REINFORCE_CAP,
-                          BOSS_REINFORCE_BASE + (bossReinforceWave - 1) * BOSS_REINFORCE_GROW);
+  let budget = Math.round(reinforceMult * Math.min(BOSS_REINFORCE_CAP,
+                          BOSS_REINFORCE_BASE + (bossReinforceWave - 1) * BOSS_REINFORCE_GROW));
+  // ボスラッシュで数を増やしたときは、生きている数が上限を大きく超えないよう、1波を空きの分までに抑える（処理落ちしないように。ふつうのランは今まで通り）
+  if (reinforceMult > 1) budget = Math.max(1, Math.min(budget, maxAlive - aliveReinforce));
   // 首都から群れへ向かう向き＝「敵の領内の側」。この半円に散らして出す
   const baseAngle = Math.atan2(dy, dx);
   const picks = [];
