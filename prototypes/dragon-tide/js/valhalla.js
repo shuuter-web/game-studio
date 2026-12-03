@@ -74,6 +74,7 @@ const VALHALLA_FIELD_DEFS = [
   { key: "arenaRegions", cost: 50 },   // 挑む場所「選んだ地域をめぐる」
   { key: "enemyBoss",    cost: 60 },   // 敵の出方「ボスラッシュ」
   { key: "enemyMob",     cost: 40 },   // 敵の出方「雑魚ラッシュ」
+  { key: "rival",        cost: 60 },   // v3.291.0（DT-686）: 🐲 競争相手（野良の竜の群れ）。見どころが大きいのでボスラッシュと同じ値段
 ];
 const VALHALLA_ENEMY_UNLOCK = { boss: "enemyBoss", mob: "enemyMob" };
 /** 「選んだ地域をめぐる」で選べる地域（軌道は解放していれば） */
@@ -93,7 +94,7 @@ function valhallaSanitizeRegions(ids) {
   return out;
 }
 function loadValhallaPrefs() {
-  const base = { arena: "world", flockId: "", regions: null, enemy: "normal" };
+  const base = { arena: "world", flockId: "", regions: null, enemy: "normal", rival: "none" };
   try {
     const p = JSON.parse(localStorage.getItem(VALHALLA_PREFS_KEY) || "null") || {};
     return {
@@ -101,6 +102,7 @@ function loadValhallaPrefs() {
       flockId: typeof p.flockId === "string" ? p.flockId : "",
       regions: Array.isArray(p.regions) ? p.regions.filter(id => typeof id === "string") : null,   // null＝全部（STAGE_SHAPES の id で持つ＝地域が増えても番号がずれない）
       enemy: VALHALLA_ENEMY_MODES.includes(p.enemy) ? p.enemy : "normal",
+      rival: VALHALLA_RIVALS.includes(p.rival) ? p.rival : "none",   // v3.291.0（DT-686）
     };
   } catch (_) { return base; }
 }
@@ -122,7 +124,8 @@ function valhallaFieldSettings() {
   const arena = prefs.arena === "regions" && !unlocked.arenaRegions ? "world" : prefs.arena;
   const enemyKey = VALHALLA_ENEMY_UNLOCK[prefs.enemy];
   const enemy = enemyKey && !unlocked[enemyKey] ? "normal" : prefs.enemy;
-  return { arena, regions: valhallaPrefRegions(prefs), enemy };
+  const rivalTier = unlocked.rival ? prefs.rival : "none";   // v3.291.0（DT-686）: 解放するまでは「なし」
+  return { arena, regions: valhallaPrefRegions(prefs), enemy, rival: rivalTier };
 }
 /** 敵の出方（ヴァルハラの外はいつも normal＝ふつうのランとヘッドレスは変わらない） */
 function valhallaEnemyMode() { return valhalla.active ? valhalla.enemy : "normal"; }
@@ -414,7 +417,7 @@ function valhallaToAuto() {
 }
 /** 自分で操作していたヴァルハラを出る（タイトルへ戻るとき）。ヴァルハラの間に変わったプロファイルは保存済みのものへ戻す */
 function leaveManualValhalla() {
-  valhalla.active = false; valhalla.entry = null; valhalla.manual = false;
+  valhalla.active = false; valhalla.entry = null; valhalla.manual = false; valhalla.rival = "none";
   document.body.classList.remove("valhalla-run", "valhalla-manual");
   profile = loadProfile();
   recomputePermaBuff();
@@ -480,6 +483,7 @@ function startValhallaRun(entry, opts = {}) {
   // v3.274.0（DT-642 6回目）: 挑む場所・地域・敵の出方は、ランを始めるたびに今の設定（共有された戦場ならその設定）から取る
   const field = valhallaFieldSettings();
   valhalla.arena = field.arena; valhalla.regions = field.regions.slice(); valhalla.enemy = field.enemy;
+  valhalla.rival = field.rival;   // v3.291.0（DT-686）: 競争相手（ステージの始めに startStage → spawnRivalForStage が入れる）
   valhalla.arenaStep = 0;
   if (opts.continueWorld !== true) valhalla.bossClock = 0;   // v3.290.0（DT-642 8回目）: 世界を呑み尽くして次の世界へ続くときは、ボスラッシュの強さを持ち越す
   document.body.classList.add("valhalla-run");
@@ -630,6 +634,9 @@ function valhallaShareUrl(entry = valhalla.entry) {
          flockCount: entry.flockCount | 0, maxFlock: entry.maxFlock | 0, savedAt: entry.savedAt || "", build: entry.build || {} },
     ai, a: field.arena, r: field.regions.map(sh => STAGE_SHAPES[sh].id), e: field.enemy,
   };
+  // v3.291.0（DT-686）: 競争相手も戦場の設定の1つとして o に入れる。野良の竜の群れは段の名前だけ（中身は defs-rival.js の決まった表）。
+  // 後でヴァルハラの群れを相手にするときは o = { k: "flock", f: 群れの中身 } を足す
+  if (field.rival !== "none") payload.o = { k: "wild", t: field.rival };
   const url = new URL(location.href);
   url.search = ""; url.hash = "";
   url.searchParams.set(VALHALLA_SHARE_PARAM, base64UrlEncode(JSON.stringify(payload)));
@@ -662,6 +669,8 @@ function readSharedValhalla() {
     arena: VALHALLA_ARENAS.includes(p.a) ? p.a : "world",
     regions: regions.length ? regions : [SHAPE_CONTINENT],
     enemy: VALHALLA_ENEMY_MODES.includes(p.e) ? p.e : "normal",
+    // v3.291.0（DT-686）: 読めない・知らない段の o と、o の無い古い URL は「なし」
+    rival: p.o && p.o.k === "wild" && RIVAL_WILD_TIER_IDS.includes(p.o.t) ? p.o.t : "none",
   };
   return { entry, field };
 }

@@ -494,7 +494,16 @@ const STRINGS = {
     arenaRegions: { name: "挑む場所：選んだ地域をめぐる", desc: "出る地域を自分で選んで、その地域だけをめぐる。" },
     enemyBoss:    { name: "敵の出方：ボスラッシュ",       desc: "ほかの町を飛ばして、首都とだけ戦い続ける。" },
     enemyMob:     { name: "敵の出方：雑魚ラッシュ",       desc: "襲撃隊が短い間隔で、大勢押し寄せる。" },
+    rival:        { name: "🐲 競争相手",                   desc: "AI が動かす野良の竜の群れが、首都の向こう側から入ってきて、町と首都を取り合う。" },
   },
+  // v3.291.0（案帳 DT-686 1回目）: 競争相手（野良の竜の群れの段）
+  valhallaRivalLabel: { none: "🐲 競争相手：なし", young: "🐲 競争相手：野良の竜の群れ（若い群れ）", grown: "🐲 競争相手：野良の竜の群れ（育った群れ）", old: "🐲 競争相手：野良の竜の群れ（古い群れ）" },
+  // 数は読むときに表から出す（strings.js は audio.js の FLOCK_START_BASE より先に読まれるので、中の値は getter で遅らせる）
+  valhallaRivalNote: {
+    none: "相手の群れはいない。押すたびに競争相手が替わる。",
+    get young() { return rivalNoteJa("young"); }, get grown() { return rivalNoteJa("grown"); }, get old() { return rivalNoteJa("old"); },
+  },
+  valhallaRivalShort: { none: "", young: "🐲 野良の竜の群れ（若い群れ）", grown: "🐲 野良の竜の群れ（育った群れ）", old: "🐲 野良の竜の群れ（古い群れ）" },
   valhallaShare: "🔗 この戦場を URL で共有",
   valhallaShareHint: "群れ・AI の調整・戦場の設定が入った URL。開いた人は、このランを眺められる（操作はできない）。",
   valhallaShareCopied: "🔗 URL を写した",
@@ -764,7 +773,14 @@ const STRINGS_EN = {
     arenaRegions: { name: "Battlefield: chosen regions", desc: "Pick which regions appear and roam only those." },
     enemyBoss:    { name: "Enemies: boss rush",          desc: "Skip the towns and keep fighting capitals." },
     enemyMob:     { name: "Enemies: mob rush",           desc: "Large raiding parties arrive in quick succession." },
+    rival:        { name: "🐲 Rival",                      desc: "An AI-driven wild dragon flock enters from beyond the capital and competes for the towns and the capital." },
   },
+  valhallaRivalLabel: { none: "🐲 Rival: none", young: "🐲 Rival: wild flock (young)", grown: "🐲 Rival: wild flock (grown)", old: "🐲 Rival: wild flock (ancient)" },
+  valhallaRivalNote: {
+    none: "No rival flock. Tap to switch.",
+    get young() { return rivalNoteEn("young"); }, get grown() { return rivalNoteEn("grown"); }, get old() { return rivalNoteEn("old"); },
+  },
+  valhallaRivalShort: { none: "", young: "🐲 Wild flock (young)", grown: "🐲 Wild flock (grown)", old: "🐲 Wild flock (ancient)" },
   valhallaShare: "🔗 Share this battlefield as a URL",
   valhallaShareHint: "This URL carries the flock, its AI tuning and the battlefield. Anyone who opens it can watch this run (no control).",
   valhallaShareCopied: "🔗 URL copied",
@@ -1181,6 +1197,13 @@ const SPECIES_DESC_EN = {
     bone:     "Breathes thick purple mist that lingers and eats away at buildings inside. Bone soldiers rise from the rubble and march on the nearest other town. Standard handling.",
 };
 const LANGS = ["ja", "en"];
+// v3.291.0（案帳 DT-686）: 競争相手の段の説明（段の強さと、両方の群れの始めの数・上限を表から出す）
+function rivalNoteJa(id) {
+  return `Lv.${RIVAL_WILD_TIERS[id].level} 前後の強さ。竜種は解放済みの竜種からランダム。両方の群れとも ${FLOCK_START_BASE} 匹から始めて卵で育ち、上限は ${RIVAL_MODE_FLOCK_CAP} 匹。押すたびに替わる。`;
+}
+function rivalNoteEn(id) {
+  return `About Lv.${RIVAL_WILD_TIERS[id].level} strength. Its species is picked at random from your unlocked species. Both flocks start at ${FLOCK_START_BASE} dragons and grow with eggs, up to ${RIVAL_MODE_FLOCK_CAP}. Tap to switch.`;
+}
 const STRINGS_JA = Object.fromEntries(Object.keys(STRINGS_EN).map((k) => [k, STRINGS[k]]));   // 日本語へ戻すときの元の値
 let currentLang = "ja";
 /** 選んだ言語（まだ選んでいなければ null） */

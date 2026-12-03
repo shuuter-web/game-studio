@@ -78,7 +78,8 @@ function effFlockTotalCap() {
     const base = (BASE_FLOCK_CAP + permaBuff.flockCap) * capMult;   // v3.68.0: 大繁殖は上限を開かない
     return Math.max(1, Math.min(MAX_BOIDS, Math.round(base)));
   }
-  return Math.max(1, Math.round((FLOCK_TOTAL_CAP + permaBuff.flockCap) * capMult));   // v3.68.0: 大繁殖は上限を開かない
+  const total = Math.max(1, Math.round((FLOCK_TOTAL_CAP + permaBuff.flockCap) * capMult));   // v3.68.0: 大繁殖は上限を開かない
+  return rivalModeOn() ? Math.min(total, RIVAL_MODE_FLOCK_CAP) : total;   // v3.291.0（DT-686・Shooter「上限は通常時より減らしても良い」）
 }
 /** v3.199.1（案帳 DT-622）: ランの最大の群れ（リザルトの「最大群れ数」）を更新する。
  *  前は動く竜の数 N だけを見ていたので、150体を超えた分（上限超えの竜）が数に入らず、HUD の分母より小さく出た。

@@ -78,7 +78,8 @@ function shareValhallaUrl() {
 function valhallaFieldSummary(field) {
   let arena = STRINGS.valhallaArenaShort[field.arena];
   if (field.arena === "regions") arena += `（${field.regions.map(sh => STAGE_SHAPES[sh].icon).join("")}）`;
-  return `${arena}・${STRINGS.valhallaEnemyShort[field.enemy]}`;
+  const rivalText = field.rival && field.rival !== "none" ? `・${STRINGS.valhallaRivalShort[field.rival]}` : "";   // v3.291.0（DT-686）
+  return `${arena}・${STRINGS.valhallaEnemyShort[field.enemy]}${rivalText}`;
 }
 function renderValhallaTop() {
   if (valhalla.shared) { renderValhallaSharedTop(); return; }
@@ -159,6 +160,13 @@ function renderValhallaSetup() {
   html += `<div class="op-row vh-opt" data-vh-opt="enemy"><div class="op-body"><div class="op-name">${STRINGS.valhallaEnemyLabel[field.enemy]}</div>` +
     `<div class="op-desc">${STRINGS.valhallaEnemyNote[field.enemy]}</div></div></div>`;
   for (const key of ["enemyBoss", "enemyMob"]) if (!unlocked[key]) html += valhallaFieldLockedRow(key, crystals);
+  // v3.291.0（DT-686）: 🐲 競争相手（なし／野良の竜の群れの段）。押すたびに替わる
+  if (unlocked.rival) {
+    html += `<div class="op-row vh-opt" data-vh-opt="rival"><div class="op-body"><div class="op-name">${STRINGS.valhallaRivalLabel[field.rival]}</div>` +
+      `<div class="op-desc">${STRINGS.valhallaRivalNote[field.rival]}</div></div></div>`;
+  } else {
+    html += valhallaFieldLockedRow("rival", crystals);
+  }
   html += renderValhallaAiRows() + `</div>`;
   optionsOverlayEl.innerHTML = html;
   for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-vh-opt]")) {
@@ -168,6 +176,8 @@ function renderValhallaSetup() {
       const open = valhallaAiStore(loadProfile()).unlocked;
       if (row.getAttribute("data-vh-opt") === "arena") {
         updateValhallaPrefs({ arena: valhallaNextUnlocked(VALHALLA_ARENAS, cur.arena, a => a !== "regions" || !!open.arenaRegions) });
+      } else if (row.getAttribute("data-vh-opt") === "rival") {
+        updateValhallaPrefs({ rival: valhallaNextUnlocked(VALHALLA_RIVALS, cur.rival, () => !!open.rival) });
       } else {
         updateValhallaPrefs({ enemy: valhallaNextUnlocked(VALHALLA_ENEMY_MODES, cur.enemy, m => !VALHALLA_ENEMY_UNLOCK[m] || !!open[VALHALLA_ENEMY_UNLOCK[m]]) });
       }
