@@ -382,6 +382,21 @@ function drawBoids() {
   // それ以外は前向き（ふだんの弾は前の扇の中の相手を狙うので）。見た目だけで、ゲームの状態は読むだけ
   const turretArt     = dragonTurretArt(dragonPartsKey(sparkleFlock ? sparkleFlock.look : element), sprites[0].width / DRAGON_SPRITE_LOGICAL);
   const turretToFlag  = !!turretArt && flockWeapon === "shell" && cannon.flagT > 0;
+  // 案帳 DT-659: 双子竜は2列のうち進む向きの右にいる列を鏡写しで描き、小さい翼（絵の右）の側どうしが2列の内側で向き合い、
+  // 長い角と大きい翼が外側に来るようにする。列は番号の奇数・偶数で分かれ（dragon-flock.js の twinMode）、ふだんは奇数が右だが、
+  // 曲がった後などに2列が入れ替わって飛ぶことがある（約4割）ので、番号ではなくいまの並びで右の列を決める（見た目だけ）
+  const twinMirror    = flockWeapon === "arc";
+  let twinMirrorOdd   = true;
+  if (twinMirror) {
+    const hx = Math.cos(twinHeading), hy = Math.sin(twinHeading);
+    let oddSide = 0, oddCount = 0, evenSide = 0, evenCount = 0;
+    for (let i = 0; i < N; i++) {
+      if (boidDead[i]) continue;
+      const side = py[i] * hx - px[i] * hy;   // 進む向きの右（画面は y が下向き）ほど大きい
+      if (i & 1) { oddSide += side; oddCount++; } else { evenSide += side; evenCount++; }
+    }
+    if (oddCount && evenCount) twinMirrorOdd = oddSide / oddCount >= evenSide / evenCount;
+  }
   // v3.29.0: 地中の土竜は竜の代わりに土の盛り上がりを描く
   if (moleUnderground()) { drawMoleMounds(); return; }
   const onBall = rollBallActive();   // v3.29.0: 塊竜の玉に貼り付いた竜（v3.30.0: 裏側も薄く小さく描く）
@@ -573,6 +588,7 @@ function drawBoids() {
       const hopScale = 1 + HOP_DRAW_SCALE * hopAir;
       ctx.scale(hopScale, hopScale);
     }
+    if (twinMirror && ((i & 1) === 1) === twinMirrorOdd && !spSprites) ctx.scale(1, -1);   // 回した後の y が竜の左右（絵の右＝進む向きの右）
     // スプライト中心が竜の重心に来るよう -halfLogical オフセット
     ctx.drawImage(
       sprite,
