@@ -258,9 +258,14 @@ PALETTES = {
     "rose": ((140, 40, 80), (214, 92, 132), (246, 160, 188), (255, 230, 240)),     # ローズクォーツ（鼻・手のひら）
     "quartz": ((120, 116, 138), (196, 196, 214), (238, 240, 250), (255, 255, 255)),  # 白い水晶（爪）
     "smoky": ((34, 22, 18), (86, 62, 50), (150, 120, 100), (220, 200, 182)),       # 煙水晶（背の土くれ・翼の縁の岩）
+    # DT-659: 双子竜。体はカナリー・ダイヤモンド（淡く明るいレモン色。妖精のような軽さで、ほかの金の竜種の濃い金・琥珀と分ける）、
+    # 三日月の角・爪はムーンストーン（月の角なので月の石。青白い照り）
+    "canary": ((150, 112, 10), (232, 196, 40), (255, 236, 120), (255, 254, 226)),
+    "moonstone": ((112, 124, 168), (200, 212, 240), (238, 244, 255), (255, 255, 255)),
 }
 LOCAL_SPECIES = {
     "mole": dict(body="citrine", claw="quartz", pink="rose", clod="smoky", seed=657),
+    "twin": dict(body="canary", claw="moonstone", pink="canary", clod="canary", seed=659, claw_open=5, lines=0.85, line_rgb=(92, 64, 6)),   # DT-659: 角（象牙）・爪はムーンストーン
 }
 FACET = {"body": 30, "wing": 30}    # sparkle の面の大きさ（下絵の画素）
 CHUNK = {"body": 15, "wing": 16}    # rough の塊の大きさ
@@ -268,6 +273,7 @@ STONE_AREA = (12, 700)              # 背の石・土くれとみなす島の画
 STONE_EDGE_LUM = 75                 # 島の境とみなす暗さ（墨の線より少し明るい所まで。背の石の輪郭が途切れないように）
 STONE_LUM_MAX = 170                 # 島の平均の明るさがこれ未満なら石（茶）。爪・角（象牙）は明るい
 LIGHT = (-0.55, -0.83)              # 光の来る向き（左上）
+LINE_DIFF = (8, 50)                 # spec の lines: まわりよりこれだけ暗い所から線とみなし、さらにこれだけ暗いと線の色そのもの
 
 
 def classify(rgb):
@@ -383,6 +389,10 @@ def local_main(species, stage, part):
     h, w = alpha.shape
     cls, lum = classify(a[..., :3])
     claw = smooth_label(cls, 1, 3)
+    if spec.get("claw_open") and part == "body":   # DT-659: 輪郭の内側の細い明るい縁（象牙の照り）を角・爪と取り違えないよう、細い所を開いて落とす
+        k = spec["claw_open"]
+        cm = Image.fromarray((claw * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k))
+        claw = np.array(cm) > 127
     pink = smooth_label(cls, 2, 3)
     ink = (cls == 4)
     # 背の石・土くれ・翼の縁の岩：墨の線で囲まれた小さな島（暗い茶の色では陰の体と分けられないので、形で拾う）
@@ -431,6 +441,12 @@ def local_main(species, stage, part):
     # 墨の線を戻す（輪郭・背の石・爪の区切り）
     inkf = np.array(Image.fromarray((ink * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.4))).astype(np.float32) / 255
     out = out * (1 - inkf[..., None]) + np.array((24, 12, 4), np.float32) * inkf[..., None]
+    if spec.get("lines"):
+        # DT-659: 下絵の細い線（顔・目・耳のひれ・背骨の板・脚の区切り）を戻す。墨の線（ink）より明るい茶の線が多い絵なので、
+        # まわりより暗い所（ぼかした明るさとの差）を線の濃さとして重ねる。竜の顔立ちが宝石の面に埋もれないように
+        blur = np.array(Image.fromarray(lum.astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.5))).astype(np.float32)
+        line = np.clip((blur - lum - LINE_DIFF[0]) / LINE_DIFF[1], 0, 1) * spec["lines"] * (1.0 if stage == "sparkle" else 0.7)
+        out = out * (1 - line[..., None]) + np.array(spec.get("line_rgb", (24, 12, 4)), np.float32) * line[..., None]
     res = np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8)
     dest = os.path.join(ASSETS, f"dragon_{species}_{stage}_{part}.png")
     Image.fromarray(res, "RGBA").save(dest, optimize=True)

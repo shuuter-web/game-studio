@@ -1965,6 +1965,99 @@ def magnet_wing(src):
     return None
 
 
+# ---------------------------------------------------------------- 双子竜（DT-659・12/4）
+# 体はカナリー・ダイヤモンド（淡いレモン色）、三日月の角はムーンストーン（tools/gen_gem_restyle.py twin <rough|sparkle> <body|wing> --local）。
+# 2回目の進化の飾りは、月の竜に合わせて「夜空」の色と素材＝青いサファイアと銀（黄色の石と別の色。竜種の色の金と反対の色で、月と夜空の取り合わせ）:
+#   腰の左右から斜め後ろ・真後ろへ伸びる妖精の翅（薄い青紫のオパールの膜に銀の翅脈。2枚ずつ）。翼と同じく左右非対称で、
+#   長い角と大きい翼の側（絵の左）が大きく、相方の側（絵の右）は 0.6 倍（11/28 Shooter「翼も片方は小さく」・
+#   11/29「翼が大きい側とツノが大きい側は同じ側に」と同じ向き）。翅は胴の下に敷く（後ろ脚の上には重ねない）。
+#   尾の先（`tip`）に、銀の縁の青いサファイアの三日月と銀の星（角の三日月と対になる月）。
+# 背の模様は小さく描くと見えない（11/29 Shooter「背中の半円の模様も見えないと思うので不用」）ので、輪郭からはみ出す飾りだけにした。
+FAIRY_OPAL = dict(light=(236, 240, 255), base=(150, 166, 246), dark=(78, 74, 196), line=(22, 18, 76))
+SAPPHIRE_NIGHT = dict(light=(150, 196, 255), base=(36, 78, 214), dark=(12, 24, 110), line=(4, 8, 48))
+TWIN_PAD_ROOT = dict(left=56, top=0, right=56, bottom=96)   # 左右・下は腰から後ろへ伸びる妖精の翅と、尾の先の三日月の分
+TWIN_PAD_TIP = dict(left=56, top=0, right=56, bottom=64)   # 妖精の翅が尾の付け根より後ろへ出る分
+TWIN_CX = 47.5                  # 背骨の真ん中（dragon_twin_body.png・幅 95）
+TWIN_WAIST = (26, 69, 262)      # 翅の付け根（腰の左右・後ろ脚の付け根の内側）。前へ寄せると大きい翼の下に隠れる
+TWIN_FAIRY_WINGS = ((-138, 112, 32, -0.25), (-164, 96, 26, -0.15))   # 左の妖精の翅（向き°（0＝前・-90＝左・-180＝真後ろ）, 長さ, 幅, 反り）。
+# 大きい翼が腰まで覆うので、斜め後ろ・真後ろへ伸ばして翼の後ろ（尻尾の左右）に見せる
+TWIN_SMALL_SIDE = 0.6           # 相方の側（絵の右）の翅の大きさ（翼の wingScaleRight と同じ）
+TWIN_TAIL_Y = 316
+
+
+def fairy_lobe(cx, cy, length, width, angle, bend):
+    """妖精の翅の1枚（根元が細く、先が丸くふくらむ涙の形）。返り値は（形, 翅脈の折れ線）"""
+    left, right, vein = [], [], []
+    x, y = cx, cy
+    steps = 18
+    for i in range(steps + 1):
+        t = i / steps
+        a = angle + bend * t
+        dx, dy = math.sin(a), -math.cos(a)
+        nx, ny = -dy, dx
+        half = width * 0.5 * math.sin(math.pi * min(1.0, t ** 0.75)) ** 0.7 + width * 0.06
+        left.append((x + nx * half, y + ny * half))
+        right.append((x - nx * half, y - ny * half))
+        vein.append((x, y))
+        x, y = x + dx * length / steps, y + dy * length / steps
+    return left + right[::-1], vein[:-2]
+
+
+def twin_fairy_wings(canvas, cx, y, side, scale):
+    """腰の片側（side＝-1 左・+1 右）の妖精の翅2枚。後ろの翅から描く"""
+    for ang, length, width, bend in TWIN_FAIRY_WINGS[::-1]:
+        a = math.radians(ang * -side)
+        poly, vein = fairy_lobe(cx, y, length * scale, width * scale, a, bend * -side)
+        canvas.shape([poly], FAIRY_OPAL, axis=(math.sin(a), -math.cos(a)), outline=3.2, ridge=vein)
+        # 翅脈の枝（銀）：芯から外の縁へ斜めに2本
+        for k, f in enumerate((0.45, 0.7)):
+            vx, vy = vein[int(len(vein) * f)]
+            b = a + (0.55 if k % 2 else -0.55) * side
+            canvas.stroke([(vx, vy), (vx + math.sin(b) * width * scale * 0.38, vy - math.cos(b) * width * scale * 0.38)],
+                          1.6, SILVER, outline=0.8, ridge=False)
+        # 翅の先の白い照り
+        tx, ty = vein[-1]
+        canvas.shape([star4(tx, ty, 6 * scale + 2, 1.4, 0)], GLINT, outline=0.1)
+
+
+def twin_crescent(canvas, x, y, r=34):
+    """尾の先：銀の小さな環から下がる、銀の縁の青いサファイアの三日月と、そのくぼみに銀の星"""
+    canvas.shape([ellipse_poly(x, y + 5, 6, 6, 16)], SILVER, axis=(0.4, 1.0), outline=2.6)
+    cy = y + 10 + r
+    outer = ellipse_poly(x, cy, r, r, 40)
+    m = Image.new("L", canvas.layer.size, 0)
+    d = ImageDraw.Draw(m)
+    d.polygon([(px * SS, py * SS) for px, py in outer], fill=255)
+    bite = ellipse_poly(x + r * 0.52, cy + r * 0.12, r * 0.8, r * 0.8, 40)   # 右下をくり抜いて三日月に
+    d.polygon([(px * SS, py * SS) for px, py in bite], fill=0)
+    canvas.paint(m, SAPPHIRE_NIGHT, axis=(-0.5, 1.0), outline=3.4)
+    canvas.shape([star4(x + r * 0.42, cy + r * 0.12, 11, 3.2, 0)], SILVER, outline=2.0)
+    canvas.shape([star4(x - r * 0.55, cy - r * 0.35, 5, 1.3, 0)], GLINT, outline=0.1)
+
+
+def twin_body(src, tail="root"):
+    p = TWIN_PAD_ROOT if tail == "root" else TWIN_PAD_TIP
+    sprite = padded(src, p["left"], p["top"], p["right"], p["bottom"])
+    back = Canvas(*sprite.size)
+    front = Canvas(*sprite.size)
+    xl, xr, wy = TWIN_WAIST
+    twin_fairy_wings(back, p["left"] + xl + 4, wy + p["top"], -1, 1.0)
+    twin_fairy_wings(back, p["left"] + xr - 4, wy + p["top"], 1, TWIN_SMALL_SIDE)
+    if tail == "root":
+        twin_crescent(back, p["left"] + TWIN_CX, TWIN_TAIL_Y - 8 + p["top"])
+    return stack(back, sprite, front)
+
+
+def twin_tailtip():
+    c = Canvas(80, 94)
+    twin_crescent(c, 38, 4)
+    return c.finish(), (38, 4)
+
+
+def twin_wing(src):
+    return None
+
+
 def ray_set():
     """光線竜の1回目（ray_crystal）・2回目（ray_jewel）の進化の絵をまとめて書き出す（下絵は生成の絵 *_sparkle）"""
     sb = Image.open(os.path.join(ASSETS, "dragon_ray_sparkle_body.png")).convert("RGBA")
@@ -2123,6 +2216,7 @@ SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel 
     "cannon": dict(cx=113.1, cy=177.3, sl=(18.1, 125), sr=(207.9, 125), wa=(319, 48.2)),   # DT-663
     "mole": dict(cx=104.4, cy=155.3, sl=(45, 140), sr=(157, 140), wa=(319, 85.8)),   # DT-657: 肩は手で測った値（compose_design_preview.py の SHOULDER_FIX）
     "magnet": dict(cx=69.0, cy=160.3, sl=(36, 142), sr=(102, 142), wa=(319, 70.7)),   # DT-658: 念竜（胴は案 B・翼は 11/29 の版）。肩は手で測った値
+    "twin": dict(cx=45.5, cy=179.6, sl=(29, 185), sr=(62, 185), wa=(319, 53.9)),   # DT-659: 双子竜（肩は肩甲骨の所を手で測った値）
 }
 
 
@@ -2153,6 +2247,7 @@ TAIL_TIP = {   # v3.233.0: 尾の飾りを動く尻尾の先にも付けられ�
     "cannon": (CANNON_PAD_TIP, cannon_tailtip),      # DT-663
     "mole": (MOLE_PAD_TIP, mole_tailtip),           # DT-657
     "magnet": (MAGNET_PAD_TIP, magnet_tailtip),     # DT-658
+    "twin": (TWIN_PAD_TIP, twin_tailtip),           # DT-659
 }
 
 
@@ -2182,6 +2277,7 @@ def main():
         ("cannon", cannon_body, cannon_wing, CANNON_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-663
         ("mole", mole_body, mole_wing, MOLE_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-657
         ("magnet", magnet_body, magnet_wing, MAGNET_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-658
+        ("twin", twin_body, twin_wing, TWIN_PAD_ROOT, dict(left=0, top=0, right=0, bottom=0)),   # DT-659
     ):
         if only and element not in only:
             continue
