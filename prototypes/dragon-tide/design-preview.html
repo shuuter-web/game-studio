@@ -54,14 +54,17 @@ code{font-size:12px}
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
 <nav><a href="#ball">塊竜</a> <a href="#mole">土竜</a> <a href="#magnet">念竜</a> <a href="#twin">双子竜</a> <a href="#wisp">鬼火</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
-<section id="ball"><h2>塊竜（ball）— A に決めてゲームに入れた（12/3 DT-656 手直し・v3.287.0）</h2><p class="d">頭を真上から見た形に描き直した3通りから、Shooter（12/3）「Aでお願いします」で A に決め、進化前の塊竜の絵としてゲームに入れました（B・C は消しました）。
-金の有翼スカラベの竜（磨いた金の1系統・2枚の翅の鞘の丸い甲羅・爪のある竜の脚・鷹の羽根の翼・尻尾なし）。頭は真上から見た形（鼻先が前、目は左右の縁、角は後ろへ寝かせる）で、太陽は胸の盾に彫った紋。
-進化（1回目・2回目）の絵はまだ前の丸まる竜のままで、これからカット宝石（面ごとに色が違う形・カラフルは2回目だけ）で作り直します。</p>
+<section id="ball"><h2>塊竜（ball）— 進化前・1回目の進化・2回目の進化（12/4 DT-656 手直し・v3.292.0）</h2><p class="d">ゲームに入っている塊竜の3段階です（ゲームと同じ寸法・翼の付け根で組んだ絵。塊竜はゲームが尻尾を描かない竜種なので尻尾なし）。
+進化前は 12/3 に「Aでお願いします」で決めた金の有翼スカラベの竜（v3.287.0）。1回目・2回目の進化は、11/29「宝石を埋め込むのはやめて、カット宝石の時にカットごとに色が違う感じに。カラフルは2進化の時だけ」のとおり、進化前の輪郭・墨の線・太陽の紋はそのままで全身を大きめのカットの面にしました。
+<strong>1回目・2回目の進化の絵は画像生成ではなく、進化前の絵をもとに手続き（プログラム）で面を切って塗った絵です</strong>（<code>tools/gen_gem_restyle.py ball &lt;sparkle|jewel&gt; &lt;body|wing&gt; --local</code>）。</p>
 <div class="row">
-<figure><img src="assets/design_candidates/preview_ball_A.png" alt=""><figcaption>ゲームに入れた A</figcaption></figure>
-<figure class="tiny"><div><img src="assets/design_candidates/preview_ball_A.png" alt=""></div><figcaption>ゲームに近い大きさ</figcaption></figure></div>
-<div class="parts"><img src="assets/dragon_ball_body.png" alt=""><img src="assets/dragon_ball_wing.png" alt=""></div>
-<p class="d">胴の絵は <code>tools/gen_dragon_design.py --v9 A</code>、並べた絵は <code>tools/compose_design_preview.py ball:A</code>。寸法は <code>js/render-sprites.js</code> の <code>DRAGON_PART_SPRITES.ball</code>。</p></section>
+<figure><img src="assets/design_candidates/preview_ball_A.png" alt=""><figcaption>進化前（金の有翼スカラベの竜）</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_ball_sparkle.png" alt=""><figcaption>1回目の進化：面ごとに金の系統の宝石（シトリン・インペリアル・トパーズ・ヘリオドール・琥珀）。カラフルにしない</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_ball_jewel.png" alt=""><figcaption>2回目の進化：面ごとに違う色の宝石7色（ルビー・サファイア・エメラルド・アメジスト・トパーズ・アクアマリン・ピンク・トルマリン）</figcaption></figure>
+<figure class="tiny"><div><img src="assets/design_candidates/preview_ball_A.png" alt=""><img src="assets/design_candidates/preview_ball_sparkle.png" alt=""><img src="assets/design_candidates/preview_ball_jewel.png" alt=""></div><figcaption>ゲームに近い大きさ（進化前・1回目・2回目）</figcaption></figure></div>
+<div class="row"><figure><img src="assets/design_candidates/preview_ball_jewel_all.png" alt=""><figcaption>2回目の進化の色の並び6通り（ゲームでは竜ごとに順に割り当てるので、玉に固まった群れがカラフルになる。11/28「2進化では竜ごとに色を変えて塊がカラフルに」）</figcaption></figure></div>
+<div class="parts"><img src="assets/dragon_ball_body.png" alt=""><img src="assets/dragon_ball_sparkle_body.png" alt=""><img src="assets/dragon_ball_jewel_body.png" alt=""><img src="assets/dragon_ball_wing.png" alt=""><img src="assets/dragon_ball_sparkle_wing.png" alt=""><img src="assets/dragon_ball_jewel_wing.png" alt=""></div>
+<p class="d">進化前の胴の絵は <code>tools/gen_dragon_design.py --v9 A</code>（画像生成）。並べた絵は <code>tools/compose_design_preview.py game=ball game=ball_sparkle game=ball_jewel game=ball_jewel_v1 …</code>（ゲームの <code>js/render-sprites.js</code> の <code>DRAGON_PART_SPRITES</code> の寸法で組む）。</p></section>
 <section id="mole"><h2>土竜（mole）— 鼻を描き直した版（11/28 DT-657 手直し）</h2><p class="d">ホシバナモグラの竜から、<strong>鼻の先の触手（星形の鼻）をやめ、ふつうのモグラの小さな丸い桃色の鼻</strong>にした（Shooter「鼻の頭のイソギンチャクみたいな部分が気持ち悪い」）。ほかは前の版のまま：左右に張り出す大きなシャベルの前足と象牙の爪・背に土くれと小石・背骨に石の棘。翼は縁に岩と土がこびり付いた茶色の膜と手首の掘る爪</p><div class="row">
 <figure><img src="assets/design_candidates/preview_mole_now.png" alt=""><figcaption>いま（借りている絵：緋竜（茶に色寄せ））</figcaption></figure>
 <figure><img src="assets/design_candidates/preview_mole_new.png" alt=""><figcaption>新しいデザイン（鼻を直した版）</figcaption></figure>
