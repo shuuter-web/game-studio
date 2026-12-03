@@ -105,7 +105,7 @@ const DRAGON_ELEMENT_COLORS = {
   shark:    { body: "rgba(106, 168, 224, 1.0)", wing: "rgba(58, 120, 184, 1.0)",  rim: "rgba(30, 60, 100, 0.0)" },
   tortoise: { body: "rgba(140, 192, 112, 1.0)", wing: "rgba(74, 122, 64, 1.0)",   rim: "rgba(40, 70, 35, 0.0)" },
   thunder:  { body: "rgba(255, 224, 112, 1.0)", wing: "rgba(200, 170, 50, 1.0)",  rim: "rgba(110, 90, 20, 0.0)" },
-  ball:     { body: "rgba(224, 144, 74, 1.0)",  wing: "rgba(192, 112, 48, 1.0)",  rim: "rgba(100, 60, 25, 0.0)" },
+  ball:     { body: "rgba(240, 180, 50, 1.0)",  wing: "rgba(204, 146, 30, 1.0)",  rim: "rgba(110, 76, 14, 0.0)" },   // DT-656 手直し: 金の有翼スカラベの竜に合わせて橙→金
   mole:     { body: "rgba(176, 136, 80, 1.0)",  wing: "rgba(138, 106, 64, 1.0)",  rim: "rgba(80, 60, 35, 0.0)" },
   magnet:   { body: "rgba(244, 166, 200, 1.0)", wing: "rgba(226, 120, 170, 1.0)", rim: "rgba(120, 40, 80, 0.0)" },   // 案帳 DT-658: 念竜はピンク（尻尾の色）
   twin:     { body: "rgba(255, 224, 112, 1.0)", wing: "rgba(224, 192, 64, 1.0)",  rim: "rgba(120, 100, 30, 0.0)" },
@@ -1122,7 +1122,6 @@ const DRAGON_PART_SPRITES = {
   // 光線竜は全身を宝石にせず（Shooter「水晶の部分が増えて光る方向で。メカっぽさは残す」）、進化前は本デザインのまま、*_sparkle は水晶を増やした絵
   // DT-656 手直し（12/3 Shooter「Aでお願いします」）: 進化前の塊竜を金の有翼スカラベの竜（頭を真上から見た版 A・鷹の羽根の翼）に差し替えた。
   // 寸法は design-preview.html に載せた tools/sprite_meta.py の実測（肩は胸の盾と翅の鞘の継ぎ目の横を手で測った値）。
-  // ball_sparkle・ball_jewel* はまだ前の丸まる竜の絵（進化はカット宝石の形で作り直す予定）なので、寸法は別のまま
   ball: {
     body: "assets/dragon_ball_body.png",
     wing: "assets/dragon_ball_wing.png",
@@ -1157,69 +1156,72 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 30,
   },
+  // DT-656 手直し（12/4。11/29 Shooter「宝石を埋め込む、というのもやめて、カット宝石の時にカットごとに色が違う感じに。色がカラフルになるのは2進化の時だけ」）:
+  // 進化前の金の有翼スカラベの竜を下絵に、輪郭・墨の線はそのままで全身を大きめのカットの面に描き直した（tools/gen_gem_restyle.py ball <sparkle|jewel> <body|wing> --local）。
+  // 1回目＝金の系統の宝石（シトリン・インペリアル・トパーズ・ヘリオドール・琥珀）を面ごとに替える。2回目＝面ごとに違う色の宝石7色。
+  // *_jewel_v1〜v5 は色の並びを変えた絵（GEM_SPARKLE_SPECIES.ball の variants。竜ごとに順に割り当てる＝11/28「2進化では竜ごとに色を変えて塊がカラフルに」）。
+  // 輪郭が進化前と同じなので寸法も同じ
   ball_sparkle: {
     body: "assets/dragon_ball_sparkle_body.png",
     wing: "assets/dragon_ball_sparkle_wing.png",
-    bodyPivot:  { cx: 120.7, cy: 180.1, w: 236, h: 320 },
-    shoulder:   { left: { x: 18.5, y: 142 }, right: { x: 212.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
-  // DT-656（11/28「進化の宝石は大きな宝石を埋め込んでカラフルに。2進化では竜ごとに色を変えて」）: 塊竜の *_sparkle・*_jewel は本デザインに宝石を埋め込んだ絵。
-  // *_jewel_v1〜v5 は宝石の色の並びを変えた絵（GEM_SPARKLE_SPECIES.ball の variants。竜ごとに順に割り当てる）
   ball_jewel: {
     body: "assets/dragon_ball_jewel_body.png",
     wing: "assets/dragon_ball_jewel_wing.png",
-    bodyPivot:  { cx: 170.7, cy: 180.1, w: 336, h: 340 },
-    shoulder:   { left: { x: 68.5, y: 142 }, right: { x: 262.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
-    bodyDrawH: 28.69,
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
+    bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v1: {
     body: "assets/dragon_ball_jewel_v1_body.png",
     wing: "assets/dragon_ball_jewel_v1_wing.png",
-    bodyPivot:  { cx: 170.7, cy: 180.1, w: 336, h: 340 },
-    shoulder:   { left: { x: 68.5, y: 142 }, right: { x: 262.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
-    bodyDrawH: 28.69,
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
+    bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v2: {
     body: "assets/dragon_ball_jewel_v2_body.png",
     wing: "assets/dragon_ball_jewel_v2_wing.png",
-    bodyPivot:  { cx: 170.7, cy: 180.1, w: 336, h: 340 },
-    shoulder:   { left: { x: 68.5, y: 142 }, right: { x: 262.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
-    bodyDrawH: 28.69,
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
+    bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v3: {
     body: "assets/dragon_ball_jewel_v3_body.png",
     wing: "assets/dragon_ball_jewel_v3_wing.png",
-    bodyPivot:  { cx: 170.7, cy: 180.1, w: 336, h: 340 },
-    shoulder:   { left: { x: 68.5, y: 142 }, right: { x: 262.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
-    bodyDrawH: 28.69,
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
+    bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v4: {
     body: "assets/dragon_ball_jewel_v4_body.png",
     wing: "assets/dragon_ball_jewel_v4_wing.png",
-    bodyPivot:  { cx: 170.7, cy: 180.1, w: 336, h: 340 },
-    shoulder:   { left: { x: 68.5, y: 142 }, right: { x: 262.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
-    bodyDrawH: 28.69,
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
+    bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v5: {
     body: "assets/dragon_ball_jewel_v5_body.png",
     wing: "assets/dragon_ball_jewel_v5_wing.png",
-    bodyPivot:  { cx: 170.7, cy: 180.1, w: 336, h: 340 },
-    shoulder:   { left: { x: 68.5, y: 142 }, right: { x: 262.5, y: 142 } },
-    wingAnchor: { x: 319, y: 83.2 },
-    bodyDrawH: 28.69,
+    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
+    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 32.7 },
+    bodyDrawH: 27,
     wingDrawW: 30,
   },
   flail: {
@@ -1981,6 +1983,7 @@ const GEM_SPARKLE_SPECIES = {
   // 鯨竜（ロンドン・ブルー・トパーズ）・光線竜（全身は宝石にせず、水晶の所を増やして水晶の所だけ光らせる。GEM_SPARKLE_MASK の glowSrc）
   // 塊竜は DT-656（11/28 Shooter「進化の宝石は大きな宝石を埋め込んでカラフルに。2進化ではできれば竜ごとに色を変えて色数を増やし塊がカラフルに」）で、
   // 全身を宝石にせず本デザインの帯の鎧に大きな宝石を埋め込む（進化前は本デザインのまま）。variants＝竜ごとに順に割り当てる絵（色の並びが違う）
+  // DT-656 手直し（12/4）: 埋め込みをやめ、進化前＝金の有翼スカラベの竜、1回目＝金の系統の全身カット、2回目＝面ごとに違う色の全身カット（7色）に
   ball:     { tiers: [{ look: "ball", amount: "none" }, { look: "ball_sparkle", amount: "full" },
     { look: "ball_jewel", amount: "full", variants: ["ball_jewel", "ball_jewel_v1", "ball_jewel_v2", "ball_jewel_v3", "ball_jewel_v4", "ball_jewel_v5"] }], gloss: 0.9 },
   flail:    { tiers: [{ look: "flail_rough", amount: "none" }, { look: "flail_sparkle", amount: "full" }, { look: "flail_jewel", amount: "full", tailTipLook: "flail_jewelt" }], gloss: 0.9 },
@@ -2005,13 +2008,13 @@ const GEM_SPARKLE_SPECIALS = {
 // v3.261.0（DT-664「光線竜は水晶の部分が増えて光る方向で」）: glowSrc＝光を入れる形を胴の形ではなく別の絵（水晶の所だけ白い絵。
 // tools/gen_gem_ornaments.py の ray_glow_mask）にする。紺の装甲は光らない。面も細かく（水晶の柱が細いので）
 const GEM_SPARKLE_MASK = { gargoyle: { maskCut: 3.0, maskRegrow: 1.5 },
-  ball_sparkle: { glowSrc: "assets/dragon_ball_sparkle_glowmask.png", facetSize: 22 },   // DT-656: 埋め込んだ宝石の所だけ光らせる
-  ball_jewel: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
-  ball_jewel_v1: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
-  ball_jewel_v2: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
-  ball_jewel_v3: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
-  ball_jewel_v4: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
-  ball_jewel_v5: { glowSrc: "assets/dragon_ball_jewel_glowmask.png", facetSize: 22 },
+  ball_sparkle: { facetSize: 40 },   // DT-656 手直し（12/4）: 全身のカットの面が大きい（tools/gen_gem_restyle.py の BALL_FACET）ので、光る面も大きく
+  ball_jewel: { facetSize: 40 },
+  ball_jewel_v1: { facetSize: 40 },
+  ball_jewel_v2: { facetSize: 40 },
+  ball_jewel_v3: { facetSize: 40 },
+  ball_jewel_v4: { facetSize: 40 },
+  ball_jewel_v5: { facetSize: 40 },
   ray_crystal: { glowSrc: "assets/dragon_ray_crystal_glowmask.png", facetSize: 20 },   // DT-664 手直し（赤紫の水晶も光る）
   ray_crystalt: { glowSrc: "assets/dragon_ray_crystalt_glowmask.png", facetSize: 20 },
   ray_jewel: { glowSrc: "assets/dragon_ray_jewel_glowmask.png", facetSize: 20 },

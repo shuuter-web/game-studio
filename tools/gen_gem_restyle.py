@@ -2,6 +2,7 @@
 
   python3 tools/gen_gem_restyle.py <竜種> <rough|sparkle> <body|wing|body_air|turret> ["<材質の描写>"]
   python3 tools/gen_gem_restyle.py mole <rough|sparkle> <body|wing> --local   （画像生成を使わず手続きで描く。DT-657）
+  python3 tools/gen_gem_restyle.py ball <sparkle|jewel> <body|wing> --local   （塊竜の面ごとに色が違う全身カット。DT-656）
   （body_air は蛙竜の跳んでいるときの胴。v3.235.0。turret は砲撃竜の砲塔。DT-663）
 
   例: python3 tools/gen_gem_restyle.py falcon sparkle body
@@ -437,9 +438,164 @@ def local_main(species, stage, part):
 
 
 
+# ---------------------------------------------------------------- 塊竜（DT-656・12/4）: 面ごとに色が違うカット宝石
+# 11/29 Shooter「宝石を埋め込む、というのもやめて、カット宝石の時にカットごとに色が違う感じに。色がカラフルになるのは2進化の時だけ」
+# 11/28 Shooter「2進化ではできれば竜ごとに色を変えて色数を増やし塊がカラフルになるように」
+#   python3 tools/gen_gem_restyle.py ball <sparkle|jewel> <body|wing> --local
+#   sparkle（1回目の進化）＝金の系統の宝石（シトリン・インペリアル・トパーズ・ヘリオドール・琥珀）を面ごとに替える。カラフルにはしない
+#   jewel（2回目の進化）＝面ごとに違う色の宝石（7色）。隣り合う面は違う色。色の並びを BALL_VARIANTS 通り書き出し、
+#                        ゲームは竜ごとに順に割り当てる（GEM_SPARKLE_SPECIES.ball の variants）ので玉に固まった群れがカラフルになる
+# 下絵は進化前の金の有翼スカラベの竜（dragon_ball_{body,wing}.png）。墨の線で区切られた部位（頭・胸の盾・翅の鞘・脚・羽根1枚ずつ）を
+# さらに大きめの三角の面に切る（塊竜は玉の表面に小さく付くので面を大きく。11/27 Shooter）。輪郭・墨の線は下絵のまま（寸法は進化前と同じ）
+BALL_FACET = {"body": 40, "wing": 52}
+BALL_INK_LUM = 62                     # これより暗い所を墨の線とみなす（部位の区切り）
+BALL_LINE_LUM = (70, 135)             # 下絵のこの明るさの間を、線の濃さとして薄く重ねて戻す（太陽の紋・角・翅の鞘の継ぎ目などの細い線）
+BALL_SPLIT_BY_PART = {"body": True, "wing": False}   # 翼は羽根1枚ずつに分けない（羽根ごとに色が替わると縞の虹になってうるさいため）
+BALL_MIN_PIECE = 40                   # これより小さい面のかけらは、隣の大きい面と同じ色にする（細い光の筋が点々の色にならないように）
+BALL_VARIANTS = 6
+BALL_GOLD_FAMILY = (
+    ((70, 34, 0), (196, 128, 8), (250, 204, 56), (255, 246, 190)),     # シトリン（黄金）
+    ((84, 26, 0), (206, 100, 18), (252, 166, 64), (255, 230, 176)),    # インペリアル・トパーズ（橙がかった金）
+    ((92, 72, 14), (200, 170, 64), (244, 226, 136), (255, 253, 228)),  # ヘリオドール（淡い金）
+    ((58, 22, 0), (166, 86, 8), (234, 148, 30), (255, 218, 132)),      # 琥珀（蜂蜜色）
+)
+BALL_RAINBOW = (
+    ((70, 0, 22), (196, 16, 58), (246, 84, 116), (255, 206, 216)),     # ルビー
+    ((6, 16, 84), (30, 72, 210), (92, 148, 252), (216, 232, 255)),     # サファイア
+    ((0, 50, 24), (12, 150, 80), (70, 220, 140), (206, 255, 226)),     # エメラルド
+    ((44, 8, 76), (128, 54, 196), (186, 122, 246), (240, 222, 255)),   # アメジスト
+    ((92, 58, 0), (226, 170, 10), (252, 222, 70), (255, 250, 200)),    # トパーズ（金）
+    ((0, 54, 86), (20, 164, 214), (96, 222, 250), (220, 252, 255)),    # アクアマリン
+    ((96, 10, 62), (222, 70, 162), (250, 140, 206), (255, 226, 244)),  # ピンク・トルマリン
+)
+
+
+def ball_pieces(src, part, rng):
+    """墨の線で区切った部位 × 三角の面 の番号の絵と、墨の線の形を返す"""
+    a = np.array(src)
+    alpha = a[..., 3]
+    h, w = alpha.shape
+    lum = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    ink = (lum < BALL_INK_LUM) & (alpha > 60)
+    inside = (alpha > 60) & ~ink
+    # 部位（4近傍のつながり）
+    region = np.zeros((h, w), np.int32)
+    m = inside.tolist()
+    k = 0
+    for y0 in range(h):
+        for x0 in range(w):
+            if not m[y0][x0] or region[y0, x0]:
+                continue
+            k += 1
+            stack = [(y0, x0)]
+            region[y0, x0] = k
+            while stack:
+                y, x = stack.pop()
+                for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                    if 0 <= yy < h and 0 <= xx < w and m[yy][xx] and not region[yy, xx]:
+                        region[yy, xx] = k
+                        stack.append((yy, xx))
+    if not BALL_SPLIT_BY_PART[part]:
+        region = inside.astype(np.int32)
+    tri, nt = facet_map(w, h, BALL_FACET[part], rng, tri=True)
+    combo = region.astype(np.int64) * (nt + 1) + tri
+    combo[~inside] = 0
+    _, lab = np.unique(combo, return_inverse=True)
+    lab = lab.reshape(h, w).astype(np.int32)   # 0 は外・墨の線
+    return lab, int(lab.max()) + 1, ink, lum, alpha
+
+
+def ball_neighbors(lab, n):
+    """面どうしの隣り合い（墨の線を1〜3画素またいでも隣とみなす）"""
+    nb = [set() for _ in range(n)]
+    for d in (1, 2, 3):
+        for a_, b_ in ((lab[:, d:], lab[:, :-d]), (lab[d:, :], lab[:-d, :])):
+            diff = (a_ != b_) & (a_ > 0) & (b_ > 0)
+            for p, q in set(zip(a_[diff].tolist(), b_[diff].tolist())):
+                nb[p].add(q)
+                nb[q].add(p)
+    return nb
+
+
+def ball_colors(lab, n, nb, palettes, rng, cnt):
+    """面ごとの宝石（palettes の番号）。大きい面から順に、隣の面と違う色を選ぶ。小さなかけらは隣の大きい面に合わせる"""
+    pick = np.full(n, -1)
+    order = sorted(range(1, n), key=lambda i: -cnt[i])
+    for i in order:
+        if cnt[i] < BALL_MIN_PIECE:
+            big = [j for j in nb[i] if pick[j] >= 0 and cnt[j] >= BALL_MIN_PIECE]
+            if big:
+                pick[i] = pick[max(big, key=lambda j: cnt[j])]
+                continue
+        used = {int(pick[j]) for j in nb[i] if pick[j] >= 0}
+        free = [c for c in range(len(palettes)) if c not in used] or list(range(len(palettes)))
+        pick[i] = free[int(rng.integers(len(free)))]
+    pick[0] = 0
+    return pick
+
+
+def ball_render(src, part, stage, variant):
+    rng = np.random.default_rng(656 + (0 if part == "body" else 1))      # 面の切り方はどの段階・色の並びでも同じ
+    lab, n, ink, lum, alpha = ball_pieces(src, part, rng)
+    h, w = lab.shape
+    cnt = np.maximum(1, np.bincount(lab.ravel(), None, n))
+    nb = ball_neighbors(lab, n)
+    palettes = BALL_GOLD_FAMILY if stage == "sparkle" else BALL_RAINBOW
+    crng = np.random.default_rng(6560 + (0 if part == "body" else 1) + (variant + 1) * 10 * (stage == "jewel"))
+    pick = ball_colors(lab, n, nb, palettes, crng, cnt)
+    tilt = crng.uniform(-1, 1, n)
+    ang = crng.uniform(0, math.tau, n)
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    mx = np.bincount(lab.ravel(), xs.ravel(), n) / cnt
+    my = np.bincount(lab.ravel(), ys.ravel(), n) / cnt
+    step = BALL_FACET[part]
+    grad = ((xs - mx[lab]) * np.cos(ang[lab]) + (ys - my[lab]) * np.sin(ang[lab])) / step
+    # 大きな陰影は下絵の明るさから（丸い甲羅の照り・羽根の重なりを残す）
+    shade = np.array(Image.fromarray(lum.astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32) / 255
+    t = (0.18 if stage == "sparkle" else 0.08) + shade * 0.55 + tilt[lab] * 0.16 + grad * 0.22
+    out = np.zeros((h, w, 3), np.float32)
+    for c, pal in enumerate(palettes):
+        mask = pick[lab] == c
+        out[mask] = ramp(pal, t)[mask]
+    inside = lab > 0
+    # 面の境に白い縁の光（明るい面ほど強く）。墨の線との境には付けない
+    e = edges_of(lab) & inside
+    eg = np.array(Image.fromarray((e * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))).astype(np.float32) / 255
+    k = (eg * (0.5 + 0.3 * (tilt[lab] > 0)))[..., None] * inside[..., None]
+    out = out + (255 - out) * k
+    cand = np.argwhere(inside & (tilt[lab] > 0.6) & (cnt[lab] > 200))
+    if len(cand):
+        srng = np.random.default_rng(65600 + (0 if part == "body" else 1))
+        for y, x in cand[srng.choice(len(cand), size=min(6, len(cand)), replace=False)]:
+            star(out, float(x), float(y), 7.0)
+    # 墨の線は下絵のまま（竜の形・羽根の区切りが読めるように）。それより明るい細い線も濃さに応じて暗い金茶で重ねる
+    src_rgb = np.array(src)[..., :3].astype(np.float32)
+    lo, hi = BALL_LINE_LUM
+    line = np.clip((hi - lum) / (hi - lo), 0, 1)[..., None] * 0.85
+    out = out * (1 - line) + np.array((40, 22, 4), np.float32) * line
+    out[~inside] = src_rgb[~inside]
+    return Image.fromarray(np.dstack([np.clip(out, 0, 255), alpha]).astype(np.uint8), "RGBA")
+
+
+def ball_main(stage, part):
+    src = Image.open(os.path.join(ASSETS, f"dragon_ball_{part}.png")).convert("RGBA")
+    if stage == "sparkle":
+        dest = os.path.join(ASSETS, f"dragon_ball_sparkle_{part}.png")
+        ball_render(src, part, "sparkle", 0).save(dest, optimize=True)
+        print(dest, src.size)
+        return
+    for v in range(BALL_VARIANTS):
+        dest = os.path.join(ASSETS, f"dragon_ball_jewel{'' if v == 0 else f'_v{v}'}_{part}.png")
+        ball_render(src, part, "jewel", v).save(dest, optimize=True)
+        print(dest, src.size)
+
+
 def main():
     if "--local" in sys.argv:   # DT-657: 画像生成を使わず手続きで描く
-        return local_main(*[a for a in sys.argv[1:] if a != "--local"][:3])
+        args = [a for a in sys.argv[1:] if a != "--local"]
+        if args[0] == "ball":   # DT-656: 塊竜は面ごとに色が違うカット宝石（ball_main）
+            return ball_main(args[1], args[2])
+        return local_main(*args[:3])
     species, stage, part = sys.argv[1:4]
     gem = sys.argv[4] if len(sys.argv) > 4 else GEMS[species]
     src = Image.open(os.path.join(ASSETS, f"dragon_{SOURCE.get(species, species)}_{part}.png")).convert("RGBA")
