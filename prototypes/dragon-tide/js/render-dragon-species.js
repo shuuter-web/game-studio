@@ -402,15 +402,12 @@ const WISP_FLAME = {
   // 真ん中のコア（12/2 Shooter「真ん中にコアとなる丸は欲しい」→ 4回目「今の実機デザインの二重丸の感じが結構いいのでコア部分のみこの感じに」）。
   // いまの丸い灯（drawWispOrb）と同じ二重丸（縁の輪＋白い芯）を頭の真ん中に置く。炎の真ん中は光が足し合わさって白く飛ぶので、
   // 二重丸の下に縁のぼけた青い地を敷いて白い炎を隠し、輪と芯が見えるようにする（炎をすべて描いた後に上へ置く）。
-  // 3通りを見本で見比べ中。大きさは灯の大きさ R の何倍か（丸い灯は 輪 1.1・芯 0.45）。
-  //   base＝青い地の色、baseR＝地の半径（ここから外へ baseFade 倍までぼけて炎に溶ける）、ringW＝輪の太さ（px）、
-  //   pulse＝"flame" なら炎の脈動（0.7〜1.3）に合わせて大きさが揺れる／数値なら炎と別に丸い灯と同じ揺れ（1-これ±これ。0.15 で丸い灯と同じ 0.7〜1.0）
-  coreStyle: "A",
-  coreStyles: {
-    A: { ringR: 1.1, dotR: 0.45, ringW: 1.5, baseR: 1.3, baseFade: 1.3, pulse: "flame", base: "rgb(50,110,220)", ring: "rgba(170,225,255,0.85)", dot: "#ffffff" },   // 実機の二重丸そのまま
-    B: { ringR: 0.8, dotR: 0.34, ringW: 2,   baseR: 1.0, baseFade: 1.4, pulse: 0.15,    base: "rgb(25,60,175)",  ring: "rgba(235,248,255,1)",    dot: "#ffffff" },   // 小さく締まった二重丸（濃い地・白い輪・炎が揺れても芯は丸い灯と同じ揺れ）
-    C: { ringR: 1.3, dotR: 0.55, ringW: 1.2, baseR: 1.5, baseFade: 1.2, pulse: "flame", base: "rgb(70,145,235)", ring: "rgba(200,240,255,0.9)",  dot: "#ffffff", dotGlow: 1.6 },   // 大きく淡い二重丸（芯ににじみ）
-  },
+  // 12/3 5回目：Shooter「コア部分がデカすぎてせっかくいい感じの鬼火部分が隠れてしまってる」「鬼火の新しいデザインで使われている青を使って」
+  //   → 丸い灯と同じ大きさ（輪 1.1・芯 0.45・地は外へ 1.7 倍まで＝頭をほぼ覆っていた）から、頭（灯の 1.75 倍）の内側の白い所に収まる大きさへ縮め、
+  //     地は炎の外側の青（colors.outer）、輪は炎の中ほどの水色（colors.mid）の色にそろえた（前は丸い灯の色と別の青だった）。
+  //   大きさは灯の大きさ R の何倍か。base＝青い地の色、baseR＝地の半径（ここから外へ baseFade 倍までぼけて炎に溶ける）、ringW＝輪の太さ（px）。
+  //   大きさは炎の脈動（0.7〜1.3）と一緒に揺れる
+  core: { ringR: 0.5, dotR: 0.22, ringW: 1, baseR: 0.6, baseFade: 1.4, base: "rgb(60,130,255)", ring: "rgb(130,200,255)", dot: "#ffffff" },
   coreMinR: 1.2,                   // 小さな灯でもつぶれない芯の最小の半径（px）
   spriteW: 6.2, spriteH: 4.2,      // 絵の幅・高さ（頭の半径の何倍か）
   headX: 4.1,                      // 頭の中心の x（頭の半径の何倍か。後ろに尾が伸びる）
@@ -479,7 +476,7 @@ function drawWisp() {
         if (cnt <= 0) continue;
         const L = ls[k];
         const grow = Math.min(1, (wisp.ph - L.born) / 0.15);
-        drawWispFlameCore(ctx, L.x, L.y, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow), wisp.ph, k, layer);
+        drawWispFlameCore(ctx, L.x, L.y, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow), layer);
       }
     }
   }
@@ -561,30 +558,22 @@ function paintWispFlameFrame(c, t) {
   c.fillStyle = core; c.beginPath(); c.arc(hx + S * 0.1, hy, S * 0.42, 0, TAU); c.fill();
   c.globalCompositeOperation = "source-over";
 }
-/** 案の鬼火のコア＝丸い灯と同じ二重丸。R は drawWispFlame と同じ灯の大きさ（炎の脈動込み）、ph は時間（秒）、k は灯の番号。
+/** 案の鬼火のコア＝丸い灯と同じ二重丸（小さく、炎の青で）。R は drawWispFlame と同じ灯の大きさ（炎の脈動込み）。
  *  炎をすべて描いた後に呼ぶ（足し合わせずに上に置く）。layer "base"＝青い地／"mark"＝輪と芯。
- *  全部の灯の地を敷いてから輪と芯を描く（大きな灯の地が隣の灯の輪を隠さないように）。style を省くと WISP_FLAME.coreStyle */
-function drawWispFlameCore(c, x, y, R, ph, k, layer, style) {
-  const F = WISP_FLAME, S = F.coreStyles[style || F.coreStyle] || F.coreStyles.A, TAU = Math.PI * 2;
-  // 炎の脈動に合わせない通りは、炎の揺れを外して丸い灯と同じ揺れ（速さ9）に置き換える
-  const r = S.pulse === "flame" ? R : R / wispFlamePulse(ph, k) * (1 - S.pulse + S.pulse * Math.sin(ph * 9 + k * 1.7));
+ *  全部の灯の地を敷いてから輪と芯を描く（大きな灯の地が隣の灯の輪を隠さないように） */
+function drawWispFlameCore(c, x, y, R, layer) {
+  const F = WISP_FLAME, S = F.core, TAU = Math.PI * 2;
   c.save();
   c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
   if (layer === "base") {
-    const outer = r * S.baseR * S.baseFade;
-    const g = c.createRadialGradient(x, y, r * S.baseR * 0.8, x, y, outer);
+    const outer = R * S.baseR * S.baseFade;
+    const g = c.createRadialGradient(x, y, R * S.baseR * 0.8, x, y, outer);
     g.addColorStop(0, S.base); g.addColorStop(1, S.base.replace("rgb(", "rgba(").replace(")", ",0)"));
     c.fillStyle = g; c.beginPath(); c.arc(x, y, outer, 0, TAU); c.fill();
   } else {
     c.strokeStyle = S.ring; c.lineWidth = S.ringW;
-    c.beginPath(); c.arc(x, y, r * S.ringR, 0, TAU); c.stroke();
-    const dr = Math.max(F.coreMinR, r * S.dotR);
-    if (S.dotGlow) {   // 芯のまわりのにじみ（丸い灯の淡い円の代わり）
-      const g = c.createRadialGradient(x, y, dr, x, y, dr * S.dotGlow);
-      g.addColorStop(0, "rgba(220,240,255,0.6)"); g.addColorStop(1, "rgba(220,240,255,0)");
-      c.fillStyle = g; c.beginPath(); c.arc(x, y, dr * S.dotGlow, 0, TAU); c.fill();
-    }
-    c.fillStyle = S.dot; c.beginPath(); c.arc(x, y, dr, 0, TAU); c.fill();
+    c.beginPath(); c.arc(x, y, R * S.ringR, 0, TAU); c.stroke();
+    c.fillStyle = S.dot; c.beginPath(); c.arc(x, y, Math.max(F.coreMinR, R * S.dotR), 0, TAU); c.fill();
   }
   c.restore();
 }
