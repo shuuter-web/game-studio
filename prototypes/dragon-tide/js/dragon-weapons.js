@@ -490,9 +490,19 @@ const BUNDLE_RAM_PER_UP        = 0.15;   // 固い塊：1つにつき +15%
 const BUNDLE_SHOT_TAKEN_MULT   = 0.75;
 const BUNDLE_SHOT_GUARD_PER_UP = 0.08;   // 鱗の壁：1つにつき さらに8%減
 
-const WIDEN_SPREAD           = 1.8;
+// v3.295.0（DT-687・Shooter判定「Cで」）: 基本の広がりの土台に、群れの数による広がり（crowdSpreadBase）が掛かるようになったので、
+// 広げ陣は土台に対して ×1.4 に弱めた（大きい群れで 1.8×1.4≒×2.52。×1.8 のままだとなぞる隊列が画面の幅をはみ出すため）。
+const WIDEN_SPREAD           = 1.4;
 const WIDEN_SPREAD_PER_UP    = 0.15;   // 広い翼：1つにつき 広がり +15%（倍率に足す）
 const WIDEN_GUARD_PER_UP     = 0.06;   // 散り身：1つにつき 受ける傷 6%減
+
+// v3.295.0（DT-687）: 群れの数による基本の広がり。数が増えたときに団子にならないよう、動く竜が
+// CROWD_SPREAD_MIN_COUNT 匹以下は ×1（少ない群れは線の上に細く重ねる見え方を残す）、CROWD_SPREAD_FULL_COUNT 匹以上で
+// ×CROWD_SPREAD_MAX（もとの広げ陣と同じ広さ）、その間は数に比例して寄せる。広げ陣・束ね陣はこの上に掛ける。
+// 亀竜のように竜種の動き（move）で crowdSpread: false を持つ竜種には掛けない（もとから間を広く取っているため）。
+const CROWD_SPREAD_MIN_COUNT  = 40;
+const CROWD_SPREAD_FULL_COUNT = 120;
+const CROWD_SPREAD_MAX        = 1.8;
 
 let flockSpreadNow = 1;
 

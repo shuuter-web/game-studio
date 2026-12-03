@@ -230,6 +230,8 @@ const MOVE_PROFILE_DEFAULT = {
   //   "path"   … 線を軌跡として追う（従来。指が常に操縦点）
   //   "vector" … 線を**向きの指定**として読む。離した瞬間に進路が確定し、以後その向きへ突っ込む
   controlScheme: "path",
+  // v3.295.0（DT-687）: true で群れの数に応じて基本の広がりを広げる（crowdSpreadBase。大きい群れが団子にならないように）
+  crowdSpread:   true,
 };
 
 // -----------------------------------------------------------------
@@ -488,7 +490,8 @@ const SPECIES_DEFS = {
     //   重さ 3.5 ＝ 止まらぬ鉄塊（2.5）より重い。敵の弾や衝撃で押されにくい
     mass: 3.5,
     move: { maxSpeed: 95, minSpeed: 55, accel: 110, turnRate: 1.2, leaderSpeed: 115, leaderPull: 2.0, pathEndMode: "straight",
-            separationRadius: 52, perception: 86, wSeparation: 4.5 },
+            separationRadius: 52, perception: 86, wSeparation: 4.5,
+            crowdSpread: false },   // v3.295.0（DT-687）: もとから間を空けているので、群れの数による広がりは掛けない
   },
   thunder: {  // 旋回半径 73
     ja: "雷雲竜", en: "Thunderhead Dragon", icon: "\u{1F329}️", color: "#ffe070", element: "thunder",

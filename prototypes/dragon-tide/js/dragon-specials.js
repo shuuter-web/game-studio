@@ -998,7 +998,7 @@ function updateSkybowFx(dt) {
 // 体当たりと受ける傷の倍率は、その特殊個体が生きているかで即座に切り替える）。
 //   束ね陣：広がり ×0.5。まとまっている分 群れの体当たり ×1.3、遠くからの弾（shot）の傷 ×0.75。
 //           範囲攻撃にはまとめて巻き込まれ、広く薙ぐのは苦手になる（ここは倍率でなく、詰まった並びそのものの結果）。
-//   広げ陣：広がり ×1.8。一度に多くの建物に届き町を広く薙げる。撃たれる面が大きいのが弱み（並びそのものの結果）。
+//   広げ陣：広がり ×1.4（v3.295.0 DT-687 で 1.8 から。群れの数による基本の広がりの上に掛ける）。一度に多くの建物に届き町を広く薙げる。撃たれる面が大きいのが弱み（並びそのものの結果）。
 const BUNDLE_SPREAD            = 0.5;
 
 const BUNDLE_SHOT_TAKEN_MIN    = 0.35;
@@ -1011,8 +1011,14 @@ function specialKindAlive(kind) {
   return false;
 }
 let bundleAlive = false, scatterAlive = false;   // updateFlockSpread が毎フレーム立てる
+/** 群れの数による基本の広がり（DT-687）。動く竜の数（ダウン中を除く）で ×1 → ×CROWD_SPREAD_MAX へ線形に寄せる */
+function crowdSpreadBase() {
+  if (mv().crowdSpread === false) return 1;
+  const t = (countAliveBoids() - CROWD_SPREAD_MIN_COUNT) / (CROWD_SPREAD_FULL_COUNT - CROWD_SPREAD_MIN_COUNT);
+  return 1 + (CROWD_SPREAD_MAX - 1) * Math.max(0, Math.min(1, t));
+}
 function flockSpreadTarget() {
-  let m = 1;
+  let m = crowdSpreadBase();
   if (bundleAlive)  m *= BUNDLE_SPREAD;
   if (scatterAlive) m *= WIDEN_SPREAD + WIDEN_SPREAD_PER_UP * (upCount("sp_scatter_wide") + artifactExtraUps("f_scatter"));
   return m;
