@@ -139,6 +139,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
 
   buildContinent(0);                       // ワールド生成＋警戒度0＋竜の数を戻す（特殊個体は残る）
   applyValhallaBossRush();                 // v3.274.0（DT-642 6回目）: ヴァルハラのボスラッシュ（ヴァルハラの外では何もしない）
+  spawnRivalForStage();                    // v3.291.0（DT-686）: 競争相手の竜の群れ（いないときは片付けるだけ・乱数を引かない）
   pickTreasureTowns();                     // v3.44.0: 竜の宝を置く町
   reapplyPermanentCards();                 // v3.65.0: 巨竜化・特殊個体の分身を新しいステージの群れに作り直す
   stageStartTime = performance.now();
@@ -780,6 +781,7 @@ function returnToTitle(opts = {}) {
   activeBreaths.length = 0;
   motherBreathFx.length = 0;
   clearXpGems();
+  clearRival();                 // v3.291.0（DT-686）
   resetFires();                 // v0.10: タイトルへ戻る際も炎を消す
 
   applyWorldShape(SHAPE_CONTINENT);   // v1.2.0: タイトル背景はいつも大陸

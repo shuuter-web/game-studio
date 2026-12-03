@@ -113,6 +113,7 @@ function tick() {
     updateAppearEffects(wdt);     // 変更2: 竜出現エフェクト更新
     updateDownEffects(wdt);       // 変更2(追加): 竜やられエフェクト更新
     collectNearbyEggs();
+    updateRival(wdt);             // v3.291.0（DT-686）: 競争相手の竜の群れ（卵は自分の群れが先に拾う）
     updateXpGems(wdt);            // v0.6: XPジェムの飛散・吸引・回収
     updateSlashFx(wdt);           // v0.8: 緋竜の斬閃FX
     updateFires(wdt);             // v0.10: 燃える建物の火の粉・煙柱

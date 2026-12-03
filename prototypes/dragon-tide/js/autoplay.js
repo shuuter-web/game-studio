@@ -250,7 +250,7 @@ function resumeAutoplay() {
 function stopAutoplay() {
   if (!autoplayActive) return;
   autoplayActive = false;
-  valhalla.active = false; valhalla.entry = null; valhalla.manual = false;   // v3.229.0（DT-642 2回目）
+  valhalla.active = false; valhalla.entry = null; valhalla.manual = false; valhalla.rival = "none";   // v3.291.0（DT-686）・v3.229.0（DT-642 2回目）
   document.body.classList.remove("valhalla-run", "valhalla-manual");   // v3.235.0
   titleBgRun = false;   // v3.271.0（DT-642 5回目）
   document.body.classList.remove("title-bg");

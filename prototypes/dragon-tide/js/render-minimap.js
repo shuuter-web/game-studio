@@ -302,6 +302,8 @@ function drawMinimap() {
   drawMinimapBoss(minimapCtx);
   drawMinimapShrines(minimapCtx);   // v1.4.0: 聖地の祠（壊すべき目標）
 
+  drawMinimapRival(minimapCtx, scaleX, scaleY);   // v3.291.0（DT-686）: 競争相手の群れ（自分の群れの点の下）
+
   // v0.99.4: 自分の群れ。**ミニマップで一番目立つものにする**。
   // 暗い縁 → 光の暈 → 芯、の3枚重ねで、敵色の上でも街の塊の上でも浮く。
   const centroid = calcFriendlyCentroid();
