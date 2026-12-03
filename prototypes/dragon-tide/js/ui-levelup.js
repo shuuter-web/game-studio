@@ -220,7 +220,7 @@ function pickLevelUpCards() {
     // v0.85: 特殊個体の加入は枠が空いているときだけ。
     // 強化はその種類を実際に連れているときだけ出す。
     if (GENERAL_CARD_IDS.has(def.id)) return false;   // v3.43.0: 通常強化は強化カードの三択で出す（案帳 DT-128）
-    if (def.specialJoin && (runSpecials.length >= effSpecialSlots() || runSpecials.includes(def.specialJoin))) return false;   // v3.140.0（DT-578）: すでにいる種類は出さない
+    if (def.specialJoin && runSpecials.length >= effSpecialSlots()) return false;   // DT-689: すでにいる種類も出す（DT-578 の除外をやめた）
     if (def.specialJoin && !isSpecialUnlocked(def.specialJoin)) return false;   // v3.3.0
     if (def.specialOf && !runSpecials.includes(def.specialOf)) return false;
     // v0.90: 角度拡大は「制限を持っていて、まだ 360° に達していない」ときだけ

@@ -175,12 +175,12 @@ function levelUpFallback() {
   countStageLevelUp();
   maybeAdvanceTier(true);
 }
-/** v3.140.0（案帳 DT-578・Shooter「特殊個体の加入の選択肢の際は、すでにいる個体は除外」）: いま加入の選択肢に出せる特殊個体のカード。
- *  枠がいっぱいなら無し。すでに連れている種類は出さない（同じ種類を増やすのは強化カード「連れ合い」） */
+/** いま加入の選択肢に出せる特殊個体のカード。枠がいっぱいなら無し。
+ *  案帳 DT-689（Shooter「同じ個体の2体目以降も出るようにしてほしい」）: すでに連れている種類も出す
+ *  （v3.140.0・DT-578 で入れた「すでにいる個体は除外」をやめた）。同じ種類のカードはこれまでどおり max（3）回まで */
 function specialJoinPool() {
   if (runSpecials.length >= effSpecialSlots()) return [];
-  return CARD_DEFS.filter(d => d.specialJoin && takenCount(d.id) < d.max && !runBanished.has(d.id) && isSpecialUnlocked(d.specialJoin) &&
-    !runSpecials.includes(d.specialJoin));
+  return CARD_DEFS.filter(d => d.specialJoin && takenCount(d.id) < d.max && !runBanished.has(d.id) && isSpecialUnlocked(d.specialJoin));
 }
 let levelUpCats = [];        // 開くのを待っているレベルアップの種類（"special" / "evo"）
 
