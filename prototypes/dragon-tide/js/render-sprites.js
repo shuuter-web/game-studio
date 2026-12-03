@@ -125,6 +125,7 @@ const DRAGON_ELEMENT_COLORS = {
   barrier:  { body: "rgba(122, 232, 255, 1.0)", wing: "rgba(80, 190, 230, 1.0)",  rim: "rgba(30, 90, 120, 0.0)" },    // v3.96.0
   skybow:   { body: "rgba(216, 168, 255, 1.0)", wing: "rgba(170, 130, 240, 1.0)", rim: "rgba(100, 70, 150, 0.0)" },   // v3.95.0
   broadside: { body: "rgba(111, 176, 232, 1.0)", wing: "rgba(70, 130, 200, 1.0)", rim: "rgba(30, 60, 110, 0.0)" },   // v3.142.0
+  spirit:   { body: "rgba(143, 208, 255, 1.0)", wing: "rgba(90, 160, 240, 1.0)",  rim: "rgba(40, 80, 140, 0.0)" },    // 案帳 DT-673: 弔い火（霊竜の絵）
   scatter:  { body: "rgba(168, 216, 112, 1.0)", wing: "rgba(128, 180, 80, 1.0)",  rim: "rgba(60, 100, 30, 0.0)" },    // v3.94.0
   link:     { body: "rgba(255, 232, 96, 1.0)",  wing: "rgba(220, 196, 64, 1.0)",  rim: "rgba(120, 100, 30, 0.0)" },   // v3.46.0
   heal:     { body: "rgba(150, 240, 170, 1.0)", wing: "rgba(90, 190, 120, 1.0)",  rim: "rgba(40, 110, 60, 0.0)" },
@@ -1144,6 +1145,17 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 30,
     wingScaleRight: 0.6,   // 右（相方の側）の翼だけ小さく描く倍率。付け根は肩のまま
+  },
+  // 案帳 DT-673: 霊竜の絵（11/28 に鬼火用に作り、見本ページ #spirit に取っておいた青白い炎の竜）を、特殊個体「弔い火」の専用の絵にした。
+  // 炎に溶けて消える尻尾は絵の中にあるので、ゲームは尻尾を描かない（SPECIAL_DEFS の noTail）。寸法は tools/sprite_meta.py の実測
+  spirit: {
+    body: "assets/dragon_spirit_body.png",
+    wing: "assets/dragon_spirit_wing.png",
+    bodyPivot:  { cx: 64.9, cy: 170.0, w: 148, h: 320 },
+    shoulder:   { left: { x: 15.3, y: 136 }, right: { x: 102.7, y: 136 } },
+    wingAnchor: { x: 319, y: 46.2 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
   },
   ball_sparkle: {
     body: "assets/dragon_ball_sparkle_body.png",

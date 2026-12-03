@@ -525,6 +525,8 @@ function codexSpecialFireRates(kind) {
     case SPECIAL_RECALL:  return [once([RECALL_DMG_MIN, RECALL_DMG_MAX], "突進（初速〜最高速）")];
     case SPECIAL_SKYBOW:  return [every(SKYBOW_INTERVAL, SKYBOW_DAMAGE, "虹の矢")];
     case SPECIAL_BROADSIDE: return [every(BROADSIDE_INTERVAL, BROADSIDE_DAMAGE, "右舷のブレス（扇の中の相手それぞれに）")];
+    case SPECIAL_SPIRIT:  return [every(SPIRIT_BURN_INTERVAL, SPIRIT_DAMAGE, "霊炎（育つ前・円の中の相手それぞれに）"),
+                                  every(SPIRIT_BURN_INTERVAL, SPIRIT_DAMAGE * (1 + SPIRIT_GROW_DMG), `霊炎（ダウン中の竜が${SPIRIT_FULL_DOWNED}体で育ちきったとき）`)];   // 案帳 DT-673
     case SPECIAL_BUNDLE:  return [once(COLLISION_DAMAGE * BUNDLE_RAM_MULT, "体当たり（束ねた群れの1体）")];
     case SPECIAL_HUSH: case SPECIAL_SHELL: case SPECIAL_SCATTER: case SPECIAL_BARRIER: case SPECIAL_DICE:
       return [once(COLLISION_DAMAGE, "体当たり")];
@@ -1735,6 +1737,7 @@ const CODEX_SPECIAL_TAG = {
   [SPECIAL_BARRIER]: "★結界線／描いた線が壁になる。追ってくる敵・撃ってくる町との間に線を引いて守る",
   [SPECIAL_SKYBOW]:  "★虹弓／画面の中の砲台を虹の矢で先に射抜く。町に入る前に砲台を減らす",
   [SPECIAL_BROADSIDE]: "★右舷砲／自分の右側にだけ砲弾を撃つ。町を右手に見ながら横をすれ違う",
+  [SPECIAL_SPIRIT]:  "★弔い火／後ろに引く残像が霊炎で焼く。ダウンしている竜が多いほど残像が大きく強い",   // 案帳 DT-673
   [SPECIAL_SCATTER]: "★広げ陣／群れを大きな面に広げる。町の上をなでるだけで広く焼ける",
 };
 const CODEX_SPECIAL_DESC = {
@@ -1791,6 +1794,10 @@ const CODEX_SPECIAL_DESC = {
     "<b>指を離した瞬間、いま描いた線が" + BARRIER_LIFE + "秒のあいだ水色に光る壁になる</b>。動く敵は壁を越えられず、敵がまっすぐ撃ってくる弾も壁で弾ける（山なりに落ちてくる砲弾は越えてくる）。" +
     "竜は壁を通り抜けられる。張った壁が消えたらすぐ次を張れる（竜のまわりの輪が一周したら張れる）。短いタップでは張らない。" +
     "攻める線と、敵との間に引く守りの線を描き分ける。自分では攻撃しない。",
+  [SPECIAL_SPIRIT]:   // 案帳 DT-673
+    "<b>自分の通った道を少し遅れてなぞる青白い残像を" + SPIRIT_IMAGE_DELAYS.length + "つ引き、" + SPIRIT_BURN_INTERVAL + "秒ごとに本体と残像のまわりの相手を霊炎で焼く</b>（重なっていても1つの相手に1回）。" +
+    "<b>ダウンしている竜（特殊個体は除く）が多いほど、残像が大きくなり霊炎も強くなる</b>（" + SPIRIT_FULL_DOWNED + "体で育ちきる。本体の大きさは変わらない）。" +
+    "撃たれて群れが減るほど、後ろの霊体が膨らんで町を広く焼く。アーティファクト「" + STRINGS.perkCards.f_soul.name + "」の魂もダウン中の竜に数える。",
   [SPECIAL_BROADSIDE]:
     "<b>自分の進む向きの右側にだけ、強いブレスを扇に撃つ</b>（" + BROADSIDE_INTERVAL + "秒ごと・扇の中の相手それぞれに）。前・左・後ろには撃たない。" +
     "群れの竜種の攻撃は変わらない。竜の右に薄い扇が出ていて、そこに相手が入っている間だけ撃ち続ける。" +
@@ -1837,6 +1844,8 @@ const CODEX_SPECIAL_STAT = {
     `陥落ごとに1回 ／ 2＝卵${DICE_EGGS_2} ／ 5＝攻撃 ×${DICE_ATTACK_MULT}・${DICE_ATTACK_TIME}秒 ／ 6＝卵${DICE_EGGS_6}・竜晶${DICE_CRYSTALS_6} ／ 攻撃は体当たりだけ ／ HP ×${SPECIAL_DEFS[SPECIAL_DICE].hpMult}`,
   [SPECIAL_BARRIER]: () =>
     `壁が残る ${BARRIER_LIFE}秒 ／ 張り直し 壁が消えたらすぐ ／ ${BARRIER_MIN_STROKE}px より短い線では張らない ／ 攻撃なし ／ HP ×${SPECIAL_DEFS[SPECIAL_BARRIER].hpMult}`,
+  [SPECIAL_SPIRIT]: () =>   // 案帳 DT-673
+    `${SPIRIT_BURN_INTERVAL}秒ごと ／ 威力 ${SPIRIT_DAMAGE}（育ちきると ×${1 + SPIRIT_GROW_DMG}） ／ 本体の円 半径${SPIRIT_BODY_R}px ／ 残像${SPIRIT_IMAGE_DELAYS.length}つ 半径${SPIRIT_IMAGE_R}px（育ちきると ×${1 + SPIRIT_GROW_SIZE}） ／ ダウン中の竜${SPIRIT_FULL_DOWNED}体で育ちきる ／ HP ×${SPECIAL_DEFS[SPECIAL_SPIRIT].hpMult}`,
   [SPECIAL_BROADSIDE]: () =>
     `${BROADSIDE_INTERVAL}秒ごと ／ 威力 ${BROADSIDE_DAMAGE}（扇の中の相手それぞれに） ／ 届く距離 ${BROADSIDE_RANGE}px ／ 扇 右の真横を中心に約${Math.round(BROADSIDE_HALF_ARC * 2 * 180 / Math.PI)}度 ／ HP ×${SPECIAL_DEFS[SPECIAL_BROADSIDE].hpMult}`,
   [SPECIAL_SKYBOW]: () =>
@@ -2022,6 +2031,12 @@ function codexSpecialCanvas(kind) {
     // v3.142.0: 竜（上向き）の右へ開く扇
     c.fillStyle = SPECIAL_DEFS[kind].color; c.globalAlpha = 0.45;
     c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 44, -BROADSIDE_HALF_ARC, BROADSIDE_HALF_ARC); c.closePath(); c.fill();
+    c.globalAlpha = 1;
+    codexDrawSpecialDragon(c, kind, 36);
+  } else if (kind === SPECIAL_SPIRIT) {
+    // 案帳 DT-673: 竜（上向き）の後ろに大きくなっていく青白い残像の円
+    c.fillStyle = SPECIAL_DEFS[kind].color;
+    for (const [y, r, a] of [[30, 16, 0.18], [21, 12, 0.24], [13, 9, 0.3]]) { c.globalAlpha = a; c.beginPath(); c.arc(0, y - 6, r, 0, Math.PI * 2); c.fill(); }
     c.globalAlpha = 1;
     codexDrawSpecialDragon(c, kind, 36);
   } else if (kind === SPECIAL_SKYBOW) {

@@ -57,6 +57,26 @@ const RAGE_RING_COLOR    = "rgba(255,70,50,0.9)";
 const RAGE_PUSH_TARGETS  = { building: TARGET_NONE, mover: TARGET_AIM, wall: TARGET_NONE };
 const rageState = { armed: true, timer: 0 };
 function rageActive() { return rageState.timer > 0; }
+// ---- 案帳 DT-673: アーティファクト「迷わぬ魂」（f_soul。もと特殊個体の案B。Shooter「効果としてはアーティファクトに向いている」）----
+// 持っている間、ダウンしたふつうの竜（特殊個体は除く）は消えずに半透明の魂になり、群れの中の自分の位置のまま線をなぞって、
+// その竜種の攻撃を SOUL_POWER 倍の威力で出し続ける。ダウンの扱い（有効な頭数・敵の狙い・竜狩りの銛・復帰の時間・全滅）は変えない：
+// boidDowned は立てたまま、群れの動き（boidFlies）と竜の攻撃（boidCanAttack）のループだけが魂を通す。
+// 魂の当たりは soulHitScale（combat.js）で弱め、飛んでいく弾は撃った時の威力に掛けて持たせる。
+// 群れで1つの技を出す竜種（塊竜・土竜・念竜・双子竜・鉄鎖竜・鯨竜・鬼火）の技には魂は加わらない（体当たりだけは加わる）
+const SOUL_POWER       = 0.4;
+const SOUL_DRAW_ALPHA  = 0.32;     // 魂の濃さ（ふだんの竜は 0.85）
+const SOUL_TINT        = "#9fd8ff";
+const SOUL_WAVER       = 0.06;     // 輪郭の揺らめき（大きさの揺れの幅）
+const SOUL_WAVER_SPEED = 5;
+let soulsActive = false;   // simStep の頭で1回決める（竜の数だけ毎回 upCount を引かないため）
+/** 群れの竜が1匹ずつ飛ぶ竜種か（塊竜は玉に貼り付き、鬼火は竜の代わりに灯を並べるので、魂が飛ぶ場所が無い） */
+function soulSpeciesOk() { return !sp().rollBall && !sp().wisp; }
+function updateSoulsActive() { soulsActive = gameState === "playing" && upCount("f_soul") > 0 && wipeShowTimer <= 0 && soulSpeciesOk(); }
+/** 竜 i が「迷わぬ魂」の魂として動いているか */
+function boidIsSoul(i) { return soulsActive && boidDowned[i] === 1 && !boidDead[i] && boidSpecial[i] === SPECIAL_NONE; }
+/** 群れの動き（線をなぞる・分離）に加わるか。ダウン中でも魂なら飛ぶ */
+function boidFlies(i) { return !boidDead[i] && (!boidDowned[i] || boidIsSoul(i)); }
+
 function rageIntervalMult() { return rageActive() ? RAGE_INTERVAL_MULT : 1; }
 function rageDmgTakenMult() { return rageActive() ? RAGE_DMG_TAKEN : 1; }
 function resetRageForStage() { rageState.armed = true; rageState.timer = 0; }
@@ -218,6 +238,7 @@ const CODEX_SPECIAL_POWERS = {
   [SPECIAL_SCATTER]: () => [{ label: "体当たり", direct: COLLISION_DAMAGE }],
   [SPECIAL_SKYBOW]:  () => [{ label: "虹の矢", shot: SKYBOW_DAMAGE }],
   [SPECIAL_BROADSIDE]: () => [{ label: "右舷のブレス", shot: BROADSIDE_DAMAGE }],
+  [SPECIAL_SPIRIT]:  () => [{ label: "霊炎（育つ前・1つの相手に）", shot: SPIRIT_DAMAGE }],   // 案帳 DT-673
   [SPECIAL_BARRIER]: () => [{ label: "体当たり", direct: COLLISION_DAMAGE }],
   [SPECIAL_DICE]:    () => [{ label: "体当たり", direct: COLLISION_DAMAGE }],
 };
@@ -249,6 +270,7 @@ function clearStageCards(keepCards = false) {
   hushMarks.length = 0; debuffPops.length = 0; shellOn = false; shellReleasedFor = 0; shellAnim = 0;   // v3.92.0
   flockSpreadNow = 1; bundleAlive = false; scatterAlive = false;   // v3.94.0
   broadsideFx.length = 0;   // v3.142.0
+  spiritTrails.clear(); spiritGrowthNow = 0;   // 案帳 DT-673: 弔い火の残像の道
   broadsideMuzzle.length = 0;   // v3.151.0
   skybowFx.length = 0;   // v3.95.0
   skybowMarks.length = 0; skybowAims.length = 0;   // v3.99.0
@@ -369,7 +391,8 @@ function pickPerkCards(rare, artifact = false) {
     if (d.id === "fsp_more" && (runSpecials.length === 0 || runSpecials.length >= effSpecialSlots())) return false;
     if (d.id === "f_bundle" && upCount("f_scatter") > 0) return false;
     if (d.id === "f_scatter" && upCount("f_bundle") > 0) return false;
-    if (d.id === "f_ebb" && !ebbSpeciesOk()) return false;   // v3.140.0（DT-417）: たたく操作を別のことに使っている竜種・群れの形が違う竜種には出さない
+    if (d.id === "f_ebb" && !ebbSpeciesOk()) return false;
+    if (d.id === "f_soul" && !soulSpeciesOk()) return false;   // DT-673: 魂が飛べない竜種（塊竜・鬼火）には出さない   // v3.140.0（DT-417）: たたく操作を別のことに使っている竜種・群れの形が違う竜種には出さない
     const need = PERK_CARD_NEEDS[d.id];   // v3.49.0: 群れが持っていない攻撃の強化は出さない
     if (need && !(need.special ? catsSp : catsAll).has(need.cat)) return false;
     return (upgradeCounts[d.id] || 0) + (stageCards[d.id] || 0) < d.max;

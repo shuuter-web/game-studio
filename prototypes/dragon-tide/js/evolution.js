@@ -147,6 +147,8 @@ const EVO_SPECIAL_EFFECT_TEXT = {
   sp_skybow_rate:   (n) => `虹の矢の間隔 -${Math.round((1 - Math.pow(SKYBOW_RATE_PER_UP, n)) * 100)}%（基本 ${SKYBOW_INTERVAL}秒）`,
   sp_broadside_dmg:   (n) => `右舷の砲弾の威力 +${Math.round(BROADSIDE_DMG_PER_UP * 100 * n)}%（基本 ${BROADSIDE_DAMAGE}）`,
   sp_broadside_range: (n) => `右舷の砲弾の届く距離 +${Math.round(BROADSIDE_RANGE_PER_UP * 100 * n)}%（基本 ${BROADSIDE_RANGE}px）`,
+  sp_spirit_dmg:    (n) => `霊炎の威力 +${Math.round(SPIRIT_DMG_PER_UP * 100 * n)}%（基本 ${SPIRIT_DAMAGE}・ダウン中の竜が多いほど最大 ${1 + SPIRIT_GROW_DMG}倍）`,   // 案帳 DT-673
+  sp_spirit_size:   (n) => `残像の大きさ +${Math.round(SPIRIT_SIZE_PER_UP * 100 * n)}%（基本 半径${SPIRIT_IMAGE_R}px・ダウン中の竜が多いほど最大 ${1 + SPIRIT_GROW_SIZE}倍）`,
   sp_scatter_wide:  (n) => `群れの広がり さらに +${Math.round(WIDEN_SPREAD_PER_UP * 100 * n)}%（基本 ×${WIDEN_SPREAD}）`,
   sp_scatter_dodge: (n) => `広がった群れが受ける傷 -${Math.round(WIDEN_GUARD_PER_UP * 100 * n)}%（撃たれやすさを和らげる）`,
   sp_laser_dmg:     (n) => `光線の威力 +${Math.round(30 * n)}%（基本 毎秒${SKYLANCE_DPS}）`,
@@ -453,6 +455,10 @@ const SPECIAL_EVO_SPEC = {
   broadside: { L: [["重い砲", { sp_broadside_dmg: 1 }], ["長い砲身", { sp_broadside_range: 1 }], ["重い砲・二", { sp_broadside_dmg: 1 }], ["長い砲身・二", { sp_broadside_range: 1 }]],
              A: { name: "轟く舷", tint: "#3060b0", eff: { sp_broadside_dmg: 2 } },
              B: { name: "遠鳴りの舷", tint: "#a8d8ff", eff: { sp_broadside_range: 2 } } },   // v3.142.0（DT-351）
+  // 案帳 DT-673: 弔い火。分岐の見た目は色だけ変える（run-cycle.md §6）
+  spirit:  { L: [["青い息", { sp_spirit_dmg: 1 }], ["広がる霊", { sp_spirit_size: 1 }], ["青い息・二", { sp_spirit_dmg: 1 }], ["広がる霊・二", { sp_spirit_size: 1 }]],
+             A: { name: "百鬼夜行", tint: "#5a86ff", eff: { sp_spirit_dmg: 2 } },
+             B: { name: "朧", tint: "#e8f6ff", eff: { sp_spirit_size: 2 } } },
   scatter: { L: [["広い翼", { sp_scatter_wide: 1 }], ["散り身", { sp_scatter_dodge: 1 }], ["広い翼・二", { sp_scatter_wide: 1 }], ["散り身・二", { sp_scatter_dodge: 1 }]],
              A: { name: "野火の帳", tint: "#c8f090", eff: { sp_scatter_wide: 2 } },
              B: { name: "風の散り", tint: "#70a840", eff: { sp_scatter_dodge: 2 } } },

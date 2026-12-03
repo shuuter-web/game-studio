@@ -54,6 +54,7 @@ const CARD_DEFS = [
   { id: "sp_barrier",       icon: "\u{1F6A7}", rarity: "star", max: 3, specialJoin: SPECIAL_BARRIER, weight: 6 },   // v3.96.0（DT-211）
   { id: "sp_skybow",        icon: "\u{1F3F9}", rarity: "star", max: 3, specialJoin: SPECIAL_SKYBOW, weight: 6 },   // v3.95.0（DT-184）
   { id: "sp_broadside",     icon: "\u26F5", rarity: "star", max: 3, specialJoin: SPECIAL_BROADSIDE, weight: 6 },   // v3.142.0（DT-351）
+  { id: "sp_spirit",        icon: "\u{1F56F}\uFE0F", rarity: "star", max: 3, specialJoin: SPECIAL_SPIRIT, weight: 6 },   // 案帳 DT-673: 弔い火
   // v3.228.0（案帳 DT-635 手直し・Shooter「消して良い」）: 不採用だった「結び竜」（v3.46.2）の定義を消した。番号 13 は空き番のまま使わない
   // v3.1.0: 突進（一斉突撃と5枚）・ブレス角（見渡す顎）・速度（疾風）は竜種の個性に移した
 ];
@@ -114,6 +115,9 @@ const PERK_CARD_DEFS = [
   { id: "f_ebb",       icon: "\u{1F30A}", max: 2, artifact: true },
   // v3.213.0（案帳 DT-202・もと特殊個体「熱り竜」。Shooter「アーティファクト向き」「いきりはひらがなに」）: 当て続けた秒数で群れの攻撃が上がる
   { id: "f_heat",      icon: "\u2668\uFE0F", max: 2, artifact: true },
+  // 案帳 DT-673（もと特殊個体の案B「迷わぬ魂」。Shooter「効果としてはアーティファクトに向いている」）:
+  // 持っている間、ダウンしたふつうの竜が半透明の魂になって線をなぞり、その竜種の攻撃を弱めの威力（SOUL_POWER）で出し続ける
+  { id: "f_soul",      icon: "\u{1F47B}", max: 1, artifact: true },
   // v3.58.0（案帳 DT-238・Shooter指示「ステージ中強化カードに、そのステージでだけ加入する特殊個体を」「永続加入とは別枠。加入上限とか」）:
   // 加入カードのある特殊個体ごとに1枚。runSpecials（連れ歩きの枠）には入れず、ステージが変わると消える。上限は STAGE_JOIN_MAX で別に数える
   // v3.65.0（DT-497）: 特殊個体はレベルアップで加わる（永続）ので、ステージ限定の加勢カードは出さない

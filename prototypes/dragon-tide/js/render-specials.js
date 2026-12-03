@@ -142,6 +142,46 @@ function drawBroadside() {
   ctx.restore();
 }
 
+// ---- 案帳 DT-673: 弔い火の残像（霊体）。ダウン中の竜が多いほど大きく描く（当たりの円と同じ大きさ）----
+const SPIRIT_IMAGE_ALPHA   = 0.34;   // いちばん近い残像の濃さ（遠い残像ほど薄い）
+const SPIRIT_IMAGE_FADE    = 0.08;   // 残像1つ遠くなるごとに薄くする量
+const SPIRIT_GLOW_ALPHA    = 0.16;   // 霊炎の円の青い光
+const SPIRIT_BURN_FLASH    = 0.25;   // 焼いた直後に明るくする量
+/** 本体の後ろに、同じ道を遅れてなぞる青白い残像と霊炎の光を描く（竜の下。見た目だけで、ゲームの状態は読むだけ） */
+function drawSpiritImages() {
+  let frames = null;
+  const pos = { x: 0, y: 0, ang: 0 };
+  ctx.save();
+  for (let i = 0; i < N; i++) {
+    if (boidSpecial[i] !== SPECIAL_SPIRIT || boidDead[i] || boidDowned[i]) continue;
+    if (!frames) {
+      const vis = specialEvoVisual(SPECIAL_SPIRIT), base = getSpecialSprites(SPECIAL_SPIRIT);
+      frames = vis ? tintedSprites("sp:" + SPECIAL_SPIRIT + "#1", base, vis.tint) : base;
+      if (!frames || !frames.length) break;
+    }
+    const imageScale = spiritImageScale(), r = SPIRIT_IMAGE_R * imageScale;
+    const flash = SPIRIT_BURN_FLASH * Math.max(0, 1 - boidSpecialTimer[i] / (SPIRIT_BURN_INTERVAL * 0.5));
+    const frame = frames[Math.floor((Math.sin(breathTime * DRAGON_FLAP_SPEED + BOID_FLAP_PHASE[i] * Math.PI * 2) * 0.5 + 0.5) * DRAGON_FLAP_FRAMES) % DRAGON_FLAP_FRAMES];
+    const size = DRAGON_SPRITE_LOGICAL * imageScale * boidBodyScale(i);
+    for (let k = SPIRIT_IMAGE_DELAYS.length - 1; k >= 0; k--) {
+      spiritImagePos(i, k, pos);
+      const a = Math.max(0.05, SPIRIT_IMAGE_ALPHA - SPIRIT_IMAGE_FADE * k);
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, r);
+      g.addColorStop(0, "rgba(143, 208, 255, 1)"); g.addColorStop(1, "rgba(143, 208, 255, 0)");
+      ctx.globalAlpha = Math.min(1, (SPIRIT_GLOW_ALPHA + flash) * (a / SPIRIT_IMAGE_ALPHA));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = Math.min(1, a + flash * 0.5);
+      ctx.save();
+      ctx.translate(pos.x, pos.y); ctx.rotate(pos.ang);
+      ctx.drawImage(frame, 0, 0, frame.width, frame.height, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
 /** 虹の矢の筋：竜から的まで一直線の白い芯に虹のにじみ。的の側に矢じりと小さな虹の輪。溜まった虹弓の竜には弓の弧 */
 function drawSkybow() {
   ctx.save(); ctx.lineCap = "round";

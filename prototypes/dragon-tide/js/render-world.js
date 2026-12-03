@@ -150,6 +150,7 @@ function render(now) {
   drawSpreadMarks();  // v3.94.0: 束ね陣・広げ陣の印
   drawSkybow();       // v3.95.0: 虹弓の矢の筋と弓
   drawBroadside();    // v3.142.0（DT-351）: 右舷砲の扇とブレス
+  drawSpiritImages(); // 案帳 DT-673: 弔い火の残像（ダウン中の竜が多いほど大きい）
   drawBarrier();      // v3.96.0: 結界線の壁
   drawRecallDragons(); // v3.72.0: 還る槍の光の尾・地面の割れ
   drawChainBalls();   // v3.31.0: 鉄鎖の鎖と鉄球

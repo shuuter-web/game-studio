@@ -2525,7 +2525,7 @@ function updateMoverRams() {
   // v3.23.0: 群れの外接矩形の外にいる敵は竜ごとの判定をしない（大都会は敵が数千いる）
   let fx0 = Infinity, fy0 = Infinity, fx1 = -Infinity, fy1 = -Infinity;
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i]) continue;
+    if (!boidFlies(i)) continue;   // DT-673: 迷わぬ魂の魂も体当たりする
     if (px[i] < fx0) fx0 = px[i]; if (px[i] > fx1) fx1 = px[i];
     if (py[i] < fy0) fy0 = py[i]; if (py[i] > fy1) fy1 = py[i];
   }
@@ -2536,7 +2536,8 @@ function updateMoverRams() {
     if (m.wx + hitR < fx0 || m.wx - hitR > fx1 || m.wy + hitR < fy0 || m.wy - hitR > fy1) continue;
     const hitR2 = hitR * hitR;
     for (let i = 0; i < N; i++) {
-      if (boidDead[i] || boidDowned[i]) continue;
+      if (!boidFlies(i)) continue;   // DT-673: 魂の当たりは soulHitScale で弱める
+      soulHitScale = boidDowned[i] ? SOUL_POWER : 1;
       if (boidCollisionCooldown[i] > 0) continue;
       const dx = m.wx - px[i];
       const dy = m.wy - py[i];
@@ -2563,12 +2564,13 @@ function updateMoverRams() {
       // v0.8: 緋竜の斬閃演出（移動敵への体当たりも派手に）
       if (isMelee) {
         spawnMeleeImpactFx(m.wx, m.wy, Math.atan2(vy[i], vx[i]));
-        triggerShake(2.2, 0.09);
+        if (!boidDowned[i]) triggerShake(2.2, 0.09);   // DT-673: 魂の体当たりには手応えを出さない
       }
-      hapticPulse(15);
+      if (!boidDowned[i]) hapticPulse(15);
       if (!m.alive) break;
     }
   }
+  soulHitScale = 1;   // DT-673
 }
 
 const WALKER_GROUNDED_MULT = 1.5; // 脚を全部折られた胴が受ける被ダメージ倍率

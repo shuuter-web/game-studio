@@ -45,6 +45,9 @@ const SPECIAL_SKYBOW  = 20;   // v3.95.0 遠矢竜→虹弓：5秒ごとに、�
 const SPECIAL_DICE    = 22;   // v3.113.0 博打竜→賽振り：町が陥落するたびに大きなサイコロを振り、出た目で6通りのことが起きる（案帳 DT-172）
 const SPECIAL_SCATTER = 19;   // v3.94.0 散らし竜→広げ陣：群れの広がりを1.8倍にする（案帳 DT-204）
 const SPECIAL_BROADSIDE = 23;   // v3.142.0 舷側竜→片舷砲（v3.147.1 右舷砲）：自分の右側にだけ、強いブレスを撃つ（案帳 DT-351）
+// 案帳 DT-673（Shooter「ダウン中の竜が多いほどサイズが大きくなり強くなる特殊個体に。大きくなるのは霊体部分＝残像」）:
+// 霊竜の絵の特殊個体。後ろに引く残像が霊炎で焼き、ダウン中の竜が多いほど残像が大きく・強くなる
+const SPECIAL_SPIRIT  = 24;
 
 // v2.15.0: 名前を「竜」を付けない二つ名にした（Shooter指示）。
 // v2.15.1: 効果・見た目に合うかっこよさで付け直した。v3.280.0（案帳 DT-635）で js/ のコメントは今の名前にそろえたが、
@@ -90,6 +93,10 @@ const SPECIAL_DEFS = {
   [SPECIAL_SKYBOW]:  { key: "skybow",  name: "虹弓",   color: "#d8a8ff", hpMult: 2.0, spriteTint: "#c090f0" },   // v3.95.0 遠矢竜 → 虹弓（DT-184。極光の虹を一本の矢にして遠くへ）
   [SPECIAL_SCATTER]: { key: "scatter", name: "広げ陣", color: "#a8d870", hpMult: 1.8, spriteTint: "#90c058" },   // v3.94.0 散らし竜 → 広げ陣（DT-204。束ね陣と対）
   [SPECIAL_BROADSIDE]: { key: "broadside", name: "右舷砲", color: "#6fb0e8", hpMult: 2.0, spriteTint: "#5a90d8" },   // v3.142.0 舷側竜 → 片舷砲（DT-351。船の片側の砲列＝右にだけ撃つ）
+  // 案帳 DT-673: 霊竜の絵（専用の絵 DRAGON_PART_SPRITES.spirit）。名前は「竜」を付けない二つ名の決まりで「弔い火」
+  // （倒れた仲間を弔う青い火＝倒れた竜が多いほど燃え広がる、を名前で言う）。
+  // noTail: 尻尾は絵の中（炎に溶けて消える尻尾）にあるので、特殊個体だけどゲームが描く尻尾は出さない
+  [SPECIAL_SPIRIT]:  { key: "spirit",  name: "弔い火", color: "#8fd0ff", hpMult: 2.0, noTail: true },
 };
 
 // 特殊個体（SPECIAL_NONE / BEACON / HEAVY / DEFLECT）とその内部状態。
