@@ -50,6 +50,7 @@ const INITIAL_SPECIALS = [SPECIAL_RAINBOW, SPECIAL_BEACON, SPECIAL_HEAVY, SPECIA
                           SPECIAL_HUSH,   // v3.92.0: 口封じも最初から（v3.140.0: 籠る殻・束ね陣・広げ陣はアーティファクトへ移したので外した）
                           SPECIAL_SKYBOW,    // v3.95.0: 虹弓も最初から
                           SPECIAL_BROADSIDE, // v3.142.0（案帳 DT-351）: 右舷砲も最初から
+                          SPECIAL_SPIRIT,    // 案帳 DT-673: 弔い火も最初から
                           SPECIAL_BARRIER,
                           SPECIAL_CHAIN];    // v3.130.0（案帳 DT-550）: 鉄鎖を特殊個体に戻した。最初から使える
                           // v3.95.0: 虹弓も最初から（v3.119.0: 賽振りは強化カードへ移したので外した）

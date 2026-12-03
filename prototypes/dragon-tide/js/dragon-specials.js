@@ -547,6 +547,7 @@ function updateSpecials(dt) {
   updateHealFx(dt);
   let drumAlive = 0;   // v3.31.0: 生きている軍鼓竜の数（拍の強さに使う）
   specialHitActive = true;   // v3.43.0: ここから先の当たりは特殊個体のもの（強化カードの倍率を重ねる）
+  spiritGrowthNow = spiritGrowthFromDowned();   // 案帳 DT-673: 弔い火の残像の育ち（ダウン中の竜の数で決まる。この歩で1回だけ数える）
   for (let i = 0; i < N; i++) {
     const kind = boidSpecial[i];
     if (kind === SPECIAL_NONE) continue;
@@ -575,6 +576,7 @@ function updateSpecials(dt) {
     else if (kind === SPECIAL_SKYBOW)  updateSkybowDragon(i, dt);   // v3.95.0（DT-184）
     else if (kind === SPECIAL_BARRIER) updateBarrierDragon(i, dt);   // v3.96.0（DT-211）
     else if (kind === SPECIAL_BROADSIDE) updateBroadsideDragon(i, dt);   // v3.142.0（DT-351）
+    else if (kind === SPECIAL_SPIRIT)  updateSpiritDragon(i, dt);   // 案帳 DT-673: 弔い火
   }
   updateSkybowAims(dt);   // v3.99.0（DT-184 手直し）: 照準の済んだ虹弓が射る（特殊個体の一撃として、竜ごとの処理と同じ扱い）
   updateBroadsideFx(dt);   // v3.142.0（DT-351）
@@ -807,6 +809,107 @@ function updateBroadsideFx(dt) {
     if (f.t >= f.life + BROADSIDE_BURST_LIFE) broadsideFx.splice(k, 1);
   }
   for (let k = broadsideMuzzle.length - 1; k >= 0; k--) { broadsideMuzzle[k].t += dt; if (broadsideMuzzle[k].t >= BROADSIDE_MUZZLE_LIFE) broadsideMuzzle.splice(k, 1); }
+}
+
+// ---- 案帳 DT-673: 弔い火（霊竜の絵の特殊個体。Shooter「ダウン中の竜が多いほどサイズが大きくなり強くなる特殊個体に。
+//      大きくなるのは霊体部分ということで残像が大きくなる感じが良い」）----
+// 自分の通った道に SPIRIT_IMAGE_DELAYS 秒遅れの青白い残像を引き、SPIRIT_BURN_INTERVAL ごとに本体と残像の霊炎の円の中の相手を焼く
+// （円が重なっていても1つの相手には1回）。ダウンしているふつうの竜（特殊個体は除く）の数が SPIRIT_FULL_DOWNED に近づくほど、
+// 残像の円が最大 1+SPIRIT_GROW_SIZE 倍に大きくなり、霊炎の威力が最大 1+SPIRIT_GROW_DMG 倍に強くなる。本体の大きさは変えない。
+// 残像の位置はロジックの位置の記録（spiritTrails）なので、描いても描かなくても同じ当たりになる
+const SPIRIT_BURN_INTERVAL = 0.5;
+const SPIRIT_DAMAGE        = 12;     // 1回の霊炎（shot）。円の中の相手それぞれに。dt-bench（火竜の群れ20・育つ前）：9で27/秒（極光46・光剣68）だったので上げた
+const SPIRIT_DMG_PER_UP    = 0.25;   // 青い息：1つにつき +25%
+const SPIRIT_BODY_R        = 26;     // 本体のまわりの霊炎の半径（育たない）
+const SPIRIT_IMAGE_R       = 24;     // 残像1つの霊炎の半径（育つ前）
+const SPIRIT_SIZE_PER_UP   = 0.15;   // 広がる霊：1つにつき残像 +15%
+const SPIRIT_IMAGE_DELAYS  = [0.15, 0.3, 0.45];   // 残像が本体から何秒遅れて同じ道を通るか
+const SPIRIT_TRAIL_STEP    = 0.05;   // 道を記録する間隔（秒）
+const SPIRIT_TRAIL_JUMP    = 120;    // 1回の記録でこれより離れたら（復帰で飛んだなど）道を記録し直す
+const SPIRIT_FULL_DOWNED   = 20;     // ダウン中の竜がこの数で育ちきる
+const SPIRIT_GROW_SIZE     = 1.5;    // 育ちきった残像の大きさ ＝ 1 + これ（2.5倍）
+const SPIRIT_GROW_DMG      = 1.0;    // 育ちきった霊炎の威力 ＝ 1 + これ（2倍）
+const SPIRIT_TRAIL_LEN     = Math.ceil(SPIRIT_IMAGE_DELAYS[SPIRIT_IMAGE_DELAYS.length - 1] / SPIRIT_TRAIL_STEP) + 1;
+const spiritTrails = new Map();   // 竜の番号 → { xs, ys, angs（Float32Array の輪）, head, n, acc, burn }（ロジック。描画は読むだけ）
+let spiritGrowthNow = 0;          // 0〜1。updateSpecials の頭で1回決める
+function spiritDownedCount() {
+  let n = 0;
+  for (let i = 0; i < N; i++) if (boidDowned[i] && !boidDead[i] && boidSpecial[i] === SPECIAL_NONE) n++;
+  return n;
+}
+function spiritGrowthFromDowned() {
+  let any = false;
+  for (let i = 0; i < N; i++) if (boidSpecial[i] === SPECIAL_SPIRIT && !boidDead[i]) { any = true; break; }
+  return any ? Math.min(1, spiritDownedCount() / SPIRIT_FULL_DOWNED) : 0;
+}
+/** 残像の大きさの倍率（育ちと「広がる霊」） */
+function spiritImageScale() { return (1 + SPIRIT_GROW_SIZE * spiritGrowthNow) * (1 + SPIRIT_SIZE_PER_UP * upCount("sp_spirit_size")); }
+function spiritDamage() { return SPIRIT_DAMAGE * (1 + SPIRIT_DMG_PER_UP * upCount("sp_spirit_dmg")) * (1 + SPIRIT_GROW_DMG * spiritGrowthNow) * permaBuff.specialDmg; }
+function spiritTrailOf(i) {
+  let t = spiritTrails.get(i);
+  if (!t) {
+    t = { xs: new Float32Array(SPIRIT_TRAIL_LEN), ys: new Float32Array(SPIRIT_TRAIL_LEN), angs: new Float32Array(SPIRIT_TRAIL_LEN), head: 0, n: 0, acc: 0 };
+    spiritTrails.set(i, t);
+  }
+  return t;
+}
+/** 残像 k（0 から）の位置と向き。記録が足りないうちは記録のいちばん古い所（無ければ本体）に重ねる */
+function spiritImagePos(i, k, out) {
+  const t = spiritTrails.get(i);
+  const back = Math.round(SPIRIT_IMAGE_DELAYS[k] / SPIRIT_TRAIL_STEP);
+  if (!t || t.n === 0) { out.x = px[i]; out.y = py[i]; out.ang = Math.atan2(vy[i], vx[i]); return out; }
+  const b = Math.min(back, t.n - 1);
+  const idx = (t.head - b + SPIRIT_TRAIL_LEN) % SPIRIT_TRAIL_LEN;
+  out.x = t.xs[idx]; out.y = t.ys[idx]; out.ang = t.angs[idx];
+  return out;
+}
+function recordSpiritTrail(i, dt) {
+  const t = spiritTrailOf(i);
+  if (t.n > 0) {
+    const dx = px[i] - t.xs[t.head], dy = py[i] - t.ys[t.head];
+    if (dx * dx + dy * dy > SPIRIT_TRAIL_JUMP * SPIRIT_TRAIL_JUMP) { t.n = 0; t.acc = 0; }
+  }
+  t.acc += dt;
+  if (t.n > 0 && t.acc < SPIRIT_TRAIL_STEP) return;
+  t.acc = t.n > 0 ? t.acc - SPIRIT_TRAIL_STEP : 0;
+  t.head = (t.head + 1) % SPIRIT_TRAIL_LEN;
+  t.xs[t.head] = px[i]; t.ys[t.head] = py[i]; t.angs[t.head] = Math.atan2(vy[i], vx[i]);
+  t.n = Math.min(SPIRIT_TRAIL_LEN, t.n + 1);
+}
+const _spiritPos = { x: 0, y: 0, ang: 0 };
+const _spiritCircles = [];   // [x, y, r] の並び（1回の霊炎の円）
+const _spiritHitB = new Set(), _spiritHitM = new Set();
+function updateSpiritDragon(i, dt) {
+  recordSpiritTrail(i, dt);
+  boidSpecialTimer[i] += dt;
+  if (boidSpecialTimer[i] < SPIRIT_BURN_INTERVAL) return;
+  boidSpecialTimer[i] -= SPIRIT_BURN_INTERVAL;
+  _spiritCircles.length = 0;
+  _spiritCircles.push(px[i], py[i], SPIRIT_BODY_R);
+  const r = SPIRIT_IMAGE_R * spiritImageScale();
+  for (let k = 0; k < SPIRIT_IMAGE_DELAYS.length; k++) { spiritImagePos(i, k, _spiritPos); _spiritCircles.push(_spiritPos.x, _spiritPos.y, r); }
+  const hit = { shot: spiritDamage() };
+  _spiritHitB.clear(); _spiritHitM.clear();
+  for (let c = 0; c < _spiritCircles.length; c += 3) {
+    const cx = _spiritCircles[c], cy = _spiritCircles[c + 1], cr = _spiritCircles[c + 2], r2 = cr * cr;
+    buildingGridQueryRadius(cx, cy, Math.max(1, Math.ceil(cr / BUILDING_GRID_CELL)), _buildingNeighbourBuf);
+    for (const sIdx of _buildingNeighbourBuf) {
+      if (_spiritHitB.has(sIdx)) continue;
+      const st = settlements[sIdx];
+      if (!st || st.fallen || !targetHittable(TARGETS_ALL_AIM, settlementTargetClass(st))) continue;
+      const dx = st.wx - cx, dy = st.wy - cy;
+      if (dx * dx + dy * dy > r2) continue;
+      _spiritHitB.add(sIdx);
+      hitBuilding(sIdx, hit, cx, cy);
+    }
+    for (const m of moversNear(cx, cy, cr)) {
+      if (!m.alive || _spiritHitM.has(m)) continue;
+      const dx = m.wx - cx, dy = m.wy - cy;
+      if (dx * dx + dy * dy > r2) continue;
+      _spiritHitM.add(m);
+      hitMover(m, hit, cx, cy);
+    }
+  }
 }
 
 const SKYBOW_RANGE       = 620;    // 画面の大きさが分からないとき（ヘッドレス）だけ使う届く距離

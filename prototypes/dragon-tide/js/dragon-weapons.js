@@ -50,6 +50,7 @@ const dprojKind    = new Uint8Array(MAX_DPROJ);   // 0=bullet, 1=missile
 // v3.130.0（案帳 DT-550・Shooter「氷竜のブレスと燕竜たちのブレスは単発と3発と言う大きな差があるので分けて」）:
 // 直進弾は氷槍（単発）と散弾（燕竜・彗星竜の3方向）が同じ弾を使うので、1発の威力を弾ごとに持たせる
 const dprojDamage  = new Float32Array(MAX_DPROJ);
+const dprojSoulScale = new Float32Array(MAX_DPROJ);   // 案帳 DT-673: 撃った竜が迷わぬ魂の魂なら SOUL_POWER（弾の威力に掛ける）。ふだんは 1
 const dprojHits    = new Uint8Array(MAX_DPROJ);   // bullet: 残り貫通ヒット数
 const dprojLastHit = new Int32Array(MAX_DPROJ);   // bullet: 直前ヒット建物（連続多段ヒット防止）
 const dprojTarget  = new Int32Array(MAX_DPROJ);   // missile: 追尾対象の建物インデックス
@@ -93,6 +94,7 @@ function spawnDragonProjectile(fromX, fromY, kind, angle, targetIdx, damage = BU
   dprojAge[slot]     = 0;
   dprojKind[slot]    = kind;
   dprojDamage[slot]  = damage;
+  dprojSoulScale[slot] = soulHitScale;   // DT-673: 撃った時の倍率を持たせる（当たる時にはもう 1 に戻っている）
   dprojLastHit[slot] = -1;
   dprojTarget[slot]  = targetIdx;
   dprojTargetMover[slot] = null;   // 動く敵を追わせるときは呼んだ側で入れる
@@ -181,7 +183,7 @@ function updateBulletAttacks(dt) {
   const arcHalf    = breathArcHalf();   // v0.90
 
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -205,7 +207,7 @@ function updateMissileAttacks(dt) {
   const arcHalf    = breathArcHalf();   // v0.90
 
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -315,13 +317,13 @@ function updateDragonProjectiles(dt) {
       const mHitR = m.def.radius + 3;
       if (mdx * mdx + mdy * mdy > mHitR * mHitR) continue;
       if (dprojKind[i] === 0) {
-        hitMover(m, { shot: dprojDamage[i] * effWeaponDmgMult("bullet") }, dprojX[i], dprojY[i]);
+        hitMover(m, { shot: dprojDamage[i] * dprojSoulScale[i] * effWeaponDmgMult("bullet") }, dprojX[i], dprojY[i]);
         spawnHitParticles(dprojX[i], dprojY[i]);
         dprojHits[i]--;
         if (dprojHits[i] <= 0) dprojActive[i] = 0;
       } else {
         // v3.210.0（案帳 DT-068 ③）: 動く敵に当たったときも、建物に当たったときと同じく爆発する（前は直撃だけだった）
-        const dmg = MISSILE_DAMAGE * effWeaponDmgMult("missile");
+        const dmg = MISSILE_DAMAGE * effWeaponDmgMult("missile") * dprojSoulScale[i];
         hitMover(m, { shot: dmg }, dprojX[i], dprojY[i]);
         missileExplode(dprojX[i], dprojY[i], dmg, projTargets, -1, m);
         dprojActive[i] = 0;
@@ -347,7 +349,7 @@ function updateDragonProjectiles(dt) {
 
       if (dprojKind[i] === 0) {
         // 弾丸: ダメージ＋貫通消費
-        hitBuilding(sIdx, { shot: dprojDamage[i] * effWeaponDmgMult("bullet") }, dprojX[i], dprojY[i]);
+        hitBuilding(sIdx, { shot: dprojDamage[i] * dprojSoulScale[i] * effWeaponDmgMult("bullet") }, dprojX[i], dprojY[i]);
         spawnHitParticles(dprojX[i], dprojY[i]);
         dprojLastHit[i] = sIdx;
         dprojHits[i]--;
@@ -355,7 +357,7 @@ function updateDragonProjectiles(dt) {
         break;
       } else {
         // ミサイル: 直撃＋爆発範囲ダメージ
-        const dmg  = MISSILE_DAMAGE * effWeaponDmgMult("missile");
+        const dmg  = MISSILE_DAMAGE * effWeaponDmgMult("missile") * dprojSoulScale[i];
         hitBuilding(sIdx, { shot: dmg }, dprojX[i], dprojY[i]);
         missileExplode(dprojX[i], dprojY[i], dmg, projTargets, sIdx, null);
         dprojActive[i] = 0;

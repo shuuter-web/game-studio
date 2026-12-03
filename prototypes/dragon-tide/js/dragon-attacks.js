@@ -45,7 +45,7 @@ function updateBeamAttacks(dt) {
   // Spatial Hash を使ってブレス射程内の建物候補を絞る
   for (let i = 0; i < N; i++) {
     // 変更2: ダウン中はブレスを吐かない
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
 
     // v2.13.0: 建物・動く敵・城壁のうち、この攻撃が狙う分類から近い順に maxTargets 件。
@@ -123,7 +123,7 @@ function updateCollisionAttacks(dt) {
 
   for (let i = 0; i < N; i++) {
     // 変更2: ダウン中は建物に衝突しない
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     // クールダウン中はこの個体の衝突判定をスキップ
     if (boidCollisionCooldown[i] > 0) continue;
 
@@ -193,7 +193,7 @@ function updateCollisionAttacks(dt) {
       // v0.8: 緋竜は深紅の斬閃＋火花＋画面シェイクで一撃の重さを出す
       if (isMelee) {
         spawnMeleeImpactFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]));
-        triggerShake(2.2, 0.09);
+        if (!boidDowned[i]) triggerShake(2.2, 0.09);   // DT-673: 迷わぬ魂の魂の体当たりには手応え（揺れ）を出さない
       }
       // v0.85: 止まらぬ鉄塊の一撃は「押し潰した」と読めるよう衝撃波と揺れを出す
       if (isHeavy) {
@@ -201,8 +201,8 @@ function updateCollisionAttacks(dt) {
         triggerShake(3.2, 0.11);
       }
 
-      // 振動フィードバック（15ms）
-      hapticPulse(15);
+      // 振動フィードバック（15ms）。DT-673: 魂の体当たりは手応えなし
+      if (!boidDowned[i]) hapticPulse(15);
 
       // 建物破壊チェック
       if (s.hp <= 0 && !s.fallen) {
@@ -213,6 +213,7 @@ function updateCollisionAttacks(dt) {
       break;
     }
   }
+  soulHitScale = 1;   // DT-673: 最後に見た竜が魂でも、この後の当たりに倍率を残さない
 }
 
 // 衝突時の強めパーティクル（破片感）
@@ -330,7 +331,7 @@ function updateBladeAttacks(dt) {
   const cell   = Math.max(1, Math.ceil(range / BUILDING_GRID_CELL));
   const r2     = range * range;
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -386,7 +387,7 @@ function updateScatterAttacks(dt) {
   const inter = SCATTER_INTERVAL * effFireIntervalMult("scatter");
   const arcHalf = breathArcHalf();   // v0.90
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -430,7 +431,7 @@ function updateSatelliteAttacks(dt) {
   const hitR = SAT_HIT_R * effWeaponRangeMult("satellite");
   const count = effSatCount();
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     for (let k = 0; k < count; k++) {
       satellitePos(i, k, _satPos, count);
@@ -452,7 +453,7 @@ function updateDivebombAttacks(dt) {
   const dmg    = DIVE_DAMAGE * effWeaponDmgMult("divebomb");
   const inter  = DIVE_INTERVAL * effFireIntervalMult("divebomb");
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -483,14 +484,14 @@ function updateBombDrops(dt) {
   const radius = BOMB_RADIUS * effWeaponRangeMult("bomb");
   const inter  = BOMB_INTERVAL * effFireIntervalMult("bomb");
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     // 炸裂したとき当たるものが今この場所にあるか（空振りでは落とさない＝他武器と同じ作法）
     if (hitInRadius(px[i], py[i], radius, null, attackTargets()) === 0) continue;
     boidFireTimer[i] = inter;
-    if (bombList.length < BOMB_MAX) bombList.push({ x: px[i], y: py[i], t: BOMB_FUSE });
+    if (bombList.length < BOMB_MAX) bombList.push({ x: px[i], y: py[i], t: BOMB_FUSE, ss: soulHitScale });   // ss: DT-673 魂の爆弾は弱い
   }
 }
 
@@ -503,7 +504,7 @@ function updateBombFuses(dt) {
     const b = bombList[k];
     b.t -= dt;
     if (b.t > 0) continue;
-    hitInRadius(b.x, b.y, radius, { blast: dmg }, attackTargets());
+    hitInRadius(b.x, b.y, radius, { blast: dmg * (b.ss ?? 1) }, attackTargets());
     spawnExplosionFx(b.x, b.y, radius);   // v3.9.0
     bombList.splice(k, 1);
   }
@@ -532,7 +533,7 @@ function updateTongueAttacks(dt) {
   }
 
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;   // v0.59: 押されている間は攻撃しない
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）。v0.59: 押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // v0.85: 止まらぬ鉄塊は遠隔攻撃を持たない（体当たり一本）
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -598,7 +599,7 @@ function updateBoulderAttacks(dt) {
   const inter   = BOULDER_INTERVAL * effFireIntervalMult("boulder");
   const arcHalf = breathArcHalf();
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -613,7 +614,7 @@ function updateBoulderAttacks(dt) {
     bldActive[k] = 1; bldCount++;
     bldX[k] = px[i]; bldY[k] = py[i];
     bldVx[k] = Math.cos(a) * BOULDER_SPEED; bldVy[k] = Math.sin(a) * BOULDER_SPEED;
-    bldTravel[k] = 0; bldDmg[k] = dmg;
+    bldTravel[k] = 0; bldDmg[k] = dmg * soulHitScale;   // DT-673: 魂の弾は撃った時に弱める
     applyFireKick(i, a);
   }
 }
@@ -711,7 +712,7 @@ function updateFireballAttacks(dt) {
   const inter   = fireballInterval();
   const arcHalf = breathArcHalf();
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -726,7 +727,7 @@ function updateFireballAttacks(dt) {
     fbActive[k] = 1; fbCount++;
     fbX[k] = px[i]; fbY[k] = py[i];
     fbVx[k] = Math.cos(a) * FIREBALL_SPEED; fbVy[k] = Math.sin(a) * FIREBALL_SPEED;
-    fbTravel[k] = 0; fbDmg[k] = dmg;
+    fbTravel[k] = 0; fbDmg[k] = dmg * soulHitScale;   // DT-673: 魂の弾は撃った時に弱める
     fbBlast[k] = FIREBALL_BLAST_R * form.blast; fbSize[k] = FIREBALL_RADIUS * form.size; fbImpact[k] = form.impact;
     applyFireKick(i, a);
   }
@@ -847,7 +848,7 @@ function launchCannonShell(x0, y0, tx, ty, speed, dmg, r, big) {
   if (cannonShells.length >= CANNON_SHELL_MAX) return false;
   const d = Math.sqrt(dist2(x0, y0, tx, ty));
   cannonShells.push({ x0, y0, tx, ty, t: 0, life: Math.max(0.12, d / speed),
-                      h: big ? Math.min(CANNON_ARC_HEIGHT_MAX, d * CANNON_ARC_HEIGHT_K) : d * 0.12, dmg, r, big });
+                      h: big ? Math.min(CANNON_ARC_HEIGHT_MAX, d * CANNON_ARC_HEIGHT_K) : d * 0.12, dmg: dmg * soulHitScale, r, big });   // DT-673: 魂の砲弾は撃った時に弱める
   return true;
 }
 function updateCannonAttacks(dt) {
@@ -865,7 +866,7 @@ function updateCannonAttacks(dt) {
   const targets = attackTargets();
   const reach2  = CANNON_BARRAGE_RANGE * CANNON_BARRAGE_RANGE;
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -952,7 +953,7 @@ function updateRayAttacks(dt) {
   const reach = RAY_TRAVEL * form.reach * effWeaponRangeMult("ray");
   const len   = RAY_LEN * form.len, width = form.width;
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -964,7 +965,7 @@ function updateRayAttacks(dt) {
     for (let w = 0; w < form.ways; w++) {
       const a = a0 + (w - (form.ways - 1) / 2) * form.spread;
       rayBolts.push({ x: ox, y: oy, vx: Math.cos(a) * RAY_SPEED, vy: Math.sin(a) * RAY_SPEED,
-                      travel: 0, maxTravel: reach, dmg, len, width, hitB: [], hitM: [], src: i, age: 0, muzzle: w === 0 });
+                      travel: 0, maxTravel: reach, dmg: dmg * soulHitScale, len, width, hitB: [], hitM: [], src: i, age: 0, muzzle: w === 0 });   // DT-673
     }
   }
 }
@@ -1068,7 +1069,7 @@ function updateHomingLaserAttacks(dt) {
   const targets  = attackTargets(ATTACK_DEFS.hominglaser);
   const style    = LASER_STYLE;
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -1084,7 +1085,7 @@ function updateHomingLaserAttacks(dt) {
       const spreadMore = Math.floor(w / 2) * 0.35;             // 3本目からは少し外へ開く
       const a = heading + side * (LASER_LAUNCH_ANGLE - spreadMore) + (random() - 0.5) * 2 * LASER_LAUNCH_JITTER;
       homingLasers.push({ x: px[i], y: py[i], vx: Math.cos(a) * style.initSpeed, vy: Math.sin(a) * style.initSpeed,
-                          age: 0, dmg, sIdx: tg.sIdx, mover: tg.mover, trail: [px[i], py[i], homingLaserClock],
+                          age: 0, dmg: dmg * soulHitScale, sIdx: tg.sIdx, mover: tg.mover,   /* DT-673: 魂の弾は弱い */ trail: [px[i], py[i], homingLaserClock],
                           turnSign: -side });   // 竜の前の側へ折れる
     }
   }
@@ -1247,7 +1248,7 @@ function updateMistAttacks(dt) {
   const life    = MIST_LIFE * form.mistLife;
   const arcHalf = breathArcHalf();
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -1259,7 +1260,7 @@ function updateMistAttacks(dt) {
     const a = Math.atan2(t.wy - py[i], t.wx - px[i]);
     const mouth = MIST_MOUTH_OFFSET * boidBodyScale(i);
     const sx = px[i] + Math.cos(a) * mouth, sy = py[i] + Math.sin(a) * mouth;
-    mistClouds.push({ x: sx, y: sy, sx, sy, tx: t.wx, ty: t.wy, age: 0, life, tick: 0, dmg, r: radius, seed: fxRandom() });
+    mistClouds.push({ x: sx, y: sy, sx, sy, tx: t.wx, ty: t.wy, age: 0, life, tick: 0, dmg: dmg * soulHitScale, r: radius, seed: fxRandom() });   // DT-673: 魂の霧は弱い
   }
 }
 
@@ -1482,7 +1483,7 @@ function updateThunderAttacks(dt) {
   const jumps   = effThunderJumps();
   const halfArc = breathArcHalf();
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i] || boidKnockStun[i] > 0) continue;
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
@@ -1559,6 +1560,7 @@ function updateWeaponAttacks(dt) {
     updateWhaleInhale(dt);    // v3.57.0: 鯨竜
   }
   // melee は遠隔攻撃なし（強化された体当たり = updateCollisionAttacks が担う）
+  soulHitScale = 1;   // DT-673: 竜ごとのループの最後の竜が魂でも、この後の特殊個体・飛んでいる弾の当たりに倍率を残さない
 
   updateBombFuses(dt);   // 投下済みの爆弾は竜種が変わっても炸裂させきる
 

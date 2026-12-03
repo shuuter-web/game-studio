@@ -355,6 +355,17 @@ const SPECIAL_HIT_BOOST = {
 };
 function specialImpactMult() { return 1 + SPECIAL_CARD_DMG * upCount("fsp_impact"); }
 
+// 案帳 DT-673: アーティファクト「迷わぬ魂」の魂の当たりの倍率。竜の攻撃のループが boidCanAttack で竜ごとに立て、
+// ループの後（updateWeaponAttacks・updateCollisionAttacks・updateMoverRams の終わり）で 1 に戻す。
+// 飛んでいく弾は、撃った時にこの倍率を威力に掛けて持たせる（当たる時にはもう 1 に戻っている）
+let soulHitScale = 1;
+/** 竜 i がいま自分の攻撃を出せるか（倒れていない・押されていない。ダウン中でも魂なら出せる）。魂の当たりの倍率もここで立てる */
+function boidCanAttack(i) {
+  if (boidDead[i] || boidKnockStun[i] > 0 || (boidDowned[i] && !boidIsSoul(i))) { soulHitScale = 1; return false; }
+  soulHitScale = boidDowned[i] ? SOUL_POWER : 1;
+  return true;
+}
+
 /**
  * 竜に当てる。(nx, ny) は押す向き（衝撃が無ければ使わない）。
  * この一撃でダウンした竜は押さない（以前は弾だけがそうしていた。全攻撃をこれに揃えた）。
@@ -371,9 +382,9 @@ function hitBoid(i, hit, nx, ny) {
 /** 移動敵に当てる。(fromX, fromY) は発生点（盾の向き・押す向き・関節の押し込みに使う）。 */
 function hitMover(m, hit, fromX, fromY, bySpecial = false) {
   const sp = bySpecial || specialHitActive;
-  const dmg = hitDamage(hit, m.def.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST);
+  const dmg = hitDamage(hit, m.def.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST) * soulHitScale;   // DT-673: 魂の当たりは弱い
   if (dmg > 0) { damageMover(m, dmg, fromX, fromY); heatIdle = 0; }   // v3.213.0（DT-202）: いきり立つ血の「当たっている」
-  if (hit.impact > 0) applyImpactToMover(m, fromX, fromY, hit.impact * (sp ? specialImpactMult() : 1));
+  if (hit.impact > 0) applyImpactToMover(m, fromX, fromY, hit.impact * (sp ? specialImpactMult() : 1) * soulHitScale);
 }
 
 /** 建物に当てる。この一撃で陥落したら衝撃は入れない（押す相手がもう無い）。 */
@@ -381,12 +392,12 @@ function hitBuilding(sIdx, hit, fromX, fromY, bySpecial = false) {
   const st = settlements[sIdx];
   if (!st || st.fallen) return;
   const sp = bySpecial || specialHitActive;
-  const dmg = hitDamage(hit, st.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST);
+  const dmg = hitDamage(hit, st.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST) * soulHitScale;   // DT-673: 魂の当たりは弱い
   // 案帳 DT-510: 衝撃を含む一撃で壊れた建物は砕け散る（直接の分で先に壊れても同じ一撃なので砕く）
   const prevShatter = impactShatterCtx;
   if (hit.impact > 0) impactShatterCtx = impactShatterFrom(st, hit.impact, fromX, fromY);
   if (dmg > 0) { damageBuilding(sIdx, dmg); heatIdle = 0; }   // v3.213.0（DT-202）: いきり立つ血の「当たっている」
-  if (hit.impact > 0 && !st.fallen && st.hp > 0) applyImpactToBuilding(sIdx, hit.impact * (sp ? specialImpactMult() : 1), fromX, fromY);
+  if (hit.impact > 0 && !st.fallen && st.hp > 0) applyImpactToBuilding(sIdx, hit.impact * (sp ? specialImpactMult() : 1) * soulHitScale, fromX, fromY);
   impactShatterCtx = prevShatter;
 }
 

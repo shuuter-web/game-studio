@@ -324,8 +324,33 @@ function overflowTailColor(body) {
   return out;
 }
 
+// DT-673: 迷わぬ魂の魂の尻尾の色（体の絵と同じ青白）
+const SOUL_PALETTE = { body: SOUL_TINT };
+const SOUL_TINT_STRENGTH = 0.78;   // 竜種の色をどれだけ青白で覆うか（進化の色替えの 0.42 では赤い竜が灰色に見えた）
+const soulSpriteCache = new Map();   // 元の絵の列 → 青白く染めた列（竜種・進化で元の列が変わると作り直す）
+/** 魂の絵：その竜種の絵の形のまま青白く染める（見た目だけ） */
+function soulSprites(frames) {
+  let out = soulSpriteCache.get(frames);
+  if (out) return out;
+  out = frames.map((src) => {
+    const c = document.createElement("canvas");
+    c.width = src.width; c.height = src.height;
+    const g = c.getContext("2d");
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.globalAlpha = SOUL_TINT_STRENGTH;
+    g.fillStyle = SOUL_TINT;
+    g.fillRect(0, 0, c.width, c.height);
+    return c;
+  });
+  soulSpriteCache.clear();   // 群れは1つの竜種なので、いま使う列だけ持つ
+  soulSpriteCache.set(frames, out);
+  return out;
+}
 /** 竜を描く濃さ（ダウンのフェードアウト・復帰のフェードイン込み。ふだんは 0.85） */
 function boidDrawAlpha(i) {
+  // DT-673: 迷わぬ魂の魂。倒れた直後のフェードアウトは魂の濃さで止める
+  if (boidIsSoul(i)) return SOUL_DRAW_ALPHA + Math.max(0, boidFadeTimer[i] / FADE_DURATION) * (0.85 - SOUL_DRAW_ALPHA);
   if (boidDowned[i] && boidFadeTimer[i] > 0) return (boidFadeTimer[i] / FADE_DURATION) * 0.85;          // ダウン開始直後: フェードアウト
   if (boidReviveTimer[i] > 0) return (1.0 - boidReviveTimer[i] / BOID_REVIVE_DURATION) * 0.85;          // 復帰フェードイン: 0→0.85 へ
   if (boidDead[i]) return (boidFadeTimer[i] / FADE_DURATION) * 0.85;                                     // 従来の dead フェードアウト（ダウンモデル移行後はほぼ使われない）
@@ -411,7 +436,7 @@ function drawBoids() {
     if (speciesNoTail && boidSpecial[i] === SPECIAL_NONE) continue;
     if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
     // 変更2: ダウン中でフェード完了かつ復帰フェードイン未開始は更新不要
-    if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0) continue;
+    if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0 && !boidIsSoul(i)) continue;   // DT-673: 迷わぬ魂の魂は描く
     const base = i * TAIL_SEGS;
     const head = Math.atan2(vy[i], vx[i]);
     boidAngleHistory[base] = easeAngle(boidAngleHistory[base], head, TAIL_EASE_HEAD);
@@ -436,7 +461,7 @@ function drawBoids() {
     // dead かつフェード完了 → スキップ（従来通り）
     if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
     // 変更2: ダウン中でフェードアウト完了（boidFadeTimer=0）かつ復帰フェードイン未開始 → 非表示
-    if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0) continue;
+    if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0 && !boidIsSoul(i)) continue;   // DT-673: 迷わぬ魂の魂は描く
 
     let alpha = boidDrawAlpha(i);
 
@@ -466,9 +491,13 @@ function drawBoids() {
     const spSprites = spKind === SPECIAL_NONE ? null
                     : spVis ? tintedSprites("sp:" + spKind + "#" + spRes, getSpecialSprites(spKind, spRes), spVis.tint)
                     : getSpecialSprites(spKind, spRes);
-    const sprite    = boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites);
+    // DT-673: 迷わぬ魂の魂は、その竜種の絵を青白く染めて薄く描く（新しい絵は使わない）
+    const isSoul    = boidIsSoul(i);
+    const sprite    = isSoul ? soulSprites(sprites)[frameIdx]
+                    : boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites);
     // 尾は毎フレーム描くので、胴体を差し替えたら尾の色も合わせる
-    const palette   = spSprites
+    const palette   = isSoul ? SOUL_PALETTE
+      : spSprites
       ? (DRAGON_ELEMENT_COLORS[SPECIAL_DEFS[spKind].key] ?? paletteFlock)
       : paletteFlock;
 
@@ -506,7 +535,9 @@ function drawBoids() {
 
     const gemTailAt = sparkleFlock && sparkleFlock.tailTip ? sparkleFlock.tailAt : null;   // v3.234.0: 尾の飾りを付ける節（v3.260.0〜 場所の配列）
     let gemTailCount = 0;   // gemTailScratch に書いた場所の数（竜ごと・毎フレームなので配列を作らない）
-    for (let s = 0; s < (speciesNoTail && !spSprites ? 0 : TAIL_SEGS); s++) {
+    // DT-673: 尻尾が絵の中にある特殊個体（弔い火）は、ゲームの尻尾を描かない
+    const drawTailSegs = (speciesNoTail && !spSprites) || (spSprites && SPECIAL_DEFS[spKind].noTail) ? 0 : TAIL_SEGS;
+    for (let s = 0; s < drawTailSegs; s++) {
       // s番目のセグメントは「s個前の角度履歴」の逆方向（後方）を使う
       // 旋回差：現在角度と履歴角度の差をセグメント方向に加える
       const histAngle  = boidAngleHistory[base + Math.min(s, TAIL_SEGS - 1)];
@@ -583,6 +614,7 @@ function drawBoids() {
       ? breathTime * sp().spin + BOID_FLAP_PHASE[i] * Math.PI * 2
       : angle);
     if (unitScale !== 1) ctx.scale(unitScale, unitScale);  // v0.15: リーダーの体格成長
+    if (isSoul) { const waver = 1 + SOUL_WAVER * Math.sin(breathTime * SOUL_WAVER_SPEED + BOID_FLAP_PHASE[i] * Math.PI * 2); ctx.scale(waver, waver); }   // DT-673: 魂の輪郭の揺らめき
     if (evoScale !== 1 && !spSprites) ctx.scale(evoScale, evoScale);   // v3.2.0: 進化の分岐の大きさ
     if (hopAir > 0.01) {
       const hopScale = 1 + HOP_DRAW_SCALE * hopAir;
@@ -622,7 +654,7 @@ function drawBoids() {
 
     // ---- HPバー（既存ロジックを維持。v0.6: 硬鱗カード分を含む実効最大HP基準。v0.22: 母竜は motherHp 込み） ----
     const boidMaxHpNow = effBoidMaxHpFor(i);
-    if (!boidDead[i] && boidHp[i] < boidMaxHpNow) {
+    if (!boidDead[i] && !boidDowned[i] && boidHp[i] < boidMaxHpNow) {   // DT-673: 魂（ダウン中）には体力バーを出さない
       const hpRatio = Math.max(0, boidHp[i] / boidMaxHpNow);
       const barW = 14;
       ctx.fillStyle = "rgba(0,0,0,0.5)";

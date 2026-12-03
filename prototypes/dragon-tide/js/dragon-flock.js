@@ -842,7 +842,10 @@ function updateDeathTimers(dt) {
     if (boidDowned[i] && wipeShowTimer > 0) continue;
     if (boidDowned[i]) {
       boidDownTimer[i] = Math.max(0, boidDownTimer[i] - dt);
-      if (boidDownTimer[i] <= 0 && boidReviveTimer[i] <= 0) {
+      if (boidDownTimer[i] <= 0 && boidReviveTimer[i] <= 0 && boidIsSoul(i)) {
+        // DT-673: 迷わぬ魂の魂は、いま飛んでいる所でそのまま体に戻る（重心へ飛ばさない。乱数も引かない）
+        boidHp[i] = effBoidMaxHpFor(i); boidDowned[i] = 0; boidFadeTimer[i] = 0; boidReviveTimer[i] = BOID_REVIVE_DURATION;
+      } else if (boidDownTimer[i] <= 0 && boidReviveTimer[i] <= 0) {
         // 復帰開始: 群れの重心付近にフェードインで出現
         const centroid = calcFriendlyCentroid();
         const angle    = random() * Math.PI * 2;
@@ -979,6 +982,7 @@ const TWIN_ROW_SPRING   = 1.5;   // 列の線から横へ1pxずれるごとに�
 const TWIN_ROW_PULL_MAX = 120;   // 戻す力の上限
 
 function simStep(dt) {
+  updateSoulsActive();   // 案帳 DT-673: 迷わぬ魂（この歩で魂が飛ぶか）
   _simSpeedMult = effSpeedMult();
   hopClock += dt * _simSpeedMult;
   if (stepEbb(dt)) tapPendingHoldCheck();   // v3.140.0（DT-417）: 退き潮で引き返している間は操縦点を来た道の上に置く（押さえたら線を描き始めるのは変えない）
@@ -1072,12 +1076,13 @@ function simStep(dt) {
   gridClear();
   for (let i = 0; i < N; i++) {
     // 変更2: ダウン中の個体はグリッドに登録しない（他の個体の分離・整列計算対象外）
-    if (!boidDead[i] && !boidDowned[i]) gridInsert(i, px[i], py[i], perc);
+    // DT-673: 迷わぬ魂の魂は群れの中の自分の位置のまま飛ぶので、分離・整列にも加わる
+    if (boidFlies(i)) gridInsert(i, px[i], py[i], perc);
   }
 
   for (let i = 0; i < N; i++) {
-    // 変更2: ダウン中も位置更新をスキップ（タイマーは updateDeathTimers で進む）
-    if (boidDead[i] || boidDowned[i]) continue;
+    // 変更2: ダウン中も位置更新をスキップ（タイマーは updateDeathTimers で進む）。DT-673: 迷わぬ魂の魂は線をなぞり続ける
+    if (!boidFlies(i)) continue;
 
     // ヒットストップ中は物理更新を丸ごとスキップして速度・向きも凍結する。
     // 位置だけ止めて速度を積分し続けると向き(atan2)が毎フレーム振れて
@@ -1389,7 +1394,7 @@ function pushBoidOutOfFortress(i, b) {
 function applyObstaclePushout() {
   collectFortressBlockers();
   for (let i = 0; i < N; i++) {
-    if (boidDead[i] || boidDowned[i]) continue;
+    if (!boidFlies(i)) continue;   // DT-673: 魂も城壁・岩山は抜けない（群れと同じ道を通る）
     for (const b of _fortressBlockers) pushBoidOutOfFortress(i, b);
 
     // 地形（岩山）: 個数が少ないので全走査。
