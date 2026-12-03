@@ -23,7 +23,8 @@ const EVO_TINT_GEM_LOOKS = new Set(["fire_sparkle", "ice_sparkle", "fire_jewel",
   "ball_sparkle", "ball_jewel", "ball_jewel_v1", "ball_jewel_v2", "ball_jewel_v3", "ball_jewel_v4", "ball_jewel_v5", "flail_sparkle", "flail_jewel", "flail_jewelt", "whale_sparkle", "whale_jewel", "whale_jewelt",   // v3.261.0
   "ray_crystal", "ray_crystalt", "ray_jewel", "ray_jewelt",
   "cannon_sparkle", "cannon_jewel", "cannon_jewelt", "mole_sparkle", "mole_jewel", "mole_jewelt",
-  "magnet_sparkle", "magnet_jewel", "magnet_jewelt"]);   // 案帳 DT-658   // DT-663   // v3.233.0: 尾の飾りを尻尾の先に付けるときの胴   // v3.216.0: 隼竜・燕竜・蜂竜   // v3.205.0: 影竜・緋竜・飛竜
+  "magnet_sparkle", "magnet_jewel", "magnet_jewelt",
+  "twin_sparkle", "twin_jewel", "twin_jewelt"]);   // 案帳 DT-659   // 案帳 DT-658   // DT-663   // v3.233.0: 尾の飾りを尻尾の先に付けるときの胴   // v3.216.0: 隼竜・燕竜・蜂竜   // v3.205.0: 影竜・緋竜・飛竜
 
 // ---- 分岐の色を乗せたスプライト（竜種・特殊個体の共通）----
 // 色ごとに1回だけ作り、ランの間は持っておく（LRU の spriteCache とは別にして追い出されないように）。
@@ -1145,6 +1146,50 @@ const DRAGON_PART_SPRITES = {
     wingDrawW: 30,
     wingScaleRight: 0.6,   // 右（相方の側）の翼だけ小さく描く倍率。付け根は肩のまま
   },
+  // DT-659（12/4 Shooter「素敵な竜になりました。続きをお願いします」）: 双子竜の宝石の3段階。体はカナリー・ダイヤモンド、三日月の角はムーンストーン。
+  // *_rough・*_sparkle は進化前の輪郭のまま描き直した（tools/gen_gem_restyle.py twin <rough|sparkle> <body|wing> --local）ので同じ寸法。
+  // *_jewel は腰の妖精の翅（左右 56・下 64）・尾の先の三日月（下 96）の余白ぶんずらす（tools/gen_gem_ornaments.py twin の出力）。
+  // どの段階も右（相方の側）の翼は 0.6 倍のまま
+  twin_rough: {
+    body: "assets/dragon_twin_rough_body.png",
+    wing: "assets/dragon_twin_rough_wing.png",
+    bodyPivot:  { cx: 45.5, cy: 179.6, w: 95, h: 320 },
+    shoulder:   { left: { x: 29, y: 185 }, right: { x: 62, y: 185 } },
+    wingAnchor: { x: 319, y: 53.9 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+    wingScaleRight: 0.6,
+  },
+  twin_sparkle: {
+    body: "assets/dragon_twin_sparkle_body.png",
+    wing: "assets/dragon_twin_sparkle_wing.png",
+    bodyPivot:  { cx: 45.5, cy: 179.6, w: 95, h: 320 },
+    shoulder:   { left: { x: 29, y: 185 }, right: { x: 62, y: 185 } },
+    wingAnchor: { x: 319, y: 53.9 },
+    bodyDrawH: 27,
+    wingDrawW: 30,
+    wingScaleRight: 0.6,
+  },
+  twin_jewel: {
+    body: "assets/dragon_twin_jewel_body.png",
+    wing: "assets/dragon_twin_sparkle_wing.png",
+    bodyPivot:  { cx: 101.5, cy: 179.6, w: 207, h: 416 },
+    shoulder:   { left: { x: 85, y: 185 }, right: { x: 118, y: 185 } },
+    wingAnchor: { x: 319, y: 53.9 },
+    bodyDrawH: 35.1,
+    wingDrawW: 30,
+    wingScaleRight: 0.6,
+  },
+  twin_jewelt: {
+    body: "assets/dragon_twin_jewelt_body.png",
+    wing: "assets/dragon_twin_sparkle_wing.png",
+    bodyPivot:  { cx: 101.5, cy: 179.6, w: 207, h: 384 },
+    shoulder:   { left: { x: 85, y: 185 }, right: { x: 118, y: 185 } },
+    wingAnchor: { x: 319, y: 53.9 },
+    bodyDrawH: 32.4,
+    wingDrawW: 30,
+    wingScaleRight: 0.6,
+  },
   // 案帳 DT-673: 霊竜の絵（11/28 に鬼火用に作り、見本ページ #spirit に取っておいた青白い炎の竜）を、特殊個体「弔い火」の専用の絵にした。
   // 炎に溶けて消える尻尾は絵の中にあるので、ゲームは尻尾を描かない（SPECIAL_DEFS の noTail）。寸法は tools/sprite_meta.py の実測
   spirit: {
@@ -1931,7 +1976,8 @@ const GEM_TAIL_ORNAMENT = { falcon: "tip", swallow: "seg3", hornet: "tip", ice: 
   flail: "tip", whale: "tip", ray: "tip",   // v3.261.0（DT-661・662・664）
   cannon: "tip",   // DT-663: 緋色の軍旗
   mole: "tip",   // 案帳 DT-657
-  magnet: "tip" };   // 案帳 DT-658
+  magnet: "tip",   // 案帳 DT-658
+  twin: "tip" };   // 案帳 DT-659: サファイアの三日月
 const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が書き出す）。ax, ay＝絵の中の根元（尻尾の先に合わせる点）
   falcon:  { key: "falcon",  src: "assets/dragon_falcon_tailtip.png",  ax: 46, ay: 6 },
   swallow: { key: "swallow", src: "assets/dragon_swallow_tailtip.png", ax: 65, ay: 8 },
@@ -1952,6 +1998,7 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
   ray2:     { key: "ray2",     src: "assets/dragon_ray2_tailtip.png",     ax: 45, ay: 4 },   // DT-664 手直し: 2回目の進化は真ん中が赤紫の水晶（段階の tailTip で選ぶ）
   mole:     { key: "mole",     src: "assets/dragon_mole_tailtip.png",     ax: 32, ay: 4 },   // 案帳 DT-657: 紫水晶の晶洞
   magnet:   { key: "magnet",   src: "assets/dragon_magnet_tailtip.png",   ax: 20, ay: 4 },   // 案帳 DT-658: 金の環から下がる白いオパール
+  twin:     { key: "twin",     src: "assets/dragon_twin_tailtip.png",     ax: 38, ay: 4 },   // 案帳 DT-659: 銀の縁の青いサファイアの三日月と銀の星
 };
 const GEM_TAIL_TIP_PX_TO_LOGICAL = 27 / 320;   // 胴の絵と同じ縮尺（胴の高さ 320 画素を論理 27 で描く）
 
@@ -1997,6 +2044,8 @@ const GEM_SPARKLE_SPECIES = {
   mole:     { tiers: [{ look: "mole_rough", amount: "none" }, { look: "mole_sparkle", amount: "full" }, { look: "mole_jewel", amount: "full", tailTipLook: "mole_jewelt" }], gloss: 0.9 },
   // 案帳 DT-658: 念竜（ピンク・サファイア。2回目の進化で念力で浮かせた白いオパール＝うなじ・背骨の上・腰の外・尾の先）
   magnet:   { tiers: [{ look: "magnet_rough", amount: "none" }, { look: "magnet_sparkle", amount: "full" }, { look: "magnet_jewel", amount: "full", tailTipLook: "magnet_jewelt" }], gloss: 0.9 },
+  // 案帳 DT-659: 双子竜（カナリー・ダイヤモンド＋ムーンストーンの角。2回目の進化で腰の妖精の翅（左が大きい）と尾の先のサファイアの三日月）
+  twin:     { tiers: [{ look: "twin_rough", amount: "none" }, { look: "twin_sparkle", amount: "full" }, { look: "twin_jewel", amount: "full", tailTipLook: "twin_jewelt" }], gloss: 0.9 },
   gargoyle: { tiers: [{ look: "gargoyle", amount: "none" }, { look: "gargoyle", amount: "few" }, { look: "gargoyle", amount: "few" }], gloss: 0.45, plain: true },
 };
 // 特殊個体（SPECIAL_DEFS の key）。tiers は 0＝進化前・1＝進化後
