@@ -47,6 +47,13 @@ def key_black(img):
     a[..., 3] = np.clip((lum - 12) / 110, 0, 1) * 255
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
+def trim_and_resize(img, size):
+    """余白（ほぼ透明）を詰めて、長辺を size px に縮める。ChatGPT から届いた絵の仕上げ（finish_sprite_requests.py）も使う"""
+    box = Image.fromarray((np.array(img)[..., 3] > 40).astype(np.uint8) * 255).getbbox()
+    if box: img = img.crop(box)
+    k = size / max(img.size)
+    return img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+
 def main():
     args = [x for x in sys.argv[1:] if not x.startswith("--")]
     flags = {x for x in sys.argv[1:] if x.startswith("--")}
@@ -54,10 +61,7 @@ def main():
     size = int(args[2]) if len(args) > 2 else 128
     img = generate(desc if "--raw" in flags else TOP + desc)
     img = key_black(img) if "--black" in flags else key_green(img)
-    box = Image.fromarray((np.array(img)[..., 3] > 40).astype(np.uint8) * 255).getbbox()
-    if box: img = img.crop(box)
-    k = size / max(img.size)
-    img = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+    img = trim_and_resize(img, size)
     img.save(out, optimize=True)
     print(out, img.size)
 

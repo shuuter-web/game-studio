@@ -46,6 +46,26 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 **クラウド（定時チェック）からの画像生成**（DT-579〜）: `python3 tools/gen_sprite_cloud.py <out.png> "<描写>" [長辺px]`
 （生成→緑抜き→余白詰め→縮小。`pip` が要るときは `python3 -m pip install numpy pillow`）。`tools/gen_*_sprite.sh` は手元の Windows 用でクラウドでは動かない。
 
+**ChatGPT に絵を頼む（依頼票）**（DT-688・2026-12-03 Shooter と合意「月額課金の枠でやりたいので、A の方向で」）:
+ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、リポジトリの依頼票でやり取りする。ChatGPT 向けの手順書は
+`prototypes/dragon-tide/assets/requests/README.md`（英語。ChatGPT がそのまま読んで動く）、書式は同じ場所の `TEMPLATE.md`。
+- **使い分け**：ゲームに入れる絵は、原則 ChatGPT に依頼票で頼む（Shooter の希望。Gemini の API ではなく ChatGPT の月額の枠を使うため）。
+  Gemini（`gen_sprite_cloud.py`）を使うのは、判定前の案の見本の絵（判定前の案はリポジトリに書かないので依頼票を置けない）・
+  ChatGPT に2回頼んでも使える絵が届かないとき・Shooter が Gemini を指定したときだけ
+- **頼む**：`TEMPLATE.md` を写して `requests/DT-xxx.md`（同じチケットで2回目は `DT-xxx-2.md`）を書く。見出し `## <ファイル名>` が1枚で、
+  ファイル名は仕上げた絵を置く名前（`assets/` からの相対）。欄は `prompt`（英語の描写。「真上から・前が上」は `view: top` で ChatGPT が足すので書かない）・
+  `size`（仕上げの長辺px）・`background`（`green`＝透過か緑地／`black`＝光の絵）・`view`（`top`／`raw`）・`reference`（似せたい今の絵・任意）。
+  コミットして master に push（ゲーム本体は変えないので版上げは要らない）。チケットは **返答待ち** にし、thread に
+  「依頼票を置きました。ChatGPT に「game-studio の prototypes/dragon-tide/assets/requests/README.md を読んで、依頼を処理して」と言ってください。
+  ChatGPT がコミットし終えたら、このチケットを「実装待ち」に戻してください」と書く。絵の要らない部分は先に作って反映してよい
+- **受け取る**：`python3 tools/finish_sprite_requests.py` で一覧（origin を fetch して master と全ブランチの `assets/incoming/DT-xxx/` を見る。
+  ChatGPT がブランチやプルリクエストで置いても拾える）。`python3 tools/finish_sprite_requests.py finish [DT-xxx]` で、
+  届いた絵を `gen_sprite_cloud.py` と同じ仕上げ（透過ならそのまま・緑地は緑抜き・黒地は明るさ抜き → 余白詰め → 長辺px）にして `assets/<ファイル名>` に置き、
+  incoming の元の絵を消し、依頼票の見出しの下に `- done: yes`、全部そろえば `- status: done` を書く。仕上げた絵は Read で見てから組み込む。
+  白地・模様の背景などで仕上げられない絵は止めて知らせるので、thread に何を頼み直すかを書いて返答待ちに戻す（ChatGPT への一言も添える）
+- **描き直し**：その見出しの `- done: yes` を消し、`prompt` に直してほしい点を足し、`status` を `open` に戻してコミットする
+- ChatGPT がブランチに置いた絵は、仕上げた絵を master に入れれば足りる（そのブランチはマージしない。元の大きな絵を master に入れないため）
+
 
 ## プロトタイプ検証の既知の落とし穴（preview_* ツール）
 
