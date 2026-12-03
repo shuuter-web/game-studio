@@ -311,6 +311,7 @@ function debugSpawnEnemy(key) {
     const a = (k / count) * Math.PI * 2;
     const mem = spawnOne(def, Math.cos(a) * 46, Math.sin(a) * 46);
     mem.waypoints = leaderM.waypoints;   // 隊で同じ経路を共有する（本編の湧き方と同じ）
+    mem.wpIdx = leaderM.wpIdx; mem.wpDir = leaderM.wpDir;   // 経路の番号も隊長にそろえる（経路の外を指して落ちないように）
     mem.packId    = leaderM.packId ?? (leaderM.packId = nextPackId++);
     mem.speedMult = randRange(0.92, 1.08);
   }

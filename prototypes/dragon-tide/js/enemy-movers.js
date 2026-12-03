@@ -2229,6 +2229,7 @@ function damageMover(m, damage, srcX, srcY) {
   if (m._petal) damage *= queenOpenMult();   // 女王花の花びらも、口が閉じている間はほぼ攻撃が通らない（11/17 Shooter「女王花も同様」）
   if (m._fl) damage *= eaterFlowerDamageMult(m);   // v3.147.0（案帳 DT-339）: 竜食い花は閉じている間は硬く、口が開いている間は柔らかい
   damage *= incomingDamageMult(m);   // v1.1.1: 穿つ楔のひび
+  damage /= valhallaEnemyHpMult();   // v3.290.0（DT-642 8回目）: ボスラッシュは時間で敵が硬くなる（ほかは 1）
   // v1.7.0: 関節パーツは殴られた向きへ押し込まれる（HPが減るだけだと置物に見える）
   if (m.def.part === "arm" || m.def.part === "leg") nudgeBehemothPart(m, srcX, srcY, damage);
   // v1.8.0: 脚を全部折られた多脚戦車は無防備（折りきった見返り）

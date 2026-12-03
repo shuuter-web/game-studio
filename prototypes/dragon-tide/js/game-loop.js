@@ -101,6 +101,7 @@ function tick() {
     updateWorldTextFx(wdt);       // v0.79/81: 陥落・逃走の表示
     updateRaiderSpawns(wdt);      // v0.8: 建物枯渇時のレイダー湧き（詰み防止）
     updateBossReinforcements(wdt); // v0.58: 首都が兵を出し続ける（取り巻きを倒しても消化試合にしない）
+    updateValhallaBossRamp(wdt);  // v3.290.0（DT-642 8回目）: ボスラッシュは経った時間で敵が強くなる
     updateEnemyRush(wdt);         // v0.29: 群れ30体以上で定期ラッシュ（ヴァンサバ的）
     updateWindRiders(wdt);        // v3.78.0（案帳 DT-124）: 浮き城の空の風乗りの兵
     updateSkyCarriers(wdt);       // v3.87.0（案帳 DT-124・2回目）: 浮き砦が落ちる

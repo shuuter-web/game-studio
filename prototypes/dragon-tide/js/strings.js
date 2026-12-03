@@ -485,9 +485,10 @@ const STRINGS = {
   valhallaEnemyLabel: { normal: "敵の出方：ふつう", boss: "敵の出方：👑 ボスラッシュ", mob: "敵の出方：⚔ 雑魚ラッシュ" },
   valhallaEnemyNote: {
     normal: "ふつうのランと同じ。押すたびに敵の出方が替わる。",
-    boss: "首都のまわりのほかの町は、始めから廃墟。すぐ首都と戦い、落としたら次の地域の首都へ。",
-    get mob() { return `襲撃隊が約${VALHALLA_MOB_RUSH_INTERVAL}秒ごとに、いつもの${VALHALLA_MOB_RUSH_MULT}倍の数で押し寄せる。前の波が残っていても次が来る。`; },
+    get boss() { return `首都のまわりのほかの町は、始めから廃墟。すぐ首都と戦い、落としたら次の地域の首都へ。${VALHALLA_BOSS_RAMP.stepSeconds}秒ごとに敵が硬く・強くなり、首都の増援が増える（全滅すると少し戻る）。`; },
+    get mob() { return `襲撃隊が約${VALHALLA_MOB_RUSH_INTERVAL}秒ごとに、いつもの${VALHALLA_MOB_RUSH_MULT}倍の数で押し寄せる。前の波が残っていても次が来る。置いて行かれた敵は群れのまわりへ回り込む。`; },
   },
+  valhallaBossRampUp: (step, hp, dmg, reinforce) => `👑 敵が強くなった（${step}段）　硬さ×${hp.toFixed(1)}・攻撃×${dmg.toFixed(1)}・増援×${reinforce.toFixed(2)}`,
   valhallaEnemyShort: { normal: "敵：ふつう", boss: "👑 ボスラッシュ", mob: "⚔ 雑魚ラッシュ" },
   valhallaField: {
     arenaRegions: { name: "挑む場所：選んだ地域をめぐる", desc: "出る地域を自分で選んで、その地域だけをめぐる。" },
@@ -754,9 +755,10 @@ const STRINGS_EN = {
   valhallaEnemyLabel: { normal: "Enemies: normal", boss: "Enemies: 👑 Boss rush", mob: "Enemies: ⚔ Mob rush" },
   valhallaEnemyNote: {
     normal: "Same as a normal run. Tap to switch how enemies appear.",
-    boss: "Every town outside the capital district starts in ruins. Fight the capital at once, then move on to the next capital.",
-    get mob() { return `Raiding parties arrive about every ${VALHALLA_MOB_RUSH_INTERVAL} seconds, ${VALHALLA_MOB_RUSH_MULT}× as many as usual, even if the last wave is still alive.`; },
+    get boss() { return `Every town outside the capital district starts in ruins. Fight the capital at once, then move on to the next capital. Every ${VALHALLA_BOSS_RAMP.stepSeconds} seconds enemies get tougher and stronger and the capital sends more reinforcements (a wipe eases it a little).`; },
+    get mob() { return `Raiding parties arrive about every ${VALHALLA_MOB_RUSH_INTERVAL} seconds, ${VALHALLA_MOB_RUSH_MULT}× as many as usual, even if the last wave is still alive. Enemies left behind circle back around the flock.`; },
   },
+  valhallaBossRampUp: (step, hp, dmg, reinforce) => `👑 Enemies grew stronger (step ${step})  toughness ×${hp.toFixed(1)} · attack ×${dmg.toFixed(1)} · reinforcements ×${reinforce.toFixed(2)}`,
   valhallaEnemyShort: { normal: "Enemies: normal", boss: "👑 Boss rush", mob: "⚔ Mob rush" },
   valhallaField: {
     arenaRegions: { name: "Battlefield: chosen regions", desc: "Pick which regions appear and roam only those." },

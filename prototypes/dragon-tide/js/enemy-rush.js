@@ -90,6 +90,7 @@ function updateEnemyRush(dt) {
   if (gameState !== "playing") return;
   // v3.274.0（DT-642 6回目）: ヴァルハラの雑魚ラッシュ。間隔を縮め、数を増やし、前の波が残っていても（多すぎなければ）次を送る
   const mob = valhallaEnemyMode() === "mob";
+  if (mob) leashValhallaMobRush(dt);   // v3.290.0（DT-642 8回目）: 置いて行かれた敵を群れのまわりへ移す
   const interval = mob ? VALHALLA_MOB_RUSH_INTERVAL : RUSH_INTERVAL;
   const alive = countAliveBoids();
   if (alive < (mob ? 1 : RUSH_FLOCK_THRESHOLD)) { rushTimer = interval; return; }
@@ -450,7 +451,7 @@ function startTierRush() {
         m._trReward = "convoy";
         m.xpValue = TR_CONVOY_XP;
         if (!leader) leader = m;
-        else { m.waypoints = leader.waypoints; m.packId = leader.packId ?? (leader.packId = nextPackId++); }
+        else { m.waypoints = leader.waypoints; m.wpIdx = leader.wpIdx; m.wpDir = leader.wpDir; m.packId = leader.packId ?? (leader.packId = nextPackId++); }
       }
       break;
     }
