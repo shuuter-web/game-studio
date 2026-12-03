@@ -212,6 +212,14 @@ def save_pair(one, species, suffix):
 
 def main():
     for arg in sys.argv[1:]:
+        if arg.startswith("game="):   # game=ball_sparkle … ゲームに入っている段階の絵（DRAGON_PART_SPRITES のキー）を寸法もゲームの値で
+            # DT-656 手直し（12/4 Shooter「今まで通り見本ページを更新してほしい」）: 進化の段階の絵も見本ページに並べるため
+            key = arg[len("game="):]
+            species = key.split("_")[0]
+            one = compose(alias_parts(key), species, None, species_def(species)["noTail"])
+            one.save(os.path.join(CAND, f"preview_{key}.png"), optimize=True)
+            print(f"{arg}: {one.width}x{one.height}")
+            continue
         if ":" in arg:   # ball:A … 見比べの通り A の見本だけを preview_ball_A.png に描く（DT-656 3回目の手直し）
             species, variant = arg.split(":")
             d = species_def(species)
