@@ -26,7 +26,8 @@
 - **Dragon Tide の道具とプレビューの落とし穴** → [`docs/process/dragon-tide-tools.md`](docs/process/dragon-tide-tools.md)
   - 道具：`dt-headless.mjs`（決定的に回して指紋を比べる＝リファクタの前後の確かめ）・`dt-run-stats.mjs`（ランの記録。`--perf` で重い場面）・
     `dt-perf-replay.mjs`（重い場面の再生と CPU の内訳）・`dt-bench.mjs`（攻撃の強さ）・`dt-capital-bench.mjs`（首都の硬さ）・
-    `dt-probe.mjs`（新しい仕掛けの値と絵）・`dt-names.mjs`（名前の表）・`gen_sprite_cloud.py`（クラウドからの画像生成）
+    `dt-probe.mjs`（新しい仕掛けの値と絵）・`dt-names.mjs`（名前の表）・`gen_sprite_cloud.py`（クラウドからの画像生成）・
+    `finish_sprite_requests.py`（ChatGPT に依頼票で頼んだ絵の受け取りと仕上げ。ゲームに入れる絵は原則こちら・DT-688）
   - preview_* でプロトを確かめる前に必ず落とし穴の節を読む（screenshot はタイムアウト・canvas が 0 など）
   - 道具を自前で書く前に、ここに同じものがないかを見る
 - **エージェント一覧・ディレクトリ構造** → [`docs/process/studio-overview.md`](docs/process/studio-overview.md)
