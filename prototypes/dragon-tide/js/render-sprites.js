@@ -1202,70 +1202,71 @@ const DRAGON_PART_SPRITES = {
     wingDrawW: 30,
   },
   // DT-656 手直し（12/4。11/29 Shooter「宝石を埋め込む、というのもやめて、カット宝石の時にカットごとに色が違う感じに。色がカラフルになるのは2進化の時だけ」）:
-  // 進化前の金の有翼スカラベの竜を下絵に、輪郭・墨の線はそのままで全身を大きめのカットの面に描き直した（tools/gen_gem_restyle.py ball <sparkle|jewel> <body|wing> --local）。
+  // 進化前の金の有翼スカラベの竜を見本に、輪郭・頭・脚はそのままで全身を大きめのカットの面にした絵。
+  // DT-656 手直し（12/4 Shooter「無駄作業に逃げずに、ちゃんと使ってください」）: 手続きで塗った絵（v3.292.0）を ChatGPT の画像生成（依頼票 assets/requests/DT-656.md）に差し替えた。
   // 1回目＝金の系統の宝石（シトリン・インペリアル・トパーズ・ヘリオドール・琥珀）を面ごとに替える。2回目＝面ごとに違う色の宝石7色。
   // *_jewel_v1〜v5 は色の並びを変えた絵（GEM_SPARKLE_SPECIES.ball の variants。竜ごとに順に割り当てる＝11/28「2進化では竜ごとに色を変えて塊がカラフルに」）。
-  // 輪郭が進化前と同じなので寸法も同じ
+  // 生成した絵は輪郭が少しずつ違うので、bodyPivot・wingAnchor は tools/sprite_meta.py の実測、肩は進化前の手で測った値を実測の縁のずれだけ動かした値
   ball_sparkle: {
     body: "assets/dragon_ball_sparkle_body.png",
     wing: "assets/dragon_ball_sparkle_wing.png",
-    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
-    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
-    wingAnchor: { x: 319, y: 32.7 },
+    bodyPivot:  { cx: 94.0, cy: 188.7, w: 189, h: 320 },
+    shoulder:   { left: { x: 37, y: 165 }, right: { x: 152, y: 165 } },
+    wingAnchor: { x: 319, y: 47.3 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel: {
     body: "assets/dragon_ball_jewel_body.png",
     wing: "assets/dragon_ball_jewel_wing.png",
-    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
-    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
-    wingAnchor: { x: 319, y: 32.7 },
+    bodyPivot:  { cx: 93.9, cy: 187.9, w: 189, h: 320 },
+    shoulder:   { left: { x: 37, y: 165 }, right: { x: 152, y: 165 } },
+    wingAnchor: { x: 319, y: 37.4 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v1: {
     body: "assets/dragon_ball_jewel_v1_body.png",
     wing: "assets/dragon_ball_jewel_v1_wing.png",
-    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
-    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
-    wingAnchor: { x: 319, y: 32.7 },
+    bodyPivot:  { cx: 93.9, cy: 188.0, w: 189, h: 320 },
+    shoulder:   { left: { x: 37, y: 165 }, right: { x: 152, y: 165 } },
+    wingAnchor: { x: 319, y: 23.6 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v2: {
     body: "assets/dragon_ball_jewel_v2_body.png",
     wing: "assets/dragon_ball_jewel_v2_wing.png",
-    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
-    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
-    wingAnchor: { x: 319, y: 32.7 },
+    bodyPivot:  { cx: 92.9, cy: 188.3, w: 187, h: 320 },
+    shoulder:   { left: { x: 36, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 31.2 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v3: {
     body: "assets/dragon_ball_jewel_v3_body.png",
     wing: "assets/dragon_ball_jewel_v3_wing.png",
-    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
-    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
-    wingAnchor: { x: 319, y: 32.7 },
+    bodyPivot:  { cx: 93.3, cy: 187.8, w: 188, h: 320 },
+    shoulder:   { left: { x: 37, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 42.4 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v4: {
     body: "assets/dragon_ball_jewel_v4_body.png",
     wing: "assets/dragon_ball_jewel_v4_wing.png",
-    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
-    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
-    wingAnchor: { x: 319, y: 32.7 },
+    bodyPivot:  { cx: 93.3, cy: 189.1, w: 188, h: 320 },
+    shoulder:   { left: { x: 37, y: 165 }, right: { x: 151, y: 165 } },
+    wingAnchor: { x: 319, y: 38.9 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
   ball_jewel_v5: {
     body: "assets/dragon_ball_jewel_v5_body.png",
     wing: "assets/dragon_ball_jewel_v5_wing.png",
-    bodyPivot:  { cx: 94.1, cy: 189.6, w: 189, h: 320 },
-    shoulder:   { left: { x: 38, y: 165 }, right: { x: 151, y: 165 } },
-    wingAnchor: { x: 319, y: 32.7 },
+    bodyPivot:  { cx: 93.4, cy: 188.3, w: 188, h: 320 },
+    shoulder:   { left: { x: 36, y: 165 }, right: { x: 152, y: 165 } },
+    wingAnchor: { x: 319, y: 38.8 },
     bodyDrawH: 27,
     wingDrawW: 30,
   },
@@ -2057,7 +2058,7 @@ const GEM_SPARKLE_SPECIALS = {
 // v3.261.0（DT-664「光線竜は水晶の部分が増えて光る方向で」）: glowSrc＝光を入れる形を胴の形ではなく別の絵（水晶の所だけ白い絵。
 // tools/gen_gem_ornaments.py の ray_glow_mask）にする。紺の装甲は光らない。面も細かく（水晶の柱が細いので）
 const GEM_SPARKLE_MASK = { gargoyle: { maskCut: 3.0, maskRegrow: 1.5 },
-  ball_sparkle: { facetSize: 40 },   // DT-656 手直し（12/4）: 全身のカットの面が大きい（tools/gen_gem_restyle.py の BALL_FACET）ので、光る面も大きく
+  ball_sparkle: { facetSize: 40 },   // DT-656 手直し（12/4）: 全身のカットの面が大きい（生成した絵も面は大きい）ので、光る面も大きく
   ball_jewel: { facetSize: 40 },
   ball_jewel_v1: { facetSize: 40 },
   ball_jewel_v2: { facetSize: 40 },
