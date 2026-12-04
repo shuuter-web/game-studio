@@ -405,12 +405,17 @@ function autoplayBestCard(defs) {
   return best;
 }
 
+/** v3.298.0（案帳 DT-690）: 壊すと卵を落とす建物か（卵持ちの建物・穀倉・まだ開けていない竜檻。towns.js の落とす条件と同じ） */
+function autoplayEggHolder(b) {
+  return b.isEggBearer || b._townRole === "granary" || (b._townRole === "dragonCage" && !b._cageOpened);
+}
+
 /** 強い町（格上の街・要塞都市）の建物か */
 function autoplayStrongBuilding(b) { return b._fixedTier != null || (b._tierOffset || 0) > 0; }
 
 /**
  * 次の1本で何をするか。{ kind: "retreat"|"egg"|"target", x, y, t? }
- * 退く（立っている竜が減った・大きい敵が近い）→ 卵を拾う → 建物を狙う（近くて弱い所から。首都は群れが育ってから）
+ * 退く（立っている竜が減った・大きい敵が近い）→ 卵を拾う・卵を落とす建物を壊す（近いほう）→ 建物を狙う（近くて弱い所から。首都は群れが育ってから）
  */
 function autoplayPlan(c) {
   let standing = 0, total = 0;
@@ -482,6 +487,29 @@ function autoplayPlan(c) {
       if (d >= bossD || ((eggWx[e] - c.x) * bdx + (eggWy[e] - c.y) * bdy) / (d * bossD) < eggCos) continue;
     }
     ed = d2; egg = e;
+  }
+  // v3.298.0（案帳 DT-690・Shooter「落ちている卵も建物の卵もあまり変わらないので、卵持ちの建物も狙うように」）:
+  // 卵を落とす建物（卵持ちの建物・穀倉・まだ開けていない竜檻）も、落ちている卵と同じ距離・同じ向きの決まりで見て、
+  // いちばん近いものへ向かう。建物なら壊しに行く（落ちた卵は次の1本で拾う）。
+  // 建物を狙うときと同じ理由で、群れが小さいうちの強い町・前哨堡のそば・首都を狙う前の首都のそばの卵持ちは見ない（寄ると落とされる）
+  let holder = null;
+  for (let k = 0; eggsOn && k < settlements.length; k++) {
+    const b = settlements[k];
+    if (!b || b.fallen || b.isBoss || b._isWall || !autoplayEggHolder(b)) continue;
+    const d2 = dist2(b.wx, b.wy, c.x, c.y);
+    if (d2 >= ed) continue;
+    if (bossOk && d2 > AUTO_BOSS_EGG_NEAR * AUTO_BOSS_EGG_NEAR) {
+      const d = Math.sqrt(d2);
+      if (d >= bossD || ((b.wx - c.x) * bdx + (b.wy - c.y) * bdy) / (d * bossD) < eggCos) continue;
+    }
+    if (small && autoplayStrongBuilding(b) && valhallaAi("strongAvoid")) continue;
+    if (ramparts.length && ramparts.some(r => r !== b && dist2(r.wx, r.wy, b.wx, b.wy) < AUTO_RAMPART_R * AUTO_RAMPART_R)) continue;
+    if (!bossOk && boss && !boss.fallen && dist2(b.wx, b.wy, boss.wx, boss.wy) < AUTO_BOSS_AVOID_R * AUTO_BOSS_AVOID_R) continue;
+    ed = d2; holder = b;
+  }
+  if (holder) {
+    if (holder._crab) { const lead = autoplayCrabLead(holder, c); return { kind: "target", x: lead.wx, y: lead.wy, t: lead }; }
+    return { kind: "target", x: holder.wx, y: holder.wy, t: holder };
   }
   if (egg >= 0) return { kind: "egg", x: eggWx[egg], y: eggWy[egg] };
   // 首都へ向かう途中の町：首都の方角±30°・首都より手前の、陥落していない町はついでに落とす（DT-646 手直し）
