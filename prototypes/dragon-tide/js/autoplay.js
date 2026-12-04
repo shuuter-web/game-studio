@@ -80,7 +80,17 @@ const AUTO_RAIL_BOSS_LEAD_MAX_S  = 12;   // 先読みの上限（遠すぎると
 const AUTO_RAIL_BOSS_STROKE_S    = 1.2;  // 列車を狙っている間の線の引き直し間隔（輪を列車に付いて行かせる）
 const AUTO_RAIL_BOSS_PICK_P      = 1;    // 列車を狙ってよいとき、列車を選ぶ割合（ふつうの首都は AUTO_BOSS_PICK_P）
 
-const autoplay = { wait: 0, strokeWait: 0, stageKey: -1, species: "fire", showUi: false, retreating: false, choiceWait: 0 };
+const autoplay = { wait: 0, strokeWait: 0, stageKey: -1, species: "fire", showUi: false, retreating: false, choiceWait: 0, wispOwnStroke: false };
+// v3.299.0（案帳 DT-691・Shooter「鬼火のオートがあまり上手く動かない。丸いやつのまま動かなかったり、逃げる時に同じ場所を何度もなぞったりする」）:
+// 鬼火は群れが飛ばず、灯の列が描いた線の上を尺取りで進み、線の終わりで止まる（dragon-species.js の stepWisp）。ほかの竜種向けの線の引き方が合わなかった：
+// ・輪で囲むと、灯の焼く半径（WISP_BURN_R）は輪の半径より小さく真ん中の建物に届かず、建物が残るので同じ所に輪を引き直し続けた（丸いまま動かない）
+// ・線を群れの重心から引いていた。鬼火は新しい線の始まりへ列が移り直すので、先頭が通った所を重心からなぞり直し、
+//   退く線（1.4秒ごと）では列が先へ着く前に引き直して、同じ所を何度もなぞった
+// そこで鬼火だけ、線を列の先頭から引き、建物は輪で囲まずに突き抜ける線で焼き、列が線の終わりに着いたらすぐ次の線を引く
+const AUTO_WISP_OVERSHOOT    = 120;    // 鬼火が建物を突き抜けて先へ伸ばす長さ（px。灯の列が建物の上を通り切るように）
+const AUTO_WISP_IDLE_S       = 0.25;   // 灯の列が線の終わりに着いたら、この秒で次の線を引く（止まったままにしない）
+const AUTO_WISP_TRAVEL_FRAC  = 0.8;    // 建物・卵へ向かう線は、列の先頭がこの割合まで進むまで引き直さない（途中で向きを変えてジグザグにしない）
+
 const AUTO_SPECIES_RANDOM = "random";   // v3.123.0: 竜の一覧で「ランダム」を選んだ＝ランのたびに解放済みからランダム
 
 try { autoplay.showUi = localStorage.getItem(AUTO_UI_STORE_KEY) === "1"; } catch (e) { autoplay.showUi = false; }
@@ -313,6 +323,7 @@ function updateAutoplay(dt) {
   const stageKey = runStageIndex * 100 + runShape;
   if (stageKey !== autoplay.stageKey) { autoplay.stageKey = stageKey; autoplay.strokeWait = AUTO_STAGE_START_WAIT_S; }
   if (wipeShowTimer > 0) return;   // 全滅の見せ場では動かさない
+  autoplayWispIdleCut();   // v3.299.0（DT-691）
   autoplay.strokeWait -= dt;
   if (autoplay.strokeWait > 0) return;
   autoplay.strokeWait = (AUTO_STROKE_MIN_S + autoRandom() * (AUTO_STROKE_MAX_S - AUTO_STROKE_MIN_S)) * 100 / valhallaAi("tempo");   // v3.257.0: tempo はヴァルハラの AI の性向（既定 100）
@@ -360,10 +371,11 @@ function updateAssist(dt) {
   }
   autoplay.choiceWait = ASSIST_CHOICE_WAIT_S;
   if (gameState !== "playing" || upgradeCardsVisible || perkOfferVisible) return;
-  if (isDrawing || inputMode === "TAP_PENDING") { autoplay.strokeWait = ASSIST_HANDS_OFF_S; return; }   // 指が乗っている＝プレイヤーの線
+  if (isDrawing || inputMode === "TAP_PENDING") { autoplay.strokeWait = ASSIST_HANDS_OFF_S; autoplay.wispOwnStroke = false; return; }   // 指が乗っている＝プレイヤーの線（DT-691: その線は鬼火の早めの引き直しで上書きしない）
   const stageKey = runStageIndex * 100 + runShape;
   if (stageKey !== autoplay.stageKey) { autoplay.stageKey = stageKey; autoplay.strokeWait = AUTO_STAGE_START_WAIT_S; }
   if (wipeShowTimer > 0) return;
+  autoplayWispIdleCut();   // v3.299.0（DT-691）
   autoplay.strokeWait -= dt;
   if (autoplay.strokeWait > 0) return;
   autoplay.strokeWait = (AUTO_STROKE_MIN_S + autoRandom() * (AUTO_STROKE_MAX_S - AUTO_STROKE_MIN_S)) * 100 / valhallaAi("tempo");   // v3.257.0: tempo はヴァルハラの AI の性向（既定 100）
@@ -598,10 +610,28 @@ function autoplayCrabLead(b, c) {
   return { wx: b.wx + lx * side * d, wy: b.wy + ly * side * d, radius: b.radius };
 }
 
+/** v3.299.0（DT-691）: 鬼火の灯の列の先頭（いちばん新しい灯）。線はここから引く */
+function autoplayWispHead() {
+  const front = wisp.lamps[wisp.lamps.length - 1];
+  return { x: front.x, y: front.y };
+}
+
+/**
+ * v3.299.0（DT-691）: 鬼火の列が AI の引いた線の終わりに着いていたら、すぐ次の線を引く（線の終わりで止まったままにしない）。
+ * 半オートでプレイヤーが引いた線は上書きしない（wispOwnStroke はプレイヤーが触ると false になる）
+ */
+function autoplayWispIdleCut() {
+  if (!autoplay.wispOwnStroke || !wispActive() || !wisp || wisp.stroke.length === 0) return;
+  const next = wisp.arc < 0 ? 0 : wisp.arc + WISP_GAP;
+  if (next > wisp.stroke[wisp.stroke.length - 1].c) autoplay.strokeWait = Math.min(autoplay.strokeWait, AUTO_WISP_IDLE_S);
+}
+
 /** 線を1本引く（人の指と同じ入口を通す。1フレームで描き終える） */
 function autoplayStroke() {
-  const c = calcFriendlyCentroid();
+  const wispOn = wispActive() && !!wisp;
+  const c = wispOn ? autoplayWispHead() : calcFriendlyCentroid();   // v3.299.0（DT-691）: 鬼火は列の先頭から考えて引く
   const plan = autoplayPlan(c);
+  autoplay.wispOwnStroke = wispOn;
   autoplay.retreating = !!plan && plan.kind === "retreat";   // 殻竜は退くときだけこもる（updateShell）
   if (!plan) return;
   const t = plan.t;   // 狙う建物（退く・卵のときは無い）
@@ -613,6 +643,11 @@ function autoplayStroke() {
     const len = plan.kind === "egg" ? d + AUTO_EGG_OVERSHOOT : d, n = Math.max(2, Math.ceil(len / AUTO_LOOP_STEP_PX));
     for (let k = 0; k <= n; k++) pts.push({ x: c.x + dx / d * len * k / n, y: c.y + dy / d * len * k / n });
     if (plan.kind === "retreat") autoplay.strokeWait = Math.min(autoplay.strokeWait, AUTO_RETREAT_STROKE_S);
+  } else if (wispOn) {
+    // v3.299.0（DT-691）: 鬼火は輪で囲まず、列の先頭から建物の上を突き抜けて先まで（灯の焼く半径が小さく、輪では真ん中に届かない）
+    const dx = t.wx - c.x, dy = t.wy - c.y, d = Math.hypot(dx, dy) || 1;
+    const len = d + (t.radius || 0) + AUTO_WISP_OVERSHOOT, n = Math.max(2, Math.ceil(len / AUTO_LOOP_STEP_PX));
+    for (let k = 0; k <= n; k++) pts.push({ x: c.x + dx / d * len * k / n, y: c.y + dy / d * len * k / n });
   } else if (autoRandom() < valhallaAi("sweep") / 100) {
     // 薙ぐ：群れから建物を突き抜けて先まで
     const dx = t.wx - c.x, dy = t.wy - c.y, d = Math.hypot(dx, dy) || 1;
@@ -626,6 +661,12 @@ function autoplayStroke() {
     for (let k = 0; k <= n; k++) { const a = a0 + dir * Math.PI * 2 * k / n; pts.push({ x: t.wx + Math.cos(a) * r, y: t.wy + Math.sin(a) * r }); }
   }
   for (const p of pts) { p.x = Math.max(0, Math.min(WORLD_W, p.x)); p.y = Math.max(0, Math.min(WORLD_H, p.y)); }
+  // v3.299.0（DT-691）: 鬼火は、建物・卵へ向かう線の大半を列が進み終えるまで引き直さない（退く線は短い間隔のまま。先頭から引くのでなぞり直さない）
+  if (wispOn && plan.kind !== "retreat") {
+    let len = 0;
+    for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
+    autoplay.strokeWait = Math.max(autoplay.strokeWait, len * AUTO_WISP_TRAVEL_FRAC * effFireIntervalMult("wisp") / WISP_SPEED);
+  }
   const now = performance.now();
   const s0 = worldToScreen(pts[0].x, pts[0].y);
   inputEnd();

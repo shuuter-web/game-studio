@@ -20,7 +20,9 @@ const shot = arg("shot", ""), setup = arg("setup", ""), each = arg("each", ""), 
 const STEP_MS = 16;
 
 const { browser, page, errors } = await openGame({ file, seed: arg("seed", "4242") });
-await page.evaluate((sp) => { startAutoplay(sp); }, arg("species", "fire"));
+// DT-691: 解放していない竜種も調べられるよう、dt-run-stats.mjs と同じく竜種を決めてからランを直接始める
+// （オートプレイの竜種選びは解放済みの竜種からしか選ばず、指定と違う竜種で回ってしまうため）
+await page.evaluate((sp) => { startAutoplay(sp); if (SPECIES_CHOICES.some((ch) => ch.species === sp)) beginRun(sp); }, arg("species", "fire"));
 for (let guard = 0; !(await page.evaluate(() => gameState === "playing")); guard++) {
   if (guard > 5000) throw new Error("ランが始まらなかった");
   await page.evaluate((ms) => window.__dtStep(ms), STEP_MS);
