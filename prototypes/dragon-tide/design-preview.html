@@ -54,9 +54,9 @@ code{font-size:12px}
 組み方はゲームと同じ（胴の高さ・翼の幅・肩に翼の付け根・翼を胴の上・尻尾はゲームが描く1本。塊竜・鬼火はゲームが尻尾を描かない竜種なので尻尾は絵の中）。
 絵は <code>tools/gen_dragon_design.py &lt;竜種&gt; &lt;body|wing&gt;</code>、並べた絵は <code>tools/compose_design_preview.py</code>。</p>
 <nav><a href="#ball">塊竜</a> <a href="#mole">土竜</a> <a href="#magnet">念竜</a> <a href="#twin">双子竜</a> <a href="#spirit">霊竜</a> <a href="#flail">鉄鎖竜</a> <a href="#whale">鯨竜</a> <a href="#cannon">砲撃竜</a> <a href="#ray">光線竜</a></nav>
-<section id="ball"><h2>塊竜（ball）— 進化前・1回目の進化・2回目の進化（12/4 DT-656 手直し・v3.292.0）</h2><p class="d">ゲームに入っている塊竜の3段階です（ゲームと同じ寸法・翼の付け根で組んだ絵。塊竜はゲームが尻尾を描かない竜種なので尻尾なし）。
+<section id="ball"><h2>塊竜（ball）— 進化前・1回目の進化・2回目の進化（12/4 DT-656 手直し・v3.294.0）</h2><p class="d">ゲームに入っている塊竜の3段階です（ゲームと同じ寸法・翼の付け根で組んだ絵。塊竜はゲームが尻尾を描かない竜種なので尻尾なし）。
 進化前は 12/3 に「Aでお願いします」で決めた金の有翼スカラベの竜（v3.287.0）。1回目・2回目の進化は、11/29「宝石を埋め込むのはやめて、カット宝石の時にカットごとに色が違う感じに。カラフルは2進化の時だけ」のとおり、進化前の輪郭・墨の線・太陽の紋はそのままで全身を大きめのカットの面にしました。
-<strong>1回目・2回目の進化の絵は画像生成ではなく、進化前の絵をもとに手続き（プログラム）で面を切って塗った絵です</strong>（<code>tools/gen_gem_restyle.py ball &lt;sparkle|jewel&gt; &lt;body|wing&gt; --local</code>）。</p>
+<strong>1回目・2回目の進化の絵は画像生成です</strong>（12/4 ChatGPT に依頼票 <code>assets/requests/DT-656.md</code> で頼み、<code>tools/finish_sprite_requests.py</code> で仕上げた。進化前の絵を見本に付けて輪郭・頭・脚を引き継いでいる。v3.292.0 までの手続き（プログラム）で面を塗った絵から差し替え）。</p>
 <div class="row">
 <figure><img src="assets/design_candidates/preview_ball_A.png" alt=""><figcaption>進化前（金の有翼スカラベの竜）</figcaption></figure>
 <figure><img src="assets/design_candidates/preview_ball_sparkle.png" alt=""><figcaption>1回目の進化：面ごとに金の系統の宝石（シトリン・インペリアル・トパーズ・ヘリオドール・琥珀）。カラフルにしない</figcaption></figure>
