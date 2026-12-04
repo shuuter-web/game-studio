@@ -11,6 +11,10 @@
 // rarity: common(重み10) / rare(重み4) / star(重み3・進化)。orb はプール枯渇時の補充専用。
 // weapon: 指定があると「現在の武器タイプが一致するときのみ」出現（仕様 §5.4-B）。
 // targetWeapon: ★進化カード。現在と同タイプは出現せず、minLevel 以上で解禁（§5.4-C）。
+// 特殊個体の加入カード（specialJoin）を1ランで選べる回数。
+// 案帳 DT-689 手直し（Shooter「同一種類に3体の上限…それもなくしたい。どの特殊個体も最大20入れられるように」）: 3 → 上限なし。
+// 同じ種類でも、止めるのは特殊個体の枠（effSpecialSlots）だけにする。回数で絞りたくなったらここを数にする
+const SPECIAL_JOIN_MAX_PICKS = Infinity;
 const CARD_DEFS = [
   // A. 群れ強化
   { id: "scale",     icon: "\u{1F6E1}️", rarity: "common", max: 4 },
@@ -26,35 +30,35 @@ const CARD_DEFS = [
   // motherUnlock がラン内の解禁スイッチ。mother:true の強化2枚はこれを取った後のみプールに乗る。
   // v0.93: 解禁カードをやめ、**極光という特殊個体の加入**に変えた。
   // 他の特殊個体と同じ枠を使うので、max 1（極光は2匹居ても意味がない）。
-  { id: "sp_rainbow",   icon: "\u{1F308}", rarity: "star", max: 3, specialJoin: SPECIAL_RAINBOW, weight: 6 },   // v3.10.0: 他と同じ max 3
+  { id: "sp_rainbow",   icon: "\u{1F308}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_RAINBOW, weight: 6 },   // v3.10.0: 他と同じ max。DT-689 手直し: 他と同じく回数の上限なし
   // E. 特殊個体（v0.85）。specialJoin は「1匹加入させる★カード」で、
-  // 連れ歩ける数（effSpecialSlots）に達したらプールから消える。
+  // 連れ歩ける数（effSpecialSlots）に達したらプールから消える（DT-689 手直しから、同じ種類の回数の上限は無い）。
   // specialOf の強化カードは「その種類を連れているときだけ」出る（空振りを作らない）。
-  { id: "sp_beacon",  icon: "\u{1F526}", rarity: "star", max: 3, specialJoin: SPECIAL_BEACON, weight: 6 },
-  { id: "sp_heavy",   icon: "\u{1FAA8}", rarity: "star", max: 3, specialJoin: SPECIAL_HEAVY, weight: 6 },
-  { id: "sp_deflect", icon: "\u{1F300}", rarity: "star", max: 3, specialJoin: SPECIAL_DEFLECT, weight: 6 },
-  { id: "sp_mecha",         icon: "\u{1F680}", rarity: "star", max: 3, specialJoin: SPECIAL_MECHA, weight: 6 },
-  { id: "sp_wake",          icon: "\u{1F4A8}", rarity: "star", max: 3, specialJoin: SPECIAL_WAKE, weight: 6 },
-  { id: "sp_wedge",         icon: "\u{1FA93}", rarity: "star", max: 3, specialJoin: SPECIAL_WEDGE, weight: 6 },
+  { id: "sp_beacon",  icon: "\u{1F526}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_BEACON, weight: 6 },
+  { id: "sp_heavy",   icon: "\u{1FAA8}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_HEAVY, weight: 6 },
+  { id: "sp_deflect", icon: "\u{1F300}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_DEFLECT, weight: 6 },
+  { id: "sp_mecha",         icon: "\u{1F680}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_MECHA, weight: 6 },
+  { id: "sp_wake",          icon: "\u{1F4A8}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_WAKE, weight: 6 },
+  { id: "sp_wedge",         icon: "\u{1FA93}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_WEDGE, weight: 6 },
   // v3.8.0
-  { id: "sp_heal",          icon: "\u{1F49A}", rarity: "star", max: 3, specialJoin: SPECIAL_HEAL, weight: 6 },
-  { id: "sp_frost",         icon: "\u{1F32B}\uFE0F", rarity: "star", max: 3, specialJoin: SPECIAL_FROST, weight: 6 },
+  { id: "sp_heal",          icon: "\u{1F49A}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_HEAL, weight: 6 },
+  { id: "sp_frost",         icon: "\u{1F32B}\uFE0F", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_FROST, weight: 6 },
   // v3.31.0
   // v3.40.0: 「鉄鎖」は竜種（鉄鎖竜）になったので、特殊個体としては加わらない…としていたが、
   // v3.130.0（案帳 DT-550・Shooter「両方あっても面白いと思うので、ゲーム内でも出るように」）: 特殊個体の鉄鎖を戻した。
   // 鉄鎖竜の鉄球（群れで1つ・flailBall）と特殊個体の鉄球（1体に1つ・chainBalls）は別の仕組みなので両方出る
-  { id: "sp_chain",         icon: "\u26D3\uFE0F", rarity: "star", max: 3, specialJoin: SPECIAL_CHAIN, weight: 6 },
-  { id: "sp_drum",          icon: "\u{1F941}", rarity: "star", max: 3, specialJoin: SPECIAL_DRUM, weight: 6 },
-  { id: "sp_aim",           icon: "\u{1F446}", rarity: "star", max: 3, specialJoin: SPECIAL_AIM, weight: 6 },   // v3.64.0
-  { id: "sp_recall",        icon: "\u{1FA83}", rarity: "star", max: 3, specialJoin: SPECIAL_RECALL, weight: 6 },   // v3.72.0
-  { id: "sp_hush",          icon: "\u{1F92B}", rarity: "star", max: 3, specialJoin: SPECIAL_HUSH, weight: 6 },    // v3.92.0（DT-163）
+  { id: "sp_chain",         icon: "\u26D3\uFE0F", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_CHAIN, weight: 6 },
+  { id: "sp_drum",          icon: "\u{1F941}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_DRUM, weight: 6 },
+  { id: "sp_aim",           icon: "\u{1F446}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_AIM, weight: 6 },   // v3.64.0
+  { id: "sp_recall",        icon: "\u{1FA83}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_RECALL, weight: 6 },   // v3.72.0
+  { id: "sp_hush",          icon: "\u{1F92B}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_HUSH, weight: 6 },    // v3.92.0（DT-163）
   // v3.140.0（案帳 DT-578・Shooter「籠る殻、束ね陣、広げ陣は特殊個体をやめてアーティファクトに」）: この3体は加わらない。
   // 効果はアーティファクト（f_shell・f_bundle・f_scatter）へ。SPECIAL_DEFS と進化の定義は途中セーブの互換のため残す
   // v3.119.0（DT-172 手直し・Shooter「この効果は特殊個体ではなくレア強化カードの効果に」）: 賽振りは加わらない。サイコロはレアの強化カード「博打の賽」（f_dice）へ。定義は途中セーブの互換のため残す
-  { id: "sp_barrier",       icon: "\u{1F6A7}", rarity: "star", max: 3, specialJoin: SPECIAL_BARRIER, weight: 6 },   // v3.96.0（DT-211）
-  { id: "sp_skybow",        icon: "\u{1F3F9}", rarity: "star", max: 3, specialJoin: SPECIAL_SKYBOW, weight: 6 },   // v3.95.0（DT-184）
-  { id: "sp_broadside",     icon: "\u26F5", rarity: "star", max: 3, specialJoin: SPECIAL_BROADSIDE, weight: 6 },   // v3.142.0（DT-351）
-  { id: "sp_spirit",        icon: "\u{1F56F}\uFE0F", rarity: "star", max: 3, specialJoin: SPECIAL_SPIRIT, weight: 6 },   // 案帳 DT-673: 弔い火
+  { id: "sp_barrier",       icon: "\u{1F6A7}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_BARRIER, weight: 6 },   // v3.96.0（DT-211）
+  { id: "sp_skybow",        icon: "\u{1F3F9}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_SKYBOW, weight: 6 },   // v3.95.0（DT-184）
+  { id: "sp_broadside",     icon: "\u26F5", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_BROADSIDE, weight: 6 },   // v3.142.0（DT-351）
+  { id: "sp_spirit",        icon: "\u{1F56F}\uFE0F", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_SPIRIT, weight: 6 },   // 案帳 DT-673: 弔い火
   // v3.228.0（案帳 DT-635 手直し・Shooter「消して良い」）: 不採用だった「結び竜」（v3.46.2）の定義を消した。番号 13 は空き番のまま使わない
   // v3.1.0: 突進（一斉突撃と5枚）・ブレス角（見渡す顎）・速度（疾風）は竜種の個性に移した
 ];

@@ -614,6 +614,7 @@ const STRINGS = {
   ebbReadyText: "退き潮 ◎",   // v3.140.0（DT-417）: 次の退き潮が使えるようになった知らせ
   perkCardArtifact: "アーティファクト",   // v3.124.0（案帳 DT-539）: 旧レア・旧激レア
   perkCardStageOnly: "ステージ限定",   // 案帳 DT-511
+  joinNth: (n) => `${n}体目`,   // DT-689 手直し: 加入カードの右上。同じ種類の何体目として加わるか（回数の上限「2/3」の代わり）
   perkOfferTitleArtifact: "アーティファクト",   // v3.124.0（DT-539）: 時間を止めて中央に出すときの見出し
   levelUpSpecialSub: "",   // DT-502 手直し: 選択肢の外の説明文はカット（種類はカードの中の札で出す）
   // DT-502 手直し（Shooter「選択肢の中にあった『特殊個体の追加』『特殊個体の進化』みたいな表示を戻して」）
@@ -1148,6 +1149,7 @@ const STRINGS_EN = {
   ebbReadyText: "Ebb ◎",
   perkCardArtifact: "Artifact",
   perkCardStageOnly: "This stage only",
+  joinNth: (n) => `#${n}`,
   perkOfferTitleArtifact: "Artifact",
   spOptionTag: (def) => def.specialJoin !== undefined ? "New special"
                       : def.tag === "fuse" ? "★ Special fusion"
