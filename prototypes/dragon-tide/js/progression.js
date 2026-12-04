@@ -177,7 +177,8 @@ function levelUpFallback() {
 }
 /** いま加入の選択肢に出せる特殊個体のカード。枠がいっぱいなら無し。
  *  案帳 DT-689（Shooter「同じ個体の2体目以降も出るようにしてほしい」）: すでに連れている種類も出す
- *  （v3.140.0・DT-578 で入れた「すでにいる個体は除外」をやめた）。同じ種類のカードはこれまでどおり max（3）回まで */
+ *  （v3.140.0・DT-578 で入れた「すでにいる個体は除外」をやめた）。
+ *  DT-689 手直し: 同じ種類の回数の上限（max 3）もやめた（SPECIAL_JOIN_MAX_PICKS）。止めるのは枠だけ */
 function specialJoinPool() {
   if (runSpecials.length >= effSpecialSlots()) return [];
   return CARD_DEFS.filter(d => d.specialJoin && takenCount(d.id) < d.max && !runBanished.has(d.id) && isSpecialUnlocked(d.specialJoin));

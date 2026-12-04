@@ -48,7 +48,9 @@ function openNextPerkOffer() {
       `<span class="fo-name"></span><span class="fo-desc"></span></span>` +
       (def.artifact ? `<span class="fo-rare">${STRINGS.perkCardArtifact}</span>` : "") +
       (def.stageOnly ? `<span class="fo-stageonly">${STRINGS.perkCardStageOnly}</span>` : "") +
-      (def.max / (def.boost || 1) > 1 && def.max !== Infinity ? `<span class="fo-stack">${perkPicks(def, have) + 1}/${def.max / (def.boost || 1)}</span>` : "");
+      (def.max / (def.boost || 1) > 1 && def.max !== Infinity ? `<span class="fo-stack">${perkPicks(def, have) + 1}/${def.max / (def.boost || 1)}</span>` : "") +
+      // DT-689 手直し: 加入カードは回数の上限が無くなったので「2/3」の代わりに、すでに連れている種類なら何体目として加わるかを出す
+      (def.specialJoin !== undefined && runSpecials.includes(def.specialJoin) ? `<span class="fo-stack">${STRINGS.joinNth(runSpecials.filter(k => k === def.specialJoin).length + 1)}</span>` : "");
     btn.querySelector(".fo-name").textContent = text.name;
     btn.querySelector(".fo-desc").textContent = text.desc;
     // v3.152.0（DT-584・Shooter「進化のアイコンはアイコンではなくその竜の絵に」）: 特殊個体の追加・進化・合成・突然変異のカードは、絵文字の代わりにその特殊個体の絵
