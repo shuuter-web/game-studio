@@ -1405,8 +1405,8 @@ const DRAGON_PART_SPRITES = {
     turretAt:    { x: 115, y: 165 },
     turretScale: 0.85,
   },
-  // DT-663: 宝石の砲撃竜（茶水晶＝ウイスキー色のスモーキー・クォーツ）。原石・全身カットは画像生成の前払いが尽きていたので、
-  // tools/gen_gem_procedural.py で手順で作った仮の絵（輪郭は本デザインのまま。生成が使えるようになったら tools/gen_gem_restyle.py で描き直す）。
+  // DT-663: 宝石の砲撃竜（茶水晶＝ウイスキー色のスモーキー・クォーツ）。DT-678: 原石・全身カットは ChatGPT に依頼票（assets/requests/DT-678.md）で
+  // 描いてもらった絵（DT-663 の手順で作った仮の絵を置き換えた。輪郭は本デザインのままなので寸法・軸はそのまま。絵の大きさも本デザインにそろえている）。
   // 砲塔も段階ごとの絵（砲身は黒いスピネル・砲口の帯は赤いガーネットのまま）。2回目の進化は tools/gen_gem_ornaments.py（胴の左右に 56 の余白・砲塔の上に 30 の余白）
   cannon_rough: {
     body: "assets/dragon_cannon_rough_body.png",
