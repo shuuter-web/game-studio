@@ -113,6 +113,42 @@ function paintBuildingTile(bctx, bounds) {
 }
 
 // -----------------------------------------------------------------
+// v3.313.0（案帳 DT-695・Shooter「キノコの家や荒れ地の岩には影があるのに、普通の建物には影がありません。
+// キノコの家の影くらい地味なもので良いので」「動く敵にも適宜」「竜には不要」）: 建物と動く敵の地面の影。
+// 絵と同じ形の黒い影（シルエット）を少し大きくして右下へずらし、キノコの家の影と同じ濃さで敷く。
+// 大きさ・ずれ・濃さはキノコの家の影（笠の1.11倍の楕円を、半径の0.13・0.18だけ右下へ）と同じ割合にした。
+// 少し大きくするのは、ずらすだけだと絵の縁の暗い線に影が埋もれて見えないため（キノコの家も影が笠の周りに細くのぞく）。
+// なぜ：v0.8 から建物の下に楕円の影を敷いていたが、絵（半径の2.3倍の幅）のほうが大きく、影がまるごと絵に隠れて見えていなかった。
+// 楕円を大きくすると四角い家や細長い絵からはみ出して形が合わないので、絵そのものの形で影を作る。
+// 見た目だけ（乱数も状態も使わない）。建物は建物レイヤーのタイルに焼くので、毎フレームの描く重さは増えない。
+// -----------------------------------------------------------------
+const GROUND_SHADOW_ALPHA    = 0.3;    // 影の濃さ（キノコの家の影と同じ）
+const GROUND_SHADOW_GROW     = 1.11;   // 影の大きさ（絵に掛ける）
+const GROUND_SHADOW_SHIFT_X  = 0.13;   // 影の右へのずれ（半径に掛ける）
+const GROUND_SHADOW_SHIFT_Y  = 0.18;   // 影の下へのずれ（半径に掛ける）
+const GROUND_SHADOW_SIZE_MAX = 160;    // 影の絵の長辺（px）。影はぼやけてよいので小さく持つ（メモリを抑える）
+const _groundShadowCache = new WeakMap();   // 元の絵 → 黒いシルエットの canvas
+
+/** 絵の形をした黒いシルエット（不透明度は元の絵のまま）。絵ごとに1回だけ作る */
+function groundShadowOf(img) {
+  const cached = _groundShadowCache.get(img);
+  if (cached) return cached;
+  const srcW = img.naturalWidth || img.width, srcH = img.naturalHeight || img.height;
+  if (!srcW || !srcH) return null;
+  const scale = Math.min(1, GROUND_SHADOW_SIZE_MAX / Math.max(srcW, srcH));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(srcW * scale));
+  canvas.height = Math.max(1, Math.round(srcH * scale));
+  const c = canvas.getContext("2d");
+  c.drawImage(img, 0, 0, canvas.width, canvas.height);
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = "#000000";
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  _groundShadowCache.set(img, canvas);
+  return canvas;
+}
+
+// -----------------------------------------------------------------
 // v0.9: 建物スプライトのティント（無彩色スプライト × 建物色 = 時代ごとの街並み）
 // multiply で着色 → destination-in で元の透明度を復元する定番レシピ。
 // キャッシュは (サイズ, 色) 単位。1ステージで使う色は十数種なので小さく収まる。
@@ -213,8 +249,13 @@ function drawSettlementOnLayer(bctx, settlement) {
   // v3.130.0（案帳 DT-551）: 増えるキノコの里の家はキノコの家（落とすと灰色にしぼむ）
   if (isMushroomHouse(settlement)) { drawMushroomHouseOnLayer(bctx, settlement); bctx.restore(); return; }
 
+  // v0.9: 建物スプライトが使えるならティントして描画
+  const spriteKey  = settlement.fallen ? null : buildingSpriteKeyFor(settlement);
+  const tinted     = spriteKey ? getTintedBuildingSprite(spriteKey, color) : null;
+
   // v0.8: ドロップシャドウ（立体感）。瓦礫と城壁・ボスには不要
-  if (!settlement.fallen && !settlement._isWall && !settlement.isBoss) {
+  // v3.313.0（DT-695）: 絵で描く建物は絵の形の影（下の tinted の分かれ道）。楕円は絵の無い図形の建物だけ
+  if (!tinted && !settlement.fallen && !settlement._isWall && !settlement.isBoss) {
     bctx.globalAlpha = 0.30;
     bctx.fillStyle = "#000000";
     bctx.beginPath();
@@ -227,9 +268,6 @@ function drawSettlementOnLayer(bctx, settlement) {
     bctx.globalAlpha = alpha;
   }
 
-  // v0.9: 建物スプライトが使えるならティントして描画
-  const spriteKey  = settlement.fallen ? null : buildingSpriteKeyFor(settlement);
-  const tinted     = spriteKey ? getTintedBuildingSprite(spriteKey, color) : null;
   // v0.9.1: 陥落建物は廃墟スプライト（城壁セグメントだけは従来の瓦礫ベクター）
   const ruinImg    = (settlement.fallen && !settlement._isWall) ? buildingImages.ruin : null;
   const usedSprite = !!tinted || !!ruinImg;
@@ -256,6 +294,17 @@ function drawSettlementOnLayer(bctx, settlement) {
     const flip = settlement._noFlip
       ? 1
       : ((Math.floor(settlement.wx * 7 + settlement.wy * 13) % 2 === 0) ? 1 : -1);
+    // v3.313.0（DT-695）: 絵の形の影を右下へずらして先に敷く（ずらす向きは回す前の地面の向き）
+    const shadow = groundShadowOf(buildingImages[spriteKey]);
+    if (shadow) {
+      bctx.save();
+      bctx.globalAlpha = alpha * GROUND_SHADOW_ALPHA;
+      bctx.translate(settlement.wx + settlement.radius * GROUND_SHADOW_SHIFT_X, settlement.wy + settlement.radius * GROUND_SHADOW_SHIFT_Y);
+      bctx.rotate(settlement._faceAngle ?? 0);
+      bctx.scale(flip, 1);
+      bctx.drawImage(shadow, -drawW * GROUND_SHADOW_GROW / 2, -drawH * GROUND_SHADOW_GROW / 2, drawW * GROUND_SHADOW_GROW, drawH * GROUND_SHADOW_GROW);
+      bctx.restore();
+    }
     bctx.save();
     bctx.translate(settlement.wx, settlement.wy);
     // v0.10: 通りに面する向きで建物を回転（有機的な街並みの核）

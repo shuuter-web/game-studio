@@ -1383,8 +1383,9 @@ function mammothBodyAngle(m, art, heading) {
  */
 function drawMammothParts(m, art, bodyImg, headImg, bodyRotation, lift) {
   const r = m.def.radius;
-  const bodyW = r * art.bodyScale * lift, bodyH = bodyW * bodyImg.naturalHeight / bodyImg.naturalWidth;
-  const headW = r * art.headScale * lift, headH = headW * headImg.naturalHeight / headImg.naturalWidth;
+  // v3.313.0（DT-695）: 影の絵（canvas。naturalWidth を持たない）でも呼ぶので、縦横の比は width・height で取る（画像でも同じ値）
+  const bodyW = r * art.bodyScale * lift, bodyH = bodyW * bodyImg.height / bodyImg.width;
+  const headW = r * art.headScale * lift, headH = headW * headImg.height / headImg.width;
   ctx.drawImage(bodyImg, -bodyW / 2, -bodyH * art.bodyPy, bodyW, bodyH);
 
   let yaw = m._mamHeadYaw ?? 0;
@@ -1409,6 +1410,26 @@ function drawMammothParts(m, art, bodyImg, headImg, bodyRotation, lift) {
   m._headWY = m.wy + localX * sinB + localY * cosB;
 }
 
+// v3.313.0（案帳 DT-695）: 絵1枚で描かない地上の敵（人の形の兵・戦象・鎌付き戦車など）の丸い影。
+// 絵の形の影（groundShadowOf）が使えないので、キノコの家の影と同じ「右下へずらした丸」を体の下に敷く
+const MOVER_BLOB_SHADOW_R      = 0.6;    // 影の半径（当たりの半径に掛ける）。人の形の兵の肩幅くらい（足元の輪＝当たりの半径を影で埋めない）
+const MOVER_BLOB_SHADOW_ASPECT = 0.92;   // 縦÷横（キノコの家の影と同じ、少しつぶれた丸）
+// 丸い影を敷かない敵：浮いている・地面の渦・砦の上の砲台・自前の脚や影を描く巨像と巨人・根を張った花と蜂・花びら
+function moverWantsBlobShadow(def) {
+  return !def.flying && def.name !== "rush_gate" && !def.fortressTurret && !def.titan && !def.rockGiant &&
+         !def.flowerPlant && !def.flowerBee && !def.queenPetal;
+}
+function drawMoverBlobShadow(x, y, radius) {
+  const r = radius * MOVER_BLOB_SHADOW_R;
+  ctx.save();
+  ctx.globalAlpha = GROUND_SHADOW_ALPHA;
+  ctx.fillStyle = "#000000";
+  ctx.beginPath();
+  ctx.ellipse(x + radius * GROUND_SHADOW_SHIFT_X, y + radius * GROUND_SHADOW_SHIFT_Y, r, r * MOVER_BLOB_SHADOW_ASPECT, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawMovers() {
   if (skyCarrierFalls.length > 0) drawSkyCarrierFalls();   // v3.87.0: 落ちていく浮き砦（甲板の敵より下）
   // v3.23.0: 大都会は車が数千台あるので、画面の外の車・戦車・ヘリは描かない
@@ -1419,11 +1440,13 @@ function drawMovers() {
     const def = m.def;
     if (flowerVb && (def.flowerPlant || def.flowerBee) &&
         (m.wx < flowerVb.minX || m.wx > flowerVb.maxX || m.wy < flowerVb.minY || m.wy > flowerVb.maxY)) continue;
-    if (def.hero) { drawHero(m); continue; }   // v3.35.0
+    if (def.hero) { drawMoverBlobShadow(m.wx, m.wy, def.radius); drawHero(m); continue; }   // v3.35.0。v3.313.0（DT-695）: 丸い影
     if (def.serpentHead) continue;             // v3.102.0: 大蛇は drawSerpents が胴ごと描く
     if (def.queenPetal) continue;              // v3.147.0（案帳 DT-339）: 女王花の花びらは drawFlowerUnder が描く（体力の帯も出さない）
     if (def.spitter) { drawSpitter(m); continue; }   // v3.103.0
     if (def.sword) {   // v3.122.0（案帳 DT-535）
+      // v3.313.0（DT-695）: 人の形の剣士・足軽に丸い影（剣の巨獣・大太刀の鬼は drawSwordUnit が自前の影を敷く）
+      if (def.sword !== "beast" && def.sword !== "brute") drawMoverBlobShadow(m.wx, m.wy, def.radius);
       drawSwordUnit(m);
       // v3.143.0（案帳 DT-580・Shooter「このでかい敵のHpゲージがない」）: 剣の道の国の敵は専用の絵で描いて下の体力の帯を通らないので、
       // 大物（大太刀・剣の巨獣＝showHpBar）にはここで帯を出す。数の多い剣士・足軽は今までどおり出さない（帯で埋もれるため）
@@ -1560,40 +1583,65 @@ function drawMovers() {
         ctx.globalAlpha = 1.0;
       }
 
-      if (meta.forward === "up")        ctx.rotate(angle + Math.PI / 2);
-      else if (meta.forward === "down") ctx.rotate(angle - Math.PI / 2);
-
       // v0.9: 生気づけアニメーション。静止画のまま滑るのを防ぐ
-      if (meta.hover) {
-        // 浮遊: 呼吸のような脈動＋ゆっくり漂う傾き（守護像＝歩行アニメ不要のデザイン）
-        const bob = Math.sin(breathTime * 2.2 + phase);
-        ctx.rotate(bob * 0.06);
-        const sc = 1 + bob * 0.045;
-        ctx.scale(sc, sc);
-      } else if (def.name === "balloon") {
-        ctx.rotate(Math.sin(breathTime * 0.9 + phase) * 0.07);
-      } else if (!isRailVehicle(def)) {
-        // 地上ユニット: 歩行スイング（車両の陸上甲鉄艦はごく控えめに）
-        // v2.1.0: 鉄路の敵は揺れない。レールに乗っているものが左右に首を振るのは変
-        //（Shooter判定「列車が揺れながら走るのは変」）
+      // 地上ユニット: 歩行スイング（車両の陸上甲鉄艦はごく控えめに）
+      // v2.1.0: 鉄路の敵は揺れない。レールに乗っているものが左右に首を振るのは変
+      //（Shooter判定「列車が揺れながら走るのは変」）
+      if (!meta.hover && def.name !== "balloon" && !isRailVehicle(def)) {
         const swayAmp = def.name === "ironclad" ? 0.02 : 0.05;
         sway = Math.sin(breathTime * 5.0 + phase) * swayAmp;
-        ctx.rotate(sway);
+      }
+      // v3.313.0（DT-695）: 影と本体で同じ向き・揺れを掛けるため、まとめて1つにした（中身は前と同じ）
+      const applyPose = () => {
+        if (meta.forward === "up")        ctx.rotate(angle + Math.PI / 2);
+        else if (meta.forward === "down") ctx.rotate(angle - Math.PI / 2);
+        if (meta.hover) {
+          // 浮遊: 呼吸のような脈動＋ゆっくり漂う傾き（守護像＝歩行アニメ不要のデザイン）
+          const bob = Math.sin(breathTime * 2.2 + phase);
+          ctx.rotate(bob * 0.06);
+          const sc = 1 + bob * 0.045;
+          ctx.scale(sc, sc);
+        } else if (def.name === "balloon") {
+          ctx.rotate(Math.sin(breathTime * 0.9 + phase) * 0.07);
+        } else if (sway !== 0) {
+          ctx.rotate(sway);
+        }
+      };
+      const mammothBody = mammothArt && enemyImages[mammothArt.body], mammothHead = mammothArt && enemyImages[mammothArt.head];
+      const drawBody = (bodyImg, headImg, wholeImg) => {
+        if (mammothBody && mammothHead) {
+          drawMammothParts(m, mammothArt, bodyImg, headImg, angle + Math.PI / 2 + sway, lift);
+        } else {
+          ctx.drawImage(
+            wholeImg,   // v3.307.0（DT-674 手直し）: 縁を焼いた絵（案D）はやめた。元の絵をそのまま描く
+            -enemyImg.naturalWidth  * s * meta.px,
+            -enemyImg.naturalHeight * s * meta.py,
+            drawW, drawH,
+          );
+        }
+      };
+
+      // v3.313.0（案帳 DT-695・Shooter「動く敵にも適宜」）: 地上の敵は、絵の形の影を右下へずらして敷く（建物と同じ影）。
+      // 浮いている敵（守護像・気球など）は上の楕円の落ち影のまま
+      if (!meta.hover && !def.flying) {
+        const shadowWhole = groundShadowOf(enemyImg);
+        const shadowBody = mammothBody && groundShadowOf(mammothBody), shadowHead = mammothHead && groundShadowOf(mammothHead);
+        if (shadowWhole && (!mammothBody || (shadowBody && shadowHead))) {
+          ctx.save();
+          ctx.globalAlpha = GROUND_SHADOW_ALPHA;
+          ctx.translate(def.radius * GROUND_SHADOW_SHIFT_X * lift, def.radius * GROUND_SHADOW_SHIFT_Y * lift);
+          applyPose();
+          ctx.scale(GROUND_SHADOW_GROW, GROUND_SHADOW_GROW);   // 絵の中心（ピボット）を中心に少し大きく
+          drawBody(shadowBody, shadowHead, shadowWhole);
+          ctx.restore();
+        }
       }
 
-      const mammothBody = mammothArt && enemyImages[mammothArt.body], mammothHead = mammothArt && enemyImages[mammothArt.head];
-      if (mammothBody && mammothHead) {
-        drawMammothParts(m, mammothArt, mammothBody, mammothHead, angle + Math.PI / 2 + sway, lift);
-      } else {
-        ctx.drawImage(
-          enemyImg,   // v3.307.0（DT-674 手直し）: 縁を焼いた絵（案D）はやめた。元の絵をそのまま描く
-          -enemyImg.naturalWidth  * s * meta.px,
-          -enemyImg.naturalHeight * s * meta.py,
-          drawW, drawH,
-        );
-      }
+      applyPose();
+      drawBody(mammothBody, mammothHead, enemyImg);
       ctx.restore();
     } else {
+    if (moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く
     ctx.rotate(angle);
     if (def.name === "mammoth") {
       // v0.13: 単体マンモス（楕円1体＋牙）。個体分割によりフォールバックも1頭分
