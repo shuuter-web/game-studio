@@ -2718,6 +2718,9 @@ function renderDragonFrame(element, wingAngle, spritePx, variant) {
   oc.width  = spritePx;
   oc.height = spritePx;
   const c = oc.getContext("2d");
+  // v3.309.0（DT-694）: 元の絵（長辺 320px 前後）を 1コマ 66〜200px に縮めて焼く。既定（low）の縮め方は近くの数画素しか混ぜないので、
+  // 4〜5分の1に縮めると線がギザギザ・まだらになっていた。焼くのは1回だけなので、きれいに縮める方（high）で焼く
+  c.imageSmoothingQuality = "high";
 
   const half  = spritePx / 2;
   // 論理サイズ→物理ピクセルへのスケール
@@ -3012,7 +3015,8 @@ const spriteCache = new Map();      // speciesId -> フレーム配列
 // v3.140.0（案帳 DT-578）: 8 → 28。特殊個体を20体まで連れられるようになり、種類も加入17（合成の天穿を含む）まで同時にいる。
 // 8 のままだと、種類が7を超えたところから毎フレーム16コマを作り直していた（ヘッドレス実測：20種類で1歩 9ms→38ms）。
 // 竜種2列（ふだん・跳躍）＋特殊個体の全種類＋竜種が変わった直後の前の列、で足りる数にしてある
-const SPRITE_CACHE_MAX = 28;
+// v3.309.0（DT-694）: 28 → 36。巨竜化・一番槍をその大きさの細かさで焼いた列（ふだん・跳躍・色違い6つ）も同じフレームで使うので、その分を足した
+const SPRITE_CACHE_MAX = 36;
 
 // v3.195.0（案帳 DT-620・Shooter「止まらぬ鉄塊がボケて表示される。縮小描画したものを拡大していませんか」）:
 // 絵は 66px（×端末の画素比）で1回焼いて、それを体格の倍率で引き伸ばして描いている。止まらぬ鉄塊は ×1.5〜×3.5、鯨竜は ×2.2 なので、
@@ -3020,11 +3024,27 @@ const SPRITE_CACHE_MAX = 28;
 // 0.5刻みにして、育つたびに焼き直さないようにする。上限は 3（1種16コマで約10MB。4 だと約18MB になる）
 const SPRITE_RES_STEP = 0.5;
 const SPRITE_RES_MAX  = 3;
-/** 体格の倍率 scale で描く絵を、何倍の細かさで焼くか（1＝ふつう）。カメラが一番寄ったとき（CAM_SCALE_MIN_COUNT）でもぼけない細かさ */
-function spriteResForScale(scale) {
-  if (scale <= 1) return 1;   // ふつうの大きさの竜は今までどおり（群れ全員の絵を細かくするとメモリが倍以上になる）
-  const need = scale * CAM_SCALE_MIN_COUNT;
-  return Math.min(SPRITE_RES_MAX, Math.ceil(need / SPRITE_RES_STEP) * SPRITE_RES_STEP);
+
+// v3.309.0（案帳 DT-694・Shooter「縮小描画したものを拡大して使っていたりして、見た目があんまり良くないので、なるべく大きなサイズの素材を使ってほしい」）:
+// 群れの竜（ふつうの大きさ）は 66px×画素比 で焼いた絵を、カメラの倍率（10匹で ×1.15〜上限で ×0.6）と進化・巨竜化・一番槍の大きさで引き伸ばして描いていた。
+// 寄っているとき（×1.15）は約1.15倍、巨竜化（×2）・一番槍（×1.6）はさらに2倍前後に引き伸ばされてぼけていた。
+// そこで、いまの画面の上の大きさ（体格の倍率×カメラの倍率）に合わせて焼く細かさを選ぶ。全部を一番寄ったときの細かさで焼くと、
+// 引いているとき（群れが多く重いとき）に大きな絵を毎回縮めて描くことになり、縮める割合が大きいほど粗く（ちらつき）重くなるので、いまの倍率で選ぶ。
+// 選んだ細かさは、上げるのはすぐ、下げるのは必要な細かさが下の段より少し小さくなってから（竜の数が境目で増えたり減ったりするたびに焼き直さないように）。
+// 焼いた列は LRU（spriteCache）に残るので、行き来しても焼き直さない
+const SPRITE_RES_DOWN_MARGIN = 0.05;
+const spriteResForViewState = new Map();   // 呼ぶ側の名前 -> いま使っている細かさ
+/**
+ * 体格の倍率 scale の竜を、カメラの倍率 camScale で描くときに焼く細かさ（1＝ふつう〜SPRITE_RES_MAX）。
+ * key は細かさを覚えておく名前（群れ・巨竜化などで別々に覚える）
+ */
+function spriteResForView(key, scale, camScale) {
+  const need = scale * camScale;
+  const fit = need <= 1 ? 1 : Math.min(SPRITE_RES_MAX, Math.ceil(need / SPRITE_RES_STEP) * SPRITE_RES_STEP);
+  let res = spriteResForViewState.get(key);
+  if (res === undefined || fit > res || need <= res - SPRITE_RES_STEP - SPRITE_RES_DOWN_MARGIN) res = fit;
+  spriteResForViewState.set(key, res);
+  return res;
 }
 
 /**

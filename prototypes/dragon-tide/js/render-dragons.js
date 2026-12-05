@@ -379,31 +379,50 @@ function drawBoids() {
   // 案帳 DT-658 手直し: 竜種の見た目だけの大きさ（artScale。当たり判定には効かない）も、進化の大きさと同じく群れの竜の絵に掛ける（特殊個体は自分の絵の大きさのまま）
   const speciesArtScale = sp().artScale || 1;
   const evoScale      = (evoVis ? evoVis.scale : 1) * speciesArtScale;
-  // v3.195.0（DT-620）: 鯨竜のように大きく描く竜種は細かく焼いた絵を使う（巨竜化・一番槍は1匹だけなのでふつうの絵のまま）
-  const normalRes     = spriteResForScale((sp().bodyScale || 1) * evoScale);
+  // v3.195.0（DT-620）: 鯨竜のように大きく描く竜種は細かく焼いた絵を使う
+  // v3.309.0（DT-694）: ふつうの竜もいまのカメラの倍率に合わせて細かく焼く（寄っているときに引き伸ばさない）。
+  // ランの始めの寄りの間はロジックのカメラ（runIntroView）の倍率で決める（寄りの分は下の introRes が受け持つ）
+  const viewCamScale  = runIntroView ? runIntroView.scale : cam.scale;
+  const flockScale    = (sp().bodyScale || 1) * evoScale;
+  const normalRes     = spriteResForView("flock", flockScale, viewCamScale);
   // v3.300.0（案帳 DT-692）: ランの始めの寄りの間だけ、寄った大きさに合わせて細かく焼いた絵で描く（引き伸ばしてぼかさない）
   const introRes      = runIntroSpriteRes((sp().bodyScale || 1) * evoScale);
   const flockRes      = Math.max(normalRes, introRes);
   if (introRes > normalRes) runIntroSpriteResUsed = introRes;
   else releaseRunIntroSprites(normalRes);
-  const sprites       = evoVis ? tintedSprites(flockSpecies + "#" + flockRes, getSpeciesSprites(flockSpecies, undefined, flockRes), evoVis.tint)
-                               : getSpeciesSprites(flockSpecies, undefined, flockRes);
   // v0.47.1: 跳躍ポーズの列（持っている竜種＝蛙竜だけ）。滞空中の個体はこちらを使う。
   const partsKeyNow   = dragonPartsKey(element);
   const hasAirPose    = !!(partsKeyNow && DRAGON_PART_SPRITES[partsKeyNow].bodyAir);
-  const spritesAir    = !hasAirPose ? null
-                      : evoVis ? tintedSprites(flockSpecies + ":air#" + flockRes, getSpeciesSprites(flockSpecies, "air", flockRes), evoVis.tint)
-                      : getSpeciesSprites(flockSpecies, "air", flockRes);
   const paletteFlock  = DRAGON_ELEMENT_COLORS[element] ?? DRAGON_ELEMENT_COLORS.fire;
   // v3.188.0（DT-609）: 宝石のきらめき（GEM_SPARKLE_SPECIES にある竜種だけ。進化の段階で量が変わる）
   const sparkleFlock  = gemSparkleForSpecies(flockSpecies);
   // v3.261.0（DT-656「2進化では竜ごとに色を変えて、塊がカラフルに」）: variants のある段階は、竜の番号の順に色の並びの違う絵ときらめきを割り当てる。
   // 見た目だけ（番号で決まるので乱数を引かない）
   const variantLooks  = sparkleFlock && sparkleFlock.variants;
-  const variantSprites = !variantLooks ? null : variantLooks.map((look) => {
-    const frames = getSpeciesSprites(flockSpecies, undefined, flockRes, look);
-    return evoVis ? tintedSprites(flockSpecies + "@" + look + "#" + flockRes, frames, evoVis.tint) : frames;
+  // 群れの竜種の絵の列（ふだん・跳躍・色違い）を細かさ res で引く。v3.309.0（DT-694）: 巨竜化・一番槍もその大きさの細かさで引くので関数にした
+  const flockSpriteSet = (res) => ({
+    sprites: evoVis ? tintedSprites(flockSpecies + "#" + res, getSpeciesSprites(flockSpecies, undefined, res), evoVis.tint)
+                    : getSpeciesSprites(flockSpecies, undefined, res),
+    spritesAir: !hasAirPose ? null
+              : evoVis ? tintedSprites(flockSpecies + ":air#" + res, getSpeciesSprites(flockSpecies, "air", res), evoVis.tint)
+              : getSpeciesSprites(flockSpecies, "air", res),
+    variantSprites: !variantLooks ? null : variantLooks.map((look) => {
+      const frames = getSpeciesSprites(flockSpecies, undefined, res, look);
+      return evoVis ? tintedSprites(flockSpecies + "@" + look + "#" + res, frames, evoVis.tint) : frames;
+    }),
   });
+  const flockSet      = flockSpriteSet(flockRes);
+  const { sprites, spritesAir, variantSprites } = flockSet;
+  // 大きく描く竜の列（体格の倍率ごと。このフレームの中だけ覚える）。群れと同じ細かさで足りるときは群れの列を使う
+  const bigFlockSets  = new Map();
+  const bigFlockSet   = (bodyScale) => {
+    let set = bigFlockSets.get(bodyScale);
+    if (set) return set;
+    const res = spriteResForView("big:" + bodyScale, bodyScale * evoScale, viewCamScale);
+    set = res > flockRes ? flockSpriteSet(res) : flockSet;
+    bigFlockSets.set(bodyScale, set);
+    return set;
+  };
   const variantSparkles = !variantLooks ? null : variantLooks.map((look) => ({ ...sparkleFlock, look }));
 
   // スプライトがまだ生成されていない場合はフォールバック描画しない（ちらつき防止）
@@ -492,14 +511,20 @@ function drawBoids() {
     const spKind    = boidSpecial[i];
     const spVis     = spKind !== SPECIAL_NONE ? specialEvoVisual(spKind) : null;
     // v3.195.0（DT-620）: 止まらぬ鉄塊は育つほど大きく描くので、その大きさに合わせて細かく焼いた絵を使う
-    const spRes     = spKind === SPECIAL_HEAVY ? spriteResForScale(effHeavyScale()) : 1;
+    // v3.309.0（DT-694）: ほかの特殊個体も、いまの画面の上の大きさ（体格×カメラの倍率）に合わせた細かさで焼く
+    const spRes     = spKind === SPECIAL_NONE ? 1
+                    : spriteResForView(spKind === SPECIAL_HEAVY ? "heavy" : i === lanceIdx ? "special:lance" : "special", boidBodyScale(i), viewCamScale);
     const spSprites = spKind === SPECIAL_NONE ? null
                     : spVis ? tintedSprites("sp:" + spKind + "#" + spRes, getSpecialSprites(spKind, spRes), spVis.tint)
                     : getSpecialSprites(spKind, spRes);
     // DT-673: 迷わぬ魂の魂は、その竜種の絵を青白く染めて薄く描く（新しい絵は使わない）
     const isSoul    = boidIsSoul(i);
-    const sprite    = isSoul ? soulSprites(sprites)[frameIdx]
-                    : boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites);
+    // v3.309.0（DT-694）: 群れのふだんより大きく描く竜（巨竜化 ×2・一番槍 ×1.6）は、その大きさに合わせて細かく焼いた列で描く（1〜2匹だけ）
+    const bodyScaleNow = boidBodyScale(i);
+    const ownSet    = spKind !== SPECIAL_NONE || bodyScaleNow <= (sp().bodyScale || 1) ? flockSet
+                    : bigFlockSet(bodyScaleNow);
+    const sprite    = isSoul ? soulSprites(ownSet.sprites)[frameIdx]
+                    : boidFrameSprite(i, frameIdx, spSprites, ownSet.spritesAir, ownSet.variantSprites, ownSet.sprites);
     // 尾は毎フレーム描くので、胴体を差し替えたら尾の色も合わせる
     const palette   = isSoul ? SOUL_PALETTE
       : spSprites
