@@ -319,3 +319,75 @@ function updateCamera(dt, followDt = dt) {
 }
 
 const TWIN_CAM_SCALE    = 0.8;   // 双子竜はカメラを引き気味にする（2列とアーチが画面に収まるように）
+
+// -----------------------------------------------------------------
+// v3.300.0（案帳 DT-692・Shooter「ランの最初だけ、竜をアップで見せてからズームアウト」「その時だけ、縮小再描画じゃない大きいサイズの竜を見せたい」）
+// ランの始めだけ、群れにぐっと寄った絵から、ふだんの見え方まで引いていく。
+// 見た目だけの演出なので、ロジックの cam.scale・cam.x/y は変えない（描く間だけ差し替えて、描き終えたら戻す）。
+// cam.scale は画面の外の湧き位置・空の弓の狙いなどロジックでも読んでいるので、変えるとランが変わり、ヘッドレスと実プレイの再現がずれるため。
+// 乱数は引かない。線を引き始めたら（どこかを触ったら）すぐ終える（触った位置がロジックの見え方とずれないように）。
+// -----------------------------------------------------------------
+const RUN_INTRO_ZOOM_START = 2.6;   // 始めの寄り（ふだんの cam.scale に掛ける倍率）。10匹の群れで約3倍＝焼き直せる絵の細かさの上限（SPRITE_RES_MAX）に合わせた
+const RUN_INTRO_HOLD_S     = 0.8;   // 寄ったまま見せる秒数
+const RUN_INTRO_ZOOM_OUT_S = 1.8;   // 引いていく秒数
+let runIntroZoom = null;            // { t: 経った実時間(秒), peakScale: 一番寄ったときの描く倍率, spriteRes: その間に使う竜の絵の細かさ }
+let runIntroView = null;            // 描く間だけ差し替えたロジックのカメラ（戻す値）
+let runIntroSpriteResUsed = 0;      // 演出に使った細かい絵の細かさ（終わったら捨てる）
+
+/** ランの始めに呼ぶ。タイトルの裏のラン（ヴァルハラの見せ物）では出さない */
+function startRunIntroZoom() {
+  runIntroZoom = titleBgRun ? null : { t: 0, peakScale: 0, spriteRes: 1 };
+}
+/** 線を引き始めた・ステージを離れたら、すぐ終える */
+function skipRunIntroZoom() { runIntroZoom = null; }
+/** 実時間で進める（スローモー・レベルアップの停止に関係なく、決まった長さで終わる） */
+function updateRunIntroZoom(dt) {
+  if (!runIntroZoom) return;
+  if (gameState !== "playing") { runIntroZoom = null; return; }
+  runIntroZoom.t += dt;
+  if (runIntroZoom.t >= RUN_INTRO_HOLD_S + RUN_INTRO_ZOOM_OUT_S) runIntroZoom = null;
+}
+/** いまの寄りの倍率（1＝ふだん）。寄りから引きは掛け算の比で等速に見えるよう、対数の上で滑らかに動かす */
+function runIntroZoomMul() {
+  if (!runIntroZoom) return 1;
+  const u = Math.max(0, Math.min(1, (runIntroZoom.t - RUN_INTRO_HOLD_S) / RUN_INTRO_ZOOM_OUT_S));
+  const eased = u * u * (3 - 2 * u);
+  return Math.exp(Math.log(RUN_INTRO_ZOOM_START) * (1 - eased));
+}
+/** 演出の間に群れの竜を焼く細かさ（0＝演出なし）。一番寄ったときに合わせて1回だけ決め、引いていく間は焼き直さない（毎段焼くとカクつく） */
+function runIntroSpriteRes(dragonScale) {
+  if (!runIntroZoom || runIntroZoom.peakScale <= 0) return 0;
+  return Math.min(SPRITE_RES_MAX, Math.ceil(runIntroZoom.peakScale * dragonScale / SPRITE_RES_STEP) * SPRITE_RES_STEP);
+}
+/** 描く前に呼ぶ。演出中なら描く間だけカメラを寄せる（戻すときは restoreRunIntroView） */
+function applyRunIntroView() {
+  if (!runIntroZoom) return false;
+  const mul = runIntroZoomMul();
+  if (runIntroZoom.peakScale <= 0) runIntroZoom.peakScale = cam.scale * RUN_INTRO_ZOOM_START;
+  runIntroView = { x: cam.x, y: cam.y, scale: cam.scale };
+  // 寄っている間は群れの真ん中を画面の真ん中に（カメラはまだ群れへ寄っている途中のことがある）。引くにつれてふだんの位置へ
+  const centerWeight = (mul - 1) / (RUN_INTRO_ZOOM_START - 1);
+  const c = calcFriendlyCentroid();
+  cam.x += (c.x - cam.x) * centerWeight;
+  cam.y += (c.y - cam.y) * centerWeight;
+  cam.scale *= mul;
+  return true;
+}
+function restoreRunIntroView() {
+  if (!runIntroView) return;
+  cam.x = runIntroView.x; cam.y = runIntroView.y; cam.scale = runIntroView.scale;
+  runIntroView = null;
+}
+/** 演出が終わったら、演出だけに使った細かい絵を捨てる（1種16コマで約10MB。ふだんの細かさと同じなら残す） */
+function releaseRunIntroSprites(normalRes) {
+  const res = runIntroSpriteResUsed;
+  if (!res || runIntroZoom) return;
+  runIntroSpriteResUsed = 0;
+  if (res === normalRes) return;
+  const tag = "#" + res;
+  for (const cache of [spriteCache, tintedSpriteCache]) {
+    for (const key of [...cache.keys()]) {
+      if (key.includes(flockSpecies) && (key.endsWith(tag) || key.includes(tag + "|"))) cache.delete(key);
+    }
+  }
+}

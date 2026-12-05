@@ -409,9 +409,11 @@ function beginRun(speciesId) {
     runWorldTarget = null;
     runStageIndex = valhallaArenaStartEra(valhalla.entry);
     startStage(arenaShape);
+    startRunIntroZoom();   // v3.300.0（案帳 DT-692）
     return;
   }
   startStage(worldRegionShape(WORLD_MAP.regionById(runWorldTarget).region));
+  startRunIntroZoom();   // v3.300.0（案帳 DT-692）: ランの最初のステージだけ、竜に寄ってから引く
 }
 
 // ---- ラン再開チェックポイント（ステージクリアごとのオートセーブ）----
