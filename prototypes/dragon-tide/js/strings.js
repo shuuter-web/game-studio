@@ -400,6 +400,8 @@ const STRINGS = {
   autoplayNote: "記録は残りません",
   // v3.281.0（案帳 DT-640 手直し・Shooter「手でのプレイにもポーズメニューを追加」）: 手でのプレイの一時停止
   pauseBtn: "⏸ 一時停止",
+  rivalCamRival: "🐲 相手を見る",   // v3.301.0（DT-686 手直し）: 競争相手の群れを映すカメラへ
+  rivalCamOwn: "🐉 自分を見る",
   manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
   manualPauseNote: "タイトルへ戻っても「つづきから」で再開できます",
   manualResume: "▶ 再開",
@@ -806,6 +808,8 @@ const STRINGS_EN = {
   autoplayPauseName: (icon, name) => `👀 Autoplay ${icon} ${name}`,
   autoplayNote: "Nothing is recorded",
   pauseBtn: "⏸ Pause",
+  rivalCamRival: "🐲 Watch rival",
+  rivalCamOwn: "🐉 Watch mine",
   manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
   manualPauseNote: "You can pick up from \"Continue\" on the title",
   manualResume: "▶ Resume",
@@ -1220,6 +1224,7 @@ function applyLanguage(lang) {
   // v3.281.0（DT-640 手直し）: 手でのプレイの「⏸ 一時停止」はプレイ中に出しっぱなしのボタンなので、言語を替えたらここで入れ直す
   const pauseBtn = document.getElementById("pause-btn");
   if (pauseBtn) pauseBtn.textContent = STRINGS.pauseBtn;
+  if (typeof refreshRivalCamButton === "function") refreshRivalCamButton(true);   // v3.301.0（DT-686 手直し）: 相手を見るボタンも入れ直す
 }
 function setLanguage(lang) {
   if (!profile.options) profile.options = {};

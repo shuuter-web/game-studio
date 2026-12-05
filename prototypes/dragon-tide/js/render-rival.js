@@ -65,3 +65,69 @@ function drawMinimapRival(c, scaleX, scaleY) {
   c.fillStyle = RIVAL_COLOR;
   c.beginPath(); c.arc(mx, my, 3.0, 0, Math.PI * 2); c.fill();
 }
+
+// -----------------------------------------------------------------
+// v3.301.0（案帳 DT-686 手直し・12/5 Shooter「競争相手の群れの方のカメラに切り替えるボタンを追加して下さい」）
+// 右の「🐲 相手を見る」で、画面を相手の群れへ切り替える（もう一度押すと自分の群れへ戻る）。
+// 見た目だけ：ロジックのカメラ cam は自分の群れを追い続け、描く間だけ相手のカメラに差し替えて、描き終えたら戻す（DT-692 のランの始めの寄りと同じ作り）。
+// cam は画面の外の湧き位置・オートプレイの線（画面の座標を通して引く）などロジックでも読んでいるので、変えるとランが変わり、
+// ヘッドレスと実プレイの再現がずれるため。乱数は引かない。手で線を引き始めたら自分の群れへ戻す（触った所が見えている所とずれないように）
+// -----------------------------------------------------------------
+const rivalCam = { on: false, x: 0, y: 0, scale: 1 };
+let rivalCamView = null;     // 描く間だけ差し替えたロジックのカメラ（戻す値）
+let rivalCamBtnShown = false;
+let rivalCamBtnOn = null;    // ボタンの文字が「相手を見る」「自分を見る」のどちらか（変わったときだけ入れ直す）
+const rivalCamBtnEl = document.getElementById("rival-cam-btn");
+rivalCamBtnEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); toggleRivalCam(); });
+
+/** 相手を映せる場面か（ヴァルハラで相手の群れが動いている・タイトルの裏のランではない） */
+function rivalCamAvailable() {
+  return rival.active && rival.n > 0 && !titleBgRun && (gameState === "playing" || gameState === "stage-clear");
+}
+function toggleRivalCam() {
+  if (rivalCam.on) { rivalCam.on = false; return; }
+  if (!rivalCamAvailable()) return;
+  // 今の見え方から相手の群れへ滑らかに動かす
+  rivalCam.on = true;
+  rivalCam.x = cam.x; rivalCam.y = cam.y; rivalCam.scale = cam.scale;
+  skipRunIntroZoom();
+}
+/** 手で線を引き始めたら自分の群れへ戻す */
+function stopRivalCam() { rivalCam.on = false; }
+
+/** 実時間で相手の群れへ寄せる（自分の群れのカメラ updateCamera と同じ寄り方・同じ端の止め方） */
+function updateRivalCam(dt) {
+  if (rivalCam.on && !rivalCamAvailable()) rivalCam.on = false;   // ステージが替わった・相手が全滅した
+  if (!rivalCam.on) return;
+  const c = rivalCentroid();
+  const followSteps = dt * 1000 / BASE_CFG.fixedStepMs;
+  const lerp = 1 - Math.pow(1 - RIVAL_CAM_FOLLOW_PER_STEP, followSteps);
+  rivalCam.x += (c.x - rivalCam.x) * lerp;
+  rivalCam.y += (c.y - rivalCam.y) * lerp;
+  rivalCam.scale += (calcTargetCamScale(rivalFlockCount()) - rivalCam.scale) * Math.min(1, dt * RIVAL_CAM_ZOOM_RATE);
+  const halfW = viewW * 0.5 / rivalCam.scale, halfH = viewH * 0.5 / rivalCam.scale;
+  rivalCam.x = Math.max(halfW, Math.min(WORLD_W - halfW, rivalCam.x));
+  rivalCam.y = Math.max(halfH, Math.min(WORLD_H - halfH, rivalCam.y));
+}
+/** 描く前に呼ぶ。相手を映しているなら描く間だけカメラを差し替える（戻すときは restoreRivalCamView） */
+function applyRivalCamView() {
+  if (!rivalCam.on) return false;
+  rivalCamView = { x: cam.x, y: cam.y, scale: cam.scale };
+  cam.x = rivalCam.x; cam.y = rivalCam.y; cam.scale = rivalCam.scale;
+  return true;
+}
+function restoreRivalCamView() {
+  if (!rivalCamView) return;
+  cam.x = rivalCamView.x; cam.y = rivalCamView.y; cam.scale = rivalCamView.scale;
+  rivalCamView = null;
+}
+/** ボタンを出す・文字を入れ直す（変わったときだけ DOM を触る）。言語を替えたら force で入れ直す */
+function refreshRivalCamButton(force = false) {
+  const show = rivalCamAvailable();
+  if (show !== rivalCamBtnShown) { rivalCamBtnShown = show; document.body.classList.toggle("rival-cam-ok", show); }
+  if (force || rivalCam.on !== rivalCamBtnOn) {
+    rivalCamBtnOn = rivalCam.on;
+    rivalCamBtnEl.textContent = rivalCam.on ? STRINGS.rivalCamOwn : STRINGS.rivalCamRival;
+    rivalCamBtnEl.classList.toggle("on", rivalCam.on);
+  }
+}

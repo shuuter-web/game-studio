@@ -54,14 +54,47 @@ function pickRivalSpecies() {
   return list[Math.min(list.length - 1, Math.floor(random() * list.length))];
 }
 
-/** 入ってくる場所：自分のスタート地点から見て首都をはさんだ向こう（首都が無ければ世界の真ん中をはさんだ向こう） */
+/**
+ * 入ってくる場所。首都が地図の真ん中あたりなら、自分のスタート地点から見て首都をはさんだ向こう（首都が無ければ世界の真ん中をはさんだ向こう）。
+ * v3.301.0（DT-686 手直し）: 首都が端に寄った地図では、はさんだ向こうが首都のそばの強い町だらけの所になるので、rivalEntryAway で別の場所を探す。
+ * ボスラッシュは外の町が廃墟で首都のまわりしか残らないので、首都が端でもはさんだ向こう（スタート地点と同じく首都の近く）にする
+ */
 function rivalEntryPoint() {
   const boss = bossSettlementIdx >= 0 ? settlements[bossSettlementIdx] : null;
   const cx = boss ? boss.wx : WORLD_W / 2, cy = boss ? boss.wy : WORLD_H / 2;
+  const central = Math.abs(cx / WORLD_W - 0.5) <= RIVAL_BOSS_CENTRAL_FRAC && Math.abs(cy / WORLD_H - 0.5) <= RIVAL_BOSS_CENTRAL_FRAC;
+  if (boss && !central && valhallaEnemyMode() !== "boss") return rivalEntryAway(boss);
   let x = cx + (cx - START_X), y = cy + (cy - START_Y);
   x = Math.max(RIVAL_START_EDGE, Math.min(WORLD_W - RIVAL_START_EDGE, x));
   y = Math.max(RIVAL_START_EDGE, Math.min(WORLD_H - RIVAL_START_EDGE, y));
   return { x, y };
+}
+
+/**
+ * 首都が端に寄った地図の入ってくる場所。地図を格子に切った点から、自分のスタート地点と首都のどちらからも離れていて、
+ * まわりに強い町（格上の街・要塞都市）が少なく、ふつうの町がある所を選ぶ（自分のスタート地点と同じような「育ち始められる所」）。
+ * 岩山・湖の上は避ける。乱数は引かない（同じ地図なら同じ場所）
+ */
+function rivalEntryAway(boss) {
+  const lookR2 = RIVAL_ENTRY_LOOK_R * RIVAL_ENTRY_LOOK_R;
+  let best = null, bestScore = -Infinity;
+  for (let gy = 0; gy < RIVAL_ENTRY_GRID; gy++) {
+    for (let gx = 0; gx < RIVAL_ENTRY_GRID; gx++) {
+      const x = RIVAL_START_EDGE + (WORLD_W - RIVAL_START_EDGE * 2) * gx / (RIVAL_ENTRY_GRID - 1);
+      const y = RIVAL_START_EDGE + (WORLD_H - RIVAL_START_EDGE * 2) * gy / (RIVAL_ENTRY_GRID - 1);
+      if (terrainObstacles.some(ob => dist2(ob.wx, ob.wy, x, y) < ob.radius * ob.radius)) continue;
+      let strong = 0, plain = 0;
+      for (const b of settlements) {
+        if (!b || b.fallen || b.isBoss || b._isWall) continue;
+        if (dist2(b.wx, b.wy, x, y) >= lookR2) continue;
+        if (autoplayStrongBuilding(b)) strong++; else plain++;
+      }
+      const away = Math.min(RIVAL_ENTRY_AWAY_ENOUGH, Math.sqrt(dist2(x, y, START_X, START_Y)), Math.sqrt(dist2(x, y, boss.wx, boss.wy)));
+      const score = away - strong * RIVAL_ENTRY_STRONG_COST + Math.min(plain, RIVAL_ENTRY_TOWN_GAIN_MAX) * RIVAL_ENTRY_TOWN_GAIN;
+      if (score > bestScore) { bestScore = score; best = { x, y }; }
+    }
+  }
+  return best || { x: WORLD_W - START_X, y: WORLD_H - START_Y };
 }
 
 /** ステージの始めに相手の群れを入れる（前のステージの相手は持ち越さない）。競争相手がいなければ片付けるだけ */

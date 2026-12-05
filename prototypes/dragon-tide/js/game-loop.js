@@ -157,7 +157,9 @@ function tick() {
 
   updateGfxAuto(dtMs);   // v3.224.0（DT-066）: 重さが続いたら見た目だけの演出を減らす
   updateRunIntroZoom(dt);   // v3.300.0（案帳 DT-692）: ランの始めの寄り（見た目だけ・実時間）
-  const introView = applyRunIntroView();
+  updateRivalCam(dt);       // v3.301.0（案帳 DT-686 手直し）: 相手の群れを映すカメラ（見た目だけ・実時間）
+  const rivalView = applyRivalCamView();   // 相手を映している間は、描く間（地図も）だけカメラを差し替える
+  const introView = rivalView ? false : applyRunIntroView();
   render(now);
   if (introView) restoreRunIntroView();   // 描き終えたらロジックのカメラに戻す（地図・入力・ロジックはふだんの見え方のまま）
   // v3.71.0（案帳 DT-505）: タイトル画面では上部の UI を隠す。切り替わった時だけ class を触る
@@ -169,6 +171,8 @@ function tick() {
   const canPause = isManualRunPause();
   if (canPause !== pauseBtnShown) { pauseBtnShown = canPause; document.body.classList.toggle("can-pause", canPause); }
   if (!onTitle) drawMinimap();   // 隠れている地図は描かない
+  if (rivalView) restoreRivalCamView();   // v3.301.0: 地図の見えている枠も相手のカメラで描いてから戻す
+  refreshRivalCamButton();
   updateHUD();
   tickFps(now);
   crashLogTick(now);   // 案帳 DT-672: 落ちたときに分かるよう、場面が変わったときと数秒ごとに生存記録を書く（読むだけ・乱数を引かない）

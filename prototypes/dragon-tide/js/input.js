@@ -178,6 +178,7 @@ function inputStart(sx, sy, now) {
   }
   dismissStageIntro();   // v3.15.0: 操作を始めたら開始の文を下げる（このタップはそのまま操作になる）
   skipRunIntroZoom();    // v3.300.0（案帳 DT-692）: ランの始めの寄りも終える（触った位置が見えている場所とずれないように）
+  stopRivalCam();        // v3.301.0（案帳 DT-686 手直し）: 相手の群れを映していたら自分の群れへ戻す（同じ理由）
   if (sy >= viewH - bottomUIHeight) {
     inputMode = "UI";
     return;

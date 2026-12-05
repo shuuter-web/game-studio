@@ -52,6 +52,18 @@ const RIVAL_BOSS_LATE_S    = 900;    // ステージがこれより長引いた�
 const RIVAL_EGG_PICK_R     = 60;     // 卵を拾う距離（自分の群れの collectNearbyEggs と同じ）
 const RIVAL_START_SPREAD   = 80;     // 入ってくるときの散らばり
 const RIVAL_START_EDGE     = 200;    // 入ってくる場所を世界の端からこれだけ内に
+// v3.301.0（DT-686 手直し・12/5 Shooter「ボスが中央の場合はそれで良いですが、ボスが端の方にいるマップでは別の場所に」）:
+// 首都が地図の真ん中あたり（中心からの縦・横のずれが、地図の幅・高さのこの割合まで）なら、今までどおり首都をはさんだ向こうから入る。
+// 首都が端に寄った地図で首都をはさむと、向こう側は地図の端に詰まって首都のそば（格上の街・要塞都市が多い所）になるため、別の場所を探す
+const RIVAL_BOSS_CENTRAL_FRAC = 0.2;
+// 別の場所の探し方：地図を格子に切った点のうち、「自分のスタート地点と首都の近いほうからの距離」が長く（どちらからも離れた所）、
+// まわりに強い町（格上の街・要塞都市）の建物が少なく、ふつうの町の建物（卵と経験値の元）がある所を選ぶ。乱数は引かない
+const RIVAL_ENTRY_GRID        = 12;     // 縦・横それぞれの点の数
+const RIVAL_ENTRY_LOOK_R      = 1000;   // まわりの建物を数える半径
+const RIVAL_ENTRY_STRONG_COST = 400;    // 強い町の建物1つにつき引く点（距離 px と同じ単位）
+const RIVAL_ENTRY_TOWN_GAIN   = 40;     // ふつうの建物1つにつき足す点
+const RIVAL_ENTRY_TOWN_GAIN_MAX = 20;   // ふつうの建物を数えるのはこの数まで（町の真ん中に寄りすぎないように）
+const RIVAL_ENTRY_AWAY_ENOUGH = 3500;   // 離れている長さはここまでで十分（これより遠いことより、まわりに町があることを取る）
 // 攻撃（1回目はどの竜種もブレス1種。竜種ごとの攻撃は持たない）
 const RIVAL_ATTACK_RANGE   = 80;     // 自分の群れのブレスの射程 BREATH_RANGE と同じ
 const RIVAL_ATTACK_EVERY   = 0.25;   // 当てる間隔（秒）。1回の傷は1秒の傷×間隔
@@ -61,3 +73,7 @@ const RIVAL_BREATH_FX_MAX  = 60;
 // 見え方（相手の群れは紫の縁取り。竜種の絵はそのまま）
 const RIVAL_COLOR          = "#b070e0";
 const RIVAL_HALO_RADIUS    = 10;
+// v3.301.0（DT-686 手直し・12/5 Shooter「競争相手の群れの方のカメラに切り替えるボタンを追加して下さい」）:
+// 相手の群れを映すカメラ。見た目だけ（ロジックのカメラ cam は自分の群れを追い続ける）。寄り方は自分の群れのカメラと同じ
+const RIVAL_CAM_FOLLOW_PER_STEP = 0.08;   // 1歩あたり寄る割合（canvas-camera.js の CAMERA_FOLLOW_PER_STEP と同じ）
+const RIVAL_CAM_ZOOM_RATE       = 1.5;    // 引き・寄りの速さ（1/秒。updateCamera と同じ）
