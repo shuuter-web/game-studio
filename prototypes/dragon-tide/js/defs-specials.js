@@ -77,22 +77,23 @@ const SPECIAL_DEFS = {
   [SPECIAL_WAKE]:    { key: "wake",    name: "煽る風", color: "#9b7bff", hpMult: 1.6 },
   [SPECIAL_WEDGE]:   { key: "wedge",   name: "穿つ楔", color: "#5fbfa0", hpMult: 2.2 },
   // v3.8.0: 専用スプライトは後で作る。それまでは既存の絵（DRAGON_PARTS_ALIAS）を色替えして出す
-  [SPECIAL_HEAL]:    { key: "heal",    name: "癒し手", color: "#8ff0a8", hpMult: 1.8, spriteTint: "#60e080" },
-  [SPECIAL_FROST]:   { key: "frost",   name: "凍て霧", color: "#c8ecff", hpMult: 2.0, spriteTint: "#e0f4ff" },
+  // 案帳 DT-679: 癒し手〜右舷砲・天穿の11体は専用の絵ができたので spriteTint（色替え）を外した。残る spriteTint は籠る殻・束ね陣・賽振り・広げ陣の仮の絵
+  [SPECIAL_HEAL]:    { key: "heal",    name: "癒し手", color: "#8ff0a8", hpMult: 1.8 },
+  [SPECIAL_FROST]:   { key: "frost",   name: "凍て霧", color: "#c8ecff", hpMult: 2.0 },
   // v3.10.0: 合成個体（加入カードは無い。FUSION_RECIPES でだけ生まれる）
-  [SPECIAL_LASER]:   { key: "laser",   name: "天穿",   color: "#fff0b8", hpMult: 2.5, spriteTint: "#fff6d0", fused: true },
-  [SPECIAL_CHAIN]:   { key: "chain",   name: "鉄鎖",   color: "#b8bcc4", hpMult: 2.4, spriteTint: "#9aa0a8" },
-  [SPECIAL_DRUM]:    { key: "drum",    name: "軍鼓",   color: "#d08040", hpMult: 1.8, spriteTint: "#c07038" },
-  [SPECIAL_AIM]:     { key: "aim",     name: "狙い火", color: "#ff6a3a", hpMult: 1.8, spriteTint: "#ff7040" },   // v3.64.0 指先竜 → v3.80.0 狙い火（DT-221。指を離した所を狙って撃つ火の玉）
-  [SPECIAL_RECALL]:  { key: "recall",  name: "還る槍", color: "#7ad8ff", hpMult: 2.0, spriteTint: "#70c8ff" },   // v3.72.0 呼び戻し竜 → v3.80.0 還る槍（DT-483。槍のように一直線に突き、群れへ還る。穿つ楔と同じ 3+2 の形）
-  [SPECIAL_HUSH]:    { key: "hush",    name: "口封じ", color: "#a8acb8", hpMult: 1.8, spriteTint: "#8c90a0" },   // v3.92.0 押さえ竜 → 口封じ（DT-163。触れた建物の口をふさぐ）
+  [SPECIAL_LASER]:   { key: "laser",   name: "天穿",   color: "#fff0b8", hpMult: 2.5, fused: true },
+  [SPECIAL_CHAIN]:   { key: "chain",   name: "鉄鎖",   color: "#b8bcc4", hpMult: 2.4 },
+  [SPECIAL_DRUM]:    { key: "drum",    name: "軍鼓",   color: "#d08040", hpMult: 1.8 },
+  [SPECIAL_AIM]:     { key: "aim",     name: "狙い火", color: "#ff6a3a", hpMult: 1.8 },   // v3.64.0 指先竜 → v3.80.0 狙い火（DT-221。指を離した所を狙って撃つ火の玉）
+  [SPECIAL_RECALL]:  { key: "recall",  name: "還る槍", color: "#7ad8ff", hpMult: 2.0 },   // v3.72.0 呼び戻し竜 → v3.80.0 還る槍（DT-483。槍のように一直線に突き、群れへ還る。穿つ楔と同じ 3+2 の形）
+  [SPECIAL_HUSH]:    { key: "hush",    name: "口封じ", color: "#a8acb8", hpMult: 1.8 },   // v3.92.0 押さえ竜 → 口封じ（DT-163。触れた建物の口をふさぐ）
   [SPECIAL_SHELL]:   { key: "shell",   name: "籠る殻", color: "#c8c0a8", hpMult: 2.6, spriteTint: "#b0a888" },   // v3.92.0 籠り竜 → 籠る殻（DT-164。還る槍・穿つ楔と同じ 3+2 の形）
   [SPECIAL_BUNDLE]:  { key: "bundle",  name: "束ね陣", color: "#e0a040", hpMult: 2.2, spriteTint: "#c88830" },   // v3.94.0 束ね竜 → 束ね陣（DT-203。群れを束ねる陣形）
-  [SPECIAL_BARRIER]: { key: "barrier", name: "結界線", color: "#7ae8ff", hpMult: 2.0, spriteTint: "#60d0f0" },   // v3.96.0 結界線竜 → 結界線（DT-211。描いた線を結界にする）
+  [SPECIAL_BARRIER]: { key: "barrier", name: "結界線", color: "#7ae8ff", hpMult: 2.0 },   // v3.96.0 結界線竜 → 結界線（DT-211。描いた線を結界にする）
   [SPECIAL_DICE]:    { key: "dice",    name: "賽振り", color: "#f0c850", hpMult: 1.8, spriteTint: "#d8a838" },   // v3.113.0 博打竜 → 賽振り（DT-172。陥落ごとに運試し）
-  [SPECIAL_SKYBOW]:  { key: "skybow",  name: "虹弓",   color: "#d8a8ff", hpMult: 2.0, spriteTint: "#c090f0" },   // v3.95.0 遠矢竜 → 虹弓（DT-184。極光の虹を一本の矢にして遠くへ）
+  [SPECIAL_SKYBOW]:  { key: "skybow",  name: "虹弓",   color: "#d8a8ff", hpMult: 2.0 },   // v3.95.0 遠矢竜 → 虹弓（DT-184。極光の虹を一本の矢にして遠くへ）
   [SPECIAL_SCATTER]: { key: "scatter", name: "広げ陣", color: "#a8d870", hpMult: 1.8, spriteTint: "#90c058" },   // v3.94.0 散らし竜 → 広げ陣（DT-204。束ね陣と対）
-  [SPECIAL_BROADSIDE]: { key: "broadside", name: "右舷砲", color: "#6fb0e8", hpMult: 2.0, spriteTint: "#5a90d8" },   // v3.142.0 舷側竜 → 片舷砲（DT-351。船の片側の砲列＝右にだけ撃つ）
+  [SPECIAL_BROADSIDE]: { key: "broadside", name: "右舷砲", color: "#6fb0e8", hpMult: 2.0 },   // v3.142.0 舷側竜 → 片舷砲（DT-351。船の片側の砲列＝右にだけ撃つ）
   // 案帳 DT-673: 霊竜の絵（専用の絵 DRAGON_PART_SPRITES.spirit）。名前は「竜」を付けない二つ名の決まりで「弔い火」
   // （倒れた仲間を弔う青い火＝倒れた竜が多いほど燃え広がる、を名前で言う）。
   // noTail: 尻尾は絵の中（炎に溶けて消える尻尾）にあるので、特殊個体だけどゲームが描く尻尾は出さない

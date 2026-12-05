@@ -1927,6 +1927,109 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 25,
   },
+  // 案帳 DT-679（Shooter 12/5「B」）: 別の竜の絵を色替えして借りていた11体の専用の絵（ChatGPT に依頼票 DT-679 で描いてもらった）。
+  // 宝石にせず、役割が一目で分かる印を背に載せる（宝石の竜の群れの中で見分けやすくするため）。
+  // bodyPivot・wingAnchor は tools/sprite_meta.py の実測。shoulder は自動推定が角の行（y≈80）を拾うので、
+  // 前脚の行を選び、脚の張り出しの 0.84 倍（極光の手詰め値と同じ寄せ方）にした
+  heal: {   // 癒し手
+    body: "assets/dragon_heal_body.png",
+    wing: "assets/dragon_heal_wing.png",
+    bodyPivot:  { cx: 59.0, cy: 169.5, w: 119, h: 320 },
+    shoulder:   { left: { x: 11.1, y: 150 }, right: { x: 106.9, y: 150 } },
+    wingAnchor: { x: 319, y: 64.3 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  frost: {   // 凍て霧
+    body: "assets/dragon_frost_body.png",
+    wing: "assets/dragon_frost_wing.png",
+    bodyPivot:  { cx: 60.6, cy: 160.8, w: 122, h: 320 },
+    shoulder:   { left: { x: 16.0, y: 150 }, right: { x: 105.0, y: 150 } },
+    wingAnchor: { x: 319, y: 62.6 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  chain: {   // 鉄鎖
+    body: "assets/dragon_chain_body.png",
+    wing: "assets/dragon_chain_wing.png",
+    bodyPivot:  { cx: 59.1, cy: 166.5, w: 119, h: 320 },
+    shoulder:   { left: { x: 9.4, y: 150 }, right: { x: 108.6, y: 150 } },
+    wingAnchor: { x: 319, y: 65.5 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  drum: {   // 軍鼓
+    body: "assets/dragon_drum_body.png",
+    wing: "assets/dragon_drum_wing.png",
+    bodyPivot:  { cx: 58.5, cy: 169.3, w: 118, h: 320 },
+    shoulder:   { left: { x: 11.9, y: 149 }, right: { x: 105.1, y: 149 } },
+    wingAnchor: { x: 319, y: 64.6 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  aim: {   // 狙い火
+    body: "assets/dragon_aim_body.png",
+    wing: "assets/dragon_aim_wing.png",
+    bodyPivot:  { cx: 57.4, cy: 167.7, w: 116, h: 320 },
+    shoulder:   { left: { x: 10.9, y: 151 }, right: { x: 104.1, y: 151 } },
+    wingAnchor: { x: 319, y: 51.0 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  recall: {   // 還る槍
+    body: "assets/dragon_recall_body.png",
+    wing: "assets/dragon_recall_wing.png",
+    bodyPivot:  { cx: 40.5, cy: 182.5, w: 82, h: 320 },
+    shoulder:   { left: { x: 6.5, y: 120 }, right: { x: 74.5, y: 120 } },
+    wingAnchor: { x: 319, y: 26.4 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  hush: {   // 口封じ
+    body: "assets/dragon_hush_body.png",
+    wing: "assets/dragon_hush_wing.png",
+    bodyPivot:  { cx: 58.0, cy: 166.1, w: 117, h: 320 },
+    shoulder:   { left: { x: 11.0, y: 147 }, right: { x: 105.0, y: 147 } },
+    wingAnchor: { x: 319, y: 55.2 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  barrier: {   // 結界線
+    body: "assets/dragon_barrier_body.png",
+    wing: "assets/dragon_barrier_wing.png",
+    bodyPivot:  { cx: 57.0, cy: 163.8, w: 115, h: 320 },
+    shoulder:   { left: { x: 10.8, y: 139 }, right: { x: 103.2, y: 139 } },
+    wingAnchor: { x: 319, y: 65.6 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  skybow: {   // 虹弓
+    body: "assets/dragon_skybow_body.png",
+    wing: "assets/dragon_skybow_wing.png",
+    bodyPivot:  { cx: 62.5, cy: 165.5, w: 126, h: 320 },
+    shoulder:   { left: { x: 23.4, y: 158 }, right: { x: 101.6, y: 158 } },
+    wingAnchor: { x: 319, y: 52.5 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  broadside: {   // 右舷砲
+    body: "assets/dragon_broadside_body.png",
+    wing: "assets/dragon_broadside_wing.png",
+    bodyPivot:  { cx: 58.3, cy: 167.2, w: 118, h: 320 },
+    shoulder:   { left: { x: 20.4, y: 146 }, right: { x: 98.6, y: 146 } },
+    wingAnchor: { x: 319, y: 47.6 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
+  laser: {   // 天穿
+    body: "assets/dragon_laser_body.png",
+    wing: "assets/dragon_laser_wing.png",
+    bodyPivot:  { cx: 57.0, cy: 165.9, w: 115, h: 320 },
+    shoulder:   { left: { x: 10.8, y: 150 }, right: { x: 103.2, y: 150 } },
+    wingAnchor: { x: 319, y: 63.6 },
+    bodyDrawH: 27,
+    wingDrawW: 25,
+  },
   // UFO だけは**円盤1枚**（sprites.md のカテゴリD）。翼を持たないので wing を書かない。
   // drawPartSeparatedDragon は wing が無ければ胴体だけを描く。
   ufo: {
@@ -1945,19 +2048,13 @@ const DRAGON_PART_SPRITES = {
 const DRAGON_PARTS_ALIAS = {
   // v3.168.0（DT-597）: 火竜・氷竜・ガーゴイルの絵を宝石の絵にしたので、それらを借りていた行は *_classic（いまの絵）へ
   // v3.244.0（DT-609）: 鮫竜・亀竜・雷雲竜は専用の絵ができたので外した（DRAGON_PART_SPRITES の shark・tortoise・thunder）
-  heal: "rainbow", frost: "deflect", laser: "beacon",
+  // 案帳 DT-679: 癒し手・凍て霧・天穿・鉄鎖・軍鼓・狙い火・還る槍・口封じ・結界線・虹弓・右舷砲は専用の絵ができたので外した
   // 案帳 DT-657: 土竜は専用の絵（DRAGON_PART_SPRITES の mole）ができたので外した（v3.29.0〜 緋竜の絵を茶に色寄せしていた）
   // 案帳 DT-658: 念竜（旧 磁竜）は専用の絵（DRAGON_PART_SPRITES の magnet）ができたので外した（v3.31.0〜 影竜の絵を紫に色寄せしていた）
   // 案帳 DT-659: 双子竜は専用の絵（DRAGON_PART_SPRITES の twin）ができたので外した（v3.31.0〜 燕竜の絵を金に色寄せしていた）
-  chain: "heavy", drum: "rainbow",   // v3.31.0
-  aim: "mecha",   // v3.64.0
-  recall: "wedge",   // v3.72.0: 還る槍は専用の絵ができるまで穿つ楔の絵を水色に
-  hush: "shadow", shell: "heavy",   // v3.92.0: 専用の絵ができるまで既存の絵を灰に
+  shell: "heavy",   // v3.92.0: 専用の絵ができるまで既存の絵を灰に
   bundle: "heavy", scatter: "swallow",   // v3.94.0
-  barrier: "ice_classic",   // v3.96.0: 専用の絵ができるまで氷の絵を水色に
   dice: "gargoyle_classic",  // v3.113.0: 専用の絵ができるまで石像の絵を金に
-  skybow: "rainbow",   // v3.95.0: 極光の絵を薄紫に: 専用の絵ができるまで既存の絵を色替え
-  broadside: "mecha",   // v3.142.0: 専用の絵ができるまでロケットマンの絵を青に
   wisp: "ice_classic",   // v3.36.0（ゲーム中は竜の絵を描かず灯で描く。図鑑などの見本用）
   // v3.261.0（DT-661・662・664）: 鉄鎖竜・鯨竜・光線竜は専用の絵ができたので外した
   // DT-663: 砲撃竜は専用の絵（真鍮の鎧の胴＋回る砲塔）ができたので外した
