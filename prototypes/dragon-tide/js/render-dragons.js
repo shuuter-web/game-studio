@@ -380,7 +380,12 @@ function drawBoids() {
   const speciesArtScale = sp().artScale || 1;
   const evoScale      = (evoVis ? evoVis.scale : 1) * speciesArtScale;
   // v3.195.0（DT-620）: 鯨竜のように大きく描く竜種は細かく焼いた絵を使う（巨竜化・一番槍は1匹だけなのでふつうの絵のまま）
-  const flockRes      = spriteResForScale((sp().bodyScale || 1) * evoScale);
+  const normalRes     = spriteResForScale((sp().bodyScale || 1) * evoScale);
+  // v3.300.0（案帳 DT-692）: ランの始めの寄りの間だけ、寄った大きさに合わせて細かく焼いた絵で描く（引き伸ばしてぼかさない）
+  const introRes      = runIntroSpriteRes((sp().bodyScale || 1) * evoScale);
+  const flockRes      = Math.max(normalRes, introRes);
+  if (introRes > normalRes) runIntroSpriteResUsed = introRes;
+  else releaseRunIntroSprites(normalRes);
   const sprites       = evoVis ? tintedSprites(flockSpecies + "#" + flockRes, getSpeciesSprites(flockSpecies, undefined, flockRes), evoVis.tint)
                                : getSpeciesSprites(flockSpecies, undefined, flockRes);
   // v0.47.1: 跳躍ポーズの列（持っている竜種＝蛙竜だけ）。滞空中の個体はこちらを使う。

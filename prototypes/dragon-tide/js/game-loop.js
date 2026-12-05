@@ -156,7 +156,10 @@ function tick() {
   if ((autoplayActive || assistMode !== ASSIST_MANUAL) && !reportPaused) updateAutoplay(dt);   // v3.120.0（DT-538）: 実時間で動かす（レベルアップで時間が止まっていても選べるように）
 
   updateGfxAuto(dtMs);   // v3.224.0（DT-066）: 重さが続いたら見た目だけの演出を減らす
+  updateRunIntroZoom(dt);   // v3.300.0（案帳 DT-692）: ランの始めの寄り（見た目だけ・実時間）
+  const introView = applyRunIntroView();
   render(now);
+  if (introView) restoreRunIntroView();   // 描き終えたらロジックのカメラに戻す（地図・入力・ロジックはふだんの見え方のまま）
   // v3.71.0（案帳 DT-505）: タイトル画面では上部の UI を隠す。切り替わった時だけ class を触る
   const onTitle = gameState === "title" || titleBgRun;   // v3.271.0（DT-642 5回目）: タイトルの裏のランもタイトルの見え方（HUD・地図を出さない）
   // ランの中の処理（世界図・ステージの始まり）はタイトルを隠すので、裏のランの間は出し直す

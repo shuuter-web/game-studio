@@ -177,6 +177,7 @@ function inputStart(sx, sy, now) {
     return;
   }
   dismissStageIntro();   // v3.15.0: 操作を始めたら開始の文を下げる（このタップはそのまま操作になる）
+  skipRunIntroZoom();    // v3.300.0（案帳 DT-692）: ランの始めの寄りも終える（触った位置が見えている場所とずれないように）
   if (sy >= viewH - bottomUIHeight) {
     inputMode = "UI";
     return;
