@@ -13,7 +13,9 @@ const BOMB_WARN_TIME       = 1.0;    // 残りこの秒数から赤く点滅し�
  * v3.149.0（DT-333 手直し・11/17 Shooter「もうちょっと立体的に。今あまり目立たないので」）:
  * 地面の影・左上から光の当たる球の陰影・右下の照り返し・口金と導火線で、黒い土の上でも玉が浮いて見えるようにした */
 const BOMB_LOOK_SCALE = 1.12;   // 当たりの半径より少し大きく描く（小玉が群れに埋もれないように）
-function drawBombBall(b, lift) {
+// 導火線の見た目（玉の半径に対する割合）。reach＝口金から縄の先まで、minShare＝燃え尽きる直前に残す長さ
+const BOMB_FUSE_LOOK = { reachX: 0.5, reachY: 0.6, minShare: 0.15 };
+function drawBombBall(b, lift, dir) {
   const r = b.r * BOMB_LOOK_SCALE * (1 + lift * 0.5);
   const y = b.y - lift * 46;
   // 地面の影（右下に落ちる。山なりのときは別に落ちる場所の影がある）
@@ -29,14 +31,28 @@ function drawBombBall(b, lift) {
   g.addColorStop(0, "#d4d8e4"); g.addColorStop(0.22, "#787c8c"); g.addColorStop(0.62, "#2a2a34"); g.addColorStop(1, "#0a0a0e");
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-  // 鉄の帯（転がりが分かるように玉と一緒に回す。球に沿って見えるよう、球の内側で切る）
+  // 鉄の帯（球の内側で切る）。
+  // v3.305.0（DT-684）: 丸い玉は、転がる向きに直交する帯が後ろから前へ球の上を流れていく絵にした
+  // （前は帯が真上から見て平らに回るだけで、どちらへ転がっているかが分からなかったため）。
+  // 帯は回転の軸を含む大円で、真上から見ると半楕円になる：てっぺんの位置 = -r·cos(spin) が後ろ(-r)→真ん中→前(+r)と進む
   ctx.save();
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
-  if (!b.oval) ctx.rotate(b.spin);
   ctx.strokeStyle = "rgba(10,10,14,0.75)"; ctx.lineWidth = Math.max(1, r * 0.18);
-  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
   ctx.fillStyle = "#a8acb8";
-  ctx.beginPath(); ctx.arc(-r * 0.5, 0, Math.max(0.8, r * 0.09), 0, Math.PI * 2); ctx.arc(r * 0.5, 0, Math.max(0.8, r * 0.09), 0, Math.PI * 2); ctx.fill();
+  const rivet = Math.max(0.8, r * 0.09);
+  if (b.oval) {   // 楕円の玉は体ごと揺れて回るので、帯は長い軸に沿わせたまま
+    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-r * 0.5, 0, rivet, 0, Math.PI * 2); ctx.arc(r * 0.5, 0, rivet, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.rotate(dir);
+    // 転がる向きに沿った継ぎ目（動かない。どの向きに転がっているかの軸）
+    ctx.strokeStyle = "rgba(10,10,14,0.35)"; ctx.lineWidth = Math.max(0.8, r * 0.08);
+    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+    const top = -r * Math.cos(b.spin);   // 帯のてっぺんの前後の位置
+    ctx.strokeStyle = "rgba(10,10,14,0.8)"; ctx.lineWidth = Math.max(1, r * 0.2);
+    ctx.beginPath(); ctx.ellipse(0, 0, Math.max(0.5, Math.abs(top)), r, 0, top < 0 ? Math.PI / 2 : -Math.PI / 2, top < 0 ? Math.PI * 1.5 : Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(top * 0.87, -r * 0.5, rivet, 0, Math.PI * 2); ctx.arc(top * 0.87, r * 0.5, rivet, 0, Math.PI * 2); ctx.arc(top, 0, rivet, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
   // 右下の照り返し（地面の明かり）と、縁の細い光で黒い土から切り離す
   ctx.strokeStyle = "rgba(150,170,210,0.55)"; ctx.lineWidth = Math.max(1, r * 0.12);
@@ -51,9 +67,25 @@ function drawBombBall(b, lift) {
   const nx = b.x + r * 0.15, ny = y - r * 0.92;
   ctx.fillStyle = "#9a8a62"; ctx.strokeStyle = "#3a3020"; ctx.lineWidth = 0.8;
   ctx.fillRect(nx - r * 0.2, ny - r * 0.12, r * 0.4, r * 0.24); ctx.strokeRect(nx - r * 0.2, ny - r * 0.12, r * 0.4, r * 0.24);
-  const tipX = nx + r * 0.32, tipY = ny - r * 0.42;
-  ctx.strokeStyle = "#c8b080"; ctx.lineWidth = Math.max(1, r * 0.09);
-  ctx.beginPath(); ctx.moveTo(nx, ny - r * 0.1); ctx.quadraticCurveTo(nx + r * 0.05, tipY, tipX, tipY); ctx.stroke();
+  // v3.305.0（DT-684）: 導火線を太く長くし、点いている玉は残りの秒数だけ縄が短くなる（燃えた所は焦げ跡）。火の粉は点滅によらず先に出す
+  const fuseLeft = b.lit && !b.held ? Math.max(0, b.fuse) / b.fuseMax : 1;
+  const fuseLen = BOMB_FUSE_LOOK.minShare + (1 - BOMB_FUSE_LOOK.minShare) * fuseLeft;
+  const fullX = nx + r * BOMB_FUSE_LOOK.reachX, fullY = ny - r * BOMB_FUSE_LOOK.reachY;
+  const tipX = nx + (fullX - nx) * fuseLen, tipY = ny - r * 0.1 + (fullY - ny + r * 0.1) * Math.sqrt(fuseLen);
+  ctx.lineCap = "round";
+  if (fuseLen < 1) {
+    ctx.strokeStyle = "rgba(40,30,20,0.55)"; ctx.lineWidth = Math.max(0.8, r * 0.07);
+    ctx.beginPath(); ctx.moveTo(tipX, tipY); ctx.lineTo(fullX, fullY); ctx.stroke();
+  }
+  ctx.strokeStyle = "#2a2016"; ctx.lineWidth = Math.max(1.6, r * 0.17);
+  ctx.beginPath(); ctx.moveTo(nx, ny - r * 0.1); ctx.quadraticCurveTo(nx + (tipX - nx) * 0.15, tipY, tipX, tipY); ctx.stroke();
+  ctx.strokeStyle = "#d8c08a"; ctx.lineWidth = Math.max(1, r * 0.1);
+  ctx.beginPath(); ctx.moveTo(nx, ny - r * 0.1); ctx.quadraticCurveTo(nx + (tipX - nx) * 0.15, tipY, tipX, tipY); ctx.stroke();
+  ctx.lineCap = "butt";
+  if (b.lit && !b.held) {
+    ctx.fillStyle = "rgba(255,150,40,0.85)";
+    ctx.beginPath(); ctx.arc(tipX, tipY, Math.max(1.2, r * 0.13), 0, Math.PI * 2); ctx.fill();
+  }
   // 点滅（点いている玉だけ）。残り1秒は赤、それまでは橙。陰影が消えないよう、球に薄く色を重ねて縁を光らせる
   if (b.lit && !b.held) {
     const on = (b.blink % 1) < 0.5;
@@ -113,14 +145,18 @@ function drawBombFx() {
       ctx.beginPath(); ctx.arc(b.x, b.y, R * BOMB_CORE_SHARE, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     }
   }
+  // 押されている大玉は速さが0なので、押している玉転がしの兵の向きを転がる向きにする
+  const heldDir = new Map();
+  if (bombRollers) for (const m of bombRollers) if (m._roll && m._roll.ball) heldDir.set(m._roll.ball, Math.atan2(m.headingY || 0, m.headingX || 1));
   for (const b of bombBalls) {
     if (b.x < view.x0 || b.x > view.x1 || b.y < view.y0 || b.y > view.y1) continue;
     const sp = Math.hypot(b.vx, b.vy);
+    const dir = b.held && heldDir.has(b) ? heldDir.get(b) : sp > 0 ? Math.atan2(b.vy, b.vx) : 0;
     if (!b.air && !b.held && sp > 60) {   // 弾いた玉の短い尾（どちらへ転がっているか）
       ctx.strokeStyle = "rgba(230,230,240,0.35)"; ctx.lineWidth = Math.max(2, b.r * 0.5); ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx / sp * Math.min(40, sp * 0.14), b.y - b.vy / sp * Math.min(40, sp * 0.14)); ctx.stroke();
     }
-    drawBombBall(b, b.air ? Math.sin(Math.PI * Math.min(1, b.air.t / b.air.dur)) : 0);
+    drawBombBall(b, b.air ? Math.sin(Math.PI * Math.min(1, b.air.t / b.air.dur)) : 0, dir);
   }
   for (const f of bombFx) {
     const u = f.t / f.life;
