@@ -180,7 +180,6 @@ function inputStart(sx, sy, now) {
   // v3.300.0（案帳 DT-692）: ランの始めの寄りも終える（触った位置が見えている場所とずれないように）。
   // v3.303.0（DT-692 手直し2）: 開始の文と一緒に終える。文を出した直後の入力（iPhone のボタンの後追いの mousedown）では文が消えないので、寄りも終えない
   if (!stageIntroShowing) skipRunIntroZoom();
-  stopRivalCam();        // v3.301.0（案帳 DT-686 手直し）: 相手の群れを映していたら自分の群れへ戻す（同じ理由）
   if (sy >= viewH - bottomUIHeight) {
     inputMode = "UI";
     return;
@@ -343,7 +342,7 @@ let autoplayPaused = false;
 
 // v3.274.0（DT-642 6回目）: regions＝選んだ地域をめぐるときの地域の番号・arenaStep＝その何番目か・enemy＝敵の出方・
 // shared＝URL で共有された戦場を見ているとき { field }（見る人は眺めるだけ。null＝自分のヴァルハラ）
-const valhalla = { active: false, entry: null, arena: "world", manual: false, regions: [], arenaStep: 0, enemy: "normal", shared: null, bossClock: 0, rival: "none" };   // bossClock: ボスラッシュの経った秒数（DT-642 8回目。敵が強くなる段の元）
+const valhalla = { active: false, entry: null, arena: "world", manual: false, regions: [], arenaStep: 0, enemy: "normal", shared: null, bossClock: 0 };   // bossClock: ボスラッシュの経った秒数（DT-642 8回目。敵が強くなる段の元）
 
 // =====================================================================
 // v3.271.0（案帳 DT-642 5回目・12/1 Shooter）:
