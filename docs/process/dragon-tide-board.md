@@ -14,6 +14,7 @@ https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
 
 - 読み書きは `ArtifactData`（コレクション `tickets`、doc id ＝ `DT-001` からの通し番号）。
   項目：`no` `kind` `batch` `title` `hook` `star` `fields`（`{label, text}` の配列）`status` `thread` `order` `createdAt` `updatedAt`
+  （`imageRequest`：ChatGPT に絵を頼んで返答待ちのあいだだけ、依頼票の名前（例 `DT-659`）を入れる。定時チェックが絵の届いたのを拾う目印。組み込んだら消す。`dragon-tide-tools.md` の「ChatGPT に絵を頼む」）
 - **作業を始める前に判定を読む**。チケットは採用後も同じチケットで実装・確認・完了まで追う。
   ステータスと流れ（2026-10-21 Shooter と合意）：
 

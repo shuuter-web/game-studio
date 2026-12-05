@@ -1146,16 +1146,17 @@ const DRAGON_PART_SPRITES = {
     wingDrawW: 30,
     wingScaleRight: 0.6,   // 右（相方の側）の翼だけ小さく描く倍率。付け根は肩のまま
   },
-  // DT-659（12/4 Shooter「素敵な竜になりました。続きをお願いします」）: 双子竜の宝石の3段階。体はカナリー・ダイヤモンド、三日月の角はムーンストーン。
-  // *_rough・*_sparkle は進化前の輪郭のまま描き直した（tools/gen_gem_restyle.py twin <rough|sparkle> <body|wing> --local）ので同じ寸法。
-  // *_jewel は腰の妖精の翅（左右 56・下 64）・尾の先の三日月（下 96）の余白ぶんずらす（tools/gen_gem_ornaments.py twin の出力）。
-  // どの段階も右（相方の側）の翼は 0.6 倍のまま
+  // DT-659（12/4 Shooter「素敵な竜になりました。続きをお願いします」・12/5「これ画像生成ありで進めて下さい」）: 双子竜の宝石の3段階。
+  // 体はカナリー・ダイヤモンド、三日月の角はムーンストーン。原石・全身カットの胴と翼、2回目の妖精の翅・尾の先の三日月は ChatGPT に依頼票
+  // （assets/requests/DT-659.md）で描いてもらった絵（tools/finish_sprite_requests.py で仕上げ）。寸法は絵ごとに tools/sprite_meta.py の実測、
+  // 肩は肩甲骨の所を手で測った値（原石は背骨が1画素右なので +1）。*_jewel は全身カットの胴に翅と三日月を貼った絵（tools/gen_gem_ornaments.py twin）で、
+  // 腰の妖精の翅（左右 56・下 64）・尾の先の三日月（下 96）の余白ぶんずらす。どの段階も右（相方の側）の翼は 0.6 倍のまま
   twin_rough: {
     body: "assets/dragon_twin_rough_body.png",
     wing: "assets/dragon_twin_rough_wing.png",
-    bodyPivot:  { cx: 45.5, cy: 179.6, w: 95, h: 320 },
-    shoulder:   { left: { x: 29, y: 185 }, right: { x: 62, y: 185 } },
-    wingAnchor: { x: 319, y: 53.9 },
+    bodyPivot:  { cx: 46.4, cy: 178.1, w: 96, h: 320 },
+    shoulder:   { left: { x: 30, y: 185 }, right: { x: 63, y: 185 } },
+    wingAnchor: { x: 319, y: 54.7 },
     bodyDrawH: 27,
     wingDrawW: 30,
     wingScaleRight: 0.6,
@@ -1163,9 +1164,9 @@ const DRAGON_PART_SPRITES = {
   twin_sparkle: {
     body: "assets/dragon_twin_sparkle_body.png",
     wing: "assets/dragon_twin_sparkle_wing.png",
-    bodyPivot:  { cx: 45.5, cy: 179.6, w: 95, h: 320 },
+    bodyPivot:  { cx: 45.3, cy: 173.0, w: 94, h: 320 },
     shoulder:   { left: { x: 29, y: 185 }, right: { x: 62, y: 185 } },
-    wingAnchor: { x: 319, y: 53.9 },
+    wingAnchor: { x: 319, y: 50.6 },
     bodyDrawH: 27,
     wingDrawW: 30,
     wingScaleRight: 0.6,
@@ -1173,9 +1174,9 @@ const DRAGON_PART_SPRITES = {
   twin_jewel: {
     body: "assets/dragon_twin_jewel_body.png",
     wing: "assets/dragon_twin_sparkle_wing.png",
-    bodyPivot:  { cx: 101.5, cy: 179.6, w: 207, h: 416 },
+    bodyPivot:  { cx: 101.3, cy: 173.0, w: 206, h: 416 },
     shoulder:   { left: { x: 85, y: 185 }, right: { x: 118, y: 185 } },
-    wingAnchor: { x: 319, y: 53.9 },
+    wingAnchor: { x: 319, y: 50.6 },
     bodyDrawH: 35.1,
     wingDrawW: 30,
     wingScaleRight: 0.6,
@@ -1183,9 +1184,9 @@ const DRAGON_PART_SPRITES = {
   twin_jewelt: {
     body: "assets/dragon_twin_jewelt_body.png",
     wing: "assets/dragon_twin_sparkle_wing.png",
-    bodyPivot:  { cx: 101.5, cy: 179.6, w: 207, h: 384 },
+    bodyPivot:  { cx: 101.3, cy: 173.0, w: 206, h: 384 },
     shoulder:   { left: { x: 85, y: 185 }, right: { x: 118, y: 185 } },
-    wingAnchor: { x: 319, y: 53.9 },
+    wingAnchor: { x: 319, y: 50.6 },
     bodyDrawH: 32.4,
     wingDrawW: 30,
     wingScaleRight: 0.6,
@@ -1999,7 +2000,7 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
   ray2:     { key: "ray2",     src: "assets/dragon_ray2_tailtip.png",     ax: 45, ay: 4 },   // DT-664 手直し: 2回目の進化は真ん中が赤紫の水晶（段階の tailTip で選ぶ）
   mole:     { key: "mole",     src: "assets/dragon_mole_tailtip.png",     ax: 32, ay: 4 },   // 案帳 DT-657: 紫水晶の晶洞
   magnet:   { key: "magnet",   src: "assets/dragon_magnet_tailtip.png",   ax: 20, ay: 4 },   // 案帳 DT-658: 金の環から下がる白いオパール
-  twin:     { key: "twin",     src: "assets/dragon_twin_tailtip.png",     ax: 38, ay: 4 },   // 案帳 DT-659: 銀の縁の青いサファイアの三日月と銀の星
+  twin:     { key: "twin",     src: "assets/dragon_twin_tailtip.png",     ax: 39, ay: 4 },   // 案帳 DT-659: 銀の縁の青いサファイアの三日月と銀の星（12/5 から ChatGPT の絵）
 };
 const GEM_TAIL_TIP_PX_TO_LOGICAL = 27 / 320;   // 胴の絵と同じ縮尺（胴の高さ 320 画素を論理 27 で描く）
 

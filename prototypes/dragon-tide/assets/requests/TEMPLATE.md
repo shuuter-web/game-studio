@@ -3,6 +3,7 @@
 - status: open
 - ticket: DT-xxx
 - requested: YYYY-MM-DD
+- log: YYYY-MM-DD HH:MM JST claude open: requested N images
 
 （Claude がここに、何に使う絵か・ゲームの中でどう見えるか（大きさ・地面の色）を1〜3行で書く。ChatGPT が雰囲気をつかむため。英語でもよい）
 
