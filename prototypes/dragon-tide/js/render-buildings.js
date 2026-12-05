@@ -353,6 +353,7 @@ function drawSettlementOnLayer(bctx, settlement) {
  * fallen 時は呼び出し元の alpha=0.22/color="#333" でそのまま瓦礫化する。
  */
 function drawWallSegmentOnCtx(c, settlement, color) {
+  if (settlement._wallHalfLen !== undefined) { drawJoinedWallSegmentOnCtx(c, settlement, color); return; }
   const halfL = WALL_SEG_SPACING * 0.5 + 3; // 隣セグメントと視覚的につながる長さ
   const halfW = 9;                          // 壁の厚み（見た目）
   c.save();
@@ -375,6 +376,90 @@ function drawWallSegmentOnCtx(c, settlement, color) {
     }
   }
   c.restore();
+}
+
+const JOINED_WALL_HALF_WIDTH   = 9;    // 壁の厚みの半分（ふつうの城壁と同じ）
+const JOINED_WALL_MERLON_W     = 5;    // 胸壁の凸1つの長さ
+const JOINED_WALL_SEAM_OVERLAP = 0.6;  // 隣の1枚と塗りを少し重ねる長さ（継ぎ目に細い筋が透けないように）
+const JOINED_WALL_MERLON_DEPTH = 3;    // 胸壁の凸の出っぱり
+const JOINED_WALL_TOWER_RADIUS = 13;   // 角の塔の半径（折れ目の外側の三角のすき間と胸壁の先まで隠れる大きさ）
+
+/**
+ * v3.308.0（案帳 DT-089 手直し）: つながった城壁の1枚を描く（いまは竜檻の八角形の城壁だけ）。
+ * 1枚は自分の受け持つ長さ（_wallHalfLen の2倍）ちょうどで描き、端の縁取りは描かない（隣の1枚と1本の壁に見せるため）。
+ * 角の1枚（_wallCorner）は、前の辺の向きへ折れる2本の腕＋折れ目の上の丸い塔で描く。
+ * なぜ：同じ長さの四角を辺の向きに回して並べるだけだと、斜めのつなぎ目に三角のすき間と段差が出て不自然に見えたため。
+ * 胸壁はどの腕も外側（回した向きの -y 側。八角形を角度の増える向きに回っているため）に付く。
+ */
+function drawJoinedWallSegmentOnCtx(c, settlement, color) {
+  const corner = settlement._wallCorner;
+  c.save();
+  c.translate(settlement.wx, settlement.wy);
+  if (corner) {
+    drawJoinedWallArm(c, corner.backAngle, -corner.backLen, 0, color, settlement.fallen);
+    drawJoinedWallArm(c, settlement._wallAngle, 0, settlement._wallHalfLen, color, settlement.fallen);
+    drawJoinedWallTower(c, color, settlement.fallen);
+  } else {
+    drawJoinedWallArm(c, settlement._wallAngle, -settlement._wallHalfLen, settlement._wallHalfLen, color, settlement.fallen);
+  }
+  c.restore();
+}
+
+/** つながった城壁の腕1本：angle の向きに回して x0〜x1 の帯を塗り、長い2辺だけ縁取って、外側に胸壁を刻む */
+function drawJoinedWallArm(c, angle, x0, x1, color, fallen) {
+  const halfW = JOINED_WALL_HALF_WIDTH;
+  c.save();
+  c.rotate(angle);
+  c.fillStyle = color;
+  c.fillRect(x0 - JOINED_WALL_SEAM_OVERLAP, -halfW, x1 - x0 + JOINED_WALL_SEAM_OVERLAP * 2, halfW * 2);
+  if (!fallen) {
+    // 胸壁：壁の外側に一定の間隔で凸を並べる（隣の1枚と間隔がそろうよう、帯の中央から両側へ並べる）
+    c.fillStyle = shadeColor("#6a7078", 25);
+    const step = JOINED_WALL_MERLON_W * 2;
+    const mid = (x0 + x1) / 2;
+    const count = Math.max(1, Math.floor((x1 - x0) / step));
+    for (let i = 0; i < count; i++) {
+      const mx = mid + (i - (count - 1) / 2) * step - JOINED_WALL_MERLON_W / 2;
+      c.fillRect(mx, -halfW - JOINED_WALL_MERLON_DEPTH, JOINED_WALL_MERLON_W, JOINED_WALL_MERLON_DEPTH);
+    }
+    // 歩廊（壁の上の通路）の細い筋で、帯が1本の壁に見えるようにする
+    c.fillStyle = "rgba(0,0,0,0.18)";
+    c.fillRect(x0, -1, x1 - x0, 2);
+  }
+  c.strokeStyle = "rgba(255,255,255,0.35)";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(x0, -halfW); c.lineTo(x1, -halfW);
+  c.moveTo(x0, halfW);  c.lineTo(x1, halfW);
+  c.stroke();
+  c.restore();
+}
+
+/** つながった城壁の角の塔：折れ目を覆う丸い塔（外周に胸壁の刻み、上面は一段暗く） */
+function drawJoinedWallTower(c, color, fallen) {
+  const r = JOINED_WALL_TOWER_RADIUS;
+  c.fillStyle = color;
+  c.strokeStyle = "rgba(255,255,255,0.40)";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.arc(0, 0, r, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  if (fallen) return;
+  c.fillStyle = shadeColor("#6a7078", -18);
+  c.beginPath();
+  c.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+  c.fill();
+  // 外周の胸壁：輪の上に明るい刻みを等間隔に置く
+  c.strokeStyle = shadeColor("#6a7078", 25);
+  c.lineWidth = 3;
+  const crenels = 8;
+  for (let i = 0; i < crenels; i++) {
+    const a = (i / crenels) * Math.PI * 2;
+    c.beginPath();
+    c.arc(0, 0, r - 1.5, a, a + Math.PI / crenels * 0.9);
+    c.stroke();
+  }
 }
 
 /**
