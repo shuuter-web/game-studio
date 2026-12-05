@@ -177,9 +177,10 @@ function inputStart(sx, sy, now) {
     return;
   }
   dismissStageIntro();   // v3.15.0: 操作を始めたら開始の文を下げる（このタップはそのまま操作になる）
-  // v3.300.0（案帳 DT-692）: ランの始めの寄りも終える（触った位置が見えている場所とずれないように）。
+  // v3.300.0（案帳 DT-692）: ランの始めの寄りも終える。
   // v3.303.0（DT-692 手直し2）: 開始の文と一緒に終える。文を出した直後の入力（iPhone のボタンの後追いの mousedown）では文が消えないので、寄りも終えない
-  if (!stageIntroShowing) skipRunIntroZoom();
+  // v3.316.0（DT-692 手直し3）: 一瞬で切り替えず、そこから時間をかけて引く（触った位置は映っているカメラで読む）
+  if (!stageIntroShowing) releaseRunIntroZoom();
   if (sy >= viewH - bottomUIHeight) {
     inputMode = "UI";
     return;

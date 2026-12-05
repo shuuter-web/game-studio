@@ -288,9 +288,13 @@ function worldToScreen(wx, wy) {
 }
 
 function screenToWorld(sx, sy) {
+  // v3.316.0（DT-692 手直し3）: ランの始めの寄りから引いている間は、画面に映っているカメラで読む（触った場所に線が引けるように）。
+  // 描いている最中（runIntroView がある間）は cam がもう映っているカメラなので、そのまま。
+  // オートプレイの線（ロジックのカメラの worldToScreen で画面の点にしてから入れる）はロジックのカメラで読み戻す（決定性・狙いをずらさない）
+  const v = (!runIntroView && runIntroShownView && !autoInputDrawing) ? runIntroShownView : cam;
   return {
-    x: (sx - viewW * 0.5) / cam.scale + cam.x,
-    y: (sy - viewH * 0.5) / cam.scale + cam.y,
+    x: (sx - viewW * 0.5) / v.scale + v.x,
+    y: (sy - viewH * 0.5) / v.scale + v.y,
   };
 }
 
@@ -339,10 +343,14 @@ const RUN_INTRO_ZOOM_OUT_S = 1.8;   // 引いていく秒数
 let runIntroZoom = null;            // { t: 経った実時間(秒), peakScale: 一番寄ったときの描く倍率, spriteRes: その間に使う竜の絵の細かさ, followIndex: 追う竜（-1＝まだ決めていない）, followX/followY: 見ている点 }
 let runIntroView = null;            // 描く間だけ差し替えたロジックのカメラ（戻す値）
 let runIntroSpriteResUsed = 0;      // 演出に使った細かい絵の細かさ（終わったら捨てる）
+// v3.316.0（DT-692 手直し3）: 前の段で画面に映したカメラ。引いている間に触った位置を、ロジックのカメラではなく見えている場所で読むため
+let runIntroShownView = null;
+let autoInputDrawing = false;   // オートプレイが線を入れている間 true（screenToWorld をロジックのカメラで読む）
 
 /** ランの始めに呼ぶ。タイトルの裏のラン（ヴァルハラの見せ物）では出さない */
 function startRunIntroZoom() {
   runIntroZoom = titleBgRun ? null : { t: 0, peakScale: 0, spriteRes: 1, followIndex: -1, followX: 0, followY: 0 };
+  runIntroShownView = null;
 }
 /** 追う1匹を選ぶ。群れの真ん中に一番近い竜（乱数を引かないので決定性に触れない。真ん中の竜なら周りの竜も一緒に映る） */
 function pickRunIntroFollowDragon() {
@@ -369,18 +377,23 @@ function updateRunIntroFollow(dt) {
   z.followX += (px[i] - z.followX) * k;
   z.followY += (py[i] - z.followY) * k;
 }
-/** 線を引き始めた・ステージを離れたら、すぐ終える */
-function skipRunIntroZoom() { runIntroZoom = null; }
+function endRunIntroZoom() { runIntroZoom = null; runIntroShownView = null; }
+// v3.316.0（DT-692 手直し3・Shooter「タップした際の挙動は一瞬で切り替わるのではなく、前のバージョンで時間経過でやっていたみたいにカメラを引いていって下さい」）:
+// 触って開始の文が消えたら、すぐ終えずに、寄ったまま待つ時間を飛ばして引き始める（v3.302.0 の時間で引くのと同じ 1.8秒・同じ曲線）。
+// 引いている最中に触っても、そのまま引き続ける（触った位置は screenToWorld が映っているカメラで読む）
+function releaseRunIntroZoom() {
+  if (runIntroZoom && runIntroZoom.t < RUN_INTRO_HOLD_S) runIntroZoom.t = RUN_INTRO_HOLD_S;
+}
 /** 実時間で進める（スローモー・レベルアップの停止に関係なく、決まった長さで終わる） */
 function updateRunIntroZoom(dt) {
   if (!runIntroZoom) return;
-  if (gameState !== "playing") { runIntroZoom = null; return; }
+  if (gameState !== "playing") { endRunIntroZoom(); return; }
   runIntroZoom.t += dt;
   // v3.303.0（DT-692 手直し2・Shooter「何か操作が行われるまで＝開始時のテキストが出ている間は、アップのままにしてください」）:
   // 開始の文が出ている間は寄ったままにする（文は操作を始めるまで消えない＝触るまで寄ったまま。触れば文と一緒に寄りも終わる）。
   // 文が全滅などの表示に置き換わって消えたときは、そこから引いていく
   if (stageIntroShowing && runIntroZoom.t > RUN_INTRO_HOLD_S) runIntroZoom.t = RUN_INTRO_HOLD_S;
-  if (runIntroZoom.t >= RUN_INTRO_HOLD_S + RUN_INTRO_ZOOM_OUT_S) { runIntroZoom = null; return; }
+  if (runIntroZoom.t >= RUN_INTRO_HOLD_S + RUN_INTRO_ZOOM_OUT_S) { endRunIntroZoom(); return; }
   updateRunIntroFollow(dt);
 }
 /** いまの寄りの倍率（1＝ふだん）。寄りから引きは掛け算の比で等速に見えるよう、対数の上で滑らかに動かす */
@@ -410,6 +423,7 @@ function applyRunIntroView() {
   // v3.303.0（DT-692 手直し2・Shooter「最初の文面は竜を隠さない位置にしてください」）: 開始の文は画面の下寄りに出すので、
   // 寄っている間は追う竜を真ん中より少し上に置く（引くにつれてふだんの真ん中へ戻る）
   cam.y += viewH * RUN_INTRO_FOLLOW_RAISE * centerWeight / cam.scale;
+  runIntroShownView = { x: cam.x, y: cam.y, scale: cam.scale };
   return true;
 }
 function restoreRunIntroView() {

@@ -691,10 +691,12 @@ function autoplayStroke() {
   }
   const now = performance.now();
   const s0 = worldToScreen(pts[0].x, pts[0].y);
+  autoInputDrawing = true;   // v3.316.0（DT-692 手直し3）: 画面の点はロジックのカメラで作ったので、読み戻しもロジックのカメラで
   inputEnd();
   beginDraw(s0.x, s0.y, now);
   for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
   inputEnd();
+  autoInputDrawing = false;
   // v3.263.0（案帳 DT-666「爆竜のオート操作が全く反応していない」）: 矢印で操る竜種（爆竜）は、指を離したのを
   // 「なぞっている最中（vectorAiming）だった次の歩」で読んで進路を決める（updateLeaderVector）。オートは線を1歩の中で
   // 引き終えるので、なぞっている最中の歩が無く、進路が一度も決まらなかった。なぞり終えた形にして、狙う所（建物・退く先・卵）への向きを渡す
