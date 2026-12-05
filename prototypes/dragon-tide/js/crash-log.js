@@ -115,10 +115,11 @@ function crashLogSnapshot() {
       snapshot.heapMB = Math.round(performance.memory.usedJSHeapSize / CRASH_LOG_BYTES_PER_MB);
       snapshot.heapLimitMB = Math.round(performance.memory.jsHeapSizeLimit / CRASH_LOG_BYTES_PER_MB);
     }
-    // 地面と建物のタイルの絵（1枚 LAYER_TILE 角の RGBA）。スマホのメモリを一番食うのはここなので、枚数と目安の量を残す
+    // 地面と建物のタイルの絵（RGBA）。スマホのメモリを一番食うのはここなので、枚数と目安の量を残す
+    // v3.316.0（DT-699）: 建物の層はタイルの大きさが違い（600角）、段の切り替え中は裏の並びも持つので、持っている絵から数える
     if (typeof groundTiledLayer !== "undefined" && groundTiledLayer && typeof buildingTiledLayer !== "undefined" && buildingTiledLayer) {
-      snapshot.tiles = groundTiledLayer.tiles.size + buildingTiledLayer.tiles.size;
-      snapshot.tilesMB = Math.round(snapshot.tiles * LAYER_TILE * LAYER_TILE * 4 / CRASH_LOG_BYTES_PER_MB);
+      snapshot.tiles = tiledLayerTileCount(groundTiledLayer) + tiledLayerTileCount(buildingTiledLayer);
+      snapshot.tilesMB = Math.round((tiledLayerBytes(groundTiledLayer) + tiledLayerBytes(buildingTiledLayer)) / CRASH_LOG_BYTES_PER_MB);
     }
     if (typeof fpsEma === "number") snapshot.fps = Math.round(fpsEma);
     if (snapshot.scene !== "title" && snapshot.scene !== "boot") {

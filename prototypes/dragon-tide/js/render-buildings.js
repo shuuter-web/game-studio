@@ -101,7 +101,7 @@ function rebuildBuildingLayer() {
  * タイルに掛からない棟は描かずに捨てる。
  */
 function paintBuildingTile(bctx, bounds) {
-  bctx.clearRect(bounds.x0, bounds.y0, LAYER_TILE, LAYER_TILE);
+  bctx.clearRect(bounds.x0, bounds.y0, bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);   // v3.316.0（DT-699）: タイルの受け持つ幅は細かさで変わる
 
   for (let s = 0; s < settlements.length; s++) {
     const settlement = settlements[s];
@@ -172,6 +172,8 @@ function quantizeTintColor(color) {
   return `rgb(${q(r)},${q(g)},${q(b)})`;
 }
 
+const TINT_CANVAS_MAX = 256;   // 色を付けた建物の絵の長辺の上限（元の絵はほとんど 160px・大きいもので 256px）
+
 function getTintedBuildingSprite(sizeKey, rawColor) {
   const color = quantizeTintColor(rawColor);
   const cacheKey = sizeKey + "_" + color;
@@ -180,10 +182,11 @@ function getTintedBuildingSprite(sizeKey, rawColor) {
   const img = buildingImages[sizeKey];
   if (!img) return null;
 
-  // ティントcanvasは128pxに縮小して保持する。建物の描画サイズは最大でも
-  // 64ワールドpx程度なので画質は落ちず、キャッシュのメモリを1/4に抑えられる。
-  const TINT_CANVAS_SIZE = 128;
-  const scale = TINT_CANVAS_SIZE / Math.max(img.naturalWidth, img.naturalHeight);
+  // ティントcanvasは128pxに縮小して保持していた（建物の描画サイズは最大でも64ワールドpx程度だったため）。
+  // v3.316.0（案帳 DT-699）: 建物のタイルを画面の細かさ（端末の画素比×カメラの倍率。最大 2.5）で焼くようにしたので、
+  // 大都会の街の中心の建物（幅 109px）は画面で 250画素を超える。元の絵（長辺 160〜256px）を縮めずにそのまま色を付ける（長辺 TINT_CANVAS_MAX まで）。
+  // 小さく描くときは半分ずつ縮めた段から描く（DT-698・drawImageMip）。色数は量子化で数十種に抑えてあるので、合わせて十数MB に収まる
+  const scale = Math.min(1, TINT_CANVAS_MAX / Math.max(img.naturalWidth, img.naturalHeight));
   const tc = document.createElement("canvas");
   tc.width  = Math.max(1, Math.round(img.naturalWidth * scale));
   tc.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -302,7 +305,7 @@ function drawSettlementOnLayer(bctx, settlement) {
       bctx.translate(settlement.wx + settlement.radius * GROUND_SHADOW_SHIFT_X, settlement.wy + settlement.radius * GROUND_SHADOW_SHIFT_Y);
       bctx.rotate(settlement._faceAngle ?? 0);
       bctx.scale(flip, 1);
-      bctx.drawImage(shadow, -drawW * GROUND_SHADOW_GROW / 2, -drawH * GROUND_SHADOW_GROW / 2, drawW * GROUND_SHADOW_GROW, drawH * GROUND_SHADOW_GROW);
+      drawImageMip(bctx, shadow, -drawW * GROUND_SHADOW_GROW / 2, -drawH * GROUND_SHADOW_GROW / 2, drawW * GROUND_SHADOW_GROW, drawH * GROUND_SHADOW_GROW);
       bctx.restore();
     }
     bctx.save();
@@ -310,7 +313,9 @@ function drawSettlementOnLayer(bctx, settlement) {
     // v0.10: 通りに面する向きで建物を回転（有機的な街並みの核）
     bctx.rotate(settlement._faceAngle ?? 0);
     bctx.scale(flip, 1);
-    bctx.drawImage(tinted, -drawW / 2, -drawH / 2, drawW, drawH);
+    // v3.316.0（案帳 DT-698）: 色を付けた絵（長辺 160px 前後）を 14〜64px に縮めて焼くので、半分ずつ縮めた段（描く大きさの1〜2倍）から描く。
+    // そのまま 5〜9分の1に縮めると、近くの数画素しか混ぜないので屋根の線や縁がギザギザ・まだらになっていた
+    drawImageMip(bctx, tinted, -drawW / 2, -drawH / 2, drawW, drawH);
     bctx.restore();
   } else {
   switch (settlement.shape) {

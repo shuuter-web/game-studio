@@ -80,8 +80,7 @@ function applyWorldShape(shape) {
   for (const layer of [groundTiledLayer, buildingTiledLayer]) {
     if (!layer) continue;
     invalidateTiledLayer(layer);
-    layer.cols = Math.ceil(WORLD_W / LAYER_TILE);
-    layer.rows = Math.ceil(WORLD_H / LAYER_TILE);
+    resetTiledLayerGrid(layer);   // v3.316.0（DT-699）: タイルが受け持つ幅は層の細かさで変わる
   }
   resizeMinimapForWorld();
 }

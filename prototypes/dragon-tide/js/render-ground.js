@@ -258,7 +258,7 @@ function rebuildGroundLayer() {
  * （タイルごとに全ワールドを走査すると枚数ぶんの無駄になるため）。
  */
 function paintGroundTile(bctx, bounds) {
-  bctx.clearRect(bounds.x0, bounds.y0, LAYER_TILE, LAYER_TILE);
+  bctx.clearRect(bounds.x0, bounds.y0, bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);
 
   // v0.8: 地面のディテール（土のパッチ＋スペックル）を最背面に焼く
   drawGroundDetailOnLayer(bctx, bounds);

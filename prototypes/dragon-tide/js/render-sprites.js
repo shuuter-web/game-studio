@@ -421,6 +421,76 @@ const BUILDING_IMAGE_SOURCES = {
 };
 const buildingImages = {};
 
+// -----------------------------------------------------------------
+// v3.316.0（案帳 DT-698）: 絵を大きく縮めて焼くときの「半分ずつ縮めた絵」（ミップマップ）。
+// canvas（色を付けた建物の絵など）を drawImage で 5〜9分の1に縮めると、近くの数画素しか混ぜないので、屋根の線や縁がギザギザ・まだらになる。
+// imageSmoothingQuality＝high を付けても、クラウドの Chromium では結果が変わらなかった（端末によって効いたり効かなかったりする）。
+// 読み込んだ画像（<img>）は Chromium が自分で整えて縮めるので、この関数はそのまま描く（下の mipLevelFor）。
+// そこで、元の絵を半分ずつ縮めた絵（2:1 の縮小は4画素の平均になる）を1回だけ作っておき、描く大きさの1〜2倍の段から描く。
+// どの端末でも同じように整う。焼くときだけ使う（毎フレームの描画では使わない。変換の行列を読むぶん少し重いため）。
+// 建物の絵（DT-698）・竜の絵の焼き方（DT-694。効くのは canvas で作った付け根をぼかした翼）で使う。敵の絵など、ほかの絵を縮めて焼くときもこれを使う。
+// 半分ずつの絵は元の絵1枚につき1回だけ作り、元の絵が捨てられれば一緒に捨てられる（WeakMap）。メモリは元の絵の約1/3が増えるだけ
+// -----------------------------------------------------------------
+const MIP_MIN_PX = 4;                // これより小さくは縮めない（描く大きさがこれより小さい絵は、この段から縮める）
+const _mipChains = new WeakMap();    // 元の絵 → [元の絵, 1/2, 1/4, …]（要る段まで順に作る）
+
+/** 絵の幅・高さ（読み込み前の img は 0） */
+function mipSourceSize(src) {
+  return { w: src.naturalWidth || src.width || 0, h: src.naturalHeight || src.height || 0 };
+}
+
+/**
+ * 画面（描き先）の上で needW × needH 画素に描くときに使う段を返す。
+ * 次の段（半分）でも needW・needH 以上ある間は半分の段へ進む＝描く大きさの1〜2倍の段になる（引き伸ばしにはならない）
+ */
+function mipLevelFor(src, needW, needH) {
+  // 読み込んだ画像（<img>）は Chromium が自分で半分ずつの縮小をしてくれる（ゲームの画面で測って、直接とこの関数の差は平均 0〜0.3）。
+  // 効かないのは canvas（色を付けた建物の絵・影・付け根をぼかした翼など）で、こちらは 14px に縮めると直接の方が正しい縮小から平均 9.5 ずれ、この関数なら 2.5
+  if (typeof HTMLImageElement !== "undefined" && src instanceof HTMLImageElement) return src;
+  const size = mipSourceSize(src);
+  if (!size.w || !size.h) return src;
+  let chain = _mipChains.get(src);
+  let level = 0, w = size.w, h = size.h;
+  for (;;) {
+    const halfW = Math.ceil(w / 2), halfH = Math.ceil(h / 2);
+    if (halfW < needW || halfH < needH || Math.max(halfW, halfH) < MIP_MIN_PX) break;
+    if (!chain) { chain = [src]; _mipChains.set(src, chain); }
+    if (chain.length <= level + 1) {
+      const half = document.createElement("canvas");
+      half.width = halfW;
+      half.height = halfH;
+      const c = half.getContext("2d");
+      c.imageSmoothingQuality = "high";
+      c.drawImage(chain[level], 0, 0, halfW, halfH);
+      chain.push(half);
+    }
+    level++;
+    w = halfW; h = halfH;
+  }
+  return chain ? chain[level] : src;
+}
+
+/**
+ * drawImage(src, dx, dy, dw, dh) と同じ所に、描き先の変換（カメラ・タイルの細かさ・回転）での画素の大きさに合った段から描く。
+ * 焼くとき用（建物のタイル・竜のコマなど）
+ */
+function drawImageMip(c, src, dx, dy, dw, dh) {
+  const m = c.getTransform();
+  const pixelsPerUnitX = Math.hypot(m.a, m.b), pixelsPerUnitY = Math.hypot(m.c, m.d);
+  c.drawImage(mipLevelFor(src, Math.abs(dw) * pixelsPerUnitX, Math.abs(dh) * pixelsPerUnitY), dx, dy, dw, dh);
+}
+
+/** 渡した絵たちの半分ずつの段（元の絵は数えない）の合計の大きさ（バイト）。メモリの確かめ用 */
+function mipChainBytes(sources) {
+  let bytes = 0;
+  for (const src of sources) {
+    const chain = _mipChains.get(src);
+    if (!chain) continue;
+    for (let i = 1; i < chain.length; i++) bytes += chain[i].width * chain[i].height * 4;
+  }
+  return bytes;
+}
+
 // v0.17: 地形・自然物スプライト（Gemini生成・セル調・自然色でティントしない）。
 // 岩山・湖・畑・森を建物と同じ画風に揃える。読めなかったものはベクター描画へフォールバック。
 const TERRAIN_IMAGE_SOURCES = {
@@ -2796,14 +2866,14 @@ function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
   // 竜のシルエットが読めなくなる（ユーザー指摘の「翼の位置がよくない」の一因）。
 
   // v3.184.0（DT-609）: DRAGON_WING_OVER のときは胴を先に描き、付け根をぼかした翼を上に重ねる（上の定数の説明）
-  if (DRAGON_WING_OVER) c.drawImage(bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
+  if (DRAGON_WING_OVER) drawImageMip(c, bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
   const wingArt = hasWing && DRAGON_WING_OVER ? getFadedDragonWing(partsKey, wingImg, spec.wingAnchor.x) : wingImg;
   // ---- 左翼: 肩に付け根(root)を合わせ、翼のスパン軸（画像ローカルX）にのみflapFactorを適用 ----
   if (hasWing) {
   c.save();
   c.translate(leftShoulder.localY, -leftShoulder.localX);
   c.scale(flapFactor, 1);
-  c.drawImage(wingArt, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
+  drawImageMip(c, wingArt, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
   c.restore();
 
   // ---- 右翼: 左翼と左右対称の同一画像を水平反転して使う ----
@@ -2812,12 +2882,12 @@ function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
   // DT-659: 左右で翼の大きさが違う竜（双子竜）は右の翼を付け根を中心に縮める（付け根が肩からずれないよう肩へ移した後に掛ける）
   const rightWingScale = spec.wingScaleRight ?? 1;
   c.scale(-flapFactor * rightWingScale, rightWingScale);
-  c.drawImage(wingArt, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
+  drawImageMip(c, wingArt, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
   c.restore();
   }
 
   // ---- 胴体（固定サイズ・flapFactorのscaleを適用しない）: 翼の上に重ねる（DRAGON_WING_OVER のときは先に描いた） ----
-  if (!DRAGON_WING_OVER) c.drawImage(bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
+  if (!DRAGON_WING_OVER) drawImageMip(c, bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
 }
 
 /**
@@ -2853,6 +2923,7 @@ function renderDragonFrame(element, wingAngle, spritePx, variant) {
   const c = oc.getContext("2d");
   // v3.309.0（DT-694）: 元の絵（長辺 320px 前後）を 1コマ 66〜200px に縮めて焼く。既定（low）の縮め方は近くの数画素しか混ぜないので、
   // 4〜5分の1に縮めると線がギザギザ・まだらになっていた。焼くのは1回だけなので、きれいに縮める方（high）で焼く
+  // v3.316.0（DT-698）: 胴・翼は drawImageMip で描く（canvas で作った付け根をぼかした翼は半分ずつ縮めた段から。<img> の胴はそのまま）
   c.imageSmoothingQuality = "high";
 
   const half  = spritePx / 2;
@@ -2892,7 +2963,7 @@ function renderDragonFrame(element, wingAngle, spritePx, variant) {
     // 画像自身のX軸（翼スパン方向）をflapFactorで縮小してから描画する
     // （rotateは既に上で適用済み。逆順だと翼スパン軸がずれる）。
     c.scale(flapFactor, 1);
-    c.drawImage(img, -pivotX, -pivotY, drawW, drawH);
+    drawImageMip(c, img, -pivotX, -pivotY, drawW, drawH);
   }
 
   c.restore();

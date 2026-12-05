@@ -31,53 +31,105 @@ const minimapCtx = minimapCanvas.getContext("2d");
 // 面積を4倍にすると2枚で約553MB になりモバイルで確実に落ちるため、
 // ワールドを広げる前提としてここをタイル化する。
 //
-// 各タイルの ctx には translate(-tileX, -tileY) を掛けてあるので、
+// 各タイルの ctx には translate(-tileX, -tileY)（建物の層は焼く細かさの scale も。DT-699）を掛けてあるので、
 // 既存の「ワールド座標で描く」描画関数をそのまま呼べる。タイルの外に出た分は
 // キャンバス境界で自動的にクリップされる。
 //
 // v0.11.3 からの「地面と建物を別キャンバスに分ける」方針は維持している。
 // 建物破壊時の部分クリアが道路・畑・川を巻き込んで消す不具合の根本対策のため、
 // ここを1枚に戻してはいけない。
-const LAYER_TILE         = 1200;   // WORLD_W/H の約数にしておくと端に無駄が出ない
-const LAYER_PAINT_MARGIN = 300;    // 可視範囲をこれだけ広げた範囲まで先に焼く
-const LAYER_KEEP_MARGIN  = 1500;   // これを超えて離れたタイルは破棄してメモリを返す（カメラが寄っている＝scale 1 のときの幅）
+const LAYER_TILE         = 1200;   // 地面のタイル1枚の画素（＝受け持つワールドの幅）。WORLD_W/H の約数にしておくと端に無駄が出ない
+const LAYER_PAINT_MARGIN = 300;    // 可視範囲をこれだけ広げた範囲まで先に焼く（タイルの画素。細かさ1ならワールド px と同じ）
+const LAYER_KEEP_MARGIN  = 1500;   // これを超えて離れたタイルは破棄してメモリを返す（カメラが寄っている＝scale 1・細かさ1のときの幅）
 // v3.264.x（案帳 DT-672 手直し・Shooter「ヴァルハラモードで落ちた。かなり色々表示されていたのでメモリで落ちたのだと思う」）:
 // タイル1枚は 1200×1200×RGBA ≒ 5.5MB で、引いたカメラ（scale 0.6）では2つの層で24枚（約130MB）まで抱えていた。
 // スマホのタブがメモリで落とされにくいよう、(1) 引いているほど残す幅を縮め、(2) 層ごとの枚数に上限を付けて、
-// 長く使っていないタイルから捨てる。タイルはワールドの 1px＝1px で焼くので、端末の devicePixelRatio によらず1枚の大きさは同じ。
+// 長く使っていないタイルから捨てる。
 // 見えている範囲（＋LAYER_PAINT_MARGIN）のタイルは必ず残す（上限より多く要る大きな画面では、要る枚数＋予備まで持つ）。
 // 捨てたタイルは戻ってきたときに焼き直すだけなので、見た目もゲームの進み方も変わらない
-const LAYER_KEEP_MARGIN_MIN   = 600;   // 引いたときに残す幅の下限（ワールド px）
-const LAYER_TILE_BUDGET_MB    = 48;    // 1つの層に持つタイルの目安（1200角なら8枚。地面と建物の2層で約88MB）
+const LAYER_KEEP_MARGIN_MIN   = 600;   // 引いたときに残す幅の下限（ワールド px・細かさ1のとき）
+const LAYER_TILE_BUDGET_MB    = 48;    // 1つの層に持つタイルの目安（1200角なら8枚・600角なら34枚）
 const LAYER_SPARE_TILES       = 1;     // 見えている分より多く持っておく枚数の最低（端をまたぐたびに焼き直さないため）
-const LAYER_TILE_BYTES        = LAYER_TILE * LAYER_TILE * 4;
 const LAYER_BYTES_PER_MB      = 1048576;
-const LAYER_TILE_BUDGET_COUNT = Math.max(1, Math.floor(LAYER_TILE_BUDGET_MB * LAYER_BYTES_PER_MB / LAYER_TILE_BYTES));
+
+// -----------------------------------------------------------------
+// v3.316.0（案帳 DT-699）: 建物のタイルを画面の細かさで焼く。
+// それまではタイルを「ワールドの 1px＝1画素」で焼き、画面には 端末の画素比×カメラの倍率 で引き伸ばしていた。
+// スマホ（画素比2）で寄っているとき（×1.15）は2.3倍に引き伸ばされ、建物の縁がぼやけていた（竜は DT-694 でくっきりになったので差が目立つ）。
+// そこで建物の層は、焼く細かさ（ワールド 1px あたりの画素）を 画素比×カメラの倍率 に合わせて 0.5刻みで選ぶ
+// （上げるのはすぐ、下げるのは要る細かさが下の段より LAYER_RES_DOWN_MARGIN 小さくなってから。境目で焼き直しを繰り返さないため）。
+// タイル1枚の画素は変えず、受け持つワールドの幅を細かさで割って縮める（×2.5 なら 600画素で 240px）。
+// メモリ（DT-672）：細かさを上げると同じ範囲に要る画素が増えるので、
+//  - 建物の層のタイルを 600角にした（1200角だと見えている範囲の端でタイル1枚ぶんの余りが大きく、細かい段で枚数の上限を超えるため。
+//    600角なら余りが小さく、同じ画面を持つメモリは前の 1200角・細かさ1とほぼ同じか少ない）
+//  - 先に焼いておく余白と残す幅をタイルの画素で数える（細かさで割る）
+//  - 見えている範囲に要る枚数が層の上限（LAYER_TILE_BUDGET_MB）を超える細かさは選ばない（大きな画面は自動で粗い段に落ちる）
+// 段が変わったら、新しい細かさのタイルを1フレームに LAYER_REBAKE_TILES_PER_FRAME 枚ずつ裏で焼き、見えている範囲がそろったら差し替える
+// （そろうまでは前の段のタイルを描く。前の段は見えている分だけ残して、二重に持つメモリを抑える）。
+// 地面の層は今までどおり細かさ1・1200角（もともと柔らかい絵で差が小さく、焼く量が多いので。チケットのおすすめどおり建物の層だけ直した）
+// -----------------------------------------------------------------
+const BUILDING_LAYER_TILE          = 600;   // 建物の層のタイル1枚の画素
+const LAYER_RES_STEP               = 0.5;   // 焼く細かさの刻み
+const LAYER_RES_MAX                = 2.5;   // 焼く細かさの上限（画素比2×一番寄ったとき ×1.15 ＝ 2.3 が入る段）
+const LAYER_RES_DOWN_MARGIN        = 0.15;  // 下げるのは、要る細かさが下の段よりこれだけ小さくなってから
+const LAYER_REBAKE_TILES_PER_FRAME = 2;     // 段が変わったときに1フレームで焼く新しいタイルの枚数
 
 
 let groundTiledLayer   = null;
 let buildingTiledLayer = null;
+
+/** タイルの並び（細かさ res で、1枚 tilePx 画素）を grid に書く。layer 本体も、段の切り替え中の裏の並び（pending）も同じ形 */
+function setLayerGridRes(grid, res, tilePx) {
+  grid.res = res;
+  grid.tileWorld = tilePx / res;   // タイル1枚が受け持つワールドの幅
+  grid.cols = Math.ceil(WORLD_W / grid.tileWorld);
+  grid.rows = Math.ceil(WORLD_H / grid.tileWorld);
+  return grid;
+}
 
 /**
  * タイル化レイヤーを作る。
  * @param {string}   name  デバッグ表示用の名前
  * @param {Function} paint (tileCtx, bounds) を受け取り、その範囲を描く関数。
  *                         bounds は {x0,y0,x1,y1}（ワールド座標）。
+ * @param {object}   options tilePx（タイル1枚の画素）・adaptive（画面の細かさに合わせて焼く細かさを変えるか。DT-699）
  */
-function makeTiledLayer(name, paint) {
-  return {
+function makeTiledLayer(name, paint, { tilePx = LAYER_TILE, adaptive = false } = {}) {
+  const layer = {
     name,
     paint,
-    cols:  Math.ceil(WORLD_W / LAYER_TILE),
-    rows:  Math.ceil(WORLD_H / LAYER_TILE),
-    tiles: new Map(),   // key = row * cols + col → { canvas, ctx, col, row, x, y, lastUsed }
+    tilePx,
+    adaptive,
+    budgetCount: Math.max(1, Math.floor(LAYER_TILE_BUDGET_MB * LAYER_BYTES_PER_MB / (tilePx * tilePx * 4))),
+    tiles: new Map(),   // key = row * cols + col → { canvas, ctx, col, row, x, y, w, lastUsed }（いま描いている段）
     useStamp: 0,        // updateTiledLayer を呼んだ回数。タイルの lastUsed と比べて、長く使っていないものから捨てる
+    wantRes: 1,         // いま選んでいる細かさ（上げ下げの遅らせ方を覚えておく）
+    pending: null,      // 段の切り替え中の裏の並び { res, tileWorld, cols, rows, tiles }（DT-699）
   };
+  return setLayerGridRes(layer, 1, tilePx);
 }
 
 function createBuildingLayer() {
   groundTiledLayer   = makeTiledLayer("ground",   paintGroundTile);
-  buildingTiledLayer = makeTiledLayer("building", paintBuildingTile);
+  buildingTiledLayer = makeTiledLayer("building", paintBuildingTile, { tilePx: BUILDING_LAYER_TILE, adaptive: true });
+}
+
+/** ワールドの大きさが変わったときに、タイルの並びを数え直す（中身は invalidateTiledLayer で捨ててから呼ぶ） */
+function resetTiledLayerGrid(layer) {
+  setLayerGridRes(layer, layer.res, layer.tilePx);
+}
+
+/** 層が持っているタイルの絵の合計（バイト）。段の切り替え中の裏の並びも数える（落ちたときの記録用） */
+function tiledLayerBytes(layer) {
+  let bytes = 0;
+  for (const grid of [layer, layer.pending]) {
+    if (!grid) continue;
+    for (const tile of grid.tiles.values()) bytes += tile.canvas.width * tile.canvas.height * 4;
+  }
+  return bytes;
+}
+function tiledLayerTileCount(layer) {
+  return layer.tiles.size + (layer.pending ? layer.pending.tiles.size : 0);
 }
 
 /** 円（中心＋半径）がタイル範囲に掛かるか。bounds 未指定なら常に true（全面描画用）。 */
@@ -97,60 +149,71 @@ function viewWorldRect(margin) {
   };
 }
 
-/** 指定タイルを用意する（無ければ生成して焼く）。 */
-function acquireLayerTile(layer, col, row) {
-  const key = row * layer.cols + col;
-  const cached = layer.tiles.get(key);
+/** 並び grid の指定タイルを用意する（無ければ生成して焼く）。 */
+function acquireLayerTile(layer, grid, col, row) {
+  const key = row * grid.cols + col;
+  const cached = grid.tiles.get(key);
   if (cached) return cached;
 
   const tileCanvas = document.createElement("canvas");
-  tileCanvas.width  = LAYER_TILE;
-  tileCanvas.height = LAYER_TILE;
+  tileCanvas.width  = layer.tilePx;
+  tileCanvas.height = layer.tilePx;
   const tileCtx = tileCanvas.getContext("2d");
 
-  const x = col * LAYER_TILE;
-  const y = row * LAYER_TILE;
-  // ワールド座標のまま描けるように原点をタイル左上へずらす
-  tileCtx.setTransform(1, 0, 0, 1, -x, -y);
+  const w = grid.tileWorld;
+  const x = col * w;
+  const y = row * w;
+  // ワールド座標のまま描けるように原点をタイル左上へずらし、焼く細かさを掛ける（DT-699）
+  tileCtx.setTransform(grid.res, 0, 0, grid.res, -x * grid.res, -y * grid.res);
 
-  const tile = { canvas: tileCanvas, ctx: tileCtx, col, row, x, y, lastUsed: layer.useStamp || 0 };
-  layer.tiles.set(key, tile);
-  layer.paint(tileCtx, { x0: x, y0: y, x1: x + LAYER_TILE, y1: y + LAYER_TILE });
+  const tile = { canvas: tileCanvas, ctx: tileCtx, col, row, x, y, w, lastUsed: layer.useStamp || 0 };
+  grid.tiles.set(key, tile);
+  layer.paint(tileCtx, { x0: x, y0: y, x1: x + w, y1: y + w });
   return tile;
 }
 
 /** 矩形に掛かるタイルの範囲（列・行のインデックス）を返す。 */
-function layerTileRange(layer, x0, y0, x1, y1) {
+function layerTileRange(grid, x0, y0, x1, y1) {
+  const w = grid.tileWorld;
   return {
-    c0: Math.max(0, Math.min(layer.cols - 1, Math.floor(x0 / LAYER_TILE))),
-    c1: Math.max(0, Math.min(layer.cols - 1, Math.floor(x1 / LAYER_TILE))),
-    r0: Math.max(0, Math.min(layer.rows - 1, Math.floor(y0 / LAYER_TILE))),
-    r1: Math.max(0, Math.min(layer.rows - 1, Math.floor(y1 / LAYER_TILE))),
+    c0: Math.max(0, Math.min(grid.cols - 1, Math.floor(x0 / w))),
+    c1: Math.max(0, Math.min(grid.cols - 1, Math.floor(x1 / w))),
+    r0: Math.max(0, Math.min(grid.rows - 1, Math.floor(y0 / w))),
+    r1: Math.max(0, Math.min(grid.rows - 1, Math.floor(y1 / w))),
   };
 }
 
-/** 矩形に掛かる「既に生成済みの」タイルだけを走査する（部分クリア・部分再描画用）。 */
+/** 矩形に掛かる「既に生成済みの」タイルだけを走査する（部分クリア・部分再描画用）。段の切り替え中は裏の並びも */
 function forEachLayerTileOverlapping(layer, x0, y0, x1, y1, fn) {
   if (!layer) return;
-  const r = layerTileRange(layer, x0, y0, x1, y1);
-  for (let row = r.r0; row <= r.r1; row++) {
-    for (let col = r.c0; col <= r.c1; col++) {
-      // 未生成のタイルは触らない。後で焼かれるときに最新状態で描かれる。
-      const tile = layer.tiles.get(row * layer.cols + col);
-      if (tile) fn(tile);
+  for (const grid of [layer, layer.pending]) {
+    if (!grid) continue;
+    const r = layerTileRange(grid, x0, y0, x1, y1);
+    for (let row = r.r0; row <= r.r1; row++) {
+      for (let col = r.c0; col <= r.c1; col++) {
+        // 未生成のタイルは触らない。後で焼かれるときに最新状態で描かれる。
+        const tile = grid.tiles.get(row * grid.cols + col);
+        if (tile) fn(tile);
+      }
     }
   }
+}
+
+/** 並びのタイルを全部捨てる */
+function releaseLayerGridTiles(grid) {
+  for (const tile of grid.tiles.values()) {
+    // width=0 でバックストアを即座に解放する（Map から消すだけでは GC 任せになる）
+    tile.canvas.width  = 0;
+    tile.canvas.height = 0;
+  }
+  grid.tiles.clear();
 }
 
 /** レイヤー全体を無効化する（次の描画で可視範囲から焼き直される）。 */
 function invalidateTiledLayer(layer) {
   if (!layer) return;
-  for (const tile of layer.tiles.values()) {
-    // width=0 でバックストアを即座に解放する（Map から消すだけでは GC 任せになる）
-    tile.canvas.width  = 0;
-    tile.canvas.height = 0;
-  }
-  layer.tiles.clear();
+  releaseLayerGridTiles(layer);
+  if (layer.pending) { releaseLayerGridTiles(layer.pending); layer.pending = null; }
 }
 
 /**
@@ -163,55 +226,122 @@ function invalidateTiledLayer(layer) {
  */
 function repaintTiledLayer(layer) {
   if (!layer) return;
-  for (const tile of layer.tiles.values()) {
-    layer.paint(tile.ctx, {
-      x0: tile.x, y0: tile.y,
-      x1: tile.x + LAYER_TILE, y1: tile.y + LAYER_TILE,
-    });
+  for (const grid of [layer, layer.pending]) {
+    if (!grid) continue;
+    for (const tile of grid.tiles.values()) {
+      layer.paint(tile.ctx, { x0: tile.x, y0: tile.y, x1: tile.x + tile.w, y1: tile.y + tile.w });
+    }
   }
+}
+
+/** 細かさ res のとき、いまの画面（＋先に焼く余白）に要るタイルの枚数（端の余りを見込んだ多めの数） */
+function layerTilesNeededAt(layer, res) {
+  const tileWorld = layer.tilePx / res;
+  const margin = LAYER_PAINT_MARGIN / res;
+  const w = viewW / cam.scale + margin * 2, h = viewH / cam.scale + margin * 2;
+  return (Math.ceil(w / tileWorld) + 1) * (Math.ceil(h / tileWorld) + 1);
+}
+
+/** 画面の細かさ（端末の画素比×カメラの倍率）に合う焼く細かさを選ぶ（DT-699。上げるのはすぐ・下げるのは遅らせる・メモリの上限を超えない） */
+function wantedLayerRes(layer) {
+  const need = dpr * cam.scale;
+  const fit = need <= 1 ? 1 : Math.min(LAYER_RES_MAX, Math.ceil(need / LAYER_RES_STEP) * LAYER_RES_STEP);
+  let res = layer.wantRes;
+  if (fit > res || need <= res - LAYER_RES_STEP - LAYER_RES_DOWN_MARGIN) res = fit;
+  while (res > 1 && layerTilesNeededAt(layer, res) + LAYER_SPARE_TILES > layer.budgetCount) res -= LAYER_RES_STEP;
+  layer.wantRes = res;
+  return res;
+}
+
+/**
+ * 並び grid の、見えている範囲（＋余白）のタイルを用意し、遠く離れたタイルを捨てる。
+ * bakeBudget は新しく焼いてよい枚数（いま描いている並びは無制限＝穴を出さない）。capBudget は持ってよい枚数の目安。要るタイルが全部そろっていれば true
+ */
+function updateLayerGrid(layer, grid, stamp, bakeBudget, capBudget = layer.budgetCount) {
+  const paintRect = viewWorldRect(LAYER_PAINT_MARGIN / grid.res);
+  const range = layerTileRange(grid, paintRect.x0, paintRect.y0, paintRect.x1, paintRect.y1);
+  let complete = true;
+  for (let row = range.r0; row <= range.r1; row++) {
+    for (let col = range.c0; col <= range.c1; col++) {
+      const tile = grid.tiles.get(row * grid.cols + col);
+      if (tile) { tile.lastUsed = stamp; continue; }
+      if (bakeBudget <= 0) { complete = false; continue; }
+      bakeBudget--;
+      acquireLayerTile(layer, grid, col, row).lastUsed = stamp;
+    }
+  }
+  const neededCount = (range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1);
+
+  // DT-672 手直し: 引いているほど（scale が小さいほど）残す幅を縮める。見えている範囲そのものは scale に合わせて広がっているので、
+  // 寄っているときと同じ幅を足すと、引いたときだけ遠くのタイルを大量に抱えることになる。
+  // DT-699: 幅はタイルの画素で数える（細かく焼くほどワールドの幅は狭く）
+  const keepMargin = Math.max(LAYER_KEEP_MARGIN_MIN, Math.min(LAYER_KEEP_MARGIN, LAYER_KEEP_MARGIN * cam.scale)) / grid.res;
+  const keepRect = viewWorldRect(keepMargin);
+  for (const [key, tile] of grid.tiles) {
+    if (tile.x + tile.w < keepRect.x0 || tile.x > keepRect.x1 ||
+        tile.y + tile.w < keepRect.y0 || tile.y > keepRect.y1) {
+      releaseLayerTile(grid, key, tile);
+    }
+  }
+
+  // DT-672 手直し: 枚数の上限。超えたら、いま見えていないタイルを長く使っていない順に捨てる
+  const cap = Math.max(neededCount + LAYER_SPARE_TILES, capBudget);
+  while (grid.tiles.size > cap) {
+    let oldestKey = -1, oldest = null;
+    for (const [key, tile] of grid.tiles) {
+      if (tile.lastUsed === stamp) continue;   // 見えている分は捨てない
+      if (!oldest || tile.lastUsed < oldest.lastUsed) { oldest = tile; oldestKey = key; }
+    }
+    if (!oldest) break;
+    releaseLayerTile(grid, oldestKey, oldest);
+  }
+  return complete;
 }
 
 /** 可視範囲のタイルを用意し、遠く離れたタイルを破棄する。描画の直前に呼ぶ。 */
 function updateTiledLayer(layer) {
   if (!layer) return;
-
   const stamp = ++layer.useStamp;
-  const paintRect = viewWorldRect(LAYER_PAINT_MARGIN);
-  const range = layerTileRange(layer, paintRect.x0, paintRect.y0, paintRect.x1, paintRect.y1);
-  for (let row = range.r0; row <= range.r1; row++) {
-    for (let col = range.c0; col <= range.c1; col++) acquireLayerTile(layer, col, row).lastUsed = stamp;
-  }
-  const neededCount = (range.r1 - range.r0 + 1) * (range.c1 - range.c0 + 1);
 
-  // DT-672 手直し: 引いているほど（scale が小さいほど）残す幅を縮める。見えている範囲そのものは scale に合わせて広がっているので、
-  // 寄っているときと同じ幅を足すと、引いたときだけ遠くのタイルを大量に抱えることになる
-  const keepMargin = Math.max(LAYER_KEEP_MARGIN_MIN, Math.min(LAYER_KEEP_MARGIN, LAYER_KEEP_MARGIN * cam.scale));
-  const keepRect = viewWorldRect(keepMargin);
-  for (const [key, tile] of layer.tiles) {
-    if (tile.x + LAYER_TILE < keepRect.x0 || tile.x > keepRect.x1 ||
-        tile.y + LAYER_TILE < keepRect.y0 || tile.y > keepRect.y1) {
-      releaseLayerTile(layer, key, tile);
+  // DT-699: 焼く細かさの段を選ぶ。何も焼いていなければすぐその段で、焼いてあれば裏で新しい段を焼いてから差し替える
+  if (layer.adaptive) {
+    const want = wantedLayerRes(layer);
+    if (layer.tiles.size === 0) {
+      if (layer.pending) { releaseLayerGridTiles(layer.pending); layer.pending = null; }
+      if (want !== layer.res) setLayerGridRes(layer, want, layer.tilePx);
+    } else if (want === layer.res) {
+      if (layer.pending) { releaseLayerGridTiles(layer.pending); layer.pending = null; }   // 元の段に戻った（焼きかけは捨てる）
+    } else if (!layer.pending || layer.pending.res !== want) {
+      if (layer.pending) releaseLayerGridTiles(layer.pending);
+      layer.pending = setLayerGridRes({ tiles: new Map() }, want, layer.tilePx);
     }
   }
 
-  // DT-672 手直し: 枚数の上限。超えたら、いま見えていないタイルを長く使っていない順に捨てる
-  const cap = Math.max(neededCount + LAYER_SPARE_TILES, LAYER_TILE_BUDGET_COUNT);
-  while (layer.tiles.size > cap) {
-    let oldestKey = -1, oldest = null;
+  updateLayerGrid(layer, layer, stamp, Infinity);
+
+  if (layer.pending) {
+    // 切り替え中は、前の段は見えている分だけ残す（二重に持つメモリを抑える）
+    const view = viewWorldRect(0);
     for (const [key, tile] of layer.tiles) {
-      if (tile.lastUsed === stamp) continue;   // 見えている分は捨てない
-      if (!oldest || tile.lastUsed < oldest.lastUsed) { oldest = tile; oldestKey = key; }
+      if (tile.x + tile.w < view.x0 || tile.x > view.x1 || tile.y + tile.w < view.y0 || tile.y > view.y1) releaseLayerTile(layer, key, tile);
     }
-    if (!oldest) break;
-    releaseLayerTile(layer, oldestKey, oldest);
+    // 裏の並びは、前の段と合わせて層の上限に収まる枚数まで（見えている範囲に要る分は上限を超えても持つ）
+    if (updateLayerGrid(layer, layer.pending, stamp, LAYER_REBAKE_TILES_PER_FRAME, layer.budgetCount - layer.tiles.size)) {
+      // 見えている範囲（＋余白）が新しい段でそろったので差し替える
+      const next = layer.pending;
+      releaseLayerGridTiles(layer);
+      layer.tiles = next.tiles;
+      setLayerGridRes(layer, next.res, layer.tilePx);
+      layer.pending = null;
+    }
   }
 }
 
 /** タイルを捨てる。width=0 でバックストアを即座に解放する（Map から消すだけでは GC 任せになる） */
-function releaseLayerTile(layer, key, tile) {
+function releaseLayerTile(grid, key, tile) {
   tile.canvas.width  = 0;
   tile.canvas.height = 0;
-  layer.tiles.delete(key);
+  grid.tiles.delete(key);
 }
 
 /**
@@ -230,12 +360,12 @@ function drawTiledLayer(targetCtx, layer) {
   targetCtx.save();
   targetCtx.setTransform(1, 0, 0, 1, 0, 0);
   for (const tile of layer.tiles.values()) {
-    if (tile.x + LAYER_TILE < view.x0 || tile.x > view.x1 ||
-        tile.y + LAYER_TILE < view.y0 || tile.y > view.y1) continue;
+    if (tile.x + tile.w < view.x0 || tile.x > view.x1 ||
+        tile.y + tile.w < view.y0 || tile.y > view.y1) continue;
     const sx0 = Math.round(m.a * tile.x + m.e);
     const sy0 = Math.round(m.d * tile.y + m.f);
-    const sx1 = Math.round(m.a * (tile.x + LAYER_TILE) + m.e);
-    const sy1 = Math.round(m.d * (tile.y + LAYER_TILE) + m.f);
+    const sx1 = Math.round(m.a * (tile.x + tile.w) + m.e);
+    const sy1 = Math.round(m.d * (tile.y + tile.w) + m.f);
     targetCtx.drawImage(tile.canvas, sx0, sy0, sx1 - sx0, sy1 - sy0);
   }
   targetCtx.restore();
