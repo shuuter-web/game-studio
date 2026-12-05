@@ -63,6 +63,11 @@ const AUTO_RAMPART_PENALTY   = 1800;
 // 開始地点のまわりは町に属さない小集落（_townIndex が無い）がびっしりあり、近い順に狙うと最初の3分を小集落だけで終えていた（実測：町の建物0棟・Lv1〜2）。
 // 小集落の建物は遠いものとして数え、ふつうの町を先に狙う（道すがらの小集落は群れが通るだけで崩れる）
 const AUTO_HAMLET_PENALTY    = 1500;
+// v3.315.0（案帳 DT-696・Shooter「卵もなく街でもない小集落をターゲットにして旋回することがあるが、不要」「陥落済みの街の建物を対象にしている場合も」）:
+// 上の後回しは点を足すだけなので、近くにほかの建物が無いと小集落を狙い、輪を描いて回っていた。小集落の家は経験値1ずつで、卵も落とさず、
+// 町の陥落（警戒度）にも数えない。陥落した町の残りの建物も撃ってこず、壊しても経験値だけ。どちらも狙う意味が無いので、
+// 「建物を狙う」の候補から外す（卵を落とす建物は卵の段で別に見るので、小集落・陥落した町でも卵持ちは今までどおり狙う）。
+// 道沿いの埋め草（撃たない家）も同じ理由で外す。首都を狙ってよいかの「残りの割合」も、狙う候補（陥落していない町の建物）だけで数える
 
 const AUTO_SWEEP_OVERSHOOT  = 220;   // 薙ぐ線が建物の先へ伸びる長さ（px）
 const AUTO_LOOP_RADIUS_MIN  = 110;   // 囲む輪の半径の下限（PATH_MIN_SEGMENT=30 でも輪の点が足りるように）
@@ -422,6 +427,19 @@ function autoplayEggHolder(b) {
   return b.isEggBearer || b._townRole === "granary" || (b._townRole === "dragonCage" && !b._cageOpened);
 }
 
+/** v3.315.0（案帳 DT-696）: 小集落（開始地点のまわりの極小集落・地図に散らばる小集落）の建物か */
+function autoplayHamletBuilding(b) { return b._townIndex === undefined && (b._hamletKey !== undefined || !!b._tinySettlement); }
+
+/**
+ * v3.315.0（案帳 DT-696）: 「建物を狙う」の候補にする意味があるか。卵を落とす建物は卵の段で先に見ているので、ここでは見ない。
+ * 外すもの：道沿いの埋め草・陥落した町の残りの建物（撃たない・経験値だけ）・小集落の建物（ヴァルハラの「小集落を狙わない」を切ったときは外さない）
+ */
+function autoplayWorthTarget(b, hamletSkip) {
+  if (b._filler) return false;
+  if (b._townIndex !== undefined) return !isTownSurrendered(b._townIndex);
+  return !(hamletSkip && autoplayHamletBuilding(b));
+}
+
 /** 強い町（格上の街・要塞都市）の建物か */
 function autoplayStrongBuilding(b) { return b._fixedTier != null || (b._tierOffset || 0) > 0; }
 
@@ -479,7 +497,11 @@ function autoplayPlan(c) {
   const boss = bossSettlementIdx >= 0 ? settlements[bossSettlementIdx] : null;
   const stageS = (performance.now() - stageStartTime) / 1000;
   let left = 0, all = 0;
-  for (const b of settlements) { if (!b || b.isBoss || b._isWall) continue; all++; if (!b.fallen) left++; }
+  for (const b of settlements) {
+    if (!b || b.isBoss || b._isWall || b._townIndex === undefined || b._filler) continue;
+    all++;
+    if (!b.fallen && !isTownSurrendered(b._townIndex)) left++;
+  }
   const bossFlock = Math.min(valhallaAi("bossFlock"), Math.max(1, Math.round(effFlockTotalCap() * AUTO_BOSS_MIN_CAP_RATIO)));   // DT-646
   const bossOk = !!boss && !boss.fallen &&
     (standing + flockOverflow >= bossFlock || stageS > AUTO_BOSS_LATE_S || (all > 0 && left / all < AUTO_BOSS_LEFT_RATIO));
@@ -538,10 +560,10 @@ function autoplayPlan(c) {
   const near = [];
   const strongAvoid = valhallaAi("strongAvoid"), hamletSkip = valhallaAi("hamletSkip");   // v3.257.0（DT-642 4回目）
   for (const b of settlements) {
-    if (!b || b.fallen || b.isBoss || b._isWall) continue;
+    if (!b || b.fallen || b.isBoss || b._isWall || !autoplayWorthTarget(b, hamletSkip)) continue;
     let score = Math.sqrt(dist2(b.wx, b.wy, c.x, c.y));
     if (small && autoplayStrongBuilding(b) && strongAvoid) score += AUTO_STRONG_PENALTY;
-    if (b._townIndex === undefined && hamletSkip) score += AUTO_HAMLET_PENALTY;
+    if (b._townIndex === undefined && hamletSkip) score += AUTO_HAMLET_PENALTY;   // 小集落を外した後に残る町の外の建物（首都区画・堰など）
     if (ramparts.length && ramparts.some(r => r !== b && dist2(r.wx, r.wy, b.wx, b.wy) < AUTO_RAMPART_R * AUTO_RAMPART_R)) score += AUTO_RAMPART_PENALTY;
     if (!bossOk && boss && !boss.fallen && dist2(b.wx, b.wy, boss.wx, boss.wy) < AUTO_BOSS_AVOID_R * AUTO_BOSS_AVOID_R) score += AUTO_BOSS_AREA_PENALTY;
     if (near.length < AUTO_TARGET_NEAREST) { near.push({ b, score }); near.sort((p, q) => p.score - q.score); }

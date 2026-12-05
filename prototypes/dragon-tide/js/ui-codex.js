@@ -1247,13 +1247,14 @@ function codexAutoplayHtml() {
         `<b>退く</b><small>${AUTO_DANGER_R}px以内の撃ってくる建物・敵・即死の弾（赤丸の付く弾と、赤く点滅する着弾の円）から離れる向き（首都は重く数える）へ${AUTO_RETREAT_LEN}pxまっすぐ</small>`, "stop") +
       no() +
       `<div class="cx-flow-q">首都を狙ってよい？<small>首都が残っていて、次のどれか：` +
-        `立っている竜＋上限超えの竜が${bossFlock}以上／ステージが${Math.round(AUTO_BOSS_LATE_S / 60)}分を超えた／首都以外の建物の残りが${pct(AUTO_BOSS_LEFT_RATIO)}未満</small></div>` +
+        `立っている竜＋上限超えの竜が${bossFlock}以上／ステージが${Math.round(AUTO_BOSS_LATE_S / 60)}分を超えた／陥落していない町の建物の残りが${pct(AUTO_BOSS_LEFT_RATIO)}未満</small></div>` +
       `<div class="cx-flow-head grow">いいえ → 群れを育てる</div>` +
       q(`${AUTO_EGG_RANGE}px以内に卵、または卵を落とす建物（卵持ちの建物・穀倉・竜檻）？<small>建物は、建物を狙うときに後回しにするもの（群れが小さいうちの格上の街・要塞都市、前哨堡のそば、首都のそば）を除く</small>`,
         `<b>いちばん近いものへ</b><small>卵ならまっすぐ、卵の${AUTO_EGG_OVERSHOOT}px先まで。建物なら壊しに行く（線の形は建物と同じ）</small>`) +
       no() +
-      `<div class="cx-flow-a"><b>建物を狙う</b><small>近い順に${AUTO_TARGET_NEAREST}棟を選び、その中からくじで1棟。距離に次の分を足して遠いものとして数える：` +
-        `小集落 +${AUTO_HAMLET_PENALTY}／立っている竜が${AUTO_STRONG_MIN_FLOCK}匹未満なら格上の街・要塞都市 +${AUTO_STRONG_PENALTY}／` +
+      `<div class="cx-flow-a"><b>建物を狙う</b><small>小集落・陥落した町の残りの建物・道沿いの埋め草は狙わない（卵も落とさず町の陥落にも数えないので）。` +
+        `残りから近い順に${AUTO_TARGET_NEAREST}棟を選び、その中からくじで1棟。距離に次の分を足して遠いものとして数える：` +
+        `町の外の建物（首都区画など） +${AUTO_HAMLET_PENALTY}／立っている竜が${AUTO_STRONG_MIN_FLOCK}匹未満なら格上の街・要塞都市 +${AUTO_STRONG_PENALTY}／` +
         `立っている竜が${AUTO_RAMPART_FLOCK}匹未満なら前哨堡の${AUTO_RAMPART_R}px以内 +${AUTO_RAMPART_PENALTY}／首都の${AUTO_BOSS_AVOID_R}px以内 +${AUTO_BOSS_AREA_PENALTY}</small></div>` +
       `<div class="cx-flow-head go">はい → 首都へ向かう</div>` +
       q(`卵か卵を落とす建物が${AUTO_BOSS_EGG_NEAR}px以内？<small>または、首都の方角±${AUTO_BOSS_EGG_CONE_DEG}°・${AUTO_EGG_RANGE}px以内・首都より手前</small>`,
