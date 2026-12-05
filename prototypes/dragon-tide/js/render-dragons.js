@@ -364,6 +364,7 @@ function boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, spr
 }
 
 function drawBoids() {
+  specialMarksDrawnWithBoids = false;   // 案帳 DT-703: 下の2周目の前に特殊個体の目印を描いたときだけ立つ（途中で戻る場面は render が描く）
   satellitesDrawnWithBoids = false;   // 案帳 DT-626: 下で竜ごとに蜂を描いたときだけ立てる（途中で戻る場面は drawSatellites がまとめて描く）
   if (wispActive()) { drawWisp(); return; }   // v3.36.0: 鬼火は竜の絵を描かず、灯で描く
   // プリレンダスプライトのDPR（createDragonSprites で使ったものと一致させる）
@@ -480,6 +481,7 @@ function drawBoids() {
   satellitesDrawnWithBoids = satCount > 0;
   for (let pass = 0; pass < 2; pass++) {
   if (pass === 1 && !hasSpecialToDraw) break;
+  if (pass === 1) drawSpecialMarks();   // 案帳 DT-703: 特殊個体の足元リング・弔い火の残像は通常の竜の上、特殊個体の本体の下
   for (let i = 0; i < N; i++) {
     if ((boidSpecial[i] !== SPECIAL_NONE) !== (pass === 1)) { if (pass === 0) hasSpecialToDraw = true; continue; }
     // dead かつフェード完了 → スキップ（従来通り）

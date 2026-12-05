@@ -821,14 +821,21 @@ const SPIRIT_BURN_INTERVAL = 0.5;
 const SPIRIT_DAMAGE        = 12;     // 1回の霊炎（shot）。円の中の相手それぞれに。dt-bench（火竜の群れ20・育つ前）：9で27/秒（極光46・光剣68）だったので上げた
 const SPIRIT_DMG_PER_UP    = 0.25;   // 青い息：1つにつき +25%
 const SPIRIT_BODY_R        = 26;     // 本体のまわりの霊炎の半径（育たない）
-const SPIRIT_IMAGE_R       = 24;     // 残像1つの霊炎の半径（育つ前）
+const SPIRIT_IMAGE_R       = 28;     // 残像1つの霊炎の半径（育つ前）。DT-673 手直し（12/5「サイズももっと大きく」）で 24 から
 const SPIRIT_SIZE_PER_UP   = 0.15;   // 広がる霊：1つにつき残像 +15%
 const SPIRIT_IMAGE_DELAYS  = [0.15, 0.3, 0.45];   // 残像が本体から何秒遅れて同じ道を通るか
 const SPIRIT_TRAIL_STEP    = 0.05;   // 道を記録する間隔（秒）
 const SPIRIT_TRAIL_JUMP    = 120;    // 1回の記録でこれより離れたら（復帰で飛んだなど）道を記録し直す
 const SPIRIT_FULL_DOWNED   = 20;     // ダウン中の竜がこの数で育ちきる
-const SPIRIT_GROW_SIZE     = 1.5;    // 育ちきった残像の大きさ ＝ 1 + これ（2.5倍）
-const SPIRIT_GROW_DMG      = 1.0;    // 育ちきった霊炎の威力 ＝ 1 + これ（2倍）
+const SPIRIT_GROW_SIZE     = 2.2;    // 育ちきった残像の大きさ ＝ 1 + これ（3.2倍）。DT-673 手直しで 1.5 から
+const SPIRIT_GROW_DMG      = 0.3;    // 育ちきった霊炎の威力 ＝ 1 + これ（1.3倍）。DT-673 手直しで円を大きく・前に出して当たりが増えたぶん 1.0 から下げた（dt-bench --combos の育ちきりの差：前 約104/秒 → 0.6 で約174/秒・0.3 で約168/秒。建物のHPで頭打ちになるので、強さはおもに円の広さと前に出たことで決まる）
+// DT-673 手直し（12/5 Shooter「残像が遅れてついてくるせいであまり効果が見えないので、効果が増えるにつれ本体より前にでるように」）:
+// 育ち（ダウン中の竜の数）が増えるほど、残像を後ろの道から本体の前（進む向き）へ動かす。育ち SPIRIT_LEAD_FULL_GROWTH で全部が前に出る。
+// 前の位置は本体から進む向きへ (SPIRIT_LEAD_GAP + k × SPIRIT_LEAD_STEP) × 残像の大きさの倍率（大きい残像ほど間を空けて重なりすぎない）
+const SPIRIT_LEAD_FULL_GROWTH = 0.5;   // ダウン中の竜 10体（SPIRIT_FULL_DOWNED の半分）で前に出きる
+const SPIRIT_LEAD_GAP      = 30;     // いちばん近い残像の、本体から前への距離（育つ前の大きさで）
+const SPIRIT_LEAD_STEP     = 30;     // 残像どうしの前後の間（育つ前の大きさで）
+const SPIRIT_HEADING_EASE  = 6;      // 前に出す向き（進む向き）のならし（1秒あたり）。群れの細かい揺れで残像がぶれないように
 const SPIRIT_TRAIL_LEN     = Math.ceil(SPIRIT_IMAGE_DELAYS[SPIRIT_IMAGE_DELAYS.length - 1] / SPIRIT_TRAIL_STEP) + 1;
 const spiritTrails = new Map();   // 竜の番号 → { xs, ys, angs（Float32Array の輪）, head, n, acc, burn }（ロジック。描画は読むだけ）
 let spiritGrowthNow = 0;          // 0〜1。updateSpecials の頭で1回決める
@@ -843,28 +850,48 @@ function spiritGrowthFromDowned() {
   return any ? Math.min(1, spiritDownedCount() / SPIRIT_FULL_DOWNED) : 0;
 }
 /** 残像の大きさの倍率（育ちと「広がる霊」） */
+/** 残像が前に出ている割合（0＝後ろの道・1＝本体の前） */
+function spiritLeadFraction() { return Math.min(1, spiritGrowthNow / SPIRIT_LEAD_FULL_GROWTH); }
 function spiritImageScale() { return (1 + SPIRIT_GROW_SIZE * spiritGrowthNow) * (1 + SPIRIT_SIZE_PER_UP * upCount("sp_spirit_size")); }
 function spiritDamage() { return SPIRIT_DAMAGE * (1 + SPIRIT_DMG_PER_UP * upCount("sp_spirit_dmg")) * (1 + SPIRIT_GROW_DMG * spiritGrowthNow) * permaBuff.specialDmg; }
 function spiritTrailOf(i) {
   let t = spiritTrails.get(i);
   if (!t) {
-    t = { xs: new Float32Array(SPIRIT_TRAIL_LEN), ys: new Float32Array(SPIRIT_TRAIL_LEN), angs: new Float32Array(SPIRIT_TRAIL_LEN), head: 0, n: 0, acc: 0 };
+    const a0 = Math.atan2(vy[i], vx[i]);
+    t = { xs: new Float32Array(SPIRIT_TRAIL_LEN), ys: new Float32Array(SPIRIT_TRAIL_LEN), angs: new Float32Array(SPIRIT_TRAIL_LEN), head: 0, n: 0, acc: 0,
+          hx: Math.cos(a0), hy: Math.sin(a0) };   // hx, hy: ならした進む向き（前に出す残像の向き）
     spiritTrails.set(i, t);
   }
   return t;
 }
-/** 残像 k（0 から）の位置と向き。記録が足りないうちは記録のいちばん古い所（無ければ本体）に重ねる */
+/** 残像 k（0 から）の位置と向き。後ろの道の位置（記録が足りないうちは記録のいちばん古い所・無ければ本体）と、
+ *  本体の前の位置を、育ちで決まる割合（spiritLeadFraction）で混ぜる */
 function spiritImagePos(i, k, out) {
   const t = spiritTrails.get(i);
-  const back = Math.round(SPIRIT_IMAGE_DELAYS[k] / SPIRIT_TRAIL_STEP);
   if (!t || t.n === 0) { out.x = px[i]; out.y = py[i]; out.ang = Math.atan2(vy[i], vx[i]); return out; }
+  const back = Math.round(SPIRIT_IMAGE_DELAYS[k] / SPIRIT_TRAIL_STEP);
   const b = Math.min(back, t.n - 1);
   const idx = (t.head - b + SPIRIT_TRAIL_LEN) % SPIRIT_TRAIL_LEN;
-  out.x = t.xs[idx]; out.y = t.ys[idx]; out.ang = t.angs[idx];
+  const lead = spiritLeadFraction();
+  if (lead <= 0) { out.x = t.xs[idx]; out.y = t.ys[idx]; out.ang = t.angs[idx]; return out; }
+  const ahead = (SPIRIT_LEAD_GAP + k * SPIRIT_LEAD_STEP) * spiritImageScale();
+  const fx = px[i] + t.hx * ahead, fy = py[i] + t.hy * ahead;
+  out.x = t.xs[idx] + (fx - t.xs[idx]) * lead;
+  out.y = t.ys[idx] + (fy - t.ys[idx]) * lead;
+  // 向きも後ろの道の向きから進む向きへ混ぜる（角度を直接混ぜると ±π の境で裏返るので向きの成分で混ぜる）
+  const ta = t.angs[idx];
+  out.ang = Math.atan2(Math.sin(ta) + (t.hy - Math.sin(ta)) * lead, Math.cos(ta) + (t.hx - Math.cos(ta)) * lead);
   return out;
 }
 function recordSpiritTrail(i, dt) {
   const t = spiritTrailOf(i);
+  const sp2 = vx[i] * vx[i] + vy[i] * vy[i];
+  if (sp2 > 1e-6) {   // 止まっている間は向きを保つ
+    const inv = 1 / Math.sqrt(sp2), e = Math.min(1, dt * SPIRIT_HEADING_EASE);
+    t.hx += (vx[i] * inv - t.hx) * e; t.hy += (vy[i] * inv - t.hy) * e;
+    const hl = Math.hypot(t.hx, t.hy) || 1;
+    t.hx /= hl; t.hy /= hl;
+  }
   if (t.n > 0) {
     const dx = px[i] - t.xs[t.head], dy = py[i] - t.ys[t.head];
     if (dx * dx + dy * dy > SPIRIT_TRAIL_JUMP * SPIRIT_TRAIL_JUMP) { t.n = 0; t.acc = 0; }

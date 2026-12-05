@@ -143,11 +143,18 @@ function drawBroadside() {
 }
 
 // ---- 案帳 DT-673: 弔い火の残像（霊体）。ダウン中の竜が多いほど大きく描く（当たりの円と同じ大きさ）----
-const SPIRIT_IMAGE_ALPHA   = 0.34;   // いちばん近い残像の濃さ（遠い残像ほど薄い）
-const SPIRIT_IMAGE_FADE    = 0.08;   // 残像1つ遠くなるごとに薄くする量
-const SPIRIT_GLOW_ALPHA    = 0.16;   // 霊炎の円の青い光
-const SPIRIT_BURN_FLASH    = 0.25;   // 焼いた直後に明るくする量
-/** 本体の後ろに、同じ道を遅れてなぞる青白い残像と霊炎の光を描く（竜の下。見た目だけで、ゲームの状態は読むだけ） */
+// DT-673 手直し（12/5 Shooter「効果時間は短いので、もっと目立っていい」）: 濃さ・光を上げ、育つほどさらに濃く、焼くたびに円の縁が光って広がる
+const SPIRIT_IMAGE_ALPHA   = 0.46;   // いちばん近い残像の濃さ（遠い残像ほど薄い）。0.34 から
+const SPIRIT_IMAGE_FADE    = 0.07;   // 残像1つ遠くなるごとに薄くする量
+const SPIRIT_IMAGE_GROW_ALPHA = 0.22;   // 育ちきったときに足す濃さ
+const SPIRIT_GLOW_ALPHA    = 0.24;   // 霊炎の円の青い光。0.16 から
+const SPIRIT_GLOW_GROW     = 0.16;   // 育ちきったときに足す光
+const SPIRIT_BURN_FLASH    = 0.35;   // 焼いた直後に明るくする量
+const SPIRIT_RING_ALPHA    = 0.85;   // 焼いた直後の円の縁の光
+const SPIRIT_RING_SPREAD   = 0.18;   // 焼いた直後の縁が円の半径のこの割合だけ外へ広がって消える
+const SPIRIT_SPRITE_SCALE  = 1.15;   // 残像の絵を当たりの円に対して少し大きめに描く（ふつうの竜の絵より一回り大きく見せる）
+/** 弔い火の残像（育つほど本体の前に出る）と霊炎の光を描く。drawBoids が通常の竜と特殊個体の間に呼ぶ（DT-703: 通常の竜より上・特殊個体の本体の下）。
+ *  見た目だけで、ゲームの状態は読むだけ */
 function drawSpiritImages() {
   let frames = null;
   const pos = { x: 0, y: 0, ang: 0 };
@@ -160,18 +167,28 @@ function drawSpiritImages() {
       if (!frames || !frames.length) break;
     }
     const imageScale = spiritImageScale(), r = SPIRIT_IMAGE_R * imageScale;
-    const flash = SPIRIT_BURN_FLASH * Math.max(0, 1 - boidSpecialTimer[i] / (SPIRIT_BURN_INTERVAL * 0.5));
+    const burnU = Math.max(0, 1 - boidSpecialTimer[i] / (SPIRIT_BURN_INTERVAL * 0.5));   // 焼いた直後 1 → 0
+    const flash = SPIRIT_BURN_FLASH * burnU;
     const frame = frames[Math.floor((Math.sin(breathTime * DRAGON_FLAP_SPEED + BOID_FLAP_PHASE[i] * Math.PI * 2) * 0.5 + 0.5) * DRAGON_FLAP_FRAMES) % DRAGON_FLAP_FRAMES];
-    const size = DRAGON_SPRITE_LOGICAL * imageScale * boidBodyScale(i);
+    const size = DRAGON_SPRITE_LOGICAL * SPIRIT_SPRITE_SCALE * imageScale * boidBodyScale(i);
+    const baseAlpha = SPIRIT_IMAGE_ALPHA + SPIRIT_IMAGE_GROW_ALPHA * spiritGrowthNow;
+    const glowAlpha = SPIRIT_GLOW_ALPHA + SPIRIT_GLOW_GROW * spiritGrowthNow;
     for (let k = SPIRIT_IMAGE_DELAYS.length - 1; k >= 0; k--) {
       spiritImagePos(i, k, pos);
-      const a = Math.max(0.05, SPIRIT_IMAGE_ALPHA - SPIRIT_IMAGE_FADE * k);
+      const fade = Math.max(0.15, 1 - SPIRIT_IMAGE_FADE * k / SPIRIT_IMAGE_ALPHA);
+      const a = baseAlpha * fade;
       ctx.globalCompositeOperation = "lighter";
       const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, r);
       g.addColorStop(0, "rgba(143, 208, 255, 1)"); g.addColorStop(1, "rgba(143, 208, 255, 0)");
-      ctx.globalAlpha = Math.min(1, (SPIRIT_GLOW_ALPHA + flash) * (a / SPIRIT_IMAGE_ALPHA));
+      ctx.globalAlpha = Math.min(1, (glowAlpha + flash) * fade);
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2); ctx.fill();
+      if (burnU > 0) {   // 焼いた瞬間：円の縁が光って少し外へ広がる（どこまで焼いたかが見える）
+        ctx.globalAlpha = SPIRIT_RING_ALPHA * burnU * fade;
+        ctx.strokeStyle = "rgba(200, 236, 255, 1)";
+        ctx.lineWidth = 2 + 2 * burnU;
+        ctx.beginPath(); ctx.arc(pos.x, pos.y, r * (1 + SPIRIT_RING_SPREAD * (1 - burnU)), 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.globalAlpha = Math.min(1, a + flash * 0.5);
       ctx.save();
       ctx.translate(pos.x, pos.y); ctx.rotate(pos.ang);
@@ -641,22 +658,34 @@ function drawSpecialUnder() {
     const kind = boidSpecial[i];
     if (kind === SPECIAL_NONE) continue;
     if (boidDead[i] || boidDowned[i]) continue;
-    const def = SPECIAL_DEFS[kind];
+    if (kind === SPECIAL_BEACON)  drawBeaconBeam(i);
+    if (kind === SPECIAL_DEFLECT) drawDeflectField(i, SPECIAL_DEFS[kind].color);
+  }
+  ctx.globalAlpha = 1;
+}
 
+// 案帳 DT-703（12/5 Shooter「特殊個体は通常の竜より表示優先度を上げて下さい」）: 特殊個体の本体は v3.170.0（DT-604）から通常の竜の上に描いているが、
+// 目印の足元リングと弔い火の残像は通常の竜の下に描いていて、密な群れに埋もれていた。drawBoids が通常の竜を描いた後・特殊個体の本体の前にここを呼ぶ
+// （竜を描かない場面＝鬼火・地中の土竜などは render が drawBoids の後に呼ぶ）。見た目だけ
+let specialMarksDrawnWithBoids = false;
+function drawSpecialMarks() {
+  specialMarksDrawnWithBoids = true;
+  for (let i = 0; i < N; i++) {
+    const kind = boidSpecial[i];
+    if (kind === SPECIAL_NONE) continue;
+    if (boidDead[i] || boidDowned[i]) continue;
     // 足元リング: 群れの中からこの1匹を見つけられるようにする目印
     const rr = 11 * boidBodyScale(i);
     ctx.save();
     ctx.globalAlpha = 0.45 + 0.15 * Math.sin(breathTime * 3 + i);
-    ctx.strokeStyle = def.color;
+    ctx.strokeStyle = SPECIAL_DEFS[kind].color;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(px[i], py[i], rr, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
-
-    if (kind === SPECIAL_BEACON)  drawBeaconBeam(i);
-    if (kind === SPECIAL_DEFLECT) drawDeflectField(i, def.color);
   }
+  drawSpiritImages();   // 案帳 DT-673: 弔い火の残像（育つほど大きく、本体の前に出る）
   ctx.globalAlpha = 1;
 }
 
