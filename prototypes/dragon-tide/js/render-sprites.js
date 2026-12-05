@@ -226,6 +226,9 @@ const ENEMY_IMAGE_SOURCES = {
   human_para:          "assets/mover_human_para.png",        // 落下兵（鉄兜・背の落下傘の包み）
   human_kite:          "assets/mover_human_kite.png",        // 雷凧の兵（笠・肩に銅の糸の束）
   human_guard:         "assets/mover_human_guard.png",       // 行商の隊の護衛（ターバン・赤い襷）
+  // v3.311.0（DT-684）: 爆弾玉の国の兵の体（ChatGPT の依頼票 DT-684）
+  human_batter:        "assets/mover_human_batter.png",      // 打ち返す兵（錆色の綿入れ・鉄の頭巾・胸の革帯）
+  human_roller:        "assets/mover_human_roller.png",      // 玉転がしの兵（灰茶の作業着・帽子・肩に導火線の束）
   // v3.147.0（案帳 DT-339）: 竜食い花の園（画像生成。真上から見た花）。drawEaterFlower / drawQueenFlower / drawFlowerMoverCaps が使う
   flower_closed:       "assets/mover_flower_closed.png",   // 閉じた竜食い花（芯はつぼみ）
   flower_open:         "assets/mover_flower_open.png",     // 口の開いた竜食い花（芯は歯の並ぶ黒い口）

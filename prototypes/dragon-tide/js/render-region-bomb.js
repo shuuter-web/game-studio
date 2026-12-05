@@ -183,8 +183,9 @@ function drawBombBatter(m) {
   drawHumanBody(1.1, BOMB_BATTER_LOOK);
   drawHumanHand(1.1);
 }
-const BOMB_BATTER_LOOK = { cloth: "#b05a2c", clothRim: "#5a2c12", head: "#3a3a40", headRim: "#1a1a1e" };
-const BOMB_ROLLER_LOOK = { cloth: "#6a6258", clothRim: "#34302a", head: "#3a3a40", headRim: "#1a1a1e" };
+// v3.311.0（DT-684）: 体はほかの人型と同じく画像（sprite）。色はその絵が読めていない間のベクターの肩＋頭に使う
+const BOMB_BATTER_LOOK = { sprite: "human_batter", cloth: "#b05a2c", clothRim: "#5a2c12", head: "#3a3a40", headRim: "#1a1a1e" };
+const BOMB_ROLLER_LOOK = { sprite: "human_roller", cloth: "#6a6258", clothRim: "#34302a", head: "#3a3a40", headRim: "#1a1a1e" };
 /** 玉転がしの兵（回転済みで前＝+x）：2人が並んで大玉を押している。大玉は bombBalls の玉として描く */
 function drawBombRoller(m) {
   for (const side of [-1, 1]) {
