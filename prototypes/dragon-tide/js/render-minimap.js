@@ -25,13 +25,23 @@ let MINIMAP_H = 90;
 // これが無いとワールドを広げるほど町のドットが重なって一枚の色面になる。
 let MINIMAP_DOT_SCALE = (MINIMAP_W / WORLD_W) / (80 / 4800);
 
+// 案帳 DT-701: ミニマップを端末の細かさ（devicePixelRatio）で描く。
+// 120×90 の絵を 120×90 CSS px で出すと、スマホ（比 2）では 2 倍に引き伸ばされて点と線がにじむ。
+// 本体の canvas（canvas-camera.js の resize）と同じく、中身は比の倍の画素で作り、CSS の大きさは据え置き、
+// 描く前に比で拡大しておく。座標は今までどおりミニマップの CSS px（MINIMAP_W×MINIMAP_H）で書ける。
+// 比は本体と同じ dpr（上限 2）を使う。0 は「まだ合わせていない」の印。
+let minimapPixelRatio = 0;
+
 function resizeMinimapForWorld() {
   const scale = Math.min(MINIMAP_MAX_W / WORLD_W, MINIMAP_MAX_H / WORLD_H);
   MINIMAP_W = Math.round(WORLD_W * scale);
   MINIMAP_H = Math.round(WORLD_H * scale);
   MINIMAP_DOT_SCALE = (MINIMAP_W / WORLD_W) / (80 / 4800);
-  minimapCanvas.width  = MINIMAP_W;
-  minimapCanvas.height = MINIMAP_H;
+  minimapPixelRatio = dpr;
+  minimapCanvas.width  = Math.round(MINIMAP_W * minimapPixelRatio);
+  minimapCanvas.height = Math.round(MINIMAP_H * minimapPixelRatio);
+  minimapCanvas.style.width  = MINIMAP_W + "px";
+  minimapCanvas.style.height = MINIMAP_H + "px";
   document.documentElement.style.setProperty("--minimap-h", MINIMAP_H + "px");
   // 基底キャッシュは大きさごと作り直す
   minimapBaseCanvas = null;
@@ -81,11 +91,13 @@ let minimapBosses = [];
 function rebuildMinimapBase() {
   if (!minimapBaseCanvas) {
     minimapBaseCanvas = document.createElement("canvas");
-    minimapBaseCanvas.width  = MINIMAP_W;
-    minimapBaseCanvas.height = MINIMAP_H;
+    // DT-701: 基底も表と同じ画素数で焼く（ここが粗いと、表を細かくしても建物の点がにじんだまま）
+    minimapBaseCanvas.width  = Math.round(MINIMAP_W * minimapPixelRatio);
+    minimapBaseCanvas.height = Math.round(MINIMAP_H * minimapPixelRatio);
     minimapBaseCtx = minimapBaseCanvas.getContext("2d");
   }
   const minimapCtx = minimapBaseCtx;
+  minimapCtx.setTransform(minimapPixelRatio, 0, 0, minimapPixelRatio, 0, 0);
   const stageConfig = STAGE_CONFIGS[currentStage];
   minimapCtx.fillStyle = stageBgColor(stageConfig);
   minimapCtx.fillRect(0, 0, MINIMAP_W, MINIMAP_H);
@@ -270,13 +282,18 @@ function drawMinimapBoss(c) {
 }
 
 function drawMinimap() {
+  // DT-701: 画面の細かさが変わった（初回・別の画面へ窓を移した）ら、表と基底を作り直す
+  if (minimapPixelRatio !== dpr) resizeMinimapForWorld();
   const nowMs = performance.now();
   if (!minimapBaseCanvas ||
       (minimapBaseDirty && nowMs - minimapBaseLastBuilt >= MINIMAP_REBUILD_INTERVAL_MS)) {
     rebuildMinimapBase();
     minimapBaseLastBuilt = nowMs;
   }
+  // 基底は表と同じ画素数なので、拡大を外して画素どおりに写す。その後は CSS px の座標で描けるよう比で拡大する
+  minimapCtx.setTransform(1, 0, 0, 1, 0, 0);
   minimapCtx.drawImage(minimapBaseCanvas, 0, 0);
+  minimapCtx.setTransform(minimapPixelRatio, 0, 0, minimapPixelRatio, 0, 0);
 
   const scaleX = MINIMAP_W / WORLD_W;
   const scaleY = MINIMAP_H / WORLD_H;
