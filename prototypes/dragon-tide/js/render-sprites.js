@@ -554,14 +554,23 @@ const ENEMY_SPRITE_META = {
 //   headPivotY … 頭の絵で回す軸の高さ（割合。後頭部の毛の房の付け根）
 //   maxYaw   … 旋回のとき頭が胴より先に向く角度の上限（rad。0.61＝35°）
 //   bodyTurnRate … 胴が進む向きへ回る速さ（rad/秒）。頭はすぐ進む向きへ向き、胴が遅れて追う＝首を振って曲がって見える
-//   stompShake … 踏鳴らしで頭を振る { time: 秒, swings: 往復の回数, amp: 振れ幅 rad }
+//   stompPose … 踏鳴らしの頭の動き（DT-693 手直し・Shooter「首振りの動きが軽いのでもっと重く。攻撃後の振動で揺れるのではなく、攻撃そのものの動きに」）。
+//     振りかぶり（攻撃の間合いの残りが windupTime を切ったら、頭を片側へひねって後ろへ引き、持ち上げる＝少し大きく見える。胴も少し後ろへ反る）
+//     → 叩きつけ（踏鳴らしの瞬間から strikeTime で反対側へ振り下ろす＝前へ突き出して低く＝少し小さく。胴も前へのめる）
+//     → 溜め（holdTime そのまま）→ 戻り（recoverTime でゆっくり元へ）。揺れ戻しはしない。左右は1回ごとに入れ替える
+//       windYaw / strikeYaw … 振りかぶり・叩きつけで頭をひねる角度（rad）。windBack / strikeReach … 頭を引く・突き出す量（頭の絵の高さの割合）
+//       windLift / strikeDip … 頭の大きさの増減（持ち上げ・振り下ろし）。bodyRear / bodyLunge … 胴が反る・のめる量（当たりの半径の割合）
 const MAMMOTH_PART_ART = {
   mammoth:      { body: "mammoth_body", head: "mammoth_head", bodyScale: 1.864, headScale: 1.225,
                   bodyPy: 0.38, neckY: 0.12, headPivotY: 0.82, maxYaw: 0.61, bodyTurnRate: 3.2,
-                  stompShake: { time: 0.55, swings: 2, amp: 0.55 } },
+                  stompPose: { windupTime: 0.8, windYaw: 0.4, windBack: 0.16, windLift: 0.13, bodyRear: 0.05,
+                               strikeTime: 0.09, strikeYaw: 0.24, strikeReach: 0.17, strikeDip: 0.09, bodyLunge: 0.08,
+                               holdTime: 0.2, recoverTime: 0.75 } },
   mammoth_lord: { body: "mammoth_lord_body", head: "mammoth_lord_head", bodyScale: 1.638, headScale: 1.533,
                   bodyPy: 0.38, neckY: 0.12, headPivotY: 0.82, maxYaw: 0.61, bodyTurnRate: 2.2,
-                  stompShake: { time: 0.7, swings: 2, amp: 0.5 } },
+                  stompPose: { windupTime: 0.95, windYaw: 0.36, windBack: 0.15, windLift: 0.12, bodyRear: 0.05,
+                               strikeTime: 0.11, strikeYaw: 0.22, strikeReach: 0.16, strikeDip: 0.08, bodyLunge: 0.07,
+                               holdTime: 0.25, recoverTime: 0.9 } },
 };
 
 // ロード済み敵画像（name → HTMLImageElement。ロード失敗したキーは入らない）

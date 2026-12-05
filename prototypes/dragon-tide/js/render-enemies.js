@@ -1374,36 +1374,97 @@ function mammothBodyAngle(m, art, heading) {
   m._mamBodyAngle = wrapAngle(m._mamBodyAngle + Math.max(-turnStep, Math.min(turnStep, wrapAngle(heading - m._mamBodyAngle))));
   const wantYaw = Math.max(-art.maxYaw, Math.min(art.maxYaw, wrapAngle(heading - m._mamBodyAngle)));
   m._mamHeadYaw += (wantYaw - m._mamHeadYaw) * Math.min(1, dt * MAMMOTH_HEAD_FOLLOW);
+  updateMammothStompPose(m, art.stompPose, dt);
   return m._mamBodyAngle;
+}
+
+const MAMMOTH_WIND_RISE = 2.2;   // 振りかぶりの溜まりが上がる速さの上限（windupTime あたりの倍数）。間合いの残りが跳ねても頭が跳ねないように
+const MAMMOTH_WIND_FALL = 1.4;   // 振りかぶりをやめて頭を下ろす速さの上限（1/秒）。射程外で待つ・黙らされたときにゆっくり戻す
+
+function smoothStep01(x) { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); }
+
+/**
+ * 案帳 DT-693 手直し: マンモスの踏鳴らしの頭の動き（描画だけ）。結果は m._mamPose { yaw, back, scale, body } に置き、drawMammothParts が読む。
+ * 振りかぶりは攻撃の間合いの残り（m.attackTimer）から決める。ロジックの値は読むだけで書かない（乱数も使わない）。
+ * 間合いが止まっている（狙う竜が遠い）ときは振りかぶらず頭を下ろす。踏鳴らしの瞬間（m._stompAt）からは叩きつけ→溜め→戻り。
+ */
+function updateMammothStompPose(m, pose, dt) {
+  if (m._mamWind === undefined) { m._mamWind = 0; m._mamSide = 1; m._mamSeenStomp = m._stompAt; m._mamLastTimer = m.attackTimer; }
+  // 新しい踏鳴らし: その時の振りかぶりの溜まりから叩きつけを始め、溜まりは0に戻す（次の振りかぶりは間合いが減ってから）
+  if (m._stompAt !== undefined && m._stompAt !== m._mamSeenStomp) {
+    m._mamSeenStomp = m._stompAt;
+    m._mamStrikeFrom = m._mamWind;
+    m._mamStrikeSide = m._mamSide;
+    m._mamSide = -m._mamSide;
+    m._mamWind = 0;
+  }
+  const timerMoving = dt > 0 && m.attackTimer !== m._mamLastTimer;
+  m._mamLastTimer = m.attackTimer;
+  let target = 0;
+  if (dt === 0) target = m._mamWind;   // 止めている間はそのまま
+  else if (timerMoving && m.attackTimer !== undefined) target = 1 - Math.max(0, m.attackTimer) / pose.windupTime;
+  target = Math.max(0, Math.min(1, target));
+  const rise = MAMMOTH_WIND_RISE / pose.windupTime * dt, fall = MAMMOTH_WIND_FALL * dt;
+  m._mamWind = Math.max(m._mamWind - fall, Math.min(m._mamWind + rise, target));
+
+  // 振りかぶりの形（溜まり w：0＝ふつう、1＝いちばん振りかぶった）
+  const windShape = (w, side) => {
+    const e = smoothStep01(w);
+    return { yaw: side * pose.windYaw * e, back: pose.windBack * e, scale: 1 + pose.windLift * e, body: -pose.bodyRear * e };
+  };
+  let out = windShape(m._mamWind, m._mamSide);
+
+  const since = m._stompAt !== undefined ? breathTime - m._stompAt : Infinity;
+  const postEnd = pose.strikeTime + pose.holdTime + pose.recoverTime;
+  if (since >= 0 && since < postEnd) {
+    const side = m._mamStrikeSide ?? 1;
+    const from = windShape(m._mamStrikeFrom ?? 1, side);
+    const hit = { yaw: -side * pose.strikeYaw, back: -pose.strikeReach, scale: 1 - pose.strikeDip, body: pose.bodyLunge };
+    let a, b, k;
+    if (since < pose.strikeTime) {
+      // 叩きつけ: だんだん速く（重いものが落ちる）
+      const t = since / pose.strikeTime;
+      a = from; b = hit; k = t * t;
+    } else if (since < pose.strikeTime + pose.holdTime) {
+      a = hit; b = hit; k = 0;
+    } else {
+      // 戻り: ゆっくり持ち上げて元へ（揺れ戻しはしない）
+      a = hit; b = { yaw: 0, back: 0, scale: 1, body: 0 };
+      k = smoothStep01((since - pose.strikeTime - pose.holdTime) / pose.recoverTime);
+    }
+    const post = { yaw: a.yaw + (b.yaw - a.yaw) * k, back: a.back + (b.back - a.back) * k,
+                   scale: a.scale + (b.scale - a.scale) * k, body: a.body + (b.body - a.body) * k };
+    // 戻りの途中で次の振りかぶりが始まったら（攻撃の間合いが短いとき）、ふつうの形からのずれを足し合わせてつなぐ
+    out = { yaw: post.yaw + out.yaw, back: post.back + out.back, scale: post.scale + out.scale - 1, body: post.body + out.body };
+  }
+  m._mamPose = out;
 }
 
 /**
  * マンモスを胴と頭の2枚で描く。呼ぶ時点の ctx は敵の中心に置いて「絵の上＝前」に回してある（bodyRotation はその回転の合計＝頭の位置を求める用）。
- * 頭は首の付け根を軸に、旋回の向き（m._mamHeadYaw）と踏鳴らしの振り（m._stompAt から）で回す。
+ * 頭は首の付け根を軸に、旋回の向き（m._mamHeadYaw）と踏鳴らしの振りかぶり・叩きつけ（m._mamPose）で回す。
  */
 function drawMammothParts(m, art, bodyImg, headImg, bodyRotation, lift) {
   const r = m.def.radius;
   // v3.313.0（DT-695）: 影の絵（canvas。naturalWidth を持たない）でも呼ぶので、縦横の比は width・height で取る（画像でも同じ値）
   const bodyW = r * art.bodyScale * lift, bodyH = bodyW * bodyImg.height / bodyImg.width;
   const headW = r * art.headScale * lift, headH = headW * headImg.height / headImg.width;
-  ctx.drawImage(bodyImg, -bodyW / 2, -bodyH * art.bodyPy, bodyW, bodyH);
+  // DT-693 手直し: 踏鳴らしの振りかぶり・叩きつけ（updateMammothStompPose が決めた形）。絵の上が前なので前へ＝ -y
+  const pose = m._mamPose ?? { yaw: 0, back: 0, scale: 1, body: 0 };
+  const bodyShiftY = -pose.body * r * lift;
+  ctx.drawImage(bodyImg, -bodyW / 2, -bodyH * art.bodyPy + bodyShiftY, bodyW, bodyH);
 
-  let yaw = m._mamHeadYaw ?? 0;
-  const shake = art.stompShake, sinceStomp = m._stompAt !== undefined ? breathTime - m._stompAt : Infinity;
-  if (sinceStomp >= 0 && sinceStomp < shake.time) {
-    // 踏鳴らした直後に頭を大きく左右に振る（だんだん小さく）
-    const k = sinceStomp / shake.time;
-    yaw += shake.amp * Math.sin(k * shake.swings * Math.PI * 2) * (1 - k);
-  }
-  const neckY = -bodyH * art.bodyPy + bodyH * art.neckY;
+  const yaw = (m._mamHeadYaw ?? 0) + pose.yaw;
+  const neckY = -bodyH * art.bodyPy + bodyH * art.neckY + bodyShiftY + pose.back * headH;
   ctx.save();
   ctx.translate(0, neckY);
   ctx.rotate(yaw);
+  ctx.scale(pose.scale, pose.scale);
   ctx.drawImage(headImg, -headW / 2, -headH * art.headPivotY, headW, headH);
   ctx.restore();
 
   // 花・キノコの飾りを付ける頭の位置（ワールド座標）を残す（moverHeadPoint が読む）
-  const domeUp = headH * (art.headPivotY - MAMMOTH_HEAD_DOME_Y);
+  const domeUp = headH * (art.headPivotY - MAMMOTH_HEAD_DOME_Y) * pose.scale;
   const localX = Math.sin(yaw) * domeUp, localY = neckY - Math.cos(yaw) * domeUp;
   const cosB = Math.cos(bodyRotation), sinB = Math.sin(bodyRotation);
   m._headWX = m.wx + localX * cosB - localY * sinB;

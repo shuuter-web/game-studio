@@ -2038,7 +2038,7 @@ function updateMovers(dt) {
       // atk.push を持つ敵（衝撃兵など）は通常より強く吹き飛ばす。
       if (nearestD2 < (atk.radius + 60) * (atk.radius + 60)) {
         emitShockwave(m.wx, m.wy, atk.radius, shockwaveHit(atk.damage, atk.push ?? SHOCKWAVE_PUSH_DIST));
-        m._stompAt = breathTime;   // 案帳 DT-693: 踏鳴らした時刻（描画でマンモスが頭を振るのに使うだけ。ロジックは読まない）
+        m._stompAt = breathTime;   // 案帳 DT-693: 踏鳴らした時刻（描画でマンモスが頭を叩きつけるのに使うだけ。ロジックは読まない）
       } else {
         m.attackTimer = 0.4; // 射程外: 短い再チェック間隔で待機
       }
