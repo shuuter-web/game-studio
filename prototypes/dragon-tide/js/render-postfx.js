@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の描画：画面の仕上げ（周辺減光と色の味付け・光るもののにじみ・竜と敵の縁取り・ジオラマのぼかし）（案帳 DT-674）
+// Dragon Tide の描画：画面の仕上げ（周辺減光と色の味付け・光るもののにじみ・ジオラマのぼかし）（案帳 DT-674）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -11,11 +11,12 @@
 //   A 周辺減光と色の味付け … 画面の四隅をやわらかく落とし、地域ごとの色を soft-light で1回重ねる
 //   B 光るもののにじみ     … 火・火の粉・爆発・ブレスの当たり・経験値の粒・卵の位置に、縮めた canvas へ光の玉を置き、
 //                             画面大に拡大して lighter で重ねる（拡大でぼける＝安いぼかし）
-//   D 竜と敵の縁取り       … 読み込み時（絵を焼くとき）に、竜は明るい縁・動く敵は暗い縁を焼き込む。毎フレームの重さは増えない
+//   D 竜と敵の縁取り       … 竜は明るい縁・動く敵は暗い縁を焼き込んでいたが、v3.307.0（DT-674 手直し・Shooter 12/5「竜と敵の縁取りは
+//                             馴染みが悪くあんまり良くない気がしてきたので、無しにしてもらえますか」）で外した
 // iOS Safari は ctx.filter を黙って無視し、getImageData は毎フレームには重いので、どれも重ねの方法・拡大・焼いた絵だけで作る。
 // どれも見た目だけ。ゲームの判定と乱数（random()）は触らない（揺らぎも使わない）ので、同じシードで同じランになる。
-// 重い端末では画質の段（render-quality.js の gfxLevel）で B を切る（低＝A と D だけ）。
-// 見比べ用に URL に ?nopostfx を付けると、A・B・C・D を全部切る。
+// 重い端末では画質の段（render-quality.js の gfxLevel）で B を切る（低＝A だけ）。
+// 見比べ用に URL に ?nopostfx を付けると、A・B・C を全部切る。
 
 const POSTFX_ENABLED = (() => {
   try { return !new URLSearchParams(location.search).has("nopostfx"); } catch (_) { return true; }
@@ -77,7 +78,6 @@ const postFx = {
   vignette: null, vignetteKey: "",
   glow: null, glowCtx: null, glowRect: { x: 0, y: 0, w: 0, h: 0 },
   glowSprites: null,
-  rimCache: new Map(),   // 動く敵の縁取りの絵（絵のキー → canvas）
 };
 
 function postFxGrade() {
@@ -289,75 +289,6 @@ function drawPostFx() {
     ctx.drawImage(postFxVignetteCanvas(), 0, 0, canvas.width, canvas.height);
   }
   ctx.restore();
-}
-
-// -----------------------------------------------------------------
-// D：縁取り（読み込み時・絵を焼くときに1回だけ）
-// -----------------------------------------------------------------
-const POSTFX_RIM = {
-  dragonColor:   "#fff6e0",   // 竜の縁：元の絵の縁の色をこの色へ寄せる（竜種の色を残したまま明るくする）
-  dragonTint:    0.4,
-  dragonAlpha:   0.6,
-  dragonWidth:   1.0,          // 竜の絵の論理 px（66 を1枚の大きさとする単位）
-  enemyColor:    "#06080c",   // 動く敵の縁：暗く
-  enemyTint:     1.0,
-  enemyAlpha:    0.75,
-  enemyWidthWorld: 1.1,        // 動く敵の縁の太さ（ワールドの px）
-};
-const POSTFX_RIM_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
-
-/**
- * src の形を8方向に widthPx ずらして重ねた「縁」を作り、元の絵の後ろに置いた canvas を返す。
- * 縁の色は元の絵の色を tint の濃さで color へ寄せたもの（tint=1 で color 一色）
- */
-function postFxBakeRim(src, w, h, widthPx, color, tint, alpha, intoSrc) {
-  const o = document.createElement("canvas");
-  o.width = w; o.height = h;
-  const g = o.getContext("2d");
-  for (const [dx, dy] of POSTFX_RIM_DIRS) g.drawImage(src, dx * widthPx, dy * widthPx, w, h);
-  g.globalCompositeOperation = "source-atop";
-  g.globalAlpha = tint;
-  g.fillStyle = color;
-  g.fillRect(0, 0, w, h);
-  g.globalAlpha = 1;
-  g.globalCompositeOperation = "destination-out";   // 絵の内側は消す（半透明の縁が二重に濃くならないよう、縁だけ残す）
-  g.drawImage(src, 0, 0, w, h);
-  let out = intoSrc;
-  if (!out) {
-    out = document.createElement("canvas");
-    out.width = w; out.height = h;
-    out.getContext("2d").drawImage(src, 0, 0, w, h);
-  }
-  const og = out.getContext("2d");
-  og.save();
-  og.setTransform(1, 0, 0, 1, 0, 0);
-  og.globalCompositeOperation = "destination-over";
-  og.globalAlpha = alpha;
-  og.drawImage(o, 0, 0);
-  og.restore();
-  return out;
-}
-
-/** D：竜の1コマ（renderDragonFrame の canvas）に明るい縁を焼き込む。pxPerLogical＝論理1px の画素数 */
-function postFxRimDragonFrame(frame, pxPerLogical) {
-  if (!POSTFX_ENABLED || !frame || !frame.getContext) return frame;
-  const R = POSTFX_RIM;
-  const wpx = Math.max(1, Math.round(R.dragonWidth * pxPerLogical));
-  return postFxBakeRim(frame, frame.width, frame.height, wpx, R.dragonColor, R.dragonTint, R.dragonAlpha, frame);
-}
-
-/** D：動く敵の絵に暗い縁を付けた絵（元の絵と同じ大きさ）。drawW＝その敵を描くワールドの幅。キーごとに1回だけ焼く */
-function postFxRimEnemySprite(key, img, drawW) {
-  if (!POSTFX_ENABLED) return img;
-  let c = postFx.rimCache.get(key);
-  if (c) return c;
-  const w = img.naturalWidth, h = img.naturalHeight;
-  if (!w || !h || !(drawW > 0)) return img;
-  const R = POSTFX_RIM;
-  const wpx = Math.max(1, Math.round(R.enemyWidthWorld * w / drawW));
-  c = postFxBakeRim(img, w, h, wpx, R.enemyColor, R.enemyTint, R.enemyAlpha, null);
-  postFx.rimCache.set(key, c);
-  return c;
 }
 
 // -----------------------------------------------------------------

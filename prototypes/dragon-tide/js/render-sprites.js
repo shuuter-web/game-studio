@@ -2991,8 +2991,7 @@ function buildElementSprites(element, variant, res = 1) {
     // wingAngle: 0=水平（最大展開）→ π*0.65 = 約37度折りたたみ
     const phase     = (f / DRAGON_FLAP_FRAMES) * Math.PI * 2;
     const wingAngle = (Math.sin(phase) * 0.5 + 0.5) * (Math.PI * 0.65);
-    // v3.277.0（案帳 DT-674 案D）: 焼くときに明るい縁を付ける（毎フレームの重さは増えない）
-    frames.push(postFxRimDragonFrame(renderDragonFrame(element, wingAngle, spritePx, variant), spritePx / DRAGON_SPRITE_LOGICAL));
+    frames.push(renderDragonFrame(element, wingAngle, spritePx, variant));
   }
   return frames;
 }
