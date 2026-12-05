@@ -12,7 +12,7 @@
        なぜ：12/2 8:01 と 8:08 に2つの回が同時に動き、同じ案帳を別々に見て重さが二重にかかった
        - 例（DT-676 で Shooter が確かめた場面）：前の回が10分で終わって札を消した → 30分後に⚡ → 札が無いので普通に処理される。
          止まるのは「別の回が今まさに動いている」か「回が途中で落ちて札が残った」ときだけ。後者は最長90分、⚡を押しても何もせず終わるのが弱点
-    2. 対象（下の「Claude の番」）を query する
+    2. 対象（下の「Claude の番」）を query する（絵の届いた返答待ちも含む。下の「ChatGPT に絵を頼んだチケット」）
     3. **0件なら**、`meta/lastCheck` の `at` に始めた時刻を書いてすぐ終わる。手順書もリポジトリも読まない（1日8回ぶんの立ち上がりを軽くするため）
     4. 1件以上なら、`meta/running` に `{at: 今の時刻, startedAt: 今の時刻, branch: 作業ブランチ名}` を書き、`meta/lastCheck` も書いてから、
        `dragon-tide-board.md` とこのファイルを読んで処理する
@@ -24,8 +24,11 @@
   - **対象のチケットは、その回でなくなるまで処理する**（2026-11-07 Shooter指示）。数件やって残りを次の回に回さない。
     1件（または数件まとめて）反映して実装済にしたら、もう一度 query して0件になるまで続ける（1件ずつサブエージェントに任せるので、件数が多くても会話は重くならない。下の節）。次の回に回すのは使用量の制限で続けられないときだけ
     （途中のチケットは thread にどこまで済んだかを書いておく）。迷う判断は質問を書いて返答待ちにし、次のチケットへ進む
-  - **ChatGPT に絵を頼んだチケット**（DT-688）は「返答待ち」で待ち、Shooter が「実装待ち」に戻したら拾う（起動文は変えない）。
-    対象のある回では、司令塔が最初に `python3 tools/finish_sprite_requests.py` を1回走らせ、返答待ちのチケットの依頼票に絵が届いていたら、そのチケットも対象に足す（戻し忘れの拾い上げ）。仕上げと組み込みはサブエージェントに任せる（手順は `dragon-tide-tools.md` の「ChatGPT に絵を頼む」）
+  - **ChatGPT に絵を頼んだチケット**（DT-688）は「返答待ち」で待つ。チケットには依頼票の名前 `imageRequest`（例 `DT-659`）が付いている。
+    Shooter が「実装待ち」に戻さなくても、絵が届いたら定時チェックが自分で拾う（12/5 DT-659 Shooter「こちらも定期チェックの時に確認して進められるようにしたい」。ChatGPT も定期チェックで動くようになったため）：
+    回の始め方の2で「返答待ちで `imageRequest` のあるチケット」も query し、1件でもあれば作業ディレクトリで `python3 tools/finish_sprite_requests.py` を1回走らせる。
+    最後の行「Claude の番の依頼票: …」に `imageRequest` が載っているチケットだけを対象に数える（載っていなければ ChatGPT の番なので数えない。手順書はまだ読まない）。
+    依頼票の進み具合（status・log）の決まりは `dragon-tide-tools.md` の「ChatGPT に絵を頼む」。仕上げと組み込みはサブエージェントに任せる
   - 取りかかるチケットは先に「実装中」にして `thread` に書く。**別の回が「実装中」にしてから3時間たっていないチケットには触らない**（二重に作らないため）
   - **3時間以上動きの無い「実装中」は引き継ぐ**（2026-11-05 Shooter指示）：`statusAt` と `thread` の最後の書き込みがどちらも3時間以上前なら、
     前の回が途中で止まったとみなす。thread に「引き継ぎます」と書いてから、master とチケットのやり取りで前の回がどこまで進んだかを確かめて続きを作る
@@ -70,7 +73,7 @@
 Dragon Tide 案帳の定時チェック（毎回新しい会話）。案帳：https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
 ArtifactData は ToolSearch の "select:ArtifactData" で読み込んでから使う。作業場所はこの定時チェックに付けてあるリポジトリ shuuter-web/game-studio（作業ディレクトリに clone 済み。無ければ git clone https://github.com/shuuter-web/game-studio で取る。gh は使えない）。手順書は、対象があると分かるまで読まない。
 1. ArtifactData で meta/running を get する。無ければ2へ進む。あって、その at が今から90分以内なら別の回が動いているので、何も書かずに終わる（90分より前なら落ちた回の残りなので2へ進む）。
-2. tickets を query する：status が 実装待ち・手直し・要修正・採用 のもの、と status が 実装中 のもの（実装中は statusAt と thread の最後の at がどちらも3時間以上前のものだけを数える）。
+2. tickets を query する：status が 実装待ち・手直し・要修正・採用 のもの、と status が 実装中 のもの（実装中は statusAt と thread の最後の at がどちらも3時間以上前のものだけを数える）、と status が 返答待ち で imageRequest のあるもの（ChatGPT に絵を頼んで待っているもの）。返答待ちのものがあれば、リポジトリで python3 tools/finish_sprite_requests.py を1回走らせ、最後の行「Claude の番の依頼票」に imageRequest が載っているものだけを数える。
 3. 対象が0件なら、meta/lastCheck の at に始めた時刻（date -u +%Y-%m-%dT%H:%M:%S.000Z）を書いて終わる。リポジトリも手順書も読まない。報告も一切しない（「変化なし」も書かない）。
 4. 1件以上なら、meta/running に {at, startedAt, branch} を、meta/lastCheck に at を書いてから、リポジトリの docs/process/dragon-tide-board.md と docs/process/dragon-tide-board-check.md を読み、その手順で対象がなくなるまで処理する。
 5. 終わるときは meta/running を消し、何をしたかとプレビューリンクを短く報告する。

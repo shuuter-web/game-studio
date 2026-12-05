@@ -1973,66 +1973,52 @@ def magnet_wing(src):
 #   11/29「翼が大きい側とツノが大きい側は同じ側に」と同じ向き）。翅は胴の下に敷く（後ろ脚の上には重ねない）。
 #   尾の先（`tip`）に、銀の縁の青いサファイアの三日月と銀の星（角の三日月と対になる月）。
 # 背の模様は小さく描くと見えない（11/29 Shooter「背中の半円の模様も見えないと思うので不用」）ので、輪郭からはみ出す飾りだけにした。
-FAIRY_OPAL = dict(light=(236, 240, 255), base=(150, 166, 246), dark=(78, 74, 196), line=(22, 18, 76))
-SAPPHIRE_NIGHT = dict(light=(150, 196, 255), base=(36, 78, 214), dark=(12, 24, 110), line=(4, 8, 48))
 TWIN_PAD_ROOT = dict(left=56, top=0, right=56, bottom=96)   # 左右・下は腰から後ろへ伸びる妖精の翅と、尾の先の三日月の分
 TWIN_PAD_TIP = dict(left=56, top=0, right=56, bottom=64)   # 妖精の翅が尾の付け根より後ろへ出る分
 TWIN_CX = 47.5                  # 背骨の真ん中（dragon_twin_body.png・幅 95）
 TWIN_WAIST = (26, 69, 262)      # 翅の付け根（腰の左右・後ろ脚の付け根の内側）。前へ寄せると大きい翼の下に隠れる
 TWIN_FAIRY_WINGS = ((-138, 112, 32, -0.25), (-164, 96, 26, -0.15))   # 左の妖精の翅（向き°（0＝前・-90＝左・-180＝真後ろ）, 長さ, 幅, 反り）。
+# 12/5 から翅は届いた絵を貼るので、幅・反りは使わない（絵の形のまま。手続き描きの版の記録として残す）。
 # 大きい翼が腰まで覆うので、斜め後ろ・真後ろへ伸ばして翼の後ろ（尻尾の左右）に見せる
 TWIN_SMALL_SIDE = 0.6           # 相方の側（絵の右）の翅の大きさ（翼の wingScaleRight と同じ）
 TWIN_TAIL_Y = 316
 
 
-def fairy_lobe(cx, cy, length, width, angle, bend):
-    """妖精の翅の1枚（根元が細く、先が丸くふくらむ涙の形）。返り値は（形, 翅脈の折れ線）"""
-    left, right, vein = [], [], []
-    x, y = cx, cy
-    steps = 18
-    for i in range(steps + 1):
-        t = i / steps
-        a = angle + bend * t
-        dx, dy = math.sin(a), -math.cos(a)
-        nx, ny = -dy, dx
-        half = width * 0.5 * math.sin(math.pi * min(1.0, t ** 0.75)) ** 0.7 + width * 0.06
-        left.append((x + nx * half, y + ny * half))
-        right.append((x - nx * half, y - ny * half))
-        vein.append((x, y))
-        x, y = x + dx * length / steps, y + dy * length / steps
-    return left + right[::-1], vein[:-2]
+# 12/5（DT-659 手直し・Shooter「これ画像生成ありで進めて下さい」）: 妖精の翅と尾の先の三日月は、ChatGPT に依頼票（assets/requests/DT-659.md）で
+# 描いてもらった絵（dragon_twin_fairywing.png・dragon_twin_tailtip.png）を貼る。置き方（腰の付け根・向き・長さ・左右の大きさ）は手続き描きの版のまま。
+TWIN_FAIRY_IMAGE = "dragon_twin_fairywing.png"
+TWIN_FAIRY_ROOT = (16, 2)       # 翅の絵の付け根（上の真ん中。絵の画素）
+TWIN_TAILTIP_IMAGE = "dragon_twin_tailtip.png"
+TWIN_TAILTIP_RING = (39, 4)     # 尾の先の絵の吊り環（上の真ん中。ゲームの GEM_TAIL_TIPS.twin の ax・ay と同じ値）
+
+
+def paste_turned(canvas, img, root, at, length, angle, mirror=False):
+    """絵（付け根が上・先が下）を、付け根 root が at に来るように、長さ length・向き angle（ラジアン。0＝前・負＝左）で canvas に貼る"""
+    scale = length / img.height * SS
+    if mirror:
+        img = img.transpose(Image.FLIP_LEFT_RIGHT)
+        root = (img.width - 1 - root[0], root[1])
+    img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.LANCZOS)
+    rx, ry = root[0] * scale, root[1] * scale
+    half = int(math.hypot(img.width, img.height)) + 2
+    board = Image.new("RGBA", (half * 2, half * 2), (0, 0, 0, 0))
+    board.alpha_composite(img, (int(round(half - rx)), int(round(half - ry))))
+    dx, dy = math.sin(angle), -math.cos(angle)
+    board = board.rotate(math.degrees(math.atan2(dx, dy)), resample=Image.BICUBIC, center=(half, half))   # 絵の下向きを (dx, dy) へ
+    canvas.layer.alpha_composite(board, (int(round(at[0] * SS - half)), int(round(at[1] * SS - half))))
 
 
 def twin_fairy_wings(canvas, cx, y, side, scale):
-    """腰の片側（side＝-1 左・+1 右）の妖精の翅2枚。後ろの翅から描く"""
-    for ang, length, width, bend in TWIN_FAIRY_WINGS[::-1]:
-        a = math.radians(ang * -side)
-        poly, vein = fairy_lobe(cx, y, length * scale, width * scale, a, bend * -side)
-        canvas.shape([poly], FAIRY_OPAL, axis=(math.sin(a), -math.cos(a)), outline=3.2, ridge=vein)
-        # 翅脈の枝（銀）：芯から外の縁へ斜めに2本
-        for k, f in enumerate((0.45, 0.7)):
-            vx, vy = vein[int(len(vein) * f)]
-            b = a + (0.55 if k % 2 else -0.55) * side
-            canvas.stroke([(vx, vy), (vx + math.sin(b) * width * scale * 0.38, vy - math.cos(b) * width * scale * 0.38)],
-                          1.6, SILVER, outline=0.8, ridge=False)
-        # 翅の先の白い照り
-        tx, ty = vein[-1]
-        canvas.shape([star4(tx, ty, 6 * scale + 2, 1.4, 0)], GLINT, outline=0.1)
+    """腰の片側（side＝-1 左・+1 右）の妖精の翅2枚。後ろの翅から貼る。右は左の鏡写し"""
+    img = Image.open(os.path.join(ASSETS, TWIN_FAIRY_IMAGE)).convert("RGBA")
+    for ang, length, _width, _bend in TWIN_FAIRY_WINGS[::-1]:
+        paste_turned(canvas, img, TWIN_FAIRY_ROOT, (cx, y), length * scale, math.radians(ang * -side), mirror=side > 0)
 
 
-def twin_crescent(canvas, x, y, r=34):
-    """尾の先：銀の小さな環から下がる、銀の縁の青いサファイアの三日月と、そのくぼみに銀の星"""
-    canvas.shape([ellipse_poly(x, y + 5, 6, 6, 16)], SILVER, axis=(0.4, 1.0), outline=2.6)
-    cy = y + 10 + r
-    outer = ellipse_poly(x, cy, r, r, 40)
-    m = Image.new("L", canvas.layer.size, 0)
-    d = ImageDraw.Draw(m)
-    d.polygon([(px * SS, py * SS) for px, py in outer], fill=255)
-    bite = ellipse_poly(x + r * 0.52, cy + r * 0.12, r * 0.8, r * 0.8, 40)   # 右下をくり抜いて三日月に
-    d.polygon([(px * SS, py * SS) for px, py in bite], fill=0)
-    canvas.paint(m, SAPPHIRE_NIGHT, axis=(-0.5, 1.0), outline=3.4)
-    canvas.shape([star4(x + r * 0.42, cy + r * 0.12, 11, 3.2, 0)], SILVER, outline=2.0)
-    canvas.shape([star4(x - r * 0.55, cy - r * 0.35, 5, 1.3, 0)], GLINT, outline=0.1)
+def twin_crescent(canvas, x, y):
+    """尾の先：銀の環から下がる、銀の縁の青いサファイアの三日月と銀の星（吊り環を (x, y) に）"""
+    img = Image.open(os.path.join(ASSETS, TWIN_TAILTIP_IMAGE)).convert("RGBA")
+    paste_turned(canvas, img, TWIN_TAILTIP_RING, (x, y), img.height, math.pi)   # 真後ろ（下）へ下がる
 
 
 def twin_body(src, tail="root"):
@@ -2049,9 +2035,8 @@ def twin_body(src, tail="root"):
 
 
 def twin_tailtip():
-    c = Canvas(80, 94)
-    twin_crescent(c, 38, 4)
-    return c.finish(), (38, 4)
+    """動く尻尾の先の絵は届いた絵そのもの（作り直さない）"""
+    return Image.open(os.path.join(ASSETS, TWIN_TAILTIP_IMAGE)).convert("RGBA"), TWIN_TAILTIP_RING
 
 
 def twin_wing(src):
@@ -2216,7 +2201,7 @@ SPARKLE_SPEC = {   # index.html の fire_sparkle / ice_sparkle の値（*_jewel 
     "cannon": dict(cx=113.1, cy=177.3, sl=(18.1, 125), sr=(207.9, 125), wa=(319, 48.2)),   # DT-663
     "mole": dict(cx=104.4, cy=155.3, sl=(45, 140), sr=(157, 140), wa=(319, 85.8)),   # DT-657: 肩は手で測った値（compose_design_preview.py の SHOULDER_FIX）
     "magnet": dict(cx=69.0, cy=160.3, sl=(36, 142), sr=(102, 142), wa=(319, 70.7)),   # DT-658: 念竜（胴は案 B・翼は 11/29 の版）。肩は手で測った値
-    "twin": dict(cx=45.5, cy=179.6, sl=(29, 185), sr=(62, 185), wa=(319, 53.9)),   # DT-659: 双子竜（肩は肩甲骨の所を手で測った値）
+    "twin": dict(cx=45.3, cy=173.0, sl=(29, 185), sr=(62, 185), wa=(319, 50.6)),   # DT-659: 双子竜（12/5 の生成の全身カットの絵の実測。肩は肩甲骨の所を手で測った値）
 }
 
 

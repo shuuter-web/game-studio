@@ -57,15 +57,24 @@ ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、�
 - **頼む**：`TEMPLATE.md` を写して `requests/DT-xxx.md`（同じチケットで2回目は `DT-xxx-2.md`）を書く。見出し `## <ファイル名>` が1枚で、
   ファイル名は仕上げた絵を置く名前（`assets/` からの相対）。欄は `prompt`（英語の描写。「真上から・前が上」は `view: top` で ChatGPT が足すので書かない）・
   `size`（仕上げの長辺px）・`background`（`green`＝透過か緑地／`black`＝光の絵）・`view`（`top`／`raw`）・`reference`（似せたい今の絵・任意）。
-  コミットして master に push（ゲーム本体は変えないので版上げは要らない）。チケットは **返答待ち** にし、thread に
-  「依頼票を置きました。ChatGPT に「game-studio の prototypes/dragon-tide/assets/requests/README.md を読んで、依頼を処理して」と言ってください。
-  ChatGPT がコミットし終えたら、このチケットを「実装待ち」に戻してください」と書く。絵の要らない部分は先に作って反映してよい
+  依頼票の頭に `- status: open` と `- log: <日本時間> claude open: requested N images` を書く（`TEMPLATE.md`）。
+  コミットして master に push（ゲーム本体は変えないので版上げは要らない）。チケットは **返答待ち** にし、チケットに `imageRequest: "DT-xxx"`（依頼票のファイル名から .md を除いたもの）を足して、thread に
+  「依頼票を置きました（DT-xxx.md）。ChatGPT の定期チェックか、ChatGPT に「game-studio の prototypes/dragon-tide/assets/requests/README.md を読んで、依頼を処理して」と言うと描かれます。
+  絵が届けば定時チェックが自分で拾って進めます（実装待ちに戻さなくても大丈夫です）」と書く。絵の要らない部分は先に作って反映してよい
+- **進み具合**（12/5 DT-659・Shooter「双方で状況を判断できる仕組みにしてください」）：依頼票ごとの `- status:` の1行と、状態を変えた側が足す `- log:` の行で、ChatGPT と Claude の両方が次の番を判断する。
+  `open`（依頼中・ChatGPT の番）→ `partial`（一部届いた・ChatGPT の番）→ `delivered`（全部届いた・Claude の番）→ `received`（Claude が仕上げて assets/ に置いた・組み込みは Claude の番）→ `done`（ゲームに組み込んで master に反映した）。
+  ChatGPT が書くのは partial・delivered だけで、ほかは Claude が書く（finish が received、done が done と log を自動で書く）。
+  ChatGPT がブランチ（`chore/dt-xxx-images`）に置くと master の依頼票は open のままなので、`finish_sprite_requests.py` の一覧はブランチ側の依頼票の status と、絵が実際に届いているかの両方から「次の番」を出し、
+  最後の行に「Claude の番の依頼票: DT-xxx, …」を出す（定時チェックはこの行で拾う。`dragon-tide-board-check.md`）。
+  なぜ：12/5 まで進み具合は ChatGPT が書く `delivered` だけで、ブランチに置かれると master からは open のまま見え、Claude が受け取っても組み込んだかどうかは依頼票に残らなかった。ChatGPT も定期チェックで動くようになったので、同じ絵を二度描かないよう両方が同じ欄で判断する
 - **受け取る**：`python3 tools/finish_sprite_requests.py` で一覧（origin を fetch して master と全ブランチの `assets/incoming/DT-xxx/` を見る。
   ChatGPT がブランチやプルリクエストで置いても拾える）。`python3 tools/finish_sprite_requests.py finish [DT-xxx]` で、
   届いた絵を `gen_sprite_cloud.py` と同じ仕上げ（透過ならそのまま・緑地は緑抜き・黒地は明るさ抜き → 余白詰め → 長辺px）にして `assets/<ファイル名>` に置き、
-  incoming の元の絵を消し、依頼票の見出しの下に `- done: yes`、全部そろえば `- status: done` を書く。仕上げた絵は Read で見てから組み込む。
+  incoming の元の絵を消し、依頼票の見出しの下に `- done: yes`、全部そろえば `- status: received` と log を書く。仕上げた絵は Read で見てから組み込む。
+  ゲームに組み込んで master に反映したら `python3 tools/finish_sprite_requests.py done DT-xxx vX.Y.Z`（`- status: done` と log）を同じ反映に入れ、チケットの `imageRequest` を消す。
   白地・模様の背景などで仕上げられない絵は止めて知らせるので、thread に何を頼み直すかを書いて返答待ちに戻す（ChatGPT への一言も添える）
-- **描き直し**：その見出しの `- done: yes` を消し、`prompt` に直してほしい点を足し、`status` を `open` に戻してコミットする
+- **描き直し**：新しい依頼票 `DT-xxx-2.md` に、描き直す絵の見出しだけを、直してほしい点を `prompt` に足して書き、頭に `- redo-of: DT-xxx` を入れる（`status: open`・log も）。チケットの `imageRequest` を `DT-xxx-2` にする。
+  前の依頼票は開け直さない（なぜ：ChatGPT がブランチに置いた前の絵は incoming に残ったままなので、同じ依頼票を開け直すと古い絵を届いたと読んでしまう。依頼票を分ければ incoming のフォルダも分かれる）
 - ChatGPT がブランチに置いた絵は、仕上げた絵を master に入れれば足りる（そのブランチはマージしない。元の大きな絵を master に入れないため）
 
 
