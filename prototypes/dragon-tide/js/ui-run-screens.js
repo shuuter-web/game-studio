@@ -108,6 +108,7 @@ function showStageStartBanner() {
   stageSubEl.textContent  = CONTINENT_DEFS[runStageIndex].name + STRINGS.sepSlash + runNationName();
   renderStageStory(stageStartStoryLines());   // v3.14.0: 卵を奪った文明へ、竜たちが集う
   stageOverlayEl.classList.remove("tier-up");   // DT-501
+  stageOverlayEl.classList.add("stage-start");   // v3.303.0（DT-692 手直し2）: 開始の文は竜（画面の真ん中）を隠さないよう下寄りに出す
   stageOverlayEl.classList.add("visible");
   stageIntroShowing = true;
   stageIntroShownAt = performance.now();

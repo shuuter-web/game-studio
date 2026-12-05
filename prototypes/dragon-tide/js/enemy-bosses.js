@@ -735,7 +735,7 @@ function updateBossReinforcements(dt) {
     stageTextEl.textContent = STRINGS.bossReinforceTitle;
     stageSubEl.textContent  = STRINGS.bossReinforceSub;
     stageEpitaphEl.textContent = ""; stageIntroShowing = false;   // v3.14.0/v3.15.0: 開始の一文を残さない
-    stageOverlayEl.classList.remove("tier-up");   // DT-501: 警戒度アップの見た目を持ち越さない
+    stageOverlayEl.classList.remove("tier-up", "stage-start");   // DT-501: 警戒度アップの見た目を持ち越さない
     stageOverlayEl.classList.add("visible");
     setTimeout(() => hideStageBannerUnlessWipe(), 1600);
   }

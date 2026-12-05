@@ -280,7 +280,7 @@ function triggerWipe() {
   renderWipeEpitaph(stageEpitaphEl);   // v3.13.0: 最後の竜を落とした相手
   stageIntroShowing = false;   // v3.15.0: 開始の見出しが残っていても全滅の表示に置き換わる
   lastDownBy = null;
-  stageOverlayEl.classList.remove("tier-up");   // DT-501
+  stageOverlayEl.classList.remove("tier-up", "stage-start");   // DT-501
   stageOverlayEl.classList.add("visible");
   updateHUDStage();
 }

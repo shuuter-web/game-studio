@@ -307,6 +307,7 @@ function triggerTierAdvance() {
   stageSubEl.textContent  = STRINGS.tierUpSub(STRINGS.tierNames[powerTier] ?? "", parts.join(STRINGS.sepSlash));   // v3.279.0（DT-633）: 段階名と内訳も言語で替える
   stageIntroShowing = false;   // v3.14.0/v3.15.0: 開始の一文を残さない（中身は上で置き換えた）
   stageOverlayEl.dataset.tier = String(powerTier);
+  stageOverlayEl.classList.remove("stage-start");   // v3.303.0（DT-692 手直し2）
   stageOverlayEl.classList.add("visible", "tier-up");
   setTimeout(() => hideStageBannerUnlessWipe(), TIER_BANNER_DURATION_MS);
 

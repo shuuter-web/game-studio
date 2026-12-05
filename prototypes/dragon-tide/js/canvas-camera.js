@@ -334,6 +334,7 @@ const RUN_INTRO_HOLD_S     = 3.0;   // 寄ったまま見せる秒数（触れ�
 // 寄っている間は群れの真ん中ではなく1匹を画面の真ん中に置く。竜は群れの中で細かく揺れるので、
 // そのまま中心にすると画面ごと震える。見ている点をこの速さ（1秒あたりの寄せる割合）でなめらかに追わせる
 const RUN_INTRO_FOLLOW_RATE = 6;
+const RUN_INTRO_FOLLOW_RAISE = 0.12;   // 寄っている間、追う竜を画面の真ん中からこの割合（画面の高さに対して）だけ上に置く（下寄りの開始の文と重ねない）
 const RUN_INTRO_ZOOM_OUT_S = 1.8;   // 引いていく秒数
 let runIntroZoom = null;            // { t: 経った実時間(秒), peakScale: 一番寄ったときの描く倍率, spriteRes: その間に使う竜の絵の細かさ, followIndex: 追う竜（-1＝まだ決めていない）, followX/followY: 見ている点 }
 let runIntroView = null;            // 描く間だけ差し替えたロジックのカメラ（戻す値）
@@ -375,6 +376,10 @@ function updateRunIntroZoom(dt) {
   if (!runIntroZoom) return;
   if (gameState !== "playing") { runIntroZoom = null; return; }
   runIntroZoom.t += dt;
+  // v3.303.0（DT-692 手直し2・Shooter「何か操作が行われるまで＝開始時のテキストが出ている間は、アップのままにしてください」）:
+  // 開始の文が出ている間は寄ったままにする（文は操作を始めるまで消えない＝触るまで寄ったまま。触れば文と一緒に寄りも終わる）。
+  // 文が全滅などの表示に置き換わって消えたときは、そこから引いていく
+  if (stageIntroShowing && runIntroZoom.t > RUN_INTRO_HOLD_S) runIntroZoom.t = RUN_INTRO_HOLD_S;
   if (runIntroZoom.t >= RUN_INTRO_HOLD_S + RUN_INTRO_ZOOM_OUT_S) { runIntroZoom = null; return; }
   updateRunIntroFollow(dt);
 }
@@ -402,6 +407,9 @@ function applyRunIntroView() {
   cam.x += (c.x - cam.x) * centerWeight;
   cam.y += (c.y - cam.y) * centerWeight;
   cam.scale *= mul;
+  // v3.303.0（DT-692 手直し2・Shooter「最初の文面は竜を隠さない位置にしてください」）: 開始の文は画面の下寄りに出すので、
+  // 寄っている間は追う竜を真ん中より少し上に置く（引くにつれてふだんの真ん中へ戻る）
+  cam.y += viewH * RUN_INTRO_FOLLOW_RAISE * centerWeight / cam.scale;
   return true;
 }
 function restoreRunIntroView() {
