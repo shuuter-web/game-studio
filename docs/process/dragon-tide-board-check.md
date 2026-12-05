@@ -3,6 +3,10 @@
 （2026-12-02 DT-676 で `dragon-tide-board.md` から分けた。定時チェックの司令塔（定時チェック・⚡ボタンで立ち上がった会話）だけが読む。
 チケットの流れ・時刻・thread の書き方は [`dragon-tide-board.md`](dragon-tide-board.md) が正本。サブエージェントにはこのファイルを読ませない）
 
+- **言葉**（2026-12-05 Shooter指示「定期実行スレッド内は英語で構いません」）：定時チェックの会話の中（考え・司令塔の独り言・サブエージェントへの依頼文・最後の報告）は**英語でよい**。
+  Shooter は定時チェックの会話を基本読まないため。**案帳に書くもの（thread・チケットの中身・sketch の説明）は必ず日本語**。
+  サブエージェントへの依頼文にも「案帳に書くものは日本語・時刻は日本時間」と必ず書く。リポジトリ（コミット・手順書・コード）は今までどおり
+
 - **定時チェック**（2026-11-01 Shooter と合意）：2時間ごと（2〜6時を除く）に**毎回新しい会話**が立ち上がって案帳を見る。
   起動文は trigger `trig_012Hat6idgbmKW4dvCYFiDpa` に保存されている（定時チェックの会話からは書き換えられない。食い違ったらこのファイルを優先）
   - **回の始め方**（DT-676・2026-12-02。起動文の正本は下の「起動文」の節）：手順書やリポジトリを読む前に、次の順で案帳だけを見る
@@ -22,7 +26,7 @@
   - **対象は「Claude の番」のチケットだけ**（DT-512）：`status` が `実装待ち`・`手直し`・`要修正`（古い `採用` も含める）のもの、と3時間以上動きの無い `実装中` を query する。
     Shooter の番のチケット（未判定・返答待ち・実装済・保留など）は、コメントが付いても触らない（返事をした返答待ちは、Shooter が実装待ちか要修正に戻したときに拾う）
   - **対象のチケットは、その回でなくなるまで処理する**（2026-11-07 Shooter指示）。数件やって残りを次の回に回さない。
-    1件（または数件まとめて）反映して実装済にしたら、もう一度 query して0件になるまで続ける（1件ずつサブエージェントに任せるので、件数が多くても会話は重くならない。下の節）。次の回に回すのは使用量の制限で続けられないときだけ
+    1件（または数件まとめて）反映して実装済にしたら、もう一度 query して0件になるまで続ける（1件ずつサブエージェントに任せるので、件数が多くても会話は重くならない。ぶつからないものは並べて走らせる。下の節）。次の回に回すのは使用量の制限で続けられないときだけ
     （途中のチケットは thread にどこまで済んだかを書いておく）。迷う判断は質問を書いて返答待ちにし、次のチケットへ進む
   - **ChatGPT に絵を頼んだチケット**（DT-688）は「返答待ち」で待つ。チケットには依頼票の名前 `imageRequest`（例 `DT-659`）が付いている。
     Shooter が「実装待ち」に戻さなくても、絵が届いたら定時チェックが自分で拾う（12/5 DT-659 Shooter「こちらも定期チェックの時に確認して進められるようにしたい」。ChatGPT も定期チェックで動くようになったため）：
@@ -40,8 +44,20 @@
     ファイルを読む・実装・検証・反映・チケットの更新は **Agent ツールの `general-purpose` サブエージェント**にやらせる（担当AIの有無にかかわらず全チケット）。
     なぜ：なくなるまで処理するので、司令塔が自分で作ると作業の中身が会話にたまり、後のチケットほど1件が重くなる（自動の要約で決めごとが抜ける心配もある）。
     サブエージェントの中身は終われば捨てられ、司令塔に戻るのは短い報告だけなので、何件こなしても会話がほとんど伸びない
-    - 1件に1体。前の件のサブエージェントに続きを頼まない（中身がたまるため）。並べて走らせず、前景で1体ずつ終わるのを待つ（同じ master に push するため）
+    - 1件に1体。前の件のサブエージェントに続きを頼まない（中身がたまるため）
     - 関係の深い数件をまとめて1回で反映するときは、その数件を1体に任せてよい
+    - **ぶつからないものは並べて走らせる**（2026-12-05 Shooter指示「一個ずつ待つと極めて時間がかかるので、可能なものはどんどん進めて」）：
+      - Agent ツールを `run_in_background: true`・`isolation: "worktree"`（サブエージェントごとに別の作業フォルダ）で呼び、**同時に最大3体**まで走らせる。
+        1体終わるたびに知らせが来るので、確かめて thread に量を書き、待っているチケットがあれば次の1体を出す。全部終わってから次の query をする
+      - 並べてよい：別々の地域・竜・敵・UI など触る所が違うもの、要修正（案だけ直してゲームを作らない）、絵の依頼票の仕上げ
+      - 並べない：同じ仕掛け・同じ絵・同じ数値の表を直すもの、片方の結果を前提にするもの（「DT-xxx の続き」など）。これらは1体にまとめるか、前のが終わってから出す。
+        判断はチケットの文面だけでする（司令塔でリポジトリを読まない）。迷ったら並べてよい（ぶつかっても下の取り込み直しで直せる）
+      - 並べて走らせるので、依頼文には次の反映の仕方を書く（作業ブランチに merge せず、各自が master に直接積む）：
+        「渡された作業フォルダで origin/master から作る。反映の直前に `git fetch origin master && git rebase origin/master` で取り込み直す。
+        `GAME_VERSION`・`?v=` がぶつかったら master 側を取り、`node tools/dt-set-version.mjs` で master の版より上の版を付け直す。
+        ほかの所がぶつかったら両方の意図を残して直し、`node tools/check.mjs` とヘッドレスをやり直す。
+        `git push origin HEAD:master`。拒まれたら取り込み直してからやり直す（何度でも）。プレビューリンクは push したコミットの sha で書く」
+      - 札（`meta/running`）の `at` は、サブエージェントを出すときと終わった知らせを受けたときに書き直す。全部の終わりを待つあいだに別の仕事が無ければ、そのまま知らせを待つ（`sleep` で待たない）
     - `fork` は使わない（司令塔の会話をまるごと引き継ぐので軽くならず、モデルも変えられない）
     - サブエージェントへの依頼文には、チケットの中身とやり取り（ファイルに落としたもの）・`docs/process/dragon-tide-board.md` の場所・作業ブランチ名・
       「検証→ master へ反映→プレビューリンク付きで実装済（要修正なら未判定）にし、thread に書くところまで」・
@@ -49,7 +65,7 @@
     - **依頼文で「CLAUDE.md を読む」と頼まない**（DT-676）。CLAUDE.md はサブエージェントにも自動で入っているので、頼むと同じものをもう一度読んで重さが二重にかかる。
       このファイル（定時チェックの回し方）も読ませない。報告ポスト・ゲーム側の「📝」のチケットのときだけ `dragon-tide-board-post.md` の場所を足す
     - 見た目の手直し・見え方の案のチケットには「Shooter の指示が具体的ならその通りに1通りで作る。おおまか・好みで分かれる・迷うときだけ2〜3通りを見本ページに並べて返す（`dragon-tide-board.md` の見比べの決まり）」を書き添える（DT-651・2026-12-02 Shooter指示。具体的な指示に3案を出して不要と言われたため）
-    - 終わったら master とチケットを見て本当に反映・更新されたかを確かめてから次のチケットへ進む（確かめるのは git log とチケットの status・thread の最後くらいにとどめ、司令塔で中身を読み込まない）
+    - 1体終わるたびに master とチケットを見て本当に反映・更新されたかを確かめる（確かめるのは git log とチケットの status・thread の最後くらいにとどめ、司令塔で中身を読み込まない）
     - **使った量を thread に残す**（DT-676）：サブエージェントが終わったら、Agent ツールの結果に出る使ったトークン数と時間を、司令塔がそのチケットの thread に
       `{by: "claude", text: "12/2 13:40 作業の量：約17万トークン・22分（担当：定時チェックのモデル）"}` のように1行書く（1体ごとに1行。続きを頼んだら2行になる）。
       なぜ：どのチケット・どの種類の作業が重いかを Shooter が見て、担当AIや頼み方を決める材料にするため。結果に数が出なかったときは「量は分かりませんでした」と書く
@@ -67,14 +83,15 @@
 
 ## 起動文（trigger `trig_012Hat6idgbmKW4dvCYFiDpa` に入れる文の正本）
 
-定時チェックの会話からは trigger を書き換えられない。この節を直したら、Shooter に「起動文の書き換えが要る」ことと新しい文を案帳の thread で伝え、Shooter が書き換える。
+起動文は英語（定時チェックの会話の中は英語でよいため。2026-12-05）。定時チェックの会話からは trigger を書き換えられない。この節を直したら、Shooter に「起動文の書き換えが要る」ことと新しい文を案帳の thread で伝え、Shooter が書き換える。
 
 ```
-Dragon Tide 案帳の定時チェック（毎回新しい会話）。案帳：https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
-ArtifactData は ToolSearch の "select:ArtifactData" で読み込んでから使う。作業場所はこの定時チェックに付けてあるリポジトリ shuuter-web/game-studio（作業ディレクトリに clone 済み。無ければ git clone https://github.com/shuuter-web/game-studio で取る。gh は使えない）。手順書は、対象があると分かるまで読まない。
-1. ArtifactData で meta/running を get する。無ければ2へ進む。あって、その at が今から90分以内なら別の回が動いているので、何も書かずに終わる（90分より前なら落ちた回の残りなので2へ進む）。
-2. tickets を query する：status が 実装待ち・手直し・要修正・採用 のもの、と status が 実装中 のもの（実装中は statusAt と thread の最後の at がどちらも3時間以上前のものだけを数える）、と status が 返答待ち で imageRequest のあるもの（ChatGPT に絵を頼んで待っているもの）。返答待ちのものがあれば、リポジトリで python3 tools/finish_sprite_requests.py を1回走らせ、最後の行「Claude の番の依頼票」に imageRequest が載っているものだけを数える。
-3. 対象が0件なら、meta/lastCheck の at に始めた時刻（date -u +%Y-%m-%dT%H:%M:%S.000Z）を書いて終わる。リポジトリも手順書も読まない。報告も一切しない（「変化なし」も書かない）。
-4. 1件以上なら、meta/running に {at, startedAt, branch} を、meta/lastCheck に at を書いてから、リポジトリの docs/process/dragon-tide-board.md と docs/process/dragon-tide-board-check.md を読み、その手順で対象がなくなるまで処理する。
-5. 終わるときは meta/running を消し、何をしたかとプレビューリンクを短く報告する。
+Dragon Tide idea-board scheduled check (a fresh conversation each time). Board: https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
+Work in English inside this conversation (Shooter does not read it). Everything written to the board (thread, ticket fields, sketch captions) must be in Japanese, with times in JST like "11/3 6:09".
+Load ArtifactData with ToolSearch "select:ArtifactData" before using it. The repository is shuuter-web/game-studio, attached to this scheduled task (already cloned in the working directory; if not, git clone https://github.com/shuuter-web/game-studio; gh does not work). Do not read the process docs until you know there is work.
+1. ArtifactData get meta/running. If absent, go to 2. If present and its at is within the last 90 minutes, another run is active: end without writing anything (if older than 90 minutes it is left over from a crashed run: go to 2).
+2. Query tickets: status 実装待ち / 手直し / 要修正 / 採用; status 実装中 (count only those whose statusAt and last thread at are both 3+ hours old); status 返答待ち with an imageRequest (waiting on ChatGPT art). If any of the latter exist, run python3 tools/finish_sprite_requests.py once in the repository and count only those whose imageRequest appears on the last line ("Claude の番の依頼票").
+3. If nothing to do, write the start time (date -u +%Y-%m-%dT%H:%M:%S.000Z) to meta/lastCheck.at and end. Do not read the repository or docs. Do not report anything at all (not even "no change").
+4. Otherwise write meta/running {at, startedAt, branch} and meta/lastCheck.at, then read docs/process/dragon-tide-board.md and docs/process/dragon-tide-board-check.md in the repository and process until no tickets remain, following them. Delegate each ticket to a subagent and run non-conflicting ones in parallel in the background (up to 3 at once, each in its own worktree), as dragon-tide-board-check.md describes; do not wait on them one by one.
+5. When finished, delete meta/running and briefly report (English is fine) what was done with preview links.
 ```
