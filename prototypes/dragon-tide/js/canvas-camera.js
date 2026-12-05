@@ -328,15 +328,45 @@ const TWIN_CAM_SCALE    = 0.8;   // 双子竜はカメラを引き気味にす�
 // 乱数は引かない。線を引き始めたら（どこかを触ったら）すぐ終える（触った位置がロジックの見え方とずれないように）。
 // -----------------------------------------------------------------
 const RUN_INTRO_ZOOM_START = 2.6;   // 始めの寄り（ふだんの cam.scale に掛ける倍率）。10匹の群れで約3倍＝焼き直せる絵の細かさの上限（SPRITE_RES_MAX）に合わせた
-const RUN_INTRO_HOLD_S     = 0.8;   // 寄ったまま見せる秒数
+// v3.302.0（DT-692 手直し・Shooter「何も押さない場合は3秒くらいは寄ったままでいてください」）: 0.8 → 3.0
+const RUN_INTRO_HOLD_S     = 3.0;   // 寄ったまま見せる秒数（触ればすぐ終わる）
+// v3.302.0（DT-692 手直し・Shooter「寄っている時は、どれか1匹を追うようにして下さい」）
+// 寄っている間は群れの真ん中ではなく1匹を画面の真ん中に置く。竜は群れの中で細かく揺れるので、
+// そのまま中心にすると画面ごと震える。見ている点をこの速さ（1秒あたりの寄せる割合）でなめらかに追わせる
+const RUN_INTRO_FOLLOW_RATE = 6;
 const RUN_INTRO_ZOOM_OUT_S = 1.8;   // 引いていく秒数
-let runIntroZoom = null;            // { t: 経った実時間(秒), peakScale: 一番寄ったときの描く倍率, spriteRes: その間に使う竜の絵の細かさ }
+let runIntroZoom = null;            // { t: 経った実時間(秒), peakScale: 一番寄ったときの描く倍率, spriteRes: その間に使う竜の絵の細かさ, followIndex: 追う竜（-1＝まだ決めていない）, followX/followY: 見ている点 }
 let runIntroView = null;            // 描く間だけ差し替えたロジックのカメラ（戻す値）
 let runIntroSpriteResUsed = 0;      // 演出に使った細かい絵の細かさ（終わったら捨てる）
 
 /** ランの始めに呼ぶ。タイトルの裏のラン（ヴァルハラの見せ物）では出さない */
 function startRunIntroZoom() {
-  runIntroZoom = titleBgRun ? null : { t: 0, peakScale: 0, spriteRes: 1 };
+  runIntroZoom = titleBgRun ? null : { t: 0, peakScale: 0, spriteRes: 1, followIndex: -1, followX: 0, followY: 0 };
+}
+/** 追う1匹を選ぶ。群れの真ん中に一番近い竜（乱数を引かないので決定性に触れない。真ん中の竜なら周りの竜も一緒に映る） */
+function pickRunIntroFollowDragon() {
+  const c = calcFriendlyCentroid();
+  let best = -1, bestDistSq = Infinity;
+  for (let i = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i]) continue;
+    const dx = px[i] - c.x, dy = py[i] - c.y;
+    const distSq = dx * dx + dy * dy;
+    if (distSq < bestDistSq) { bestDistSq = distSq; best = i; }
+  }
+  return best;
+}
+/** 追う竜に見ている点を寄せる。追っていた竜が倒れたら・ダウンしたら、別の1匹に替える */
+function updateRunIntroFollow(dt) {
+  const z = runIntroZoom;
+  let i = z.followIndex;
+  if (i < 0 || boidDead[i] || boidDowned[i]) {
+    i = z.followIndex = pickRunIntroFollowDragon();
+    if (i < 0) return;
+    if (z.t <= dt) { z.followX = px[i]; z.followY = py[i]; return; }   // 始めは飛ばずにその竜から
+  }
+  const k = Math.min(1, dt * RUN_INTRO_FOLLOW_RATE);
+  z.followX += (px[i] - z.followX) * k;
+  z.followY += (py[i] - z.followY) * k;
 }
 /** 線を引き始めた・ステージを離れたら、すぐ終える */
 function skipRunIntroZoom() { runIntroZoom = null; }
@@ -345,7 +375,8 @@ function updateRunIntroZoom(dt) {
   if (!runIntroZoom) return;
   if (gameState !== "playing") { runIntroZoom = null; return; }
   runIntroZoom.t += dt;
-  if (runIntroZoom.t >= RUN_INTRO_HOLD_S + RUN_INTRO_ZOOM_OUT_S) runIntroZoom = null;
+  if (runIntroZoom.t >= RUN_INTRO_HOLD_S + RUN_INTRO_ZOOM_OUT_S) { runIntroZoom = null; return; }
+  updateRunIntroFollow(dt);
 }
 /** いまの寄りの倍率（1＝ふだん）。寄りから引きは掛け算の比で等速に見えるよう、対数の上で滑らかに動かす */
 function runIntroZoomMul() {
@@ -365,9 +396,9 @@ function applyRunIntroView() {
   const mul = runIntroZoomMul();
   if (runIntroZoom.peakScale <= 0) runIntroZoom.peakScale = cam.scale * RUN_INTRO_ZOOM_START;
   runIntroView = { x: cam.x, y: cam.y, scale: cam.scale };
-  // 寄っている間は群れの真ん中を画面の真ん中に（カメラはまだ群れへ寄っている途中のことがある）。引くにつれてふだんの位置へ
+  // 寄っている間は追っている1匹を画面の真ん中に（DT-692 手直し。カメラはまだ群れへ寄っている途中のことがある）。引くにつれてふだんの位置へ
   const centerWeight = (mul - 1) / (RUN_INTRO_ZOOM_START - 1);
-  const c = calcFriendlyCentroid();
+  const c = runIntroZoom.followIndex >= 0 ? { x: runIntroZoom.followX, y: runIntroZoom.followY } : calcFriendlyCentroid();
   cam.x += (c.x - cam.x) * centerWeight;
   cam.y += (c.y - cam.y) * centerWeight;
   cam.scale *= mul;
