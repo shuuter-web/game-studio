@@ -140,8 +140,6 @@ function refreshTitleMenu() {
 
 function stageStartFlockCount() {
   // v3.229.0（DT-642 2回目）: ヴァルハラの群れは、残したときの数で毎ステージ始める
-  // v3.291.0（DT-686・12/3 Shooter「このモードでは群れの数は普通のステージと同じく初期数からスタート」）: 競争相手がいるときは初期数から
-  if (rivalModeOn()) return FLOCK_START_BASE;
   if (valhalla.active && valhalla.entry) return Math.max(FLOCK_START_BASE, Math.min(MAX_BOIDS, valhalla.entry.flockCount | 0));
   const base = currentRunIsFirst ? FLOCK_START_FIRST_RUN : FLOCK_START_BASE;
   return base + permaBuff.startFlock;   // v0.20: 恒常ツリーで初期数を底上げ
