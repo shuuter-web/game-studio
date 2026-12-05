@@ -18,7 +18,9 @@ const { chromium } = require("playwright");
  */
 export async function openGame({ file, seed, noRender = false }) {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // DT-694: 環境変数 DT_DPR で端末の画素比を変えられる（既定 1。スマホは 2〜3 で、竜の絵を焼く大きさ・描く重さが変わるので、絵の細かさの比べは 2 で測る）
+  const deviceScaleFactor = Number(process.env.DT_DPR) || 1;
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e && e.stack || e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
