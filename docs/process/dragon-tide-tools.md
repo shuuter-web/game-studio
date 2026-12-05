@@ -62,6 +62,9 @@ ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、�
   コミットして master に push（ゲーム本体は変えないので版上げは要らない）。チケットは **返答待ち** にし、チケットに `imageRequest: "DT-xxx"`（依頼票のファイル名から .md を除いたもの）を足して、thread に
   「依頼票を置きました（DT-xxx.md）。ChatGPT の定期チェックか、ChatGPT に「game-studio の prototypes/dragon-tide/assets/requests/README.md を読んで、依頼を処理して」と言うと描かれます。
   絵が届けば定時チェックが自分で拾って進めます（実装待ちに戻さなくても大丈夫です）」と書く。絵の要らない部分は先に作って反映してよい
+- **新しいデザインは3通りを頼む**（12/5 DT-678／DT-679。決まりは `dragon-tide-board.md` の「新しいデザイン」）：1枚につき見出しを `dragon_xxx_body_A.png`・`_B`・`_C` のように通りごとに分け、
+  `prompt` に通りごとの違い（形・色・印の載せ方など）をはっきり書く（同じ描写を3回頼むと似た絵が3枚届くため）。届いたら3通りを `compose_design_preview.py` で組んで見本ページに並べ、返答待ちにする。
+  選ばれたら、その通りの絵をゲームの名前（`_A` などを取った名前）に写して組み込み、選ばれなかった通りの絵は消す
 - **進み具合**（12/5 DT-659・Shooter「双方で状況を判断できる仕組みにしてください」）：依頼票ごとの `- status:` の1行と、状態を変えた側が足す `- log:` の行で、ChatGPT と Claude の両方が次の番を判断する。
   `open`（依頼中・ChatGPT の番）→ `partial`（一部届いた・ChatGPT の番）→ `delivered`（全部届いた・Claude の番）→ `received`（Claude が仕上げて assets/ に置いた・組み込みは Claude の番）→ `done`（ゲームに組み込んで master に反映した）。
   ChatGPT が書くのは partial・delivered だけで、ほかは Claude が書く（finish が received、done が done と log を自動で書く）。

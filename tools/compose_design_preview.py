@@ -132,7 +132,7 @@ def faded_wing(img, anchor_x):
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
-def compose(parts, species, tint, no_tail, turret_deg=None):
+def compose(parts, species, tint, no_tail, turret_deg=None, tail_rgba=None):
     body = Image.open(parts["body"]).convert("RGBA")
     wing = Image.open(parts["wing"]).convert("RGBA")
     s = SCALE * SS
@@ -150,7 +150,7 @@ def compose(parts, species, tint, no_tail, turret_deg=None):
     if not no_tail:   # 尻尾（codexDragonCanvas と同じ：胴の後ろ10から5節・少ししならせる・根元2.2で先へ細く）
         d = ImageDraw.Draw(tail)
         x, y, a = 0.0, TAIL_START, math.pi / 2
-        col = tail_color(species, bool(parts.get("new")))
+        col = tail_rgba or tail_color(species, bool(parts.get("new")))
         for i in range(TAIL_SEGS):
             a += TAIL_CURL
             nx, ny = x + math.cos(a) * TAIL_SEG_LEN, y + math.sin(a) * TAIL_SEG_LEN
@@ -212,6 +212,17 @@ def save_pair(one, species, suffix):
 
 def main():
     for arg in sys.argv[1:]:
+        if arg.startswith("special="):   # special=heal … 特殊個体の専用の絵（DRAGON_PART_SPRITES のキー）。尻尾は SPECIAL_DEFS の color
+            # DT-679 手直し（12/5 Shooter「新規デザインなので見本ページも下さい」）: 特殊個体は SPECIES_DEFS に無いので尻尾の色を別に読む
+            key = arg[len("special="):]
+            blk = re.search(r'key: "' + key + r'",[^\n]*?color: "#([0-9a-f]{6})"[^\n]*', SRC)
+            rgba = tuple(int(blk.group(1)[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+            one = compose(alias_parts(key), key, None, "noTail: true" in blk.group(0), tail_rgba=rgba)
+            # 11体並べるので半分の大きさで書く（見本ページを軽くするため。ゲームに近い大きさの倍率も倍にしてある）
+            one = one.resize((one.width // 2, one.height // 2), Image.LANCZOS)
+            one.save(os.path.join(CAND, f"preview_special_{key}.png"), optimize=True)
+            print(f"{arg}: {one.width}x{one.height}")
+            continue
         if arg.startswith("game="):   # game=ball_sparkle … ゲームに入っている段階の絵（DRAGON_PART_SPRITES のキー）を寸法もゲームの値で
             # DT-656 手直し（12/4 Shooter「今まで通り見本ページを更新してほしい」）: 進化の段階の絵も見本ページに並べるため
             key = arg[len("game="):]

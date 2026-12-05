@@ -13,6 +13,7 @@ figcaption{font-size:13px;color:var(--sub);margin-top:4px}.parts img{max-height:
 #dt656 ~ section .row{align-items:flex-end}.tiny{flex:0 0 220px}.tiny div{display:flex;gap:10px;justify-content:center;align-items:flex-start;min-height:60px}.tiny img{width:60px;height:auto}
 details{margin-top:6px;font-size:12px;color:var(--sub)}pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#1a2a17;padding:8px;border-radius:6px}
 code{font-size:12px}
+#dt679 .sp{flex:1 1 200px}
 /* DT-640 手直し：結果の画面の表示内容の見比べ（ゲームの #overlay・リザルトのカードの見た目を写した見本） */
 #dt640 .rx{display:flex;flex-wrap:wrap;gap:14px}#dt640 .opt{flex:1 1 330px}#dt640 .opt h3{font-size:15px;margin:0 0 6px}
 #dt640 .pair{display:flex;gap:8px}#dt640 .scr{flex:1;min-height:330px;border-radius:8px;background:#0b0f0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 8px;box-sizing:border-box;font-family:monospace;position:relative}
@@ -33,6 +34,23 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<section id="dt679"><h2>特殊個体11体の専用の絵（12/5 DT-679・v3.312.0 でゲームに入れた）</h2><p class="d">別の竜の絵を色替えして借りていた11体に、宝石にせず<strong>役割の印を背や頭に載せた専用の絵</strong>を付けました（Shooter 12/5「B」。ChatGPT に依頼票 <code>assets/requests/DT-679.md</code> で頼んだ絵）。
+並びは目に入る回数の多い順。ゲームと同じ寸法・翼の付け根で組み、尻尾は特殊個体の色でゲームと同じ形に描いています（<code>tools/compose_design_preview.py special=heal …</code>）。
+新しいデザインなので見本を作りました（12/5 Shooter「新規デザインなので見本ページも下さい」）。今回は1通りだけでゲームに入れましたが、次からは新しいデザインは3通りをここに並べて選んでもらってからゲームに入れます。</p>
+<div class="row">
+<figure class="sp"><img src="assets/design_candidates/preview_special_heal.png" alt="癒し手"><figcaption><strong>癒し手</strong>：背に光る若葉の芽と緑の光の輪</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_frost.png" alt="凍て霧"><figcaption><strong>凍て霧</strong>：肩と首に巻いた白い凍る霧・額に雪の結晶</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_laser.png" alt="天穿"><figcaption><strong>天穿</strong>：口先の白金のレンズと首の金の輪（合成で生まれる）</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_chain.png" alt="鉄鎖"><figcaption><strong>鉄鎖</strong>：腰の鎖の巻き上げ機・首と足首の鉄の枷（鉄球はゲームが描く）</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_drum.png" alt="軍鼓"><figcaption><strong>軍鼓</strong>：背に括った大きな太鼓（三つ巴）</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_aim.png" alt="狙い火"><figcaption><strong>狙い火</strong>：鼻の上の照準筒と背の火壺</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_recall.png" alt="還る槍"><figcaption><strong>還る槍</strong>：額から突き出す銀の穂先と背骨の柄</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_hush.png" alt="口封じ"><figcaption><strong>口封じ</strong>：鼻面の鉄の口輪と背の×の封印</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_barrier.png" alt="結界線"><figcaption><strong>結界線</strong>：背骨に並ぶ水色の六角の盾と肩の注連縄</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_skybow.png" alt="虹弓"><figcaption><strong>虹弓</strong>：肩に渡した大弓と番えた矢</figcaption></figure>
+<figure class="sp"><img src="assets/design_candidates/preview_special_broadside.png" alt="右舷砲"><figcaption><strong>右舷砲</strong>：右の脇腹だけに並ぶ砲身（右にだけ撃つ）</figcaption></figure>
+</div>
+<div class="row"><figure class="tiny sp11" style="flex:1 1 100%"><div style="flex-wrap:wrap"><img src="assets/design_candidates/preview_special_heal.png" alt="癒し手" title="癒し手"><img src="assets/design_candidates/preview_special_frost.png" alt="凍て霧" title="凍て霧"><img src="assets/design_candidates/preview_special_laser.png" alt="天穿" title="天穿"><img src="assets/design_candidates/preview_special_chain.png" alt="鉄鎖" title="鉄鎖"><img src="assets/design_candidates/preview_special_drum.png" alt="軍鼓" title="軍鼓"><img src="assets/design_candidates/preview_special_aim.png" alt="狙い火" title="狙い火"><img src="assets/design_candidates/preview_special_recall.png" alt="還る槍" title="還る槍"><img src="assets/design_candidates/preview_special_hush.png" alt="口封じ" title="口封じ"><img src="assets/design_candidates/preview_special_barrier.png" alt="結界線" title="結界線"><img src="assets/design_candidates/preview_special_skybow.png" alt="虹弓" title="虹弓"><img src="assets/design_candidates/preview_special_broadside.png" alt="右舷砲" title="右舷砲"></div><figcaption>ゲームに近い大きさ（左から上と同じ順）</figcaption></figure></div></section>
 <section id="dt651"><h2>惑竜の追尾レーザーの曲がり方と光（12/2 DT-651 手直し）</h2><p class="d">Shooter「弧のRが一定なのがイマイチ。撃ってすぐ、竜の斜め後ろで一番急角度になって、その後急激に真っ直ぐに近づく感じ」「紫が紫すぎるので、もう少し光ってる感じ。半透明の部分（光ってる部分）はもう少し太くてよい」。
 3通り（A・B・C）を見比べて、<strong>Shooter「Aで行きましょう」で A に決めました</strong>（12/2。B・C とデバッグの切り替え・<code>?laser=</code> は消した）。
 上の図は、止まった竜（橙の三角・右向き）から左右へ撃ったレーザーが2つの建物へ飛ぶ道筋（ゲームと同じ式で計算）。下の絵はゲームの画面（画面の仕上げ DT-674 込み・20匹で町へ向かう所の2コマ）。</p>
@@ -189,7 +207,8 @@ code{font-size:12px}
 <script>
 // ゲームに近い大きさ：どの竜種も同じ倍率で縮める（胴の高さがゲームと同じく揃う。並べた絵は胴の高さ320px＝論理27px）
 for (const img of document.querySelectorAll(".tiny img")) {
-  const fit = () => { img.style.width = img.naturalWidth * 0.12 + "px"; };
+  // DT-679 の特殊個体の見本の絵は半分の大きさで書き出したので倍率も倍
+  const fit = () => { img.style.width = img.naturalWidth * (img.closest(".sp11") ? 0.24 : 0.12) + "px"; };
   if (img.complete) fit(); else img.addEventListener("load", fit);
 }
 </script>
