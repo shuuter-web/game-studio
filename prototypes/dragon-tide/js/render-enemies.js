@@ -1360,6 +1360,55 @@ function drawFortressTurretSprite(t) {
   }
 }
 
+// 案帳 DT-693: マンモスの胴と頭の動き（描画だけ。当たり判定・動き・攻撃は今までどおり m.heading を読む）
+const MAMMOTH_VISUAL_MAX_DT  = 0.1;    // 1枚の間に進める時間の上限（秒）。画面外から戻った・止めていた後に一気に回らないように
+const MAMMOTH_HEAD_FOLLOW    = 10;     // 頭が向く先へ寄る速さ（1/秒）。進む向きの細かいぶれで頭が震えないよう少しならす
+const MAMMOTH_HEAD_DOME_Y    = 0.56;   // 頭の絵で花・キノコを付ける高さ（割合。頭のてっぺんの重心）
+
+/** マンモスの胴の向き（描画だけ）。頭は進む向きへすぐ向き（胴から maxYaw まで）、胴は bodyTurnRate で遅れて追う。頭の向きは m._mamHeadYaw に残す */
+function mammothBodyAngle(m, art, heading) {
+  if (m._mamBodyAngle === undefined) { m._mamBodyAngle = heading; m._mamHeadYaw = 0; m._mamVisualTime = breathTime; }
+  const dt = Math.min(MAMMOTH_VISUAL_MAX_DT, Math.max(0, breathTime - m._mamVisualTime));
+  m._mamVisualTime = breathTime;
+  const turnStep = art.bodyTurnRate * dt;
+  m._mamBodyAngle = wrapAngle(m._mamBodyAngle + Math.max(-turnStep, Math.min(turnStep, wrapAngle(heading - m._mamBodyAngle))));
+  const wantYaw = Math.max(-art.maxYaw, Math.min(art.maxYaw, wrapAngle(heading - m._mamBodyAngle)));
+  m._mamHeadYaw += (wantYaw - m._mamHeadYaw) * Math.min(1, dt * MAMMOTH_HEAD_FOLLOW);
+  return m._mamBodyAngle;
+}
+
+/**
+ * マンモスを胴と頭の2枚で描く。呼ぶ時点の ctx は敵の中心に置いて「絵の上＝前」に回してある（bodyRotation はその回転の合計＝頭の位置を求める用）。
+ * 頭は首の付け根を軸に、旋回の向き（m._mamHeadYaw）と踏鳴らしの振り（m._stompAt から）で回す。
+ */
+function drawMammothParts(m, art, bodyImg, headImg, bodyRotation, lift) {
+  const r = m.def.radius;
+  const bodyW = r * art.bodyScale * lift, bodyH = bodyW * bodyImg.naturalHeight / bodyImg.naturalWidth;
+  const headW = r * art.headScale * lift, headH = headW * headImg.naturalHeight / headImg.naturalWidth;
+  ctx.drawImage(bodyImg, -bodyW / 2, -bodyH * art.bodyPy, bodyW, bodyH);
+
+  let yaw = m._mamHeadYaw ?? 0;
+  const shake = art.stompShake, sinceStomp = m._stompAt !== undefined ? breathTime - m._stompAt : Infinity;
+  if (sinceStomp >= 0 && sinceStomp < shake.time) {
+    // 踏鳴らした直後に頭を大きく左右に振る（だんだん小さく）
+    const k = sinceStomp / shake.time;
+    yaw += shake.amp * Math.sin(k * shake.swings * Math.PI * 2) * (1 - k);
+  }
+  const neckY = -bodyH * art.bodyPy + bodyH * art.neckY;
+  ctx.save();
+  ctx.translate(0, neckY);
+  ctx.rotate(yaw);
+  ctx.drawImage(headImg, -headW / 2, -headH * art.headPivotY, headW, headH);
+  ctx.restore();
+
+  // 花・キノコの飾りを付ける頭の位置（ワールド座標）を残す（moverHeadPoint が読む）
+  const domeUp = headH * (art.headPivotY - MAMMOTH_HEAD_DOME_Y);
+  const localX = Math.sin(yaw) * domeUp, localY = neckY - Math.cos(yaw) * domeUp;
+  const cosB = Math.cos(bodyRotation), sinB = Math.sin(bodyRotation);
+  m._headWX = m.wx + localX * cosB - localY * sinB;
+  m._headWY = m.wy + localX * sinB + localY * cosB;
+}
+
 function drawMovers() {
   if (skyCarrierFalls.length > 0) drawSkyCarrierFalls();   // v3.87.0: 落ちていく浮き砦（甲板の敵より下）
   // v3.23.0: 大都会は車が数千台あるので、画面の外の車・戦車・ヘリは描かない
@@ -1385,7 +1434,10 @@ function drawMovers() {
         (m.wx < metroVb.minX || m.wx > metroVb.maxX || m.wy < metroVb.minY || m.wy > metroVb.maxY)) continue;
     // v1.0.6: 巨人型だけ**描画用の向き**を使う（踏み替えの補間）。
     // 他の敵は drawAngle を持たないので従来どおり heading をそのまま読む。
-    const angle = m.drawAngle !== undefined ? m.drawAngle : Math.atan2(m.headingY, m.headingX);
+    // 案帳 DT-693: 胴と頭を分けて描くマンモスは、胴が進む向きへ遅れて回る（頭が先に向く）。卵の飾りなども胴の向きに合わせる
+    const mammothArt = MAMMOTH_PART_ART[def.name];
+    const headingAngle = m.drawAngle !== undefined ? m.drawAngle : Math.atan2(m.headingY, m.headingX);
+    const angle = mammothArt ? mammothBodyAngle(m, mammothArt, headingAngle) : headingAngle;
 
     // v0.42: 潜行中は本体を描かず、地面の膨らみ（土煙の輪）だけにする＝無敵なのが一目で分かる。
     if (m.submerged) {
@@ -1495,6 +1547,7 @@ function drawMovers() {
       const s     = drawW / enemyImg.naturalWidth;
       const drawH = enemyImg.naturalHeight * s;
       const phase = m.swayPhase ?? 0;
+      let sway = 0;   // 歩きの左右の揺れ（rad）。マンモスの頭の位置を求めるのにも使う
 
       // v0.9: 浮遊ユニット（守護像・気球）は地面に落ち影を描いて高度感を出す
       if (meta.hover || def.flying) {
@@ -1524,15 +1577,21 @@ function drawMovers() {
         // v2.1.0: 鉄路の敵は揺れない。レールに乗っているものが左右に首を振るのは変
         //（Shooter判定「列車が揺れながら走るのは変」）
         const swayAmp = def.name === "ironclad" ? 0.02 : 0.05;
-        ctx.rotate(Math.sin(breathTime * 5.0 + phase) * swayAmp);
+        sway = Math.sin(breathTime * 5.0 + phase) * swayAmp;
+        ctx.rotate(sway);
       }
 
-      ctx.drawImage(
-        enemyImg,   // v3.307.0（DT-674 手直し）: 縁を焼いた絵（案D）はやめた。元の絵をそのまま描く
-        -enemyImg.naturalWidth  * s * meta.px,
-        -enemyImg.naturalHeight * s * meta.py,
-        drawW, drawH,
-      );
+      const mammothBody = mammothArt && enemyImages[mammothArt.body], mammothHead = mammothArt && enemyImages[mammothArt.head];
+      if (mammothBody && mammothHead) {
+        drawMammothParts(m, mammothArt, mammothBody, mammothHead, angle + Math.PI / 2 + sway, lift);
+      } else {
+        ctx.drawImage(
+          enemyImg,   // v3.307.0（DT-674 手直し）: 縁を焼いた絵（案D）はやめた。元の絵をそのまま描く
+          -enemyImg.naturalWidth  * s * meta.px,
+          -enemyImg.naturalHeight * s * meta.py,
+          drawW, drawH,
+        );
+      }
       ctx.restore();
     } else {
     ctx.rotate(angle);

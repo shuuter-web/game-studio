@@ -1597,6 +1597,8 @@ const MOVER_HEAD_FORWARD    = { mammoth: 1.05, mammoth_lord: 1.1 };   // 11/17 S
 /** 動く敵の飾りを置く点（頭）。体の中心が頭になる敵は中心、マンモスは前へずらす。同じ点の使い回し（呼んだ側が読み切る） */
 const _headPoint = { x: 0, y: 0 };
 function moverHeadPoint(m) {
+  // 案帳 DT-693: 胴と頭を分けて描くマンモスは、描いた頭の位置（drawMammothParts が残す）に付ける＝頭を回すと飾りも付いてくる
+  if (m._headWX !== undefined) { _headPoint.x = m._headWX; _headPoint.y = m._headWY; return _headPoint; }
   const k = MOVER_HEAD_FORWARD[m.def.name];
   if (!k) { _headPoint.x = m.wx; _headPoint.y = m.wy; return _headPoint; }
   const a = m.drawAngle !== undefined ? m.drawAngle : Math.atan2(m.headingY, m.headingX), r = (m.def.radius || 10) * k;
@@ -2036,6 +2038,7 @@ function updateMovers(dt) {
       // atk.push を持つ敵（衝撃兵など）は通常より強く吹き飛ばす。
       if (nearestD2 < (atk.radius + 60) * (atk.radius + 60)) {
         emitShockwave(m.wx, m.wy, atk.radius, shockwaveHit(atk.damage, atk.push ?? SHOCKWAVE_PUSH_DIST));
+        m._stompAt = breathTime;   // 案帳 DT-693: 踏鳴らした時刻（描画でマンモスが頭を振るのに使うだけ。ロジックは読まない）
       } else {
         m.attackTimer = 0.4; // 射程外: 短い再チェック間隔で待機
       }

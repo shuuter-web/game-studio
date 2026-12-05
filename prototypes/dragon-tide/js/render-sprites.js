@@ -271,6 +271,12 @@ const ENEMY_IMAGE_SOURCES = {
   // ここまでは sprite: で他の敵の絵を流用していた18種。
   clubmen:        "assets/mover_clubmen.png",
   mammoth_lord:   "assets/mover_mammoth_lord.png",
+  // 案帳 DT-693: マンモス・長牙のマンモスの胴と頭（頭を回す・振るために分けた絵。ChatGPT の依頼票 DT-693）。
+  // 1枚絵（上の2つ）は図鑑・倒れたときの絵に残す
+  mammoth_body:      "assets/mover_mammoth_body.png",
+  mammoth_head:      "assets/mover_mammoth_head.png",
+  mammoth_lord_body: "assets/mover_mammoth_lord_body.png",
+  mammoth_lord_head: "assets/mover_mammoth_lord_head.png",
   bullchariot:    "assets/mover_bullchariot.png",
   gilded_colossus:"assets/mover_gilded_colossus.png",
   siegetower:     "assets/mover_siegetower.png",
@@ -535,6 +541,24 @@ const ENEMY_SPRITE_META = {
   rockgiant_torso: { px: 0.5, py: 0.5, forward: "up", drawScale: 2.7 },
   serpent_head:   { px: 0.5, py: 0.5, forward: "up", drawScale: 2.0 },   // v3.102.0: 大蛇の頭（図鑑の絵用。本編の描画は drawSerpents）   // v3.77.0: 岩の巨人（図鑑の絵用。本編の描画は drawRockGiantSprite）
   titan_body:     { px: 0.5, py: 0.5, forward: "up", drawScale: 2.4 },   // v3.74.0: 岩脚の巨像の残骸（STONE_TITAN_ART.bodyScale と同じ）
+};
+
+// 案帳 DT-693（Shooter「頭と胴体のパーツを分けられますか。旋回時は頭の角度を変える、衝撃波攻撃の時は頭を振る」）:
+// マンモスを胴と頭の2枚で描くときの置き方。どちらも絵の上が前。
+//   bodyScale / headScale … 描く幅＝当たり判定の半径×これ（1枚絵の頃と同じ大きさに見えるよう、1枚絵と重ねて決めた）
+//   bodyPy   … 胴の絵のどの高さ（割合）を敵の中心に置くか（頭まで入れた全体の重心が中心に来る高さ）
+//   neckY    … 胴の絵で首の付け根（頭を回す軸）を置く高さ（割合。前の毛の肩の上のほう）
+//   headPivotY … 頭の絵で回す軸の高さ（割合。後頭部の毛の房の付け根）
+//   maxYaw   … 旋回のとき頭が胴より先に向く角度の上限（rad。0.61＝35°）
+//   bodyTurnRate … 胴が進む向きへ回る速さ（rad/秒）。頭はすぐ進む向きへ向き、胴が遅れて追う＝首を振って曲がって見える
+//   stompShake … 踏鳴らしで頭を振る { time: 秒, swings: 往復の回数, amp: 振れ幅 rad }
+const MAMMOTH_PART_ART = {
+  mammoth:      { body: "mammoth_body", head: "mammoth_head", bodyScale: 1.864, headScale: 1.225,
+                  bodyPy: 0.38, neckY: 0.12, headPivotY: 0.82, maxYaw: 0.61, bodyTurnRate: 3.2,
+                  stompShake: { time: 0.55, swings: 2, amp: 0.55 } },
+  mammoth_lord: { body: "mammoth_lord_body", head: "mammoth_lord_head", bodyScale: 1.638, headScale: 1.533,
+                  bodyPy: 0.38, neckY: 0.12, headPivotY: 0.82, maxYaw: 0.61, bodyTurnRate: 2.2,
+                  stompShake: { time: 0.7, swings: 2, amp: 0.5 } },
 };
 
 // ロード済み敵画像（name → HTMLImageElement。ロード失敗したキーは入らない）
