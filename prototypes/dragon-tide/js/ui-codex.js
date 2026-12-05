@@ -1606,7 +1606,7 @@ function codexFillDragonCanvases() {
 }
 
 /**
- * 竜種の姿を 52px 角で描く。鼻先は上（特殊個体のページと向きを揃える）。
+ * 竜種の姿を 72px 角（DT-697 で 52px から広げた）で描く。鼻先は上（特殊個体のページと向きを揃える）。
  * getSpeciesSprites（16コマ×LRU 8列）は通さず**1コマだけ**描く。13種をキャッシュに
  * 載せると本編で使っている列が押し出され、次のランの頭に作り直しが走るため。
  */
@@ -1616,13 +1616,68 @@ const CODEX_TAIL_CURL = 0.14;
  * form（省略可）＝進化の姿 { tier: 1|2, opt: "A"|"B"|"A1"… }。分岐の色を重ね、宝石の竜は進化の段階の絵（原石・宝石・全身カット）で描く
  * （v3.189.0・DT-609 手直し「図鑑で進化後の竜種も表示されるように」）
  */
+// DT-697（12/5 Shooter「もう少し大きく表示して」「一部の竜種の絵が羽がはみ出している」）:
+// 竜の絵は 132px（竜の論理サイズ66 × 2）で描いていたが、枠は 104px で、翼の広い竜種（蜂竜・ガーゴイル・塊竜など）の翼が切れていた。
+// 一度大きな下絵に描いて、塗られた所の外枠を測り、外枠が枠に収まるように縮めて真ん中に置く（小さな竜は今までの大きさより大きくしない）。
+const CODEX_PORTRAIT_PX   = 144;   // 図鑑の絵の canvas（DPR2相当。CSS で 72px に縮める）
+const CODEX_DRAGON_BOX    = 132;   // 下絵の竜の大きさ（論理サイズ66 × 2）
+const CODEX_DRAGON_MAXK   = CODEX_PORTRAIT_PX / 104;   // 小さな竜（UFO など）を広げる上限＝前の 104px 枠で描いていたのと同じ割合
+const CODEX_FIT_MARGIN    = 0.94;  // 外枠を枠のこの割合に収める（縁にぴったり付けない）
+const CODEX_WISP_LAMPS    = [[8, -56, 1.1], [0, 0, 1], [-8, 56, 0.85]];   // 鬼火の灯の並び（下絵の px＝ゲームの2倍・鼻先が上。[x, y, 大きさの倍率]。間はゲームの灯の間 WISP_GAP 30px の2倍ほど）
+
+/**
+ * 塗られた所の外枠 { x0, y0, x1, y1 }。file:// で開いたときは絵の画素を読めない（読むと落ちる）ので null を返し、呼ぶ側は竜の絵の四角（翼は四角の中に収まっている）を枠に入れる
+ */
+function codexOpaqueBounds(src) {
+  let data;
+  try { data = src.getContext("2d").getImageData(0, 0, src.width, src.height).data; } catch (e) { return null; }
+  let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < src.height; y++) {
+    for (let x = 0; x < src.width; x++) {
+      if (data[(y * src.width + x) * 4 + 3] < 8) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  return x1 < 0 ? null : { x0, y0, x1: x1 + 1, y1: y1 + 1 };
+}
+
+/** 下絵 src（真ん中が竜の中心）を、塗られた所が枠に収まるように縮めて cv に描く */
+function codexFitInto(cv, src) {
+  const q = (src.width - CODEX_DRAGON_BOX) / 2;
+  const b = codexOpaqueBounds(src) ?? { x0: q, y0: q, x1: q + CODEX_DRAGON_BOX, y1: q + CODEX_DRAGON_BOX };
+  const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  const k = Math.min(CODEX_DRAGON_MAXK, cv.width * CODEX_FIT_MARGIN / Math.max(w, h));
+  const c = cv.getContext("2d");
+  c.imageSmoothingQuality = "high";
+  c.drawImage(src, b.x0, b.y0, w, h, (cv.width - w * k) / 2, (cv.height - h * k) / 2, w * k, h * k);
+}
+
+/** 鬼火の図鑑の絵：ゲームと同じ人魂の炎（drawWispFlame）を3つ、鼻先の向き（上）へ並べる。竜の絵は使わない（ゲームでは竜を描かないため） */
+function codexPaintWisp(c, scale) {
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  CODEX_WISP_LAMPS.forEach(([x, y, k], i) => drawWispFlame(c, x, y, -Math.PI / 2, WISP_LAMP_R * 2 * k * scale, 0, i));
+  c.restore();
+  for (const layer of ["base", "mark"]) CODEX_WISP_LAMPS.forEach(([x, y, k]) => drawWispFlameCore(c, x, y, WISP_LAMP_R * 2 * k * scale, layer));
+}
+
 function codexDragonCanvas(species, form) {
   const cv = document.createElement("canvas");
-  cv.width = 104; cv.height = 104;   // DPR2相当。CSSで52pxに縮める
-  cv.className = "cx-shot";
+  cv.width = CODEX_PORTRAIT_PX; cv.height = CODEX_PORTRAIT_PX;
+  cv.className = "cx-shot cx-portrait";
   const def = SPECIES_DEFS[species];
   if (!def) return cv;
-  const box = 132;   // 竜の論理サイズ66 × 2。翼幅が約80px＝枠の8割に収まる
+  const box = CODEX_DRAGON_BOX;
+  const under = document.createElement("canvas");   // 下絵（翼・尻尾が切れない大きさ）
+  under.width = under.height = box * 2;
+  if (def.wisp) {   // DT-697: 鬼火はゲームで竜を描かず人魂の炎を並べるので、図鑑もその絵にする（前は竜の絵に色を寄せていた）
+    const evo = form && SPECIES_EVO_SPEC[species] ? SPECIES_EVO_SPEC[species][form.opt[0]] : null;
+    const u = under.getContext("2d");
+    u.translate(box, box);
+    codexPaintWisp(u, evo && evo.scale ? evo.scale : 1);
+    codexFitInto(cv, under);
+    return cv;
+  }
   const gem = gemSparkleForSpecies(species, form ? form.tier : 0);
   const frame = renderDragonFrame(gem ? gem.look : def.element, 0, box);
   const evo = form && SPECIES_EVO_SPEC[species] ? SPECIES_EVO_SPEC[species][form.opt[0]] : null;
@@ -1634,8 +1689,8 @@ function codexDragonCanvas(species, form) {
     g.fillStyle = tint;
     g.fillRect(0, 0, frame.width, frame.height);
   }
-  const c = cv.getContext("2d");
-  c.translate(52, 52);
+  const c = under.getContext("2d");
+  c.translate(box, box);
   c.rotate(-Math.PI / 2);
   if (!def.noTail) {   // 尻尾（ゲームの群れの尻尾と同じ長さ・太さ・色。胴の後ろから少ししならせる）
     const unit = box / DRAGON_SPRITE_LOGICAL;
@@ -1661,6 +1716,7 @@ function codexDragonCanvas(species, form) {
     c.scale(box / DRAGON_SPRITE_LOGICAL, box / DRAGON_SPRITE_LOGICAL);
     drawDragonTurret(c, turret, 0);
   }
+  codexFitInto(cv, under);
   return cv;
 }
 /** 図鑑の竜種の行の下に並べる進化の姿（分岐 A・B と、その先の型）。進化の無い竜種は "" */
@@ -1697,6 +1753,7 @@ function codexSpecialHtml() {
           codexPowerHtml(CODEX_SPECIAL_POWERS[kind] ? CODEX_SPECIAL_POWERS[kind]() : [], "dragon") +
           `<div class="cx-stat">${CODEX_SPECIAL_STAT[kind]()}</div>` +
           codexSpecialDpsHtml(kind) +   // v3.116.2（案帳 DT-533 手直し）
+          codexSpecialSceneHtml(kind) +   // DT-697
         `</div>` +
       `</div>`;
   }
@@ -1917,204 +1974,28 @@ function codexDrawSpecialDragon(c, kind, box) {
   c.restore();
 }
 
-/** 特殊個体の「形」を 52px 角で描く。本編のエフェクトと同じ見た目に寄せる。 */
+/**
+ * 特殊個体の姿を 72px 角で描く（竜種の絵と同じく、翼が枠に収まるように縮める）。
+ * DT-697（12/5 Shooter「特殊個体の絵についてる図はあんまり合ってないので、やるなら別枠で実際のゲーム中の演出の絵を載せては」）:
+ * 竜のまわりに描いていた能力の図（輪・光線・扇など）はやめ、能力はゲームで撮った絵（codexSpecialSceneHtml）で別の枠に見せる
+ */
 function codexSpecialCanvas(kind) {
   const cv = document.createElement("canvas");
-  cv.width = 104; cv.height = 104;   // DPR2相当。CSSで52pxに縮める
-  cv.className = "cx-shot";
-  const c = cv.getContext("2d");
-  c.scale(2, 2);
-  c.translate(26, 26);
-  const def = SPECIAL_DEFS[kind];
-
-  if (kind === SPECIAL_MECHA) {
-    // v0.98.8: 扇をやめたので、**前方へ一列に伸びる**絵にする。
-    // 先へ行くほど薄くして「間を置いて順に出ている」ことを示す。
-    c.lineCap = "round";
-    for (let k = 0; k < 4; k++) {
-      const x0 = 6 + k * 5.4;
-      c.strokeStyle = "rgba(255,150,90," + (0.9 - k * 0.15).toFixed(2) + ")";
-      c.lineWidth = 2.0;
-      c.beginPath();
-      c.moveTo(x0, 0);
-      c.lineTo(x0 + 3.2, 0);
-      c.stroke();
-      c.fillStyle = "#e6eef5";
-      c.beginPath();
-      c.arc(x0 + 3.2, 0, 1.9, 0, Math.PI * 2);
-      c.fill();
-    }
-    codexDrawSpecialDragon(c, kind, 44);
-    return cv;
-  }
-
-  if (kind === SPECIAL_RAINBOW) {
-    // 虹色の放射線（本編のブレスの残像と同じ色の使い方）
-    c.lineWidth = 2.2;
-    c.lineCap = "round";
-    for (let k = 0; k < 6; k++) {
-      const a = -0.9 + k * 0.42;
-      c.strokeStyle = `hsl(${(k * 60) % 360} 90% 65%)`;
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(Math.cos(a) * 21, Math.sin(a) * 21);
-      c.stroke();
-    }
-    codexDrawSpecialDragon(c, kind, 44);
-    return cv;
-  }
-
-  // 共通: 足元リング（本編で群れから見つけるための目印）
-  c.strokeStyle = def.color;
-  c.lineWidth = 1.4;
-  c.globalAlpha = 0.55;
-  c.beginPath();
-  c.arc(0, 0, kind === SPECIAL_HEAVY ? 13 : 9, 0, Math.PI * 2);
-  c.stroke();
-  c.globalAlpha = 1;
-
-  if (kind === SPECIAL_BEACON) {
-    // 回る光条（右上へ伸ばして、先端ほど細く薄く）
-    c.save();
-    c.rotate(-0.5);
-    const g = c.createLinearGradient(0, 0, 22, 0);
-    g.addColorStop(0, "rgba(255,225,150,0.95)");
-    g.addColorStop(1, "rgba(255,150,60,0)");
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(0, -3.4); c.lineTo(22, -1.5); c.lineTo(22, 1.5); c.lineTo(0, 3.4);
-    c.closePath(); c.fill();
-    c.restore();
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_LASER) {
-    // v3.10.0: 右上へ伸びる太い光線
-    c.save(); c.rotate(-0.5); c.lineCap = "round";
-    for (const [w, col] of [[10, "rgba(255,200,90,0.35)"], [6, "rgba(255,236,160,0.8)"], [2.4, "#ffffff"]]) {
-      c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(4, 0); c.lineTo(26, 0); c.stroke();
-    }
-    c.restore();
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_CHAIN) {
-    // v3.31.0: 左下へ伸びる鎖と鉄球
-    c.strokeStyle = "#9aa0a8"; c.lineWidth = 1.6; c.setLineDash([3, 2]);
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(-14, 14); c.stroke(); c.setLineDash([]);
-    c.fillStyle = "#4a4e56"; c.beginPath(); c.arc(-15, 15, 6, 0, Math.PI * 2); c.fill();
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_RECALL) {
-    // v3.72.0: 右上へ伸びる光の尾と、着く所の地面の割れ
-    c.strokeStyle = "#7ad8ff"; c.lineWidth = 2; c.setLineDash([3, 3]);
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(15, -15); c.stroke(); c.setLineDash([]);
-    c.strokeStyle = "#c8f0ff"; c.lineWidth = 1.4; c.beginPath();
-    for (let k = 0; k < 5; k++) { const a = k * 1.26; c.moveTo(17, -17); c.lineTo(17 + Math.cos(a) * 7, -17 + Math.sin(a) * 7); }
-    c.stroke();
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_HUSH) {
-    // v3.92.0: 右上の建物と、その上の閉じた口の印
-    c.fillStyle = "#a0583a"; c.fillRect(10, -12, 9, 9);
-    c.fillStyle = "#a8acb8"; c.beginPath(); c.arc(14.5, -19, 5, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = "#2a2c34"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(11.5, -18.5); c.lineTo(17.5, -18.5); c.stroke();
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_DICE) {
-    // v3.113.0: 竜の右上に、6の目を上にした金のサイコロ
-    c.fillStyle = "#fff4d8"; c.strokeStyle = "#b08020"; c.lineWidth = 1.5;
-    c.beginPath(); c.roundRect ? c.roundRect(8, -34, 18, 18, 3) : c.rect(8, -34, 18, 18); c.fill(); c.stroke();
-    c.fillStyle = "#d08020";
-    for (const [dx, dy] of [[-4, -5], [-4, 0], [-4, 5], [4, -5], [4, 0], [4, 5]]) { c.beginPath(); c.arc(17 + dx, -25 + dy, 1.6, 0, Math.PI * 2); c.fill(); }
-    codexDrawSpecialDragon(c, kind, 40);
-  } else if (kind === SPECIAL_BARRIER) {
-    // v3.96.0: 竜の前を横切る水色の結界の線と、当たって弾ける弾
-    c.lineCap = "round"; c.strokeStyle = "#7ae8ff"; c.globalAlpha = 0.35; c.lineWidth = 9;
-    c.beginPath(); c.moveTo(-30, -14); c.quadraticCurveTo(0, -30, 30, -14); c.stroke();
-    c.globalAlpha = 1; c.strokeStyle = "#e8fbff"; c.lineWidth = 2.5; c.stroke();
-    c.fillStyle = "#ffe14a"; c.beginPath(); c.arc(4, -34, 3, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = "#e8fbff"; c.lineWidth = 1.5; c.beginPath(); c.arc(0, -23, 5, 0, Math.PI * 2); c.stroke();
-    codexDrawSpecialDragon(c, kind, 36);
-  } else if (kind === SPECIAL_BROADSIDE) {
-    // v3.142.0: 竜（上向き）の右へ開く扇
-    c.fillStyle = SPECIAL_DEFS[kind].color; c.globalAlpha = 0.45;
-    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 44, -BROADSIDE_HALF_ARC, BROADSIDE_HALF_ARC); c.closePath(); c.fill();
-    c.globalAlpha = 1;
-    codexDrawSpecialDragon(c, kind, 36);
-  } else if (kind === SPECIAL_SPIRIT) {
-    // 案帳 DT-673: 竜（上向き）の後ろに大きくなっていく青白い残像の円
-    c.fillStyle = SPECIAL_DEFS[kind].color;
-    for (const [y, r, a] of [[30, 16, 0.18], [21, 12, 0.24], [13, 9, 0.3]]) { c.globalAlpha = a; c.beginPath(); c.arc(0, y - 6, r, 0, Math.PI * 2); c.fill(); }
-    c.globalAlpha = 1;
-    codexDrawSpecialDragon(c, kind, 36);
-  } else if (kind === SPECIAL_SKYBOW) {
-    // v3.95.0: 右上の遠くへ伸びる虹の矢の筋
-    const g = c.createLinearGradient(-6, 6, 30, -30);
-    for (let k = 0; k <= 6; k++) g.addColorStop(k / 6, `hsl(${k * 55 + 270}, 100%, 70%)`);
-    c.strokeStyle = g; c.lineWidth = 5; c.lineCap = "round"; c.globalAlpha = 0.6;
-    c.beginPath(); c.moveTo(-6, 6); c.lineTo(30, -30); c.stroke();
-    c.globalAlpha = 1; c.strokeStyle = "#fff"; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(-6, 6); c.lineTo(30, -30); c.stroke();
-    codexDrawSpecialDragon(c, kind, 36);
-  } else if (kind === SPECIAL_BUNDLE || kind === SPECIAL_SCATTER) {
-    // v3.94.0: 竜のまわりの小さな竜の点（束ねは寄せて、広げは散らして）
-    const spread = kind === SPECIAL_BUNDLE ? 11 : 21;
-    c.fillStyle = "#ff9a3c";
-    for (let k = 0; k < 6; k++) {
-      const a = k * Math.PI / 3 + 0.3, x = Math.cos(a) * spread, y = Math.sin(a) * spread;
-      c.beginPath(); c.moveTo(x, y - 3.5); c.lineTo(x + 3, y + 2.5); c.lineTo(x - 3, y + 2.5); c.closePath(); c.fill();
-    }
-    codexDrawSpecialDragon(c, kind, 30);
-  } else if (kind === SPECIAL_SHELL) {
-    // v3.92.0: 竜を包む灰色の殻の輪
-    c.strokeStyle = "#c8c0a8"; c.lineWidth = 3; c.setLineDash([6, 3]);
-    c.beginPath(); c.arc(0, 0, 19, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_AIM) {
-    // v3.64.0: 右上へ飛ぶ火の玉と、着く所の照準
-    c.strokeStyle = "#ff6a3a"; c.lineWidth = 1.5; c.beginPath(); c.arc(16, -16, 6, 0, Math.PI * 2); c.stroke();
-    c.fillStyle = "#ffb040"; c.beginPath(); c.arc(9, -9, 3.5, 0, Math.PI * 2); c.fill();
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_DRUM) {
-    // v3.31.0: 広がる拍の輪
-    c.strokeStyle = def.color;
-    for (const [r, a] of [[14, 0.8], [20, 0.5]]) { c.globalAlpha = a; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke(); }
-    c.globalAlpha = 1;
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_HEAL || kind === SPECIAL_FROST) {
-    // v3.8.0: 癒しの輪／霧の円
-    c.fillStyle = kind === SPECIAL_HEAL ? "rgba(140,240,170,0.18)" : "rgba(210,236,255,0.25)";
-    c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = def.color;
-    c.globalAlpha = 0.6;
-    if (kind === SPECIAL_FROST) c.setLineDash([3, 3.5]);
-    c.beginPath(); c.arc(0, 0, 21, 0, Math.PI * 2); c.stroke();
-    c.setLineDash([]);
-    c.globalAlpha = 1;
-    codexDrawSpecialDragon(c, kind, 44);
-  } else if (kind === SPECIAL_HEAVY) {
-    // 巨体（他の2種より明らかに大きい丸）と砕けた破片
-    // 止まらぬ鉄塊だけ大きく描く（本編でも体格が大きいのが特徴）
-    codexDrawSpecialDragon(c, kind, 56);
-    c.fillStyle = "rgba(210,190,160,0.9)";
-    for (let k = 0; k < 5; k++) {
-      const a = 0.5 + k * 1.15;
-      c.beginPath();
-      c.arc(Math.cos(a) * 16, Math.sin(a) * 16, 1.6, 0, Math.PI * 2);
-      c.fill();
-    }
-  } else {
-    // 吸引の破線の輪と、周回する溜め弾
-    c.strokeStyle = def.color;
-    c.globalAlpha = 0.45;
-    c.setLineDash([3, 3.5]);
-    c.beginPath(); c.arc(0, 0, 19, 0, Math.PI * 2); c.stroke();
-    c.setLineDash([]);
-    c.globalAlpha = 1;
-    c.fillStyle = "rgba(210,240,255,0.95)";
-    for (let k = 0; k < 7; k++) {
-      const a = k / 7 * Math.PI * 2;
-      c.beginPath();
-      c.arc(Math.cos(a) * 13, Math.sin(a) * 13, 2.0, 0, Math.PI * 2);
-      c.fill();
-    }
-    codexDrawSpecialDragon(c, kind, 44);
-  }
+  cv.width = CODEX_PORTRAIT_PX; cv.height = CODEX_PORTRAIT_PX;
+  cv.className = "cx-shot cx-portrait";
+  const under = document.createElement("canvas");
+  under.width = under.height = CODEX_DRAGON_BOX * 2;
+  const c = under.getContext("2d");
+  c.translate(CODEX_DRAGON_BOX, CODEX_DRAGON_BOX);
+  codexDrawSpecialDragon(c, kind, CODEX_DRAGON_BOX);
+  codexFitInto(cv, under);
   return cv;
+}
+
+/** DT-697: ゲームの中で撮った特殊個体の演出の絵（assets/codex/special_<key>.jpg。撮り方は tools/dt-codex-scenes.mjs） */
+function codexSpecialSceneHtml(kind) {
+  const key = SPECIAL_DEFS[kind].key;
+  return `<div class="cx-sp-scene"><img src="assets/codex/special_${key}.jpg" alt="" loading="lazy"><div class="cx-sp-scene-cap">ゲーム中の見え方</div></div>`;
 }
 
 // -----------------------------------------------------------------
