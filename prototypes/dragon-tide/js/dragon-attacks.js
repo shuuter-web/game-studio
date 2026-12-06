@@ -590,7 +590,21 @@ const bldVx = new Float32Array(BOULDER_MAX), bldVy = new Float32Array(BOULDER_MA
 const bldTravel = new Float32Array(BOULDER_MAX), bldDmg = new Float32Array(BOULDER_MAX);
 const bldActive = new Uint8Array(BOULDER_MAX);
 let bldCount = 0;
-function clearBoulders() { bldActive.fill(0); bldCount = 0; }
+function clearBoulders() { bldActive.fill(0); bldCount = 0; shellHitFx.length = 0; }
+
+// DT-705: 当たった時の骨板の欠片と衝撃の輪（見た目だけ。乱数は fxRandom。動かすのは描画側＝render-dragon-attacks.js の drawShellHitFx）
+const SHELL_HIT_FX_MAX = 60;    // 同時に出す数の上限（群れが多くて当たりが続いても増えすぎない）
+const SHELL_HIT_CHIPS  = 6;     // 1回に散る欠片の数（3つに1つが棘のかけら）
+const shellHitFx = [];
+function spawnShellHitFx(x, y, ux, uy) {
+  if (shellHitFx.length >= SHELL_HIT_FX_MAX) shellHitFx.shift();
+  const back = Math.atan2(uy, ux) + Math.PI;   // 撃った側へ跳ね返る
+  const chips = [];
+  for (let i = 0; i < SHELL_HIT_CHIPS; i++) {
+    chips.push({ a: back + (fxRandom() - 0.5) * 2.6, s: 50 + fxRandom() * 70, rot: fxRandom() * Math.PI * 2, spike: i % 3 === 2 });
+  }
+  shellHitFx.push({ x, y, t: 0, chips });
+}
 
 function updateBoulderAttacks(dt) {
   const targets = attackTargets();
@@ -649,7 +663,7 @@ function updateBoulders(dt) {
       hitMover(m, { shot: bldDmg[k], impact: BOULDER_IMPACT }, x - bldVx[k] * 0.1, y - bldVy[k] * 0.1);
       hit = true; break;
     }
-    if (hit) { spawnCollisionParticles(x, y); bldActive[k] = 0; bldCount--; }
+    if (hit) { spawnShellHitFx(x, y, bldVx[k] / BOULDER_SPEED, bldVy[k] / BOULDER_SPEED); bldActive[k] = 0; bldCount--; }
   }
 }
 

@@ -156,25 +156,159 @@ function drawTongueFx() {
   ctx.restore();
 }
 
-/** 甲羅弾：暗い緑の大きな玉に、上側のつや。のろいので尾は短く。 */
+// ---- DT-705: 甲羅弾は亀竜の背中と同じ「鎧竜の甲羅」（見た目だけ。当たり・速さ・威力は dragon-attacks.js のまま）----
+// 六角の亀甲にしないこと（12/6 Shooter「亀竜の甲羅は特に六角模様ではなく、鎧竜の甲羅」）。
+// 丸い骨板＋骨色の楕円の鋲・背筋の矢じり板と金の光・縁の棘の3つで、assets/dragon_tortoise_body.png の背中と同じに見せる。色は絵から拾った。
+// 群れが多いと百発以上飛ぶので、1発ごとに線を引かず、回転の角度ごとに下絵へ焼いて貼るだけにする。
+const SHELL_SPRITE_ANGLES = 32;     // 焼いておく回転の段数（ゆっくり回るので32段で滑らかに見える）
+const SHELL_SPRITE_HALF   = 11;     // 下絵の半分の大きさ（論理px。棘の先＝半径の1.23倍＋縁の線が収まる）
+const SHELL_DESIGN_RADIUS = 8;      // 下の形の数値はこの半径で描いた（BOULDER_RADIUS に合わせて拡大縮小する）
+const SHELL_ROLL_PER_PX   = 0.035;  // 飛んだ距離1pxあたりの回転（rad）。毎秒120なら毎秒約4.2rad＝転がるようにゆっくり
+const SHELL_HIT_LIFE      = 0.45;   // 当たった時の欠片が消えるまで（秒）
+const SHELL_RING_LIFE     = 0.3;    // 押す衝撃の輪が広がりきるまで（秒）
+const SHELL_RING_R        = [6, 22];   // 衝撃の輪の半径（はじめ・終わり）
+const SHELL_CHIP_DRAG     = 6;      // 欠片の速さの減り方（1秒あたり。大きいほどすぐ止まる）
+const SHELL_COLORS = {
+  outline: "#1c1608", gap: "#56562a", plate: "#7d7434", plateEdge: "#2c2a10",
+  bone: "#ecdcae", boneShade: "#b0905f", spine: "#dcbd84", spineEdge: "#3a2a10",
+};
+// 両脇の丸い骨板（x, y, 半径）。背筋のまわりを囲むように並べる
+const SHELL_PLATES = [[-4.3, -4.1, 1.8], [-5.1, -0.1, 2.0], [-4.3, 3.9, 1.8], [4.3, -4.1, 1.8], [5.1, -0.1, 2.0], [4.3, 3.9, 1.8],
+                      [-2.2, -6.4, 1.3], [2.2, -6.4, 1.3], [-2.2, 6.3, 1.3], [2.2, 6.3, 1.3]];
+const SHELL_SPINE_Y = [-4.2, -0.6, 3.0];   // 背筋の矢じり板の位置（縦に3枚）
+const SHELL_SPIKES  = 9;                   // 縁から突き出す棘の数
+
+/** 鎧竜の甲羅を原点に1つ描く（半径 SHELL_DESIGN_RADIUS の寸法） */
+function drawArmorShell(g) {
+  const C = SHELL_COLORS, TAU = Math.PI * 2;
+  // 縁の棘（絵の脇腹の棘と同じ骨色。回すと縁の棘で転がっているのが分かる）
+  for (let i = 0; i < SHELL_SPIKES; i++) {
+    const a = (i + 0.5) / SHELL_SPIKES * TAU, w = 0.2;
+    g.beginPath(); g.moveTo(Math.cos(a - w) * 6.6, Math.sin(a - w) * 6.6); g.lineTo(Math.cos(a) * 9.8, Math.sin(a) * 9.8);
+    g.lineTo(Math.cos(a + w) * 6.6, Math.sin(a + w) * 6.6); g.closePath();
+    g.fillStyle = C.bone; g.fill(); g.strokeStyle = C.outline; g.lineWidth = 0.4; g.stroke();
+  }
+  // 甲羅の地（骨板のすき間の暗いオリーブ）
+  g.beginPath(); g.ellipse(0, 0, 7.6, 8, 0, 0, TAU); g.fillStyle = C.gap; g.fill(); g.strokeStyle = C.outline; g.lineWidth = 1.1; g.stroke();
+  // 背筋の金の光（絵の背筋のまわりの橙の光）
+  const glow = g.createLinearGradient(-4, 0, 4, 0);
+  glow.addColorStop(0, "rgba(225,150,40,0)"); glow.addColorStop(0.5, "rgba(235,165,55,0.5)"); glow.addColorStop(1, "rgba(225,150,40,0)");
+  g.fillStyle = glow; g.beginPath(); g.ellipse(0, 0, 3.2, 7.2, 0, 0, TAU); g.fill();
+  // 両脇の丸い骨板（それぞれに骨色の楕円の鋲）
+  for (const [x, y, r] of SHELL_PLATES) {
+    g.beginPath(); g.ellipse(x, y, r, r * 1.05, 0, 0, TAU);
+    g.fillStyle = C.plate; g.fill(); g.strokeStyle = C.plateEdge; g.lineWidth = 0.5; g.stroke();
+    g.beginPath(); g.ellipse(x - 0.15, y + 0.1, r * 0.4, r * 0.56, 0, 0, TAU); g.fillStyle = C.boneShade; g.fill();
+    g.beginPath(); g.ellipse(x - 0.3, y - 0.15, r * 0.28, r * 0.42, 0, 0, TAU); g.fillStyle = C.bone; g.fill();
+  }
+  // 背筋の矢じり形の骨板（絵の真ん中の縦の列）
+  for (const y of SHELL_SPINE_Y) {
+    g.beginPath();
+    g.moveTo(0, y - 2.2); g.lineTo(1.7, y + 0.5); g.lineTo(1.0, y + 1.3); g.lineTo(0, y + 0.7); g.lineTo(-1.0, y + 1.3); g.lineTo(-1.7, y + 0.5); g.closePath();
+    g.fillStyle = C.spine; g.fill(); g.strokeStyle = C.spineEdge; g.lineWidth = 0.45; g.stroke();
+  }
+}
+
+// 下絵：横一列に [回転0..31の甲羅, 骨板の欠片, 棘のかけら] を並べる。画面の画素比が変わったら焼き直す
+let shellSheet = null, shellSheetScale = 0, shellSheetCell = 0;
+function shellSpriteSheet() {
+  // 一番寄った画面（CAM_SCALE_MIN_COUNT）でもにじまない細かさで焼く
+  const scale = dpr * CAM_SCALE_MIN_COUNT;
+  if (shellSheet && shellSheetScale === scale) return shellSheet;
+  const cell = Math.ceil(SHELL_SPRITE_HALF * 2 * scale);
+  const cv = document.createElement("canvas");
+  cv.width = cell * (SHELL_SPRITE_ANGLES + 2); cv.height = cell;
+  const g = cv.getContext("2d");
+  const k = scale * BOULDER_RADIUS / SHELL_DESIGN_RADIUS;
+  for (let i = 0; i < SHELL_SPRITE_ANGLES; i++) {
+    g.setTransform(k, 0, 0, k, cell * (i + 0.5), cell / 2);
+    g.rotate(i / SHELL_SPRITE_ANGLES * Math.PI * 2);
+    drawArmorShell(g);
+  }
+  const C = SHELL_COLORS;
+  // 骨板の欠片
+  g.setTransform(k, 0, 0, k, cell * (SHELL_SPRITE_ANGLES + 0.5), cell / 2);
+  g.beginPath(); g.ellipse(0, 0, 2.2, 1.8, 0, 0, Math.PI * 2); g.fillStyle = C.plate; g.fill(); g.strokeStyle = C.outline; g.lineWidth = 0.5; g.stroke();
+  g.beginPath(); g.ellipse(0, 0, 0.8, 1, 0, 0, Math.PI * 2); g.fillStyle = C.bone; g.fill();
+  // 棘のかけら
+  g.setTransform(k, 0, 0, k, cell * (SHELL_SPRITE_ANGLES + 1.5), cell / 2);
+  g.beginPath(); g.moveTo(-1, 1.2); g.lineTo(0, -2.6); g.lineTo(1, 1.2); g.closePath();
+  g.fillStyle = C.bone; g.fill(); g.strokeStyle = C.outline; g.lineWidth = 0.5; g.stroke();
+  shellSheet = cv; shellSheetScale = scale; shellSheetCell = cell;
+  return cv;
+}
+
+let shellHitFxLastT = 0;
+
+/** 甲羅弾：下に影と後ろに土ぼこり（まとめて1回ずつ塗る）→ 焼いた甲羅を転がる角度で貼る → 上に固定のつや */
 function drawBoulders() {
+  const now = performance.now() / 1000;
+  const dtFx = shellHitFxLastT > 0 ? Math.min(0.1, now - shellHitFxLastT) : 0;
+  shellHitFxLastT = now;
+  drawShellHitFx(dtFx);
   if (bldCount === 0) return;
+  const TAU = Math.PI * 2;
+  const sheet = shellSpriteSheet(), cell = shellSheetCell, size = cell / shellSheetScale;
   ctx.save();
+  // 後ろの土ぼこり（地面をこすって転がる感じ）と影（右下に少しずらす＝地面に重く乗っている）
+  const dust1 = new Path2D(), dust2 = new Path2D(), shadow = new Path2D();
   for (let k = 0; k < BOULDER_MAX; k++) {
     if (!bldActive[k]) continue;
     const x = bldX[k], y = bldY[k];
     const sp = Math.hypot(bldVx[k], bldVy[k]) || 1;
     const ux = bldVx[k] / sp, uy = bldVy[k] / sp;
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = "#6a9a58";
-    ctx.beginPath(); ctx.arc(x - ux * 7, y - uy * 7, BOULDER_RADIUS * 0.7, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "#3e6a34";
-    ctx.beginPath(); ctx.arc(x, y, BOULDER_RADIUS, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#1e3a1a"; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = "#b8e0a0";
-    ctx.beginPath(); ctx.arc(x - 2.5, y - 2.5, BOULDER_RADIUS * 0.35, 0, Math.PI * 2); ctx.fill();
+    dust1.moveTo(x - ux * 9 + 4.2, y - uy * 9 + 2); dust1.arc(x - ux * 9, y - uy * 9 + 2, 4.2, 0, TAU);
+    dust2.moveTo(x - ux * 16 + 3.2, y - uy * 16 + 2); dust2.arc(x - ux * 16, y - uy * 16 + 2, 3.2, 0, TAU);
+    shadow.moveTo(x + 1.8 + 8.4, y + 3); shadow.ellipse(x + 1.8, y + 3, 8.4, 6.6, 0, 0, TAU);
   }
+  ctx.fillStyle = "rgba(205,190,140,0.16)"; ctx.fill(dust1);
+  ctx.fillStyle = "rgba(205,190,140,0.09)"; ctx.fill(dust2);
+  ctx.fillStyle = "rgba(8,18,6,0.38)"; ctx.fill(shadow);
+  // 甲羅（弾ごとに向きをずらし、飛んだ距離で転がす。状態を増やさないので見た目のためだけの記録は持たない）
+  const shine = new Path2D();
+  for (let k = 0; k < BOULDER_MAX; k++) {
+    if (!bldActive[k]) continue;
+    const x = bldX[k], y = bldY[k];
+    const turn = ((k * 2.4 + bldTravel[k] * SHELL_ROLL_PER_PX) % TAU) / TAU;
+    const frame = Math.floor(turn * SHELL_SPRITE_ANGLES) % SHELL_SPRITE_ANGLES;
+    ctx.drawImage(sheet, frame * cell, 0, cell, cell, x - size / 2, y - size / 2, size, size);
+    shine.moveTo(x - 2.8 + 2.2, y - 3.2); shine.ellipse(x - 2.8, y - 3.2, 2.2, 1.3, -0.6, 0, TAU);
+  }
+  ctx.fillStyle = "rgba(255,250,220,0.32)"; ctx.fill(shine);
+  ctx.restore();
+}
+
+/** 甲羅弾が当たった所：押す衝撃の輪が広がり、骨板の欠片と棘のかけらが撃った側へ跳ね返って散る */
+function drawShellHitFx(dtFx) {
+  if (shellHitFx.length === 0) return;
+  const sheet = shellSpriteSheet(), cell = shellSheetCell, size = cell / shellSheetScale;
+  ctx.save();
+  let w = 0;
+  for (let n = 0; n < shellHitFx.length; n++) {
+    const f = shellHitFx[n];
+    f.t += dtFx;
+    if (f.t >= SHELL_HIT_LIFE) continue;
+    shellHitFx[w++] = f;
+    if (f.t < SHELL_RING_LIFE) {
+      const lr = 1 - f.t / SHELL_RING_LIFE;   // 残り（1→0）
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = `rgba(235,220,170,${(lr * 0.8).toFixed(3)})`;
+      ctx.lineWidth = 2 * lr + 0.5;
+      ctx.beginPath(); ctx.arc(f.x, f.y, SHELL_RING_R[1] - (SHELL_RING_R[1] - SHELL_RING_R[0]) * lr, 0, Math.PI * 2); ctx.stroke();
+    }
+    const lr = 1 - f.t / SHELL_HIT_LIFE;
+    const travel = (1 - Math.exp(-SHELL_CHIP_DRAG * f.t)) / SHELL_CHIP_DRAG;   // 減速しながら進んだ距離（速さ1あたり）
+    ctx.globalAlpha = Math.min(1, lr * 1.6);
+    for (let i = 0; i < f.chips.length; i++) {
+      const c = f.chips[i];
+      ctx.save();
+      ctx.translate(f.x + Math.cos(c.a) * c.s * travel, f.y + Math.sin(c.a) * c.s * travel);
+      ctx.rotate(c.rot + f.t * 9);
+      ctx.drawImage(sheet, (SHELL_SPRITE_ANGLES + (c.spike ? 1 : 0)) * cell, 0, cell, cell, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  }
+  shellHitFx.length = w;
   ctx.restore();
 }
 
