@@ -79,6 +79,9 @@ ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、�
   届いた絵を `gen_sprite_cloud.py` と同じ仕上げ（透過ならそのまま・緑地は緑抜き・黒地は明るさ抜き → 余白詰め → 長辺px）にして `assets/<ファイル名>` に置き、
   incoming の元の絵を消し、依頼票の見出しの下に `- done: yes`、全部そろえば `- status: received` と log を書く。仕上げた絵は Read で見てから組み込む。
   ゲームに組み込んで master に反映したら `python3 tools/finish_sprite_requests.py done DT-xxx vX.Y.Z`（`- status: done` と log）を同じ反映に入れ、チケットの `imageRequest` を消す。
+  **新しいデザインで3通り（A・B・C）を頼んだときは**、仕上げて見本ページに並べ、チケットを返答待ちにする時点で `imageRequest` を消す（依頼票は `received` のまま）。
+  Shooter が選んで実装待ちに戻したら、ふつうの実装待ちとして拾って選ばれた通りを組み込み、`done` を書く。
+  なぜ：`received` は「Claude の番」に数えられるので、`imageRequest` を残すと選んでもらうのを待つあいだ毎回の定時チェックが同じチケットを拾い直してしまう（12/6 DT-681・DT-682 で気づいた）
   白地・模様の背景などで仕上げられない絵は止めて知らせるので、thread に何を頼み直すかを書いて返答待ちに戻す（ChatGPT への一言も添える）
 - **描き直し**：新しい依頼票 `DT-xxx-2.md` に、描き直す絵の見出しだけを、直してほしい点を `prompt` に足して書き、頭に `- redo-of: DT-xxx` を入れる（`status: open`・log も）。チケットの `imageRequest` を `DT-xxx-2` にする。
   前の依頼票は開け直さない（なぜ：ChatGPT がブランチに置いた前の絵は incoming に残ったままなので、同じ依頼票を開け直すと古い絵を届いたと読んでしまう。依頼票を分ければ incoming のフォルダも分かれる）
