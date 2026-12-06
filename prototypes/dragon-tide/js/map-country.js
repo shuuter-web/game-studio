@@ -2924,7 +2924,7 @@ function placeBackdropGroves(buildings, townMetas, boss, keepLoose) {
 // DT-706（B）: 同じ時代・大きさの家に、形の違う絵を混ぜる（12/6 Shooter「AとB両方です」）
 // 置く場所で形を選ぶ：街道沿い・野道沿いは道に沿って寝かせた長屋（row）、田園の小集落は倉（store）と囲いの家（yard）、町の中は長屋を少し。
 // 体力・経験値・卵・当たりの大きさは今の家と同じで、絵だけが変わる（強さ・釣り合いに響かない）。
-// 絵は時代ごとに ChatGPT に依頼票で頼んでいる（assets/requests/DT-706.md）。絵の届いていない時代は今の絵のまま（render-buildings.js の HOUSE_VARIANT_ERAS_WITH_ART）。
+// 絵は時代ごとに ChatGPT に依頼票で頼んだ（assets/requests/DT-706.md・12/6 に8時代×3種がそろった）。読み込む時代は render-sprites.js の HOUSE_VARIANT_ERAS_WITH_ART。
 // どの家をどの形にするかは位置から決める（ゲームの乱数を引かない。地図・敵の並びを変えないため）
 // =====================================================================
 const HOUSE_VARIANT_SHARE = {
