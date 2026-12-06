@@ -676,15 +676,18 @@ code{font-size:12px}
 <strong>B 建物の形を増やす</strong>：同じ時代・同じ大きさの家に、形の違う絵を2〜3種混ぜる（石器なら長屋・高床の倉・家畜囲い、中世なら長屋・納屋・見張り塔のように時代ごと）。置く場所で選ぶ：街道沿い・野道沿いは道に沿って寝かせた長屋、田園の小集落は倉と囲い、町は長屋を少し。強さ・経験値・卵は今の家と同じ（絵だけ）。絵は 8時代×3種＝24枚を ChatGPT に頼む。<br>
 <strong>C 集落の型を増やす</strong>（DT-590 の街道沿いの家並み・隠れ里の続き）：撃たない埋め草の置き方に、川岸の家並み（大河の両岸に沿って）と、街道の分かれ目の宿場（目印の建物と、道を囲む2〜3列の家の塊）を足す。壊す建物の数が増え、線で薙ぐと並びごと崩れる場所が増える。</p>
 </section>
-<section id="dt705"><h2>亀竜の甲羅弾の見た目（12/6 DT-705・まだゲームに入れていない）</h2><p class="d">Shooter「いい感じにできますか。効果はいいので見た目だけです」。亀竜（Tortoise Dragon）の主攻撃「甲羅弾」の<strong>見た目だけ</strong>を3通り（A・B・C）にしました。弾の大きさ（当たりの半径8）・速さ（毎秒120）・連射（0.45秒）・射程（狙う200・飛ぶ300）・押す強さはどれも今のまま。
-下の4枚はゲームと同じ寸法（2倍に拡大して表示）・同じ速さで、亀竜3匹（ゲームの絵・翼つき。尻尾は省略）が家へ甲羅弾を撃ち続ける所です。当たった家が揺れるのは今のゲームと同じ（押す）。</p>
+<section id="dt705"><h2>亀竜の甲羅弾の見た目（12/6 DT-705・まだゲームに入れていない）</h2><p class="d">Shooter「いい感じにできますか。効果はいいので見た目だけです」→ 12/6 13:04「コンセプトとしてはAの亀竜の甲羅と同じ、がいいのですがA案は実際にはそうなっておらず、いわゆる亀の甲羅の亀甲模様に見えます。亀竜の甲羅は特に六角模様ではなく、鎧竜の甲羅なので、そのようにお願いします」。
+前の A（六角の甲板）をやめ、亀竜の絵の背中（下の右）をそのまま小さくした<strong>鎧竜の甲羅</strong>の1通りに直しました（B・C は消しました）。弾の大きさ（当たりの半径8）・速さ（毎秒120）・連射（0.45秒）・射程（狙う200・飛ぶ300）・押す強さは今のまま。
+下の2枚はゲームと同じ寸法（2倍に拡大して表示）・同じ速さで、亀竜3匹（ゲームの絵・翼つき。尻尾は省略）が家へ甲羅弾を撃ち続ける所です。当たった家が揺れるのは今のゲームと同じ（押す）。</p>
 <div class="row" id="dt705row">
 <figure><canvas data-v="now"></canvas><figcaption><strong>いま</strong>：暗い緑の丸に黒い縁・左上に白緑のつや・後ろに薄い丸1つ。当たると橙の火花（ほかの弾と同じ汎用の火花）。のっぺりした玉で、亀や甲羅らしさが無い</figcaption></figure>
-<figure><canvas data-v="A"></canvas><figcaption><strong>A 鎧の甲羅</strong>：亀竜の背と同じ模様の甲羅（オリーブの甲板を六角に区切り、真ん中は金の甲板・縁に骨色の鋲）。転がるようにゆっくり回り、下に影・後ろに薄い土ぼこり。当たると甲羅の欠片が散って、押す衝撃の輪が広がる</figcaption></figure>
-<figure><canvas data-v="B"></canvas><figcaption><strong>B 棘のこぶ</strong>：鎧竜の尻尾の先のこぶのような、骨色の棘が周りに生えた茶色の塊。ごろごろ転がり、影は濃く大きく＝重さを出す。当たると茶色の土煙が広がる</figcaption></figure>
-<figure><canvas data-v="C"></canvas><figcaption><strong>C 光る翡翠の甲羅</strong>：明るい翡翠色の甲羅に光る筋、まわりに緑のにじみと残像。当たると緑の輪が光る。数が多いと画面がいちばんにぎやかになる</figcaption></figure>
+<figure><canvas data-v="A"></canvas><figcaption><strong>案 鎧竜の甲羅</strong>：亀竜の背中と同じ作り。オリーブの丸い骨板（それぞれに骨色の楕円の鋲）が並び、真ん中の背筋に骨色の矢じり形の板が縦に連なって金色にほんのり光り、縁から骨色の棘が突き出す。六角の区切りは無し。転がるようにゆっくり回り、下に影・後ろに薄い土ぼこり。当たると骨板の欠片と棘のかけらが散って、押す衝撃の輪が広がる</figcaption></figure>
 </div>
-<p class="d">どれも絵は描画のコードで描く（画像は増やさない）。ゲームに入れるときは、弾の絵を回転の角度ごとに小さな下絵へ描きためて貼るだけにする（甲羅弾は群れが多いと一度に百発以上飛ぶので、1発ごとに線を引き直さない）。</p>
+<div class="row" id="dt705zoom">
+<figure><canvas width="240" height="240" style="border-radius:8px"></canvas><figcaption>案の弾を拡大（ゲームでは半径8）</figcaption></figure>
+<figure><img src="assets/dragon_tortoise_body.png" alt="" style="height:240px;width:auto;background:#262626;border-radius:8px"><figcaption>亀竜の絵（ゲームの絵そのまま）。弾はこの背中の骨板・鋲・背筋の矢じり板・金の光・縁の棘を写した</figcaption></figure>
+</div>
+<p class="d">絵は描画のコードで描く（画像は増やさない）。ゲームに入れるときは、弾の絵を回転の角度ごとに小さな下絵へ描きためて貼るだけにする（甲羅弾は群れが多いと一度に百発以上飛ぶので、1発ごとに線を引き直さない）。図鑑に甲羅弾の絵があれば同じ描き方にそろえる。</p>
 <script>
 (() => {
   "use strict";
@@ -703,6 +706,39 @@ code{font-size:12px}
   // ---- 弾の描き方（いま・A・B・C）----
   const TAU = Math.PI * 2;
   function circle(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, TAU); }
+  // 鎧竜の甲羅（亀竜の絵 assets/dragon_tortoise_body.png の背中を半径8に縮めたもの）。
+  // 六角の亀甲にしないこと（12/6 Shooter「亀竜の甲羅は特に六角模様ではなく、鎧竜の甲羅」）：
+  // 丸い骨板＋骨色の楕円の鋲・背筋の矢じり板と金の光・縁の棘、の3つで絵と同じに見せる。色は絵から拾った。
+  function drawArmorShell(g) {
+    const OUT = "#1c1608", BONE = "#ecdcae", BONE_SHADE = "#b0905f";
+    // 縁の棘（絵の脇腹の棘と同じ骨色。回すと縁の棘がよく見える）
+    for (let i = 0; i < 9; i++) {
+      const a = (i + 0.5) / 9 * TAU, w = 0.2;
+      g.beginPath(); g.moveTo(Math.cos(a - w) * 6.6, Math.sin(a - w) * 6.6); g.lineTo(Math.cos(a) * 9.8, Math.sin(a) * 9.8);
+      g.lineTo(Math.cos(a + w) * 6.6, Math.sin(a + w) * 6.6); g.closePath();
+      g.fillStyle = BONE; g.fill(); g.strokeStyle = OUT; g.lineWidth = 0.4; g.stroke();
+    }
+    // 甲羅の地（骨板のすき間の暗いオリーブ）
+    g.beginPath(); g.ellipse(0, 0, 7.6, 8, 0, 0, TAU); g.fillStyle = "#56562a"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.1; g.stroke();
+    // 背筋の金の光（絵の背筋のまわりの橙の光）
+    const glow = g.createLinearGradient(-4, 0, 4, 0);
+    glow.addColorStop(0, "rgba(225,150,40,0)"); glow.addColorStop(0.5, "rgba(235,165,55,0.5)"); glow.addColorStop(1, "rgba(225,150,40,0)");
+    g.fillStyle = glow; g.beginPath(); g.ellipse(0, 0, 3.2, 7.2, 0, 0, TAU); g.fill();
+    // 両脇の丸い骨板（それぞれに骨色の楕円の鋲）
+    const plates = [[-4.3, -4.1, 1.8], [-5.1, -0.1, 2.0], [-4.3, 3.9, 1.8], [4.3, -4.1, 1.8], [5.1, -0.1, 2.0], [4.3, 3.9, 1.8], [-2.2, -6.4, 1.3], [2.2, -6.4, 1.3], [-2.2, 6.3, 1.3], [2.2, 6.3, 1.3]];
+    for (const [x, y, r] of plates) {
+      g.beginPath(); g.ellipse(x, y, r, r * 1.05, 0, 0, TAU);
+      g.fillStyle = "#7d7434"; g.fill(); g.strokeStyle = "#2c2a10"; g.lineWidth = 0.5; g.stroke();
+      g.beginPath(); g.ellipse(x - 0.15, y + 0.1, r * 0.4, r * 0.56, 0, 0, TAU); g.fillStyle = BONE_SHADE; g.fill();
+      g.beginPath(); g.ellipse(x - 0.3, y - 0.15, r * 0.28, r * 0.42, 0, 0, TAU); g.fillStyle = BONE; g.fill();
+    }
+    // 背筋の矢じり形の骨板（絵の真ん中の縦の列）
+    for (const y of [-4.2, -0.6, 3.0]) {
+      g.beginPath();
+      g.moveTo(0, y - 2.2); g.lineTo(1.7, y + 0.5); g.lineTo(1.0, y + 1.3); g.lineTo(0, y + 0.7); g.lineTo(-1.0, y + 1.3); g.lineTo(-1.7, y + 0.5); g.closePath();
+      g.fillStyle = "#dcbd84"; g.fill(); g.strokeStyle = "#3a2a10"; g.lineWidth = 0.45; g.stroke();
+    }
+  }
   const BULLET = {
     now(g, b) {   // js/render-dragon-attacks.js の drawBoulders と同じ
       const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
@@ -717,51 +753,11 @@ code{font-size:12px}
       g.fillStyle = "rgba(205,190,140,0.16)"; circle(g, b.x - ux * 9, b.y - uy * 9 + 2, 4.2); g.fill();
       g.fillStyle = "rgba(205,190,140,0.09)"; circle(g, b.x - ux * 16, b.y - uy * 16 + 2, 3.2); g.fill();
       // 影（右下に少しずらす＝地面に重く乗っている）
-      g.fillStyle = "rgba(8,18,6,0.38)"; g.beginPath(); g.ellipse(b.x + 1.8, b.y + 3, 8, 6.2, 0, 0, TAU); g.fill();
+      g.fillStyle = "rgba(8,18,6,0.38)"; g.beginPath(); g.ellipse(b.x + 1.8, b.y + 3, 8.4, 6.6, 0, 0, TAU); g.fill();
       g.save(); g.translate(b.x, b.y); g.rotate(b.spin + b.age * 4.2);
-      g.fillStyle = "#4a6328"; circle(g, 0, 0, 8); g.fill(); g.strokeStyle = "#1f2c0e"; g.lineWidth = 1.2; g.stroke();
-      const gr = g.createRadialGradient(-2, -2, 0.5, 0, 0, 6.6); gr.addColorStop(0, "#9bb554"); gr.addColorStop(1, "#56702c");
-      g.fillStyle = gr; circle(g, 0, 0, 6.5); g.fill();
-      // 甲板の区切り：真ん中の六角から縁へ6本
-      g.strokeStyle = "#2b3c14"; g.lineWidth = 0.8; g.beginPath();
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.moveTo(Math.cos(a) * 2.7, Math.sin(a) * 2.7); g.lineTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5); }
-      g.stroke();
-      g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g[i ? "lineTo" : "moveTo"](Math.cos(a) * 2.7, Math.sin(a) * 2.7); } g.closePath();
-      g.fillStyle = "#d4a845"; g.fill(); g.stroke();
-      g.fillStyle = "#ebdfb2"; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; circle(g, Math.cos(a) * 7.25, Math.sin(a) * 7.25, 0.85); g.fill(); }
+      drawArmorShell(g);
       g.restore();
-      g.fillStyle = "rgba(255,255,225,0.42)"; g.beginPath(); g.ellipse(b.x - 2.6, b.y - 3, 2.4, 1.5, -0.6, 0, TAU); g.fill();
-    },
-    B(g, b) {
-      g.fillStyle = "rgba(6,10,4,0.5)"; g.beginPath(); g.ellipse(b.x + 2.6, b.y + 4, 9.5, 7, 0, 0, TAU); g.fill();
-      g.save(); g.translate(b.x, b.y); g.rotate(b.spin + b.age * 6);
-      g.fillStyle = "#e3d4a2"; g.strokeStyle = "#6b5a34"; g.lineWidth = 0.8;
-      for (let i = 0; i < 7; i++) {
-        const a = i / 7 * TAU, s = 0.32;
-        g.beginPath(); g.moveTo(Math.cos(a - s) * 6.4, Math.sin(a - s) * 6.4); g.lineTo(Math.cos(a) * 10.5, Math.sin(a) * 10.5);
-        g.lineTo(Math.cos(a + s) * 6.4, Math.sin(a + s) * 6.4); g.closePath(); g.fill(); g.stroke();
-      }
-      const gr = g.createRadialGradient(-2.4, -2.4, 0.5, 0, 0, 7.6); gr.addColorStop(0, "#a8956a"); gr.addColorStop(1, "#56482a");
-      g.fillStyle = gr; circle(g, 0, 0, 7.4); g.fill(); g.strokeStyle = "#2a2212"; g.lineWidth = 1.2; g.stroke();
-      g.fillStyle = "#43381f"; for (const [x, y] of [[2.6, 1.2], [-2.2, 2.8], [-0.4, -3]]) { circle(g, x, y, 1.5); g.fill(); }
-      g.restore();
-      g.fillStyle = "rgba(255,245,215,0.38)"; circle(g, b.x - 2.6, b.y - 2.8, 1.8); g.fill();
-    },
-    C(g, b) {
-      const sp = Math.hypot(b.vx, b.vy) || 1, ux = b.vx / sp, uy = b.vy / sp;
-      g.save(); g.globalCompositeOperation = "lighter";
-      for (const [d, a] of [[5, 0.22], [10, 0.13], [15, 0.07]]) { g.fillStyle = `rgba(110,240,140,${a})`; circle(g, b.x - ux * d, b.y - uy * d, 7); g.fill(); }
-      const glow = g.createRadialGradient(b.x, b.y, 3, b.x, b.y, 15); glow.addColorStop(0, "rgba(130,255,160,0.38)"); glow.addColorStop(1, "rgba(130,255,160,0)");
-      g.fillStyle = glow; circle(g, b.x, b.y, 15); g.fill();
-      g.restore();
-      g.save(); g.translate(b.x, b.y); g.rotate(b.spin + b.age * 5);
-      g.fillStyle = "#2fae5a"; circle(g, 0, 0, 8); g.fill(); g.strokeStyle = "#0d5a2a"; g.lineWidth = 1.2; g.stroke();
-      g.strokeStyle = "#c8ffd6"; g.lineWidth = 0.9; g.beginPath();
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; g.moveTo(Math.cos(a) * 2.6, Math.sin(a) * 2.6); g.lineTo(Math.cos(a) * 6.6, Math.sin(a) * 6.6); }
-      for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU; g[i ? "lineTo" : "moveTo"](Math.cos(a) * 2.6, Math.sin(a) * 2.6); }
-      g.stroke();
-      g.restore();
-      g.fillStyle = "rgba(255,255,255,0.6)"; circle(g, b.x - 2.6, b.y - 2.8, 1.6); g.fill();
+      g.fillStyle = "rgba(255,250,220,0.32)"; g.beginPath(); g.ellipse(b.x - 2.8, b.y - 3.2, 2.2, 1.3, -0.6, 0, TAU); g.fill();
     },
   };
 
@@ -773,12 +769,7 @@ code{font-size:12px}
       for (let i = 0; i < n; i++) { const a = r() * TAU, s = 80 + r() * 160; p.parts.push({ k: "spark", x: x + (r() - 0.5) * 12, y: y + (r() - 0.5) * 12, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.25 + r() * 0.2, max: 0.3 }); }
     } else if (p.v === "A") {
       p.parts.push({ k: "ring", x, y, life: 0.3, max: 0.3, color: "235,220,170", r0: 6, r1: 22, lw: 2 });
-      for (let i = 0; i < 5; i++) { const a = Math.atan2(uy, ux) + Math.PI + (r() - 0.5) * 2.6, s = 50 + r() * 70; p.parts.push({ k: "chip", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, max: 0.45, rot: r() * TAU }); }
-    } else if (p.v === "B") {
-      for (let i = 0; i < 6; i++) { const a = r() * TAU, s = 18 + r() * 22; p.parts.push({ k: "dust", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5, max: 0.5 }); }
-    } else {
-      p.parts.push({ k: "ring", x, y, life: 0.28, max: 0.28, color: "140,255,170", r0: 6, r1: 26, lw: 3, glow: true });
-      p.parts.push({ k: "flash", x, y, life: 0.12, max: 0.12 });
+      for (let i = 0; i < 6; i++) { const a = Math.atan2(uy, ux) + Math.PI + (r() - 0.5) * 2.6, s = 50 + r() * 70; p.parts.push({ k: i % 3 === 2 ? "spike" : "chip", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, max: 0.45, rot: r() * TAU }); }
     }
   }
   function drawParts(g, p, dt) {
@@ -789,9 +780,8 @@ code{font-size:12px}
       if (q.vx !== undefined) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; }
       if (q.k === "spark") { const l = Math.max(0, lr); g.fillStyle = `rgba(255,${(180 * l) | 0},40,${Math.min(1, l).toFixed(3)})`; circle(g, q.x, q.y, 1.5 + l * 2); g.fill(); }
       else if (q.k === "ring") { g.save(); if (q.glow) g.globalCompositeOperation = "lighter"; g.strokeStyle = `rgba(${q.color},${(lr * 0.8).toFixed(3)})`; g.lineWidth = q.lw * lr + 0.5; circle(g, q.x, q.y, q.r1 - (q.r1 - q.r0) * lr); g.stroke(); g.restore(); }
-      else if (q.k === "chip") { q.rot += dt * 9; g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, lr * 1.6); g.fillStyle = "#6c8a34"; g.beginPath(); g.moveTo(-2.2, -1.6); g.lineTo(2.4, -1); g.lineTo(0.2, 2.2); g.closePath(); g.fill(); g.fillStyle = "#ebdfb2"; circle(g, 0.2, -0.4, 0.6); g.fill(); g.restore(); }
-      else if (q.k === "dust") { g.fillStyle = `rgba(140,122,86,${(lr * 0.5).toFixed(3)})`; circle(g, q.x, q.y, 3 + (1 - lr) * 6); g.fill(); }
-      else if (q.k === "flash") { g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = `rgba(200,255,210,${(lr * 0.7).toFixed(3)})`; circle(g, q.x, q.y, 10); g.fill(); g.restore(); }
+      else if (q.k === "chip") { q.rot += dt * 9; g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, lr * 1.6); g.fillStyle = "#7d7434"; g.strokeStyle = "#1c1608"; g.lineWidth = 0.5; g.beginPath(); g.ellipse(0, 0, 2.2, 1.8, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = "#ecdcae"; g.beginPath(); g.ellipse(0, 0, 0.8, 1, 0, 0, TAU); g.fill(); g.restore(); }
+      else if (q.k === "spike") { q.rot += dt * 9; g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.globalAlpha = Math.min(1, lr * 1.6); g.fillStyle = "#ecdcae"; g.strokeStyle = "#1c1608"; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-1, 1.2); g.lineTo(0, -2.6); g.lineTo(1, 1.2); g.closePath(); g.fill(); g.stroke(); g.restore(); }
     }
   }
 
@@ -867,6 +857,9 @@ code{font-size:12px}
   }
   const panels = [...document.querySelectorAll("#dt705row canvas")].map(makePanel);
   for (const p of panels) { p.cv.style.width = "100%"; p.cv.style.maxWidth = W * ZOOM + "px"; p.cv.style.borderRadius = "8px"; p.cv.style.aspectRatio = W + " / " + H; }
+  // 拡大の1枚（止めて描く。絵と見比べるため）
+  const zoomCv = document.querySelector("#dt705zoom canvas");
+  if (zoomCv) { const zg = zoomCv.getContext("2d"); zg.fillStyle = "#33502c"; zg.fillRect(0, 0, 240, 240); zg.setTransform(11, 0, 0, 11, 120, 120); drawArmorShell(zg); }
   let last = 0;
   function frame(now) {
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
