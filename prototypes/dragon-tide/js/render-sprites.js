@@ -298,6 +298,49 @@ const ENEMY_IMAGE_SOURCES = {
   splitter_small: "assets/mover_splitter_small.png",
 };
 
+// 案帳 DT-680: 地域ごとの首都の絵と、陥落した首都（廃墟）の絵（ChatGPT の依頼票 DT-680）。
+// 地域の id（STAGE_SHAPES の id）→ { alive, ruin }。ここに無い地域は今までどおり（城の絵 citadel・廃墟は building_ruin）。
+// 同心円の城塞都市は城の絵（citadel・輪を回す）がこの地域のために描かれたものなので、廃墟だけ持つ。
+// 首都を自分の絵で持つ地域（軌道・荒地・剣の道の国など）は drawBossCitadel が先に分かれるので載せない。
+// 1枚が 300KB 前後と重いので、全地域ぶんを起動時に読まず、その地域で初めて要ったときに読む（regionCapitalImage）
+const CAPITAL_IMAGE_SOURCES = {
+  continent: { alive: "assets/capital_continent.png", ruin: "assets/capital_continent_ruin.png" },
+  riverline: { alive: "assets/capital_riverline.png", ruin: "assets/capital_riverline_ruin.png" },
+  citadel:   {                                         ruin: "assets/capital_citadel_ruin.png" },
+  frontline: { alive: "assets/capital_frontline.png", ruin: "assets/capital_frontline_ruin.png" },
+  sanctuary: { alive: "assets/capital_sanctuary.png", ruin: "assets/capital_sanctuary_ruin.png" },
+  heroland:  { alive: "assets/capital_heroland.png",  ruin: "assets/capital_heroland_ruin.png" },
+  skyland:   { alive: "assets/capital_skyland.png",   ruin: "assets/capital_skyland_ruin.png" },
+  beacon:    { alive: "assets/capital_beacon.png",    ruin: "assets/capital_beacon_ruin.png" },
+  plateau:   { alive: "assets/capital_plateau.png",   ruin: "assets/capital_plateau_ruin.png" },
+  bombland:  { alive: "assets/capital_bombland.png",  ruin: "assets/capital_bombland_ruin.png" },
+  asteroids: { alive: "assets/capital_asteroids.png", ruin: "assets/capital_asteroids_ruin.png" },
+};
+// 首都の絵を描く幅（首都の半径に掛ける）。城の絵（ENEMY_SPRITE_META.citadel.drawScale）と同じ大きさにそろえ、
+// 陥落した首都の絵も同じ大きさで描く（同じ形のまま崩れた姿なので、廃墟だけ小さくすると別の物に見える）
+const CAPITAL_DRAW_SCALE = 3.45;
+// 読み始めた首都の絵（src → HTMLImageElement）。読み終わる前は complete が false
+const capitalImageCache = {};
+
+/**
+ * 今の地域の首都の絵（kind は "alive" か "ruin"）。その地域の絵が無い・まだ読めていないときは null（呼ぶ側は今までの絵で描く）。
+ * 初めて呼ばれたときに読み始める。ヘッドレス（Image が無い）では常に null
+ */
+function regionCapitalImage(kind) {
+  const shape = STAGE_SHAPES[worldShape];
+  const sources = shape ? CAPITAL_IMAGE_SOURCES[shape.id] : null;
+  const src = sources ? sources[kind] : null;
+  if (!src || typeof Image === "undefined") return null;
+  let img = capitalImageCache[src];
+  if (!img) {
+    img = new Image();
+    img.onerror = () => console.error(`[DragonTide] 首都の絵のロードに失敗しました: ${src}`);
+    img.src = src;
+    capitalImageCache[src] = img;
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
 // v0.9: 建物スプライト（Gemini生成・無彩色→ステージ色でティントして使う）
 // tiny/small→small、medium→medium、large/首都→large を充当。城壁・ボスは対象外。
 const BUILDING_IMAGE_SOURCES = {

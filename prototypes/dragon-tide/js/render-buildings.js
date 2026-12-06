@@ -274,8 +274,15 @@ function drawSettlementOnLayer(bctx, settlement) {
   // v0.9.1: 陥落建物は廃墟スプライト（城壁セグメントだけは従来の瓦礫ベクター）
   const ruinImg    = (settlement.fallen && !settlement._isWall) ? buildingImages.ruin : null;
   const usedSprite = !!tinted || !!ruinImg;
+  // 案帳 DT-680: 陥落した首都は、その地域の首都が崩れた絵（あれば）。立っていたときと同じ大きさ・向きで描く
+  const capitalRuinImg = (settlement.fallen && settlement.isBoss) ? regionCapitalImage("ruin") : null;
 
-  if (ruinImg) {
+  if (capitalRuinImg) {
+    const drawW = settlement.radius * CAPITAL_DRAW_SCALE;
+    const drawH = drawW * capitalRuinImg.naturalHeight / capitalRuinImg.naturalWidth;
+    bctx.globalAlpha = 1;
+    drawImageMip(bctx, capitalRuinImg, settlement.wx - drawW / 2, settlement.wy - drawH / 2, drawW, drawH);
+  } else if (ruinImg) {
     // v0.11.1: 廃墟のサイズは建物とほぼ同等（×2.2）。密集市街でも
     // 廃墟同士が融合して灰色の塊に見えないよう、元建物より小さめに抑える。
     const drawW = settlement.radius * 2.2;

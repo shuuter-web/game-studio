@@ -307,8 +307,17 @@ function drawBossCitadel() {
   if (boss._queenFlower) return;   // v3.147.0（案帳 DT-339）: 女王花の芯は花びらの上に描く（drawFlowerUnder → drawQueenFlower）
   if (boss._crabSub) return;       // v3.169.0（案帳 DT-293）: 海に潜っている城ヤドカリは描かない（波紋と泡は drawBeachBoss）
   if (boss._mushBoss) { drawMushBoss(boss); return; }   // v3.134.0（案帳 DT-554）: 倒れた後も灰色にしぼんだ笠を描く   // v3.126.0（DT-535 手直し）   // v3.81.0: 倒れたら岩の山（crumbleRockGiant）だけが残る
+  // 案帳 DT-680: 陥落した首都の絵は落ちた瞬間に建物の層へ焼くので、立っているうちに読み始めておく
+  regionCapitalImage("ruin");
   if (boss.fallen) return;
   if (worldShape === SHAPE_METRO && drawMetroTower(boss)) return;   // v3.22.0: 首都は巨大な高層ビル
+  // 案帳 DT-680: 地域ごとの首都の絵。読み終わるまでは何も重ねない（一瞬だけ城の絵が出て入れ替わるのを避ける）
+  const shape = STAGE_SHAPES[worldShape];
+  if (shape && CAPITAL_IMAGE_SOURCES[shape.id] && CAPITAL_IMAGE_SOURCES[shape.id].alive) {
+    const capitalImg = regionCapitalImage("alive");
+    if (capitalImg) drawRegionCapital(boss, capitalImg);
+    return;
+  }
   const img = enemyImages.citadel;
   if (!img) return;
 
@@ -342,6 +351,24 @@ function drawBossCitadel() {
   } else {
     ctx.drawImage(img, offX, offY, drawW, drawH);
   }
+  ctx.restore();
+}
+
+/**
+ * 案帳 DT-680: 地域ごとの首都の絵を描く。城の絵と同じ大きさ・同じ脈動で、輪は回さない
+ * （城の絵の輪を回す演出は同心円の城壁の絵のためのもので、ほかの地域の絵は輪に分かれていないため）。
+ */
+function drawRegionCapital(boss, img) {
+  const drawW = boss.radius * CAPITAL_DRAW_SCALE;
+  const drawH = drawW * img.naturalHeight / img.naturalWidth;
+  const bounds = getViewBoundsWorld(Math.max(drawW, drawH));
+  if (boss.wx < bounds.minX || boss.wx > bounds.maxX ||
+      boss.wy < bounds.minY || boss.wy > bounds.maxY) return;
+  const pulse = 1 + 0.02 * Math.sin(breathTime * 2);
+  ctx.save();
+  ctx.translate(boss.wx, boss.wy);
+  ctx.scale(pulse, pulse);
+  drawImageMip(ctx, img, -drawW / 2, -drawH / 2, drawW, drawH);
   ctx.restore();
 }
 

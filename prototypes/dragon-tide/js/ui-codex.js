@@ -488,6 +488,20 @@ function codexCapitalFireRates() {
             dps: shotHitDamage(k, p.projectileDamage) / p.projectileInterval }];
 }
 
+/**
+ * 案帳 DT-680: 地域ごとの首都の絵を小さく並べる（図鑑の絵はゲームの中と同じにする決まり・DT-693）。
+ * 城の絵の地域（同心円の城塞都市）は城の絵。名前は絵に重ねた title（指を置くと出る）
+ */
+function codexRegionCapitalsHtml() {
+  const thumbs = STAGE_SHAPES.map((shape, index) => {
+    const sources = CAPITAL_IMAGE_SOURCES[shape.id];
+    if (!sources) return "";
+    const src = sources.alive ?? ENEMY_IMAGE_SOURCES.citadel;
+    return `<img class="cx-capital" src="${src}" alt="" title="${STRINGS.shapeNames[index] ?? shape.id}">`;
+  }).join("");
+  return `<div class="cx-stat">地域ごとの首都：</div><div class="cx-capitals">${thumbs}</div>`;
+}
+
 /** DPS の1項目（interval: 0＝触れている間・-1＝間隔の表示なし。once＝間隔の無い1回の威力。note＝傷の無い攻撃の説明） */
 function codexDpsPart(r) {
   if (r.note) return r.note;
@@ -1014,6 +1028,7 @@ function codexBuildingHtml() {
         codexPowerHtml(codexCapitalPowers(), "enemy") +
         `<div class="cx-stat">射程 ${BOSS_ATTACK_RADIUS} ／ 衝撃波 半径${BOSS_NOVA_RADIUS}</div>` +
         codexEnemyDpsHtml(codexCapitalFireRates()) +
+        codexRegionCapitalsHtml() +
       `</div>` +
     `</div></div>`;
 
