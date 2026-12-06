@@ -20,13 +20,9 @@ function storyEgg(line) {
 /** 物語の文に入れる竜種の名前（v3.279.0・DT-633: 言語で替える） */
 function storySpeciesName() { return SPECIES_DEFS[flockSpecies] ? speciesName(SPECIES_DEFS[flockSpecies]) : ""; }
 
-/** ステージ開始の一文：［時代］と［人間の強欲＋竜の怒り］の2段。 */
+/** ステージ開始の一文（v3.328.0・DT-709: 時代・竜種ごとの2段の文をやめ、「奪われ続けてきた竜卵◎を取り戻せ」の1行だけにした） */
 function stageStartStoryLines() {
-  const era = Math.max(0, Math.min(STRINGS.storyEraOpen.length - 1, runStageIndex));
-  // v3.14.4: 1段目＝卵が文明に何をもたらしたか。2段目＝［卵の力に目が眩み取りすぎた人間］＋［竜種の怒り］の1文。
-  // 卵の在処の文は外した（Shooter指示）
-  const species = STRINGS.storySpeciesOpen[flockSpecies] ?? STRINGS.storySpeciesFallback;
-  return [STRINGS.storyEraOpen[era], STRINGS.storyGreedLine(STRINGS.storyEraGreed[era], species)].map(storyEgg);
+  return [storyEgg(STRINGS.storyStageStart)];
 }
 
 /** ステージクリアの一文：その文明の滅亡だけ（v3.14.4: 次の時代の予兆は外した）。clearedIdx はクリアしたステージ。 */
@@ -57,7 +53,16 @@ function renderStageStory(lines) {
   for (const l of lines) {
     const div = document.createElement("div");
     div.className = "story-line";
-    div.textContent = l;
+    // v3.328.0（DT-709）: {eggIcon} はゲームの卵の見た目（drawEggs の金の丸）を文字の並びの中に描く。文字は textContent のまま入れる
+    l.split("{eggIcon}").forEach((part, index) => {
+      if (index > 0) {
+        const egg = document.createElement("span");
+        egg.className = "story-egg";
+        egg.setAttribute("aria-hidden", "true");
+        div.append(egg);
+      }
+      div.append(part);
+    });
     stageEpitaphEl.append(div);
   }
 }

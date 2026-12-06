@@ -59,138 +59,140 @@ const STRINGS = {
   eraNames: ["", "STONE AGE", "ANCIENT ERA", "MEDIEVAL AGE", "MODERN FORTRESS", "INDUSTRIAL AGE", "ELECTRIC AGE", "GREAT WAR", "FINAL DOMINION"],
   difficultyLabel: "難しさ",
   // 文中の時代は英字の時代名を出さず、地域ごとの言い方にする（11/22 手直し）。
-  // 時代 I〜II・III〜IV・V〜VI・VII〜VIII の4段で { title: 段の呼び名, lore: 暮らしぶり }
+  // 時代 I〜II・III〜IV・V〜VI・VII〜VIII の4段で { title: 段の呼び名, lore: その国が竜卵を何に使っているか }
+  // v3.328.0（案帳 DT-709・12/6 Shooter「その国が竜卵を何に利用しているか、を主に記載し」）: lore は暮らしぶりから卵の使い道に書き換えた。
+  // {egg} は竜卵（UFO の群れなら星卵。run-story.js の storyEgg で置き換える）。英語は下の ERA_LORE_EN
   eraLore: {
     continent: [
-      { title: "畑の村々", lore: "平野に畑が拓かれ、村と村を土の道がつなぐ。" },
-      { title: "街道の王国", lore: "街道に石が敷かれ、王の城下に市が立つ。" },
-      { title: "煙突の平野", lore: "畑の向こうに煙突が並び、街道を蒸気の車が行き交う。" },
-      { title: "地平の大国", lore: "平野の果てまで街が続き、国じゅうが一つの都のようだ。" },
+      { title: "畑の村々", lore: "{egg}を畑に埋め、凶作の年にも実りを絶やさない。" },
+      { title: "街道の王国", lore: "{egg}を市で売り買いし、街道の王はその税で肥えた。" },
+      { title: "煙突の平野", lore: "{egg}の熱で蒸気の車を走らせ、平野じゅうに街を広げた。" },
+      { title: "地平の大国", lore: "{egg}を国じゅうの街に配り、地平の果てまで灯りをともす。" },
     ],
     riverline: [
-      { title: "川辺の集落", lore: "葦の舟で漁をし、岸辺に小屋を連ねて暮らす。" },
-      { title: "水運の都", lore: "帆船が川を上り下りし、岸の街は交易で栄える。" },
-      { title: "蒸気船の川", lore: "水車と蒸気船が川を埋め、岸には工場が並ぶ。" },
-      { title: "眠らない川岸", lore: "両岸を灯りが埋め、川は鉄の橋で幾重にも結ばれた。" },
+      { title: "川辺の集落", lore: "{egg}を舟の舳先に祀り、川の恵みが尽きぬよう祈る。" },
+      { title: "水運の都", lore: "{egg}を帆船に積み、川を上り下りして諸国へ売りさばく。" },
+      { title: "蒸気船の川", lore: "{egg}の熱で蒸気船を動かし、岸に工場を並べた。" },
+      { title: "眠らない川岸", lore: "{egg}から引いた力で、両岸の灯りを夜通し燃やしている。" },
     ],
     citadel: [
-      { title: "柵の輪", lore: "木の柵を輪にめぐらせ、その内に身を寄せ合って暮らす。" },
-      { title: "石の城壁", lore: "石の城壁が幾重にも築かれ、騎士が門を守る。" },
-      { title: "砲台の輪", lore: "城壁の上に砲台が並び、輪ごとに兵が詰めている。" },
-      { title: "鋼の輪", lore: "城壁は鋼に変わり、中心の都は決して落ちぬと信じられている。" },
+      { title: "柵の輪", lore: "{egg}を輪の中心に埋め、柵の内を守るまじないにする。" },
+      { title: "石の城壁", lore: "{egg}を城壁に塗り込め、石の輪をいっそう固くした。" },
+      { title: "砲台の輪", lore: "{egg}の火で砲弾を焼き、輪ごとの砲台を撃ち続ける。" },
+      { title: "鋼の輪", lore: "{egg}を都の礎に据え、鋼の輪は落ちぬと信じている。" },
     ],
     frontline: [
-      { title: "土塁の国境", lore: "国境に土を盛り、見張りの火を絶やさない。" },
-      { title: "石の長城", lore: "石の長城が山から山へ続き、物見の塔が並ぶ。" },
-      { title: "大砲の長城", lore: "長城に大砲が据えられ、兵舎が壁沿いに連なる。" },
-      { title: "鉄の要塞線", lore: "長城は鉄の要塞線となり、国境は夜も眠らない。" },
+      { title: "土塁の国境", lore: "{egg}の火を見張りの火に分け、国境の火を絶やさない。" },
+      { title: "石の長城", lore: "{egg}を物見の塔に据え、山の向こうの気配を探る。" },
+      { title: "大砲の長城", lore: "{egg}を砕いて火薬に混ぜ、長城の大砲を撃ち続ける。" },
+      { title: "鉄の要塞線", lore: "{egg}の力で鉄の要塞線を動かし、国境は夜も眠らない。" },
     ],
     forest: [
-      { title: "木陰の集落", lore: "狩りと木の実で暮らし、集落は木陰に溶けている。" },
-      { title: "樹上の砦", lore: "大樹の上に砦を組み、森の道を知る者だけが通れる。" },
-      { title: "製材の煙", lore: "森の外縁から木が切られ、製材の煙が上がりはじめた。" },
-      { title: "梢の灯り", lore: "森を残したまま街を広げ、梢の間に灯りがともる。" },
+      { title: "木陰の集落", lore: "{egg}を大樹の根元に埋め、森の恵みを呼ぶ。" },
+      { title: "樹上の砦", lore: "{egg}を樹上の砦に隠し、森の道を守るまじないにする。" },
+      { title: "製材の煙", lore: "{egg}の熱で製材の機械を回し、森を切り拓いていく。" },
+      { title: "梢の灯り", lore: "{egg}を梢に吊るし、森の街の灯りにしている。" },
     ],
     badlands: [
-      { title: "岩を拝む民", lore: "巨岩のふもとに集まり、岩に供え物をして暮らす。" },
-      { title: "岩の神殿", lore: "巨岩を削って神殿を築き、神官が国を治める。" },
-      { title: "石切りの荒地", lore: "巨岩のまわりで石が切り出され、荒地に石畳の道がのびた。" },
-      { title: "岩の要塞", lore: "巨岩をくり抜いて砦とし、荒地は国ごと要塞になった。" },
+      { title: "岩を拝む民", lore: "{egg}を巨岩に供え、岩の神の怒りを鎮める。" },
+      { title: "岩の神殿", lore: "{egg}を神殿の奥に祀り、神官は卵の声で国を治める。" },
+      { title: "石切りの荒地", lore: "{egg}の力で巨岩を切り出し、荒地に石畳を敷く。" },
+      { title: "岩の要塞", lore: "{egg}を岩の要塞の心臓にし、砦を内から固める。" },
     ],
     serpent: [
-      { title: "蛇を祀る部族", lore: "密林の奥で、大蛇に祈りを捧げる部族が暮らす。" },
-      { title: "蛇神の神殿", lore: "石の神殿が密林にそびえ、蛇神の祭りが国を一つにする。" },
-      { title: "密林の街", lore: "密林を切り開いて街が生まれ、川を蒸気船が上る。" },
-      { title: "蛇神の大国", lore: "蛇神の名のもと、密林の国は周りの国々を従えている。" },
+      { title: "蛇を祀る部族", lore: "{egg}を大蛇に捧げ、部族の安らぎを祈る。" },
+      { title: "蛇神の神殿", lore: "{egg}を蛇神の祭壇に積み、祭りのたびに捧げる。" },
+      { title: "密林の街", lore: "{egg}で大蛇を育て、街を守る神の獣にする。" },
+      { title: "蛇神の大国", lore: "{egg}で蛇神を肥やし、周りの国々を従えている。" },
     ],
     mushroom: [
-      { title: "胞子の里", lore: "勝手に増えるキノコを摘んで食べ、霧の中で静かに暮らす。" },
-      { title: "キノコ畑の国", lore: "キノコを畑で育て、その数で国の豊かさを測る。" },
-      { title: "胞子の工場", lore: "胞子を集める工場が建ち、キノコは国じゅうに広がった。" },
-      { title: "胞子の都", lore: "街はキノコと一体になり、どこまでが家かも分からない。" },
+      { title: "胞子の里", lore: "{egg}を苗床にして、キノコを勝手に増やす。" },
+      { title: "キノコ畑の国", lore: "{egg}の殻を畑に撒き、キノコの実りで豊かさを測る。" },
+      { title: "胞子の工場", lore: "{egg}の熱で胞子を育て、キノコを国じゅうに広げた。" },
+      { title: "胞子の都", lore: "{egg}をキノコに抱かせ、街ごと胞子で覆っている。" },
     ],
     flower: [
-      { title: "花摘みの村", lore: "花を摘んで暮らす村。竜をも喰らう花には近づかない。" },
-      { title: "花の王国", lore: "竜を喰らう花を育てる術を覚え、国境を花で守る。" },
-      { title: "温室の国", lore: "ガラスの温室が並び、竜を喰らう花は国の武器になった。" },
-      { title: "花に覆われた大国", lore: "国じゅうが竜を喰らう花に覆われ、竜が来るのを待っている。" },
+      { title: "花摘みの村", lore: "{egg}を花の根元に埋め、竜を喰らう花を養う。" },
+      { title: "花の王国", lore: "{egg}で竜を喰らう花を育て、国境を花で守る。" },
+      { title: "温室の国", lore: "{egg}を温室の花に与え、竜を喰らう花を国の武器にした。" },
+      { title: "花に覆われた大国", lore: "{egg}で国じゅうに花を咲かせ、竜が来るのを待っている。" },
     ],
     // 生まれる側の地域は低い時代では出ないので、低い段は上の段と同じ言い方
     metro: [
-      { title: "車列の街", lore: "鉄の車が昼も夜も絶えず流れ、街は眠ることがない。" },
-      { title: "車列の街", lore: "鉄の車が昼も夜も絶えず流れ、街は眠ることがない。" },
-      { title: "車列の街", lore: "鉄の車が昼も夜も絶えず流れ、街は眠ることがない。" },
-      { title: "摩天楼の大都会", lore: "摩天楼が空を塞ぎ、車列は高架の道まで埋めている。" },
+      { title: "車列の街", lore: "{egg}を燃やして、鉄の車を昼も夜も走らせる。" },
+      { title: "車列の街", lore: "{egg}を燃やして、鉄の車を昼も夜も走らせる。" },
+      { title: "車列の街", lore: "{egg}を燃やして、鉄の車を昼も夜も走らせる。" },
+      { title: "摩天楼の大都会", lore: "{egg}を絞った燃料で、高架の道まで車列を流し続ける。" },
     ],
     railway: [
-      { title: "軌道の国", lore: "坑道のレールは谷を出て国じゅうに延び、人の乗らない列車が休みなく走り続けている。" },
-      { title: "軌道の国", lore: "坑道のレールは谷を出て国じゅうに延び、人の乗らない列車が休みなく走り続けている。" },
-      { title: "軌道の国", lore: "坑道のレールは谷を出て国じゅうに延び、人の乗らない列車が休みなく走り続けている。" },
-      { title: "軌道の網", lore: "軌道は網の目のように国を覆い、列車は誰の命令もなく走る。" },
+      { title: "軌道の国", lore: "{egg}を炉にくべ、人の乗らない列車を休みなく走らせる。" },
+      { title: "軌道の国", lore: "{egg}を炉にくべ、人の乗らない列車を休みなく走らせる。" },
+      { title: "軌道の国", lore: "{egg}を炉にくべ、人の乗らない列車を休みなく走らせる。" },
+      { title: "軌道の網", lore: "{egg}の力で、誰も乗らない列車を国じゅうに走らせる。" },
     ],
     bomb: [
-      { title: "火薬の国", lore: "城壁の内で火薬を練り、丸い爆弾玉を山と積み上げている。" },
-      { title: "火薬の国", lore: "城壁の内で火薬を練り、丸い爆弾玉を山と積み上げている。" },
-      { title: "火薬の国", lore: "城壁の内で火薬を練り、丸い爆弾玉を山と積み上げている。" },
-      { title: "爆弾玉の大国", lore: "爆弾玉は国の誇りとなり、城壁の上から空をにらんでいる。" },
+      { title: "火薬の国", lore: "{egg}を火薬に練り込み、爆弾玉を山と積み上げる。" },
+      { title: "火薬の国", lore: "{egg}を火薬に練り込み、爆弾玉を山と積み上げる。" },
+      { title: "火薬の国", lore: "{egg}を火薬に練り込み、爆弾玉を山と積み上げる。" },
+      { title: "爆弾玉の大国", lore: "{egg}入りの爆弾玉を城壁に並べ、空をにらんでいる。" },
     ],
     asteroids: [
-      { title: "宇宙の首都", lore: "首都を宇宙へ移し、岩塊の漂う空の果てから地上の国土を治めている。" },
-      { title: "宇宙の首都", lore: "首都を宇宙へ移し、岩塊の漂う空の果てから地上の国土を治めている。" },
-      { title: "宇宙の首都", lore: "首都を宇宙へ移し、岩塊の漂う空の果てから地上の国土を治めている。" },
-      { title: "宇宙の首都", lore: "首都を宇宙へ移し、岩塊の漂う空の果てから地上の国土を治めている。" },
+      { title: "宇宙の首都", lore: "{egg}の力で首都を宇宙へ浮かべ、空の果てから地上を治める。" },
+      { title: "宇宙の首都", lore: "{egg}の力で首都を宇宙へ浮かべ、空の果てから地上を治める。" },
+      { title: "宇宙の首都", lore: "{egg}の力で首都を宇宙へ浮かべ、空の果てから地上を治める。" },
+      { title: "宇宙の首都", lore: "{egg}の力で首都を宇宙へ浮かべ、空の果てから地上を治める。" },
     ],
     // 7回目で足した地域
     sanctuary: [
-      { title: "祠の集落", lore: "四方に小さな祠を建て、その内側でだけ安心して眠る。" },
-      { title: "結界の国", lore: "祠と祠を結ぶ結界が国を包み、神官が見回りを絶やさない。" },
-      { title: "結界の砦", lore: "祠は砦に建て替えられ、結界の内に工房の煙が上がる。" },
-      { title: "光の結界", lore: "結界は夜も光り続け、内側の街は昼のように明るい。" },
+      { title: "祠の集落", lore: "{egg}を四方の祠に納め、その内側でだけ眠る。" },
+      { title: "結界の国", lore: "{egg}を祠ごとに据え、卵の力で結界を張る。" },
+      { title: "結界の砦", lore: "{egg}を砦の祠に移し、結界の内で工房を動かす。" },
+      { title: "光の結界", lore: "{egg}の光で結界を夜も輝かせている。" },
     ],
     beach: [
-      { title: "浜の小屋", lore: "大きなヤドカリの背に小屋を載せ、浜を渡り歩いて暮らす。" },
-      { title: "ヤドカリの村", lore: "家を背負ったヤドカリが群れをなし、村は潮とともに浜を移ろう。" },
-      { title: "ヤドカリの町", lore: "石の家までヤドカリに背負わせ、町ごと浜を行き来する。" },
-      { title: "歩く港町", lore: "鉄の家を背負った大ヤドカリが、港町ごと浜を歩いていく。" },
+      { title: "浜の小屋", lore: "{egg}をヤドカリに食わせ、小屋を背負えるほど育てる。" },
+      { title: "ヤドカリの村", lore: "{egg}でヤドカリを育て、村ごと浜を移ろう。" },
+      { title: "ヤドカリの町", lore: "{egg}でヤドカリを肥やし、石の家まで背負わせる。" },
+      { title: "歩く港町", lore: "{egg}で大ヤドカリを育て、港町ごと浜を歩かせる。" },
     ],
     plateau: [
-      { title: "光線の塔の高原", lore: "烽火台は光の塔に建て替えられ、塔の先から光線が放たれる。" },
-      { title: "光線の塔の高原", lore: "烽火台は光の塔に建て替えられ、塔の先から光線が放たれる。" },
-      { title: "光線の塔の高原", lore: "烽火台は光の塔に建て替えられ、塔の先から光線が放たれる。" },
-      { title: "光の網の高原", lore: "塔と塔を光線の網が結び、高原の空は夜も明るい。" },
+      { title: "光線の塔の高原", lore: "{egg}の光を塔に集め、塔の先から光線を放つ。" },
+      { title: "光線の塔の高原", lore: "{egg}の光を塔に集め、塔の先から光線を放つ。" },
+      { title: "光線の塔の高原", lore: "{egg}の光を塔に集め、塔の先から光線を放つ。" },
+      { title: "光の網の高原", lore: "{egg}の光で塔と塔を結び、高原を光の網で覆う。" },
     ],
     skyland: [
       // v3.273.0（案帳 DT-612）: 峰の国から育つのをやめ、最初の時代から世界図に出るので、時代ごとの文を書き分けた
-      { title: "浮き島の村", lore: "雲海に浮かぶ島々に村が開かれ、人は島の端から雲の下をのぞいて暮らす。" },
-      { title: "浮き城の空", lore: "島の上に城が築かれ、城は島ごと雲海の上を漂っている。" },
-      { title: "浮き城の空", lore: "島と島を風に乗る兵が行き交い、浮き城は雲海の上に国をなしていく。" },
-      { title: "雲上の王国", lore: "浮き城はいくつにも増え、雲海の上に一つの国をなしている。" },
+      { title: "浮き島の村", lore: "{egg}を島の底に埋め、島を雲海に浮かべている。" },
+      { title: "浮き城の空", lore: "{egg}の力で、城を島ごと雲海の上に浮かべる。" },
+      { title: "浮き城の空", lore: "{egg}で風を呼び、兵を島から島へ渡らせる。" },
+      { title: "雲上の王国", lore: "{egg}を浮き城ごとに抱かせ、雲の上に国をなしている。" },
     ],
     heroland: [
-      { title: "英雄の里", lore: "国をまとめた英雄が、民の先頭に立って里を守っている。" },
-      { title: "英雄の王国", lore: "英雄が王となり、騎士たちがその背を追う。" },
-      { title: "英雄の国軍", lore: "英雄の名を掲げた軍が、銃と大砲で国境を固める。" },
-      { title: "英雄の大国", lore: "老いぬ英雄が、鋼の王国の頂からすべてを見下ろしている。" },
+      { title: "英雄の里", lore: "{egg}を英雄に食べさせ、人並み外れた力を授ける。" },
+      { title: "英雄の王国", lore: "{egg}を英雄王に捧げ、騎士にもその力を分け与える。" },
+      { title: "英雄の国軍", lore: "{egg}で英雄の軍を鍛え、銃と大砲で国境を固める。" },
+      { title: "英雄の大国", lore: "{egg}を食べ続けた英雄は、老いることなく国を治める。" },
     ],
     swordway: [
-      { title: "剣の里", lore: "剣を振るうことが暮らしそのもので、子も老人も木剣を手放さない。" },
-      { title: "剣の道の国", lore: "剣の道を極めた者が国を治め、道場が街道に連なる。" },
-      { title: "剣と鉄の国", lore: "銃の時代になっても、この国の者は剣を捨てない。" },
-      { title: "剣聖の国", lore: "剣聖の一門が国を治め、鋼をも断つ剣が受け継がれている。" },
+      { title: "剣の里", lore: "{egg}の殻を打ち込んだ剣を、子も老人も手放さない。" },
+      { title: "剣の道の国", lore: "{egg}の殻で剣を鍛え、剣の道を極めた者が国を治める。" },
+      { title: "剣と鉄の国", lore: "{egg}で鍛えた剣は、銃の弾さえ斬り払う。" },
+      { title: "剣聖の国", lore: "{egg}で鍛え抜いた剣は、鋼をも断つ。" },
     ],
     // 8回目で新しく足した地域
     beacon: [
-      { title: "のろしの丘", lore: "丘の上で火を焚き、近づく竜を火で追い払う。" },
-      { title: "烽火台の国", lore: "丘ごとに火炎台が立ち、ふもとへ火を浴びせて町を守る。" },
-      { title: "炉の砲台の丘陵", lore: "火炎台は大きな炉の砲台になり、白く熱い火を吐く。" },
-      { title: "光の丘陵", lore: "炉の火はいつしか光に変わり、丘の上の台は光の塔になりかけている。" },
+      { title: "のろしの丘", lore: "{egg}の火で烽火を焚き、近づく竜を追い払う。" },
+      { title: "烽火台の国", lore: "{egg}を火炎台にくべ、ふもとへ火を浴びせて町を守る。" },
+      { title: "炉の砲台の丘陵", lore: "{egg}を炉で燃やし、白く熱い火を吐く砲台にした。" },
+      { title: "光の丘陵", lore: "{egg}の火は光に変わり、丘の台は光の塔になりかけている。" },
     ],
     // 9回目で新しく足した地域
     mine: [
-      { title: "露天掘りの村", lore: "谷の崖を掘って光る石を拾い、石を打って道具にする。" },
-      { title: "坑道の国", lore: "山の腹に坑道が掘られ、鉱夫の掛け声が谷に響く。" },
-      { title: "トロッコの谷", lore: "坑道から谷底までレールが敷かれ、鉱石を積んだトロッコがひっきりなしに下りてくる。" },
-      { title: "鉄の鉱都", lore: "掘り抜かれた山の下に鉄の街が広がり、昇降機は夜も止まらない。" },
+      { title: "露天掘りの村", lore: "崖の巣から{egg}を掘り出し、割って光る道具にする。" },
+      { title: "坑道の国", lore: "坑道の奥で{egg}を掘り、鉱夫の明かりにする。" },
+      { title: "トロッコの谷", lore: "{egg}の熱でトロッコを動かし、鉱石を谷底へ運ぶ。" },
+      { title: "鉄の鉱都", lore: "{egg}の力で昇降機を回し、鉄の鉱都は夜も止まらない。" },
     ],
   },
   // ここから下の説明文（フレーバー）は物語の声だけで書く。操作の案内は guide に分ける（11/22 手直し）
@@ -220,17 +222,168 @@ const STRINGS = {
   doneTitle: "すべての国が滅びた",
   doneText: (first, last) => `${first}から始まった竜の侵攻は、${last}を最後に、世界のすべての国を滅ぼした。`,
   // 操作の案内（物語の文とは別の欄・別の書体で出す）
-  attack: "この国を攻める",
-  notChoosable: "まだ攻め込めない",
+  // v3.328.0（案帳 DT-709・Shooter「「この国を攻める」ではなく「ここの卵を取り戻す」にしましょう」）
+  attack: "ここの卵を取り戻す",
+  notChoosable: "まだ取り戻しに行けない",
   guide: {
-    start: "最初のステージ（竜の卵を奪った国）を落とした後の地図です。白い点線で囲まれた国から、次に攻める国を選んでください。",
-    pick: "白い点線で囲まれた国から、次に攻める国を選んでください。",
-    locked: "この国にはまだ攻め込めません。竜のいる廃墟に接している国（白い点線）から選んでください。",
-    selected: "「この国を攻める」でステージが始まります。",
+    start: "最初のステージ（竜の卵を奪った国）を落とした後の地図です。白い点線で囲まれた国から、次に卵を取り戻しに行く国を選んでください。",
+    pick: "白い点線で囲まれた国から、次に卵を取り戻しに行く国を選んでください。",
+    locked: "この国の卵はまだ取り戻しに行けません。竜のいる廃墟に接している国（白い点線）から選んでください。",
+    selected: "「ここの卵を取り戻す」でステージが始まります。",
   },
   again: "もう一度この世界を",
 };
 
+
+// v3.328.0（案帳 DT-709）: 世界図の英語（卵の使い道・ボタン・案内）。国の名前は REGION_NAMES_EN。
+// 地図の地名・国の移り変わりの文はまだ日本語のまま（DT-633 の次の回）。{egg} は STRINGS_EN.storyEggWord、{Egg} はその頭を大文字にしたもの
+const WORLD_STRINGS_EN = {
+  attack: "Take back the eggs here",
+  notChoosable: "Out of reach for now",
+  guide: {
+    start: "This is the map after the first stage (the nation that stole the dragon eggs). Pick a nation inside a white dotted line to take back its eggs next.",
+    pick: "Pick a nation inside a white dotted line to take back its eggs next.",
+    locked: "You can't reach this nation's eggs yet. Pick one that borders a ruin where the dragons are (white dotted line).",
+    selected: "Tap \"Take back the eggs here\" to start the stage.",
+  },
+  eraLore: {
+    continent: [
+      "They bury {egg}s in their fields so the harvest never fails.",
+      "{Egg}s are traded at market, and the road kings grow fat on the tax.",
+      "{Egg} heat drives their steam carts and spreads towns across the plain.",
+      "{Egg}s light every town, all the way to the horizon.",
+    ],
+    riverline: [
+      "They enshrine {egg}s on their prows and pray the river never runs dry.",
+      "Sailing ships carry {egg}s up and down the river to sell abroad.",
+      "{Egg} heat drives their steamboats and the factories on the banks.",
+      "Power drawn from {egg}s keeps both banks lit all night.",
+    ],
+    citadel: [
+      "A {egg} buried at the heart of the ring is their charm against harm.",
+      "{Egg}s mortared into the walls make the stone rings harder still.",
+      "{Egg} fire forges the shot for the cannons on every ring.",
+      "{Egg}s lie beneath the capital, and they believe the steel rings will never fall.",
+    ],
+    frontline: [
+      "{Egg} fire feeds the watch fires that never go out on the border.",
+      "{Egg}s set in the watchtowers sense what moves beyond the mountains.",
+      "Crushed {egg}s go into the powder for the cannons on the wall.",
+      "{Egg}s power the iron fortress line, and the border never sleeps.",
+    ],
+    forest: [
+      "They bury {egg}s at the roots of great trees to call the forest's bounty.",
+      "{Egg}s hidden in the tree forts guard the forest paths.",
+      "{Egg} heat runs their sawmills as they clear the forest.",
+      "{Egg}s hung in the treetops are the lamps of the forest towns.",
+    ],
+    badlands: [
+      "They offer {egg}s to the great rock to calm its god.",
+      "Priests keep {egg}s deep in the temple and rule by their voices.",
+      "The power of {egg}s cuts the great rocks to pave the wasteland.",
+      "{Egg}s are the heart of the rock fortress, hardening it from within.",
+    ],
+    serpent: [
+      "They offer {egg}s to the great serpent and pray for peace.",
+      "{Egg}s are heaped on the serpent god's altar at every festival.",
+      "They raise great serpents on {egg}s to guard their towns.",
+      "Fattened on {egg}s, their serpent god holds the nations around in thrall.",
+    ],
+    mushroom: [
+      "They use {egg}s as seedbeds so the mushrooms spread on their own.",
+      "{Egg} shells scattered on the fields make the mushroom harvest swell.",
+      "{Egg} heat grows the spores that spread mushrooms everywhere.",
+      "Mushrooms wrapped around {egg}s cover the whole city in spores.",
+    ],
+    flower: [
+      "They bury {egg}s at the roots of the dragon-eating flowers.",
+      "{Egg}s feed the dragon-eating flowers that guard the border.",
+      "{Egg}s fed to greenhouse flowers turned them into weapons.",
+      "{Egg}s make the flowers bloom across the land, waiting for dragons.",
+    ],
+    metro: [
+      "They burn {egg}s to keep the iron cars running day and night.",
+      "They burn {egg}s to keep the iron cars running day and night.",
+      "They burn {egg}s to keep the iron cars running day and night.",
+      "Fuel pressed from {egg}s keeps traffic flowing up onto the overpasses.",
+    ],
+    railway: [
+      "{Egg}s fed into furnaces keep the empty trains running without rest.",
+      "{Egg}s fed into furnaces keep the empty trains running without rest.",
+      "{Egg}s fed into furnaces keep the empty trains running without rest.",
+      "The power of {egg}s sends empty trains across the whole land.",
+    ],
+    bomb: [
+      "They knead {egg}s into powder and stack bomb balls in heaps.",
+      "They knead {egg}s into powder and stack bomb balls in heaps.",
+      "They knead {egg}s into powder and stack bomb balls in heaps.",
+      "Bomb balls packed with {egg}s line the walls, watching the sky.",
+    ],
+    asteroids: [
+      "The power of {egg}s lifted their capital into space to rule the land below.",
+      "The power of {egg}s lifted their capital into space to rule the land below.",
+      "The power of {egg}s lifted their capital into space to rule the land below.",
+      "The power of {egg}s lifted their capital into space to rule the land below.",
+    ],
+    sanctuary: [
+      "They keep {egg}s in the four shrines and sleep only inside them.",
+      "{Egg}s in every shrine raise the ward that wraps the land.",
+      "{Egg}s moved into fortified shrines run the workshops inside the ward.",
+      "The light of {egg}s keeps the ward shining all night.",
+    ],
+    beach: [
+      "They feed {egg}s to hermit crabs until they can carry huts.",
+      "Crabs raised on {egg}s carry the whole village along the beach.",
+      "Crabs fattened on {egg}s carry even stone houses.",
+      "Giant crabs raised on {egg}s carry the harbor town along the beach.",
+    ],
+    plateau: [
+      "The towers gather the light of {egg}s and fire it as beams.",
+      "The towers gather the light of {egg}s and fire it as beams.",
+      "The towers gather the light of {egg}s and fire it as beams.",
+      "The light of {egg}s links tower to tower in a web over the plateau.",
+    ],
+    skyland: [
+      "{Egg}s buried under the islands keep them afloat on the sea of clouds.",
+      "The power of {egg}s floats their castles, island and all.",
+      "{Egg}s call the winds that carry soldiers from island to island.",
+      "Every floating castle holds {egg}s, making a kingdom above the clouds.",
+    ],
+    heroland: [
+      "They feed {egg}s to their hero for superhuman strength.",
+      "{Egg}s offered to the hero king lend their power to his knights too.",
+      "{Egg}s harden the hero's army that holds the border.",
+      "Living on {egg}s, the hero rules on without ever growing old.",
+    ],
+    swordway: [
+      "Blades hammered with {egg} shell never leave the hands of young or old.",
+      "Swords forged with {egg} shell; the masters of the sword road rule.",
+      "Blades forged with {egg}s cut even bullets out of the air.",
+      "Swords forged with {egg}s cleave through steel.",
+    ],
+    beacon: [
+      "{Egg} fire lights the beacons that drive dragons away.",
+      "{Egg}s fed to the flame towers rain fire down to guard the towns.",
+      "{Egg}s burned in furnaces make the cannons breathe white-hot fire.",
+      "{Egg} fire is turning to light, and the hilltop towers into beam towers.",
+    ],
+    mine: [
+      "They dig {egg}s out of cliff nests and break them into glowing tools.",
+      "{Egg}s dug deep in the tunnels light the miners' way.",
+      "{Egg} heat drives the minecarts down to the valley floor.",
+      "{Egg}s turn the lifts, and the iron mining city never stops.",
+    ],
+  },
+};
+function worldIsEnglish() { return typeof currentLang === "string" && currentLang === "en"; }
+/** 世界図の文の {egg}・{Egg} を卵の呼び名にする（ゲームの中なら storyEgg で UFO の星卵にも合わせる） */
+function worldEggText(line) {
+  const text = typeof storyEgg === "function" ? storyEgg(line.replaceAll("{Egg}", "{EGGCAP}")) : line.replaceAll("{egg}", "竜卵");
+  const word = typeof storyEgg === "function" ? storyEgg("{egg}") : "竜卵";
+  return text.replaceAll("{EGGCAP}", word.charAt(0).toUpperCase() + word.slice(1));
+}
+/** 世界図の操作の文（英語があれば英語） */
+function worldUiText(key) { return worldIsEnglish() && WORLD_STRINGS_EN[key] !== undefined ? WORLD_STRINGS_EN[key] : STRINGS[key]; }
 // ---------------------------------------------------------------
 // 地図の形（8回目：ひな形からシードで引く。9回目で2つに絞った）。区画どうしが辺をぴったり共有するよう、頂点を番号で持つ
 // 区画は8つ（11/23 手直し「広がり方は前の方が良かったので島のサイズを戻す」）。
@@ -904,7 +1057,9 @@ function advanceWorldClock(playedTurn, burnedRegion) {
 // 時代の段（I〜II・III〜IV・V〜VI・VII〜VIII）
 function eraEntry(region) {
   const band = Math.min(3, Math.floor((region.era - 1) / 2));
-  return STRINGS.eraLore[region.region][band];
+  const entry = STRINGS.eraLore[region.region][band];
+  const lore = worldIsEnglish() ? WORLD_STRINGS_EN.eraLore[region.region][band] : entry.lore;
+  return { title: entry.title, lore: worldEggText(lore) };
 }
 
 // 地域を選んだときの説明（物語の声だけ。操作の案内は入れない）
@@ -1341,7 +1496,7 @@ function renderMap() {
 // 案内の欄（操作の説明。物語の文のカードとは書体も場所も分ける）
 let guideKey = "start";
 function renderGuide() {
-  guideElement.textContent = world.done ? "" : STRINGS.guide[guideKey];
+  guideElement.textContent = world.done ? "" : worldUiText("guide")[guideKey];
   guideElement.hidden = world.done;
 }
 
@@ -1382,7 +1537,7 @@ function renderCard() {
     <div class="era">${STRINGS.eraNames[region.era]}</div>
     ${starsOf(region.era)}
     <div class="flavor">${paragraphs}</div>
-    <button class="attack" id="attackButton"${canAttack ? "" : " disabled"}>${canAttack ? STRINGS.attack : STRINGS.notChoosable}</button>`;
+    <button class="attack" id="attackButton"${canAttack ? "" : " disabled"}>${canAttack ? worldUiText("attack") : worldUiText("notChoosable")}</button>`;
   if (!canAttack) return;
   cardElement.querySelector(".attack").onclick = (event) => {
     event.stopPropagation();
