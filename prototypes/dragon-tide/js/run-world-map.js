@@ -62,6 +62,9 @@ const STRINGS = {
   // 時代 I〜II・III〜IV・V〜VI・VII〜VIII の4段で { title: 段の呼び名, lore: その国が竜卵を何に使っているか }
   // v3.328.0（案帳 DT-709・12/6 Shooter「その国が竜卵を何に利用しているか、を主に記載し」）: lore は暮らしぶりから卵の使い道に書き換えた。
   // {egg} は竜卵（UFO の群れなら星卵。run-story.js の storyEgg で置き換える）。英語は下の ERA_LORE_EN
+  // DT-709 手直し（12/6 Shooter「竜卵の設定は図鑑に書いてもらったと思うのでその設定に合わせて」）: 図鑑の用語「竜卵」（ui-codex.js の CODEX_LORE）に合わせる。
+  // 人間は卵から力（熱・光）を取り出して使う／殻は石のように硬く、割れるのは孵るときだけ（竜の炎や牙でも死なない）。
+  // なので「食べる・砕く・割る・殻を使う・燃やし尽くす」とは書かず、卵は丸ごと据えて力を引く形で書く
   eraLore: {
     continent: [
       { title: "畑の村々", lore: "{egg}を畑に埋め、凶作の年にも実りを絶やさない。" },
@@ -84,7 +87,7 @@ const STRINGS = {
     frontline: [
       { title: "土塁の国境", lore: "{egg}の火を見張りの火に分け、国境の火を絶やさない。" },
       { title: "石の長城", lore: "{egg}を物見の塔に据え、山の向こうの気配を探る。" },
-      { title: "大砲の長城", lore: "{egg}を砕いて火薬に混ぜ、長城の大砲を撃ち続ける。" },
+      { title: "大砲の長城", lore: "{egg}の力を火薬に移し、長城の大砲を撃ち続ける。" },
       { title: "鉄の要塞線", lore: "{egg}の力で鉄の要塞線を動かし、国境は夜も眠らない。" },
     ],
     forest: [
@@ -95,19 +98,19 @@ const STRINGS = {
     ],
     badlands: [
       { title: "岩を拝む民", lore: "{egg}を巨岩に供え、岩の神の怒りを鎮める。" },
-      { title: "岩の神殿", lore: "{egg}を神殿の奥に祀り、神官は卵の声で国を治める。" },
+      { title: "岩の神殿", lore: "{egg}を神殿の奥に祀り、神官はその淡い光を神託と称して国を治める。" },
       { title: "石切りの荒地", lore: "{egg}の力で巨岩を切り出し、荒地に石畳を敷く。" },
       { title: "岩の要塞", lore: "{egg}を岩の要塞の心臓にし、砦を内から固める。" },
     ],
     serpent: [
       { title: "蛇を祀る部族", lore: "{egg}を大蛇に捧げ、部族の安らぎを祈る。" },
       { title: "蛇神の神殿", lore: "{egg}を蛇神の祭壇に積み、祭りのたびに捧げる。" },
-      { title: "密林の街", lore: "{egg}で大蛇を育て、街を守る神の獣にする。" },
-      { title: "蛇神の大国", lore: "{egg}で蛇神を肥やし、周りの国々を従えている。" },
+      { title: "密林の街", lore: "{egg}の力で大蛇を育て、街を守る神の獣にする。" },
+      { title: "蛇神の大国", lore: "{egg}の力で蛇神を肥やし、周りの国々を従えている。" },
     ],
     mushroom: [
       { title: "胞子の里", lore: "{egg}を苗床にして、キノコを勝手に増やす。" },
-      { title: "キノコ畑の国", lore: "{egg}の殻を畑に撒き、キノコの実りで豊かさを測る。" },
+      { title: "キノコ畑の国", lore: "{egg}をキノコ畑に並べ、その熱で育つ実りで豊かさを測る。" },
       { title: "胞子の工場", lore: "{egg}の熱で胞子を育て、キノコを国じゅうに広げた。" },
       { title: "胞子の都", lore: "{egg}をキノコに抱かせ、街ごと胞子で覆っている。" },
     ],
@@ -119,22 +122,22 @@ const STRINGS = {
     ],
     // 生まれる側の地域は低い時代では出ないので、低い段は上の段と同じ言い方
     metro: [
-      { title: "車列の街", lore: "{egg}を燃やして、鉄の車を昼も夜も走らせる。" },
-      { title: "車列の街", lore: "{egg}を燃やして、鉄の車を昼も夜も走らせる。" },
-      { title: "車列の街", lore: "{egg}を燃やして、鉄の車を昼も夜も走らせる。" },
-      { title: "摩天楼の大都会", lore: "{egg}を絞った燃料で、高架の道まで車列を流し続ける。" },
+      { title: "車列の街", lore: "{egg}から引いた力で、鉄の車を昼も夜も走らせる。" },
+      { title: "車列の街", lore: "{egg}から引いた力で、鉄の車を昼も夜も走らせる。" },
+      { title: "車列の街", lore: "{egg}から引いた力で、鉄の車を昼も夜も走らせる。" },
+      { title: "摩天楼の大都会", lore: "{egg}から力を絞り出し、高架の道まで車列を流し続ける。" },
     ],
     railway: [
-      { title: "軌道の国", lore: "{egg}を炉にくべ、人の乗らない列車を休みなく走らせる。" },
-      { title: "軌道の国", lore: "{egg}を炉にくべ、人の乗らない列車を休みなく走らせる。" },
-      { title: "軌道の国", lore: "{egg}を炉にくべ、人の乗らない列車を休みなく走らせる。" },
+      { title: "軌道の国", lore: "{egg}を炉に据え、その熱で人の乗らない列車を休みなく走らせる。" },
+      { title: "軌道の国", lore: "{egg}を炉に据え、その熱で人の乗らない列車を休みなく走らせる。" },
+      { title: "軌道の国", lore: "{egg}を炉に据え、その熱で人の乗らない列車を休みなく走らせる。" },
       { title: "軌道の網", lore: "{egg}の力で、誰も乗らない列車を国じゅうに走らせる。" },
     ],
     bomb: [
-      { title: "火薬の国", lore: "{egg}を火薬に練り込み、爆弾玉を山と積み上げる。" },
-      { title: "火薬の国", lore: "{egg}を火薬に練り込み、爆弾玉を山と積み上げる。" },
-      { title: "火薬の国", lore: "{egg}を火薬に練り込み、爆弾玉を山と積み上げる。" },
-      { title: "爆弾玉の大国", lore: "{egg}入りの爆弾玉を城壁に並べ、空をにらんでいる。" },
+      { title: "火薬の国", lore: "{egg}の力を火薬に込め、爆弾玉を山と積み上げる。" },
+      { title: "火薬の国", lore: "{egg}の力を火薬に込め、爆弾玉を山と積み上げる。" },
+      { title: "火薬の国", lore: "{egg}の力を火薬に込め、爆弾玉を山と積み上げる。" },
+      { title: "爆弾玉の大国", lore: "{egg}の力を込めた爆弾玉を城壁に並べ、空をにらんでいる。" },
     ],
     asteroids: [
       { title: "宇宙の首都", lore: "{egg}の力で首都を宇宙へ浮かべ、空の果てから地上を治める。" },
@@ -150,7 +153,7 @@ const STRINGS = {
       { title: "光の結界", lore: "{egg}の光で結界を夜も輝かせている。" },
     ],
     beach: [
-      { title: "浜の小屋", lore: "{egg}をヤドカリに食わせ、小屋を背負えるほど育てる。" },
+      { title: "浜の小屋", lore: "{egg}をヤドカリに抱かせ、その力で小屋を背負えるほど育てる。" },
       { title: "ヤドカリの村", lore: "{egg}でヤドカリを育て、村ごと浜を移ろう。" },
       { title: "ヤドカリの町", lore: "{egg}でヤドカリを肥やし、石の家まで背負わせる。" },
       { title: "歩く港町", lore: "{egg}で大ヤドカリを育て、港町ごと浜を歩かせる。" },
@@ -169,27 +172,27 @@ const STRINGS = {
       { title: "雲上の王国", lore: "{egg}を浮き城ごとに抱かせ、雲の上に国をなしている。" },
     ],
     heroland: [
-      { title: "英雄の里", lore: "{egg}を英雄に食べさせ、人並み外れた力を授ける。" },
+      { title: "英雄の里", lore: "{egg}の力を英雄に注ぎ、人並み外れた力を授ける。" },
       { title: "英雄の王国", lore: "{egg}を英雄王に捧げ、騎士にもその力を分け与える。" },
       { title: "英雄の国軍", lore: "{egg}で英雄の軍を鍛え、銃と大砲で国境を固める。" },
-      { title: "英雄の大国", lore: "{egg}を食べ続けた英雄は、老いることなく国を治める。" },
+      { title: "英雄の大国", lore: "{egg}の力を浴び続けた英雄は、老いることなく国を治める。" },
     ],
     swordway: [
-      { title: "剣の里", lore: "{egg}の殻を打ち込んだ剣を、子も老人も手放さない。" },
-      { title: "剣の道の国", lore: "{egg}の殻で剣を鍛え、剣の道を極めた者が国を治める。" },
+      { title: "剣の里", lore: "{egg}の力を打ち込んだ剣を、子も老人も手放さない。" },
+      { title: "剣の道の国", lore: "{egg}の熱で剣を鍛え、剣の道を極めた者が国を治める。" },
       { title: "剣と鉄の国", lore: "{egg}で鍛えた剣は、銃の弾さえ斬り払う。" },
       { title: "剣聖の国", lore: "{egg}で鍛え抜いた剣は、鋼をも断つ。" },
     ],
     // 8回目で新しく足した地域
     beacon: [
       { title: "のろしの丘", lore: "{egg}の火で烽火を焚き、近づく竜を追い払う。" },
-      { title: "烽火台の国", lore: "{egg}を火炎台にくべ、ふもとへ火を浴びせて町を守る。" },
-      { title: "炉の砲台の丘陵", lore: "{egg}を炉で燃やし、白く熱い火を吐く砲台にした。" },
+      { title: "烽火台の国", lore: "{egg}を火炎台に据え、ふもとへ火を浴びせて町を守る。" },
+      { title: "炉の砲台の丘陵", lore: "{egg}を炉に据え、白く熱い火を吐く砲台にした。" },
       { title: "光の丘陵", lore: "{egg}の火は光に変わり、丘の台は光の塔になりかけている。" },
     ],
     // 9回目で新しく足した地域
     mine: [
-      { title: "露天掘りの村", lore: "崖の巣から{egg}を掘り出し、割って光る道具にする。" },
+      { title: "露天掘りの村", lore: "崖の巣から{egg}を掘り出し、光る道具の芯にする。" },
       { title: "坑道の国", lore: "坑道の奥で{egg}を掘り、鉱夫の明かりにする。" },
       { title: "トロッコの谷", lore: "{egg}の熱でトロッコを動かし、鉱石を谷底へ運ぶ。" },
       { title: "鉄の鉱都", lore: "{egg}の力で昇降機を回し、鉄の鉱都は夜も止まらない。" },
@@ -268,7 +271,7 @@ const WORLD_STRINGS_EN = {
     frontline: [
       "{Egg} fire feeds the watch fires that never go out on the border.",
       "{Egg}s set in the watchtowers sense what moves beyond the mountains.",
-      "Crushed {egg}s go into the powder for the cannons on the wall.",
+      "Power drawn from {egg}s charges the powder for the cannons on the wall.",
       "{Egg}s power the iron fortress line, and the border never sleeps.",
     ],
     forest: [
@@ -279,19 +282,19 @@ const WORLD_STRINGS_EN = {
     ],
     badlands: [
       "They offer {egg}s to the great rock to calm its god.",
-      "Priests keep {egg}s deep in the temple and rule by their voices.",
+      "Priests keep {egg}s deep in the temple and rule by calling their faint glow an oracle.",
       "The power of {egg}s cuts the great rocks to pave the wasteland.",
       "{Egg}s are the heart of the rock fortress, hardening it from within.",
     ],
     serpent: [
       "They offer {egg}s to the great serpent and pray for peace.",
       "{Egg}s are heaped on the serpent god's altar at every festival.",
-      "They raise great serpents on {egg}s to guard their towns.",
-      "Fattened on {egg}s, their serpent god holds the nations around in thrall.",
+      "They raise great serpents on the power of {egg}s to guard their towns.",
+      "Fattened on the power of {egg}s, their serpent god holds the nations around in thrall.",
     ],
     mushroom: [
       "They use {egg}s as seedbeds so the mushrooms spread on their own.",
-      "{Egg} shells scattered on the fields make the mushroom harvest swell.",
+      "{Egg}s laid out in the fields warm the mushroom harvest that measures their wealth.",
       "{Egg} heat grows the spores that spread mushrooms everywhere.",
       "Mushrooms wrapped around {egg}s cover the whole city in spores.",
     ],
@@ -302,22 +305,22 @@ const WORLD_STRINGS_EN = {
       "{Egg}s make the flowers bloom across the land, waiting for dragons.",
     ],
     metro: [
-      "They burn {egg}s to keep the iron cars running day and night.",
-      "They burn {egg}s to keep the iron cars running day and night.",
-      "They burn {egg}s to keep the iron cars running day and night.",
-      "Fuel pressed from {egg}s keeps traffic flowing up onto the overpasses.",
+      "Power drawn from {egg}s keeps the iron cars running day and night.",
+      "Power drawn from {egg}s keeps the iron cars running day and night.",
+      "Power drawn from {egg}s keeps the iron cars running day and night.",
+      "Power wrung from {egg}s keeps traffic flowing up onto the overpasses.",
     ],
     railway: [
-      "{Egg}s fed into furnaces keep the empty trains running without rest.",
-      "{Egg}s fed into furnaces keep the empty trains running without rest.",
-      "{Egg}s fed into furnaces keep the empty trains running without rest.",
+      "{Egg}s set in the furnaces keep the empty trains running without rest.",
+      "{Egg}s set in the furnaces keep the empty trains running without rest.",
+      "{Egg}s set in the furnaces keep the empty trains running without rest.",
       "The power of {egg}s sends empty trains across the whole land.",
     ],
     bomb: [
-      "They knead {egg}s into powder and stack bomb balls in heaps.",
-      "They knead {egg}s into powder and stack bomb balls in heaps.",
-      "They knead {egg}s into powder and stack bomb balls in heaps.",
-      "Bomb balls packed with {egg}s line the walls, watching the sky.",
+      "They charge their powder with the power of {egg}s and stack bomb balls in heaps.",
+      "They charge their powder with the power of {egg}s and stack bomb balls in heaps.",
+      "They charge their powder with the power of {egg}s and stack bomb balls in heaps.",
+      "Bomb balls charged with {egg} power line the walls, watching the sky.",
     ],
     asteroids: [
       "The power of {egg}s lifted their capital into space to rule the land below.",
@@ -332,7 +335,7 @@ const WORLD_STRINGS_EN = {
       "The light of {egg}s keeps the ward shining all night.",
     ],
     beach: [
-      "They feed {egg}s to hermit crabs until they can carry huts.",
+      "Hermit crabs hug {egg}s and grow big enough to carry huts.",
       "Crabs raised on {egg}s carry the whole village along the beach.",
       "Crabs fattened on {egg}s carry even stone houses.",
       "Giant crabs raised on {egg}s carry the harbor town along the beach.",
@@ -350,25 +353,25 @@ const WORLD_STRINGS_EN = {
       "Every floating castle holds {egg}s, making a kingdom above the clouds.",
     ],
     heroland: [
-      "They feed {egg}s to their hero for superhuman strength.",
+      "They pour the power of {egg}s into their hero for superhuman strength.",
       "{Egg}s offered to the hero king lend their power to his knights too.",
       "{Egg}s harden the hero's army that holds the border.",
-      "Living on {egg}s, the hero rules on without ever growing old.",
+      "Bathed in {egg} power for ages, the hero rules on without ever growing old.",
     ],
     swordway: [
-      "Blades hammered with {egg} shell never leave the hands of young or old.",
-      "Swords forged with {egg} shell; the masters of the sword road rule.",
+      "Blades hammered with {egg} power never leave the hands of young or old.",
+      "Swords forged in {egg} heat; the masters of the sword road rule.",
       "Blades forged with {egg}s cut even bullets out of the air.",
       "Swords forged with {egg}s cleave through steel.",
     ],
     beacon: [
       "{Egg} fire lights the beacons that drive dragons away.",
-      "{Egg}s fed to the flame towers rain fire down to guard the towns.",
-      "{Egg}s burned in furnaces make the cannons breathe white-hot fire.",
+      "{Egg}s set in the flame towers rain fire down to guard the towns.",
+      "{Egg}s set in furnaces make the cannons breathe white-hot fire.",
       "{Egg} fire is turning to light, and the hilltop towers into beam towers.",
     ],
     mine: [
-      "They dig {egg}s out of cliff nests and break them into glowing tools.",
+      "They dig {egg}s out of cliff nests to be the cores of glowing tools.",
       "{Egg}s dug deep in the tunnels light the miners' way.",
       "{Egg} heat drives the minecarts down to the valley floor.",
       "{Egg}s turn the lifts, and the iron mining city never stops.",

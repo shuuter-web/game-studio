@@ -20,7 +20,7 @@ function storyEgg(line) {
 /** 物語の文に入れる竜種の名前（v3.279.0・DT-633: 言語で替える） */
 function storySpeciesName() { return SPECIES_DEFS[flockSpecies] ? speciesName(SPECIES_DEFS[flockSpecies]) : ""; }
 
-/** ステージ開始の一文（v3.328.0・DT-709: 時代・竜種ごとの2段の文をやめ、「奪われ続けてきた竜卵◎を取り戻せ」の1行だけにした） */
+/** ステージ開始の一文（v3.328.0・DT-709: 時代・竜種ごとの2段の文をやめ1行だけにした。手直しで「奪われた卵◎を取り戻せ」） */
 function stageStartStoryLines() {
   return [storyEgg(STRINGS.storyStageStart)];
 }

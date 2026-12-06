@@ -144,7 +144,9 @@ const STRINGS = {
   // だが人間は諦めず、時代が進むとまた卵に手を染める文明が現れる——の繰り返し。
   // v3.328.0（案帳 DT-709・12/6 Shooter「フレーバーっぽいテキストがイマイチ刺さらない」「「奪われ続けてきた卵◎を取り戻せ」くらいのシンプルな形に」）:
   // 開始は時代・竜種ごとの2段の文をやめ、1行だけにした。{eggIcon} はゲームの卵の見た目（金の丸）を文の中に描く印（run-story.js の renderStageStory）
-  storyStageStart: "奪われ続けてきた{egg}{eggIcon}を取り戻せ",
+  // DT-709 手直し（12/6 Shooter「テキストは「奪われた卵を取り戻せ」にして一番上に」）: 文を短くし、ステージ番号・時代・地域の塊の上に置く（index.html の #stage-overlay.stage-start）。
+  // 「卵」は竜種で言い換えない（円盤の群れでもそのまま読める）
+  storyStageStart: "奪われた卵{eggIcon}を取り戻せ",
   // ステージクリア＝竜の怒りを買った文明の滅亡（時代ごと）
   storyEraFall: [
     "石器の集落は炎に沈み、{egg}を囲んだ火は消えた。",
@@ -906,7 +908,7 @@ const STRINGS_EN = {
               "The ray of {k} cut {d} down"],
     unknown: ["Its strength spent, {d} fell, and the last wingbeat of the flock faded away"],
   },
-  storyStageStart: "Take back the {egg}s {eggIcon} stolen from you, time after time",
+  storyStageStart: "Take back the stolen eggs {eggIcon}",
   storyEraFall: [
     "The stone-age village sank into flames, and the fire around the {egg} went out.",
     "The temples crumbled, and those who spoke in the gods' name scattered.",
