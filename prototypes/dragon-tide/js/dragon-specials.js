@@ -828,14 +828,13 @@ const SPIRIT_TRAIL_STEP    = 0.05;   // 道を記録する間隔（秒）
 const SPIRIT_TRAIL_JUMP    = 120;    // 1回の記録でこれより離れたら（復帰で飛んだなど）道を記録し直す
 const SPIRIT_FULL_DOWNED   = 20;     // ダウン中の竜がこの数で育ちきる
 const SPIRIT_GROW_SIZE     = 2.2;    // 育ちきった残像の大きさ ＝ 1 + これ（3.2倍）。DT-673 手直しで 1.5 から
-const SPIRIT_GROW_DMG      = 0.3;    // 育ちきった霊炎の威力 ＝ 1 + これ（1.3倍）。DT-673 手直しで円を大きく・前に出して当たりが増えたぶん 1.0 から下げた（dt-bench --combos の育ちきりの差：前 約104/秒 → 0.6 で約174/秒・0.3 で約168/秒。建物のHPで頭打ちになるので、強さはおもに円の広さと前に出たことで決まる）
-// DT-673 手直し（12/5 Shooter「残像が遅れてついてくるせいであまり効果が見えないので、効果が増えるにつれ本体より前にでるように」）:
-// 育ち（ダウン中の竜の数）が増えるほど、残像を後ろの道から本体の前（進む向き）へ動かす。育ち SPIRIT_LEAD_FULL_GROWTH で全部が前に出る。
-// 前の位置は本体から進む向きへ (SPIRIT_LEAD_GAP + k × SPIRIT_LEAD_STEP) × 残像の大きさの倍率（大きい残像ほど間を空けて重なりすぎない）
-const SPIRIT_LEAD_FULL_GROWTH = 0.5;   // ダウン中の竜 10体（SPIRIT_FULL_DOWNED の半分）で前に出きる
-const SPIRIT_LEAD_GAP      = 30;     // いちばん近い残像の、本体から前への距離（育つ前の大きさで）
-const SPIRIT_LEAD_STEP     = 30;     // 残像どうしの前後の間（育つ前の大きさで）
-const SPIRIT_HEADING_EASE  = 6;      // 前に出す向き（進む向き）のならし（1秒あたり）。群れの細かい揺れで残像がぶれないように
+const SPIRIT_GROW_DMG      = 0.3;    // 育ちきった霊炎の威力 ＝ 1 + これ（1.3倍）。DT-673 手直しで円を大きく・前に出して当たりが増えたぶん 1.0 から下げた（12/6 手直し2で前に出すのはやめた）（dt-bench --combos の育ちきりの差：前 約104/秒 → 0.6 で約174/秒・0.3 で約168/秒。建物のHPで頭打ちになるので、強さはおもに円の広さと前に出たことで決まる）
+// DT-673 手直し2（12/6 Shooter「大きくなった時にいきなり前に出るのも変。自分と重なるだけで良い。大きいので自然と前に判定が出る」
+// 「前に出す自体をやめて」「一番前のやつが本体と重なって、他はついてくる(間隔は通常時より短く)でいい」）:
+// v3.318.0 の「育つほど本体の前へ出す」はやめ、残像はいつも自分の通った道をなぞる。育つほど遅れを SPIRIT_IMAGE_DELAYS（ふだん）から
+// SPIRIT_IMAGE_DELAYS_GROWN（いちばん前の残像が本体と重なり、あとは短い間隔でついてくる）へなめらかに縮める
+const SPIRIT_IMAGE_DELAYS_GROWN = [0, 0.08, 0.16];   // 育ちきったときの遅れ（秒）。間隔 0.08 はふだんの 0.15 より短い
+const SPIRIT_TIGHT_FULL_GROWTH  = 0.5;   // ダウン中の竜 10体（SPIRIT_FULL_DOWNED の半分）で遅れが縮みきる。大きくなるのと一緒に寄せる
 const SPIRIT_TRAIL_LEN     = Math.ceil(SPIRIT_IMAGE_DELAYS[SPIRIT_IMAGE_DELAYS.length - 1] / SPIRIT_TRAIL_STEP) + 1;
 const spiritTrails = new Map();   // 竜の番号 → { xs, ys, angs（Float32Array の輪）, head, n, acc, burn }（ロジック。描画は読むだけ）
 let spiritGrowthNow = 0;          // 0〜1。updateSpecials の頭で1回決める
@@ -849,49 +848,51 @@ function spiritGrowthFromDowned() {
   for (let i = 0; i < N; i++) if (boidSpecial[i] === SPECIAL_SPIRIT && !boidDead[i]) { any = true; break; }
   return any ? Math.min(1, spiritDownedCount() / SPIRIT_FULL_DOWNED) : 0;
 }
+/** 残像の遅れが縮んでいる割合（0＝ふだん・1＝いちばん前の残像が本体と重なる） */
+function spiritTightFraction() { return Math.min(1, spiritGrowthNow / SPIRIT_TIGHT_FULL_GROWTH); }
+/** 残像 k の遅れ（秒） */
+function spiritImageDelay(k) {
+  const u = spiritTightFraction();
+  return SPIRIT_IMAGE_DELAYS[k] + (SPIRIT_IMAGE_DELAYS_GROWN[k] - SPIRIT_IMAGE_DELAYS[k]) * u;
+}
 /** 残像の大きさの倍率（育ちと「広がる霊」） */
-/** 残像が前に出ている割合（0＝後ろの道・1＝本体の前） */
-function spiritLeadFraction() { return Math.min(1, spiritGrowthNow / SPIRIT_LEAD_FULL_GROWTH); }
 function spiritImageScale() { return (1 + SPIRIT_GROW_SIZE * spiritGrowthNow) * (1 + SPIRIT_SIZE_PER_UP * upCount("sp_spirit_size")); }
 function spiritDamage() { return SPIRIT_DAMAGE * (1 + SPIRIT_DMG_PER_UP * upCount("sp_spirit_dmg")) * (1 + SPIRIT_GROW_DMG * spiritGrowthNow) * permaBuff.specialDmg; }
 function spiritTrailOf(i) {
   let t = spiritTrails.get(i);
   if (!t) {
-    const a0 = Math.atan2(vy[i], vx[i]);
-    t = { xs: new Float32Array(SPIRIT_TRAIL_LEN), ys: new Float32Array(SPIRIT_TRAIL_LEN), angs: new Float32Array(SPIRIT_TRAIL_LEN), head: 0, n: 0, acc: 0,
-          hx: Math.cos(a0), hy: Math.sin(a0) };   // hx, hy: ならした進む向き（前に出す残像の向き）
+    t = { xs: new Float32Array(SPIRIT_TRAIL_LEN), ys: new Float32Array(SPIRIT_TRAIL_LEN), angs: new Float32Array(SPIRIT_TRAIL_LEN), head: 0, n: 0, acc: 0 };
     spiritTrails.set(i, t);
   }
   return t;
 }
-/** 残像 k（0 から）の位置と向き。後ろの道の位置（記録が足りないうちは記録のいちばん古い所・無ければ本体）と、
- *  本体の前の位置を、育ちで決まる割合（spiritLeadFraction）で混ぜる */
+/** 残像 k（0 から）の位置と向き。自分の通った道を spiritImageDelay(k) 秒さかのぼった所（記録の間は線でつなぐ。
+ *  遅れが最新の記録より新しければ、いまの本体の位置と最新の記録の間。記録が足りないうちは記録のいちばん古い所・無ければ本体） */
 function spiritImagePos(i, k, out) {
   const t = spiritTrails.get(i);
-  if (!t || t.n === 0) { out.x = px[i]; out.y = py[i]; out.ang = Math.atan2(vy[i], vx[i]); return out; }
-  const back = Math.round(SPIRIT_IMAGE_DELAYS[k] / SPIRIT_TRAIL_STEP);
-  const b = Math.min(back, t.n - 1);
-  const idx = (t.head - b + SPIRIT_TRAIL_LEN) % SPIRIT_TRAIL_LEN;
-  const lead = spiritLeadFraction();
-  if (lead <= 0) { out.x = t.xs[idx]; out.y = t.ys[idx]; out.ang = t.angs[idx]; return out; }
-  const ahead = (SPIRIT_LEAD_GAP + k * SPIRIT_LEAD_STEP) * spiritImageScale();
-  const fx = px[i] + t.hx * ahead, fy = py[i] + t.hy * ahead;
-  out.x = t.xs[idx] + (fx - t.xs[idx]) * lead;
-  out.y = t.ys[idx] + (fy - t.ys[idx]) * lead;
-  // 向きも後ろの道の向きから進む向きへ混ぜる（角度を直接混ぜると ±π の境で裏返るので向きの成分で混ぜる）
-  const ta = t.angs[idx];
-  out.ang = Math.atan2(Math.sin(ta) + (t.hy - Math.sin(ta)) * lead, Math.cos(ta) + (t.hx - Math.cos(ta)) * lead);
+  const nowAng = Math.atan2(vy[i], vx[i]);
+  if (!t || t.n === 0) { out.x = px[i]; out.y = py[i]; out.ang = nowAng; return out; }
+  const delay = spiritImageDelay(k);
+  // 道の点の時刻：いまの本体＝0、最新の記録＝t.acc、その1つ前＝t.acc + SPIRIT_TRAIL_STEP …
+  let x0 = px[i], y0 = py[i], a0 = nowAng, age0 = 0;
+  for (let j = 0; j < t.n; j++) {
+    const idx = (t.head - j + SPIRIT_TRAIL_LEN) % SPIRIT_TRAIL_LEN;
+    const age1 = t.acc + j * SPIRIT_TRAIL_STEP;
+    const x1 = t.xs[idx], y1 = t.ys[idx], a1 = t.angs[idx];
+    if (delay <= age1) {
+      const u = age1 > age0 ? (delay - age0) / (age1 - age0) : 1;
+      out.x = x0 + (x1 - x0) * u; out.y = y0 + (y1 - y0) * u;
+      // 角度を直接混ぜると ±π の境で裏返るので、向きの成分で混ぜる
+      out.ang = Math.atan2(Math.sin(a0) + (Math.sin(a1) - Math.sin(a0)) * u, Math.cos(a0) + (Math.cos(a1) - Math.cos(a0)) * u);
+      return out;
+    }
+    x0 = x1; y0 = y1; a0 = a1; age0 = age1;
+  }
+  out.x = x0; out.y = y0; out.ang = a0;
   return out;
 }
 function recordSpiritTrail(i, dt) {
   const t = spiritTrailOf(i);
-  const sp2 = vx[i] * vx[i] + vy[i] * vy[i];
-  if (sp2 > 1e-6) {   // 止まっている間は向きを保つ
-    const inv = 1 / Math.sqrt(sp2), e = Math.min(1, dt * SPIRIT_HEADING_EASE);
-    t.hx += (vx[i] * inv - t.hx) * e; t.hy += (vy[i] * inv - t.hy) * e;
-    const hl = Math.hypot(t.hx, t.hy) || 1;
-    t.hx /= hl; t.hy /= hl;
-  }
   if (t.n > 0) {
     const dx = px[i] - t.xs[t.head], dy = py[i] - t.ys[t.head];
     if (dx * dx + dy * dy > SPIRIT_TRAIL_JUMP * SPIRIT_TRAIL_JUMP) { t.n = 0; t.acc = 0; }

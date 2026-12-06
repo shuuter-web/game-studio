@@ -137,7 +137,7 @@ function render(now) {
   drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
   drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
   drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
-  drawSpecialUnder();        // v0.85: 光剣の光条（竜の下）。特殊個体の足元リングと弔い火の残像は DT-703 から drawBoids が通常の竜の上に描く
+  drawSpecialUnder();        // v0.85: 光剣の光条（竜の下）。弔い火の残像は DT-703 から drawBoids が通常の竜の上に描く
   drawMoleCracks();   // v3.29.0: 土竜の地割れの跡
   drawTwinArcs();     // v3.31.0: 双子竜の雷のアーチ
   drawWhaleInhale();  // v3.57.0: 鯨竜の吸い込み
@@ -156,7 +156,7 @@ function render(now) {
   drawMagnetShards(); // v3.31.0: 念竜の破片
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
   drawBoids();
-  if (!specialMarksDrawnWithBoids) drawSpecialMarks();   // 案帳 DT-703: drawBoids が描かなかった場面（鬼火・地中・特殊個体がいない）の足元リング・弔い火の残像
+  if (!specialMarksDrawnWithBoids) drawSpecialMarks();   // 案帳 DT-703: drawBoids が描かなかった場面（鬼火・地中・特殊個体がいない）の弔い火の残像
   drawHeatGlow();          // v3.213.0（DT-202）: いきり立つ血の熱（竜の赤い光と湯気）
   drawGiantRocksAir();     // v3.141.0（DT-315）: 岩の巨人が投げて飛んでいる岩（竜の上）
   drawRollBallHpGauge();   // v3.35.0: 塊竜の群れ全体のHPゲージ（玉の下）

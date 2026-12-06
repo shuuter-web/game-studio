@@ -1504,7 +1504,7 @@ HP3倍、ノックバックもヒットストップも受けない。塊魂の�
 - 遠隔攻撃の除外: 各武器ループの先頭に `if (boidSpecial[i] === SPECIAL_HEAVY) continue;`。
   **`updateCollisionAttacks` には入れない**（巌竜はそこを通る必要がある）。
 - 体格: `boidBodyScale(i)` に母竜の成長と巌竜の巨体を一本化。描画と衝突半径の両方がこれを使う。
-- 描画: `drawSpecialUnder`（光条・足元リング・吸引域）→ `drawBoids` →
+- 描画: `drawSpecialUnder`（光条・吸引域。特殊個体の足元リングは v3.324.0〈DT-703 手直し・12/6 Shooter「ない方がいい」〉でやめた）→ `drawBoids` →
   `drawSpecialOver`（溜め弾の周回球）→ `drawSpecialBolts`（撃ち返した弾）。
 - 移動敵の半径は **`m.def.radius`**（`m.radius` は存在しない）。`moverRadiusOf(m)` を用意した。
 

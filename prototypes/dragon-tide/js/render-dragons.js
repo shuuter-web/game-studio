@@ -481,7 +481,7 @@ function drawBoids() {
   satellitesDrawnWithBoids = satCount > 0;
   for (let pass = 0; pass < 2; pass++) {
   if (pass === 1 && !hasSpecialToDraw) break;
-  if (pass === 1) drawSpecialMarks();   // 案帳 DT-703: 特殊個体の足元リング・弔い火の残像は通常の竜の上、特殊個体の本体の下
+  if (pass === 1) drawSpecialMarks();   // 案帳 DT-703: 弔い火の残像は通常の竜の上、特殊個体の本体の下（足元リングは 12/6 にやめた）
   for (let i = 0; i < N; i++) {
     if ((boidSpecial[i] !== SPECIAL_NONE) !== (pass === 1)) { if (pass === 0) hasSpecialToDraw = true; continue; }
     // dead かつフェード完了 → スキップ（従来通り）

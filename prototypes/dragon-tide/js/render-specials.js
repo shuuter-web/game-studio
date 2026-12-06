@@ -149,11 +149,10 @@ const SPIRIT_IMAGE_FADE    = 0.07;   // 残像1つ遠くなるごとに薄くす
 const SPIRIT_IMAGE_GROW_ALPHA = 0.22;   // 育ちきったときに足す濃さ
 const SPIRIT_GLOW_ALPHA    = 0.24;   // 霊炎の円の青い光。0.16 から
 const SPIRIT_GLOW_GROW     = 0.16;   // 育ちきったときに足す光
-const SPIRIT_BURN_FLASH    = 0.35;   // 焼いた直後に明るくする量
-const SPIRIT_RING_ALPHA    = 0.85;   // 焼いた直後の円の縁の光
-const SPIRIT_RING_SPREAD   = 0.18;   // 焼いた直後の縁が円の半径のこの割合だけ外へ広がって消える
+// DT-673 手直し2（12/6 Shooter「この白い輪っかはダメ。良いと言った見た目を打ち消してしまっている」「誰も落ちていない通常時から強く点滅しているのもおかしい」）:
+// 焼くたびの白い縁の輪と明るくする点滅はやめた（濃さは育ちでだけ変わる）
 const SPIRIT_SPRITE_SCALE  = 1.15;   // 残像の絵を当たりの円に対して少し大きめに描く（ふつうの竜の絵より一回り大きく見せる）
-/** 弔い火の残像（育つほど本体の前に出る）と霊炎の光を描く。drawBoids が通常の竜と特殊個体の間に呼ぶ（DT-703: 通常の竜より上・特殊個体の本体の下）。
+/** 弔い火の残像（自分の通った道をなぞる。育つほど大きく、いちばん前が本体と重なる）と霊炎の光を描く。drawBoids が通常の竜と特殊個体の間に呼ぶ（DT-703: 通常の竜より上・特殊個体の本体の下）。
  *  見た目だけで、ゲームの状態は読むだけ */
 function drawSpiritImages() {
   let frames = null;
@@ -167,8 +166,6 @@ function drawSpiritImages() {
       if (!frames || !frames.length) break;
     }
     const imageScale = spiritImageScale(), r = SPIRIT_IMAGE_R * imageScale;
-    const burnU = Math.max(0, 1 - boidSpecialTimer[i] / (SPIRIT_BURN_INTERVAL * 0.5));   // 焼いた直後 1 → 0
-    const flash = SPIRIT_BURN_FLASH * burnU;
     const frame = frames[Math.floor((Math.sin(breathTime * DRAGON_FLAP_SPEED + BOID_FLAP_PHASE[i] * Math.PI * 2) * 0.5 + 0.5) * DRAGON_FLAP_FRAMES) % DRAGON_FLAP_FRAMES];
     const size = DRAGON_SPRITE_LOGICAL * SPIRIT_SPRITE_SCALE * imageScale * boidBodyScale(i);
     const baseAlpha = SPIRIT_IMAGE_ALPHA + SPIRIT_IMAGE_GROW_ALPHA * spiritGrowthNow;
@@ -180,16 +177,10 @@ function drawSpiritImages() {
       ctx.globalCompositeOperation = "lighter";
       const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, r);
       g.addColorStop(0, "rgba(143, 208, 255, 1)"); g.addColorStop(1, "rgba(143, 208, 255, 0)");
-      ctx.globalAlpha = Math.min(1, (glowAlpha + flash) * fade);
+      ctx.globalAlpha = Math.min(1, glowAlpha * fade);
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2); ctx.fill();
-      if (burnU > 0) {   // 焼いた瞬間：円の縁が光って少し外へ広がる（どこまで焼いたかが見える）
-        ctx.globalAlpha = SPIRIT_RING_ALPHA * burnU * fade;
-        ctx.strokeStyle = "rgba(200, 236, 255, 1)";
-        ctx.lineWidth = 2 + 2 * burnU;
-        ctx.beginPath(); ctx.arc(pos.x, pos.y, r * (1 + SPIRIT_RING_SPREAD * (1 - burnU)), 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.globalAlpha = Math.min(1, a + flash * 0.5);
+      ctx.globalAlpha = Math.min(1, a);
       ctx.save();
       ctx.translate(pos.x, pos.y); ctx.rotate(pos.ang);
       ctx.drawImage(frame, 0, 0, frame.width, frame.height, -size / 2, -size / 2, size, size);
@@ -534,7 +525,6 @@ function drawMechaRockets() {
 
 // ---- 描画 ----
 
-/** 竜より下のレイヤー: 光剣の光条と、特殊個体の足元リング。 */
 /** v1.1.0: 煽る風の航跡。竜の下に敷く。古い節ほど細く薄くなる。 */
 function drawWakeTrail() {
   if (wakeSegs.length === 0) return;
@@ -653,7 +643,7 @@ function drawWakeCharged() {
 function drawSpecialUnder() {
   drawFrostAndHeal();   // v3.8.0: 凍て霧の霧・癒し手の輪
   drawLaserBeams();     // v3.10.0: 天穿の光線
-  drawWakeTrail();   // v1.1.0: 航跡は足元リングよりさらに下
+  drawWakeTrail();   // v1.1.0: 航跡は竜の下
   for (let i = 0; i < N; i++) {
     const kind = boidSpecial[i];
     if (kind === SPECIAL_NONE) continue;
@@ -667,25 +657,12 @@ function drawSpecialUnder() {
 // 案帳 DT-703（12/5 Shooter「特殊個体は通常の竜より表示優先度を上げて下さい」）: 特殊個体の本体は v3.170.0（DT-604）から通常の竜の上に描いているが、
 // 目印の足元リングと弔い火の残像は通常の竜の下に描いていて、密な群れに埋もれていた。drawBoids が通常の竜を描いた後・特殊個体の本体の前にここを呼ぶ
 // （竜を描かない場面＝鬼火・地中の土竜などは render が drawBoids の後に呼ぶ）。見た目だけ
+// 案帳 DT-703 手直し（12/6 Shooter「足元リングは目立たなくていい。と言うかない方がいい」）: 特殊個体の足元リング（特殊個体の色の細い輪）は描かない。
+// 特殊個体は専用の絵と通常の竜より上に描くことで見分ける
 let specialMarksDrawnWithBoids = false;
 function drawSpecialMarks() {
   specialMarksDrawnWithBoids = true;
-  for (let i = 0; i < N; i++) {
-    const kind = boidSpecial[i];
-    if (kind === SPECIAL_NONE) continue;
-    if (boidDead[i] || boidDowned[i]) continue;
-    // 足元リング: 群れの中からこの1匹を見つけられるようにする目印
-    const rr = 11 * boidBodyScale(i);
-    ctx.save();
-    ctx.globalAlpha = 0.45 + 0.15 * Math.sin(breathTime * 3 + i);
-    ctx.strokeStyle = SPECIAL_DEFS[kind].color;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(px[i], py[i], rr, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-  drawSpiritImages();   // 案帳 DT-673: 弔い火の残像（育つほど大きく、本体の前に出る）
+  drawSpiritImages();   // 案帳 DT-673: 弔い火の残像（育つほど大きく、いちばん前が本体と重なる）
   ctx.globalAlpha = 1;
 }
 

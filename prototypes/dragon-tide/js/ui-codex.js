@@ -1838,7 +1838,7 @@ const CODEX_SPECIAL_TAG = {
   [SPECIAL_BARRIER]: "★結界線／描いた線が壁になる。追ってくる敵・撃ってくる町との間に線を引いて守る",
   [SPECIAL_SKYBOW]:  "★虹弓／画面の中の砲台を虹の矢で先に射抜く。町に入る前に砲台を減らす",
   [SPECIAL_BROADSIDE]: "★右舷砲／自分の右側にだけ砲弾を撃つ。町を右手に見ながら横をすれ違う",
-  [SPECIAL_SPIRIT]:  "★弔い火／連れた残像が霊炎で焼く。ダウンしている竜が多いほど残像が大きく強く、本体の前へ出る",   // 案帳 DT-673
+  [SPECIAL_SPIRIT]:  "★弔い火／連れた残像が霊炎で焼く。ダウンしている竜が多いほど残像が大きく強く、本体に寄り添う",   // 案帳 DT-673
   [SPECIAL_SCATTER]: "★広げ陣／群れを大きな面に広げる。町の上をなでるだけで広く焼ける",
 };
 const CODEX_SPECIAL_DESC = {
@@ -1898,8 +1898,8 @@ const CODEX_SPECIAL_DESC = {
   [SPECIAL_SPIRIT]:   // 案帳 DT-673
     "<b>青白い残像を" + SPIRIT_IMAGE_DELAYS.length + "つ連れ、" + SPIRIT_BURN_INTERVAL + "秒ごとに本体と残像のまわりの相手を霊炎で焼く</b>（重なっていても1つの相手に1回）。" +
     "<b>ダウンしている竜（特殊個体は除く）が多いほど、残像が大きくなり霊炎も強くなる</b>（" + SPIRIT_FULL_DOWNED + "体で育ちきる。本体の大きさは変わらない）。" +
-    "<b>残像は、育つ前は通った道を少し遅れてなぞり、育つほど本体の前へ出る</b>（ダウン中の竜が" + Math.round(SPIRIT_FULL_DOWNED * SPIRIT_LEAD_FULL_GROWTH) + "体で全部が前）。" +
-    "撃たれて群れが減るほど、霊体が膨らんで群れの先の町を広く焼く。アーティファクト「" + STRINGS.perkCards.f_soul.name + "」の魂もダウン中の竜に数える。",
+    "<b>残像は通った道を少し遅れてなぞり、育つほど本体に寄る</b>（ダウン中の竜が" + Math.round(SPIRIT_FULL_DOWNED * SPIRIT_TIGHT_FULL_GROWTH) + "体で、いちばん前の残像が本体と重なり、あとは短い間隔でついてくる）。" +
+    "撃たれて群れが減るほど、霊体が膨らんでまわりの町を広く焼く。アーティファクト「" + STRINGS.perkCards.f_soul.name + "」の魂もダウン中の竜に数える。",
   [SPECIAL_BROADSIDE]:
     "<b>自分の進む向きの右側にだけ、強いブレスを扇に撃つ</b>（" + BROADSIDE_INTERVAL + "秒ごと・扇の中の相手それぞれに）。前・左・後ろには撃たない。" +
     "群れの竜種の攻撃は変わらない。竜の右に薄い扇が出ていて、そこに相手が入っている間だけ撃ち続ける。" +
