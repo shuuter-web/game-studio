@@ -280,6 +280,18 @@ const ENEMY_IMAGE_SOURCES = {
   mammoth_head:      "assets/mover_mammoth_head.png",
   mammoth_lord_body: "assets/mover_mammoth_lord_body.png",
   mammoth_lord_head: "assets/mover_mammoth_lord_head.png",
+  // 案帳 DT-708: 四つ足の敵（衝撃兵・殲滅砲兵）の胴と足4本（今の1枚絵を tools/cut_quad_legs.py で切り分けた。足を振って歩かせるため）。
+  // 1枚絵（mover_shockman.png・mover_annihilator.png）は倒れたときの絵・絵が読めないときに残す
+  shockman_body:       "assets/mover_shockman_body.png",
+  shockman_leg_fl:     "assets/mover_shockman_leg_fl.png",
+  shockman_leg_fr:     "assets/mover_shockman_leg_fr.png",
+  shockman_leg_bl:     "assets/mover_shockman_leg_bl.png",
+  shockman_leg_br:     "assets/mover_shockman_leg_br.png",
+  annihilator_body:    "assets/mover_annihilator_body.png",
+  annihilator_leg_fl:  "assets/mover_annihilator_leg_fl.png",
+  annihilator_leg_fr:  "assets/mover_annihilator_leg_fr.png",
+  annihilator_leg_bl:  "assets/mover_annihilator_leg_bl.png",
+  annihilator_leg_br:  "assets/mover_annihilator_leg_br.png",
   bullchariot:    "assets/mover_bullchariot.png",
   gilded_colossus:"assets/mover_gilded_colossus.png",
   siegetower:     "assets/mover_siegetower.png",
@@ -687,6 +699,41 @@ const MAMMOTH_PART_ART = {
                   stompPose: { windupTime: 0.95, windYaw: 0.36, windBack: 0.15, windLift: 0.12, bodyRear: 0.05,
                                strikeTime: 0.11, strikeYaw: 0.22, strikeReach: 0.16, strikeDip: 0.08, bodyLunge: 0.07,
                                holdTime: 0.25, recoverTime: 0.9 } },
+};
+
+// 案帳 DT-708（Shooter「四つ足の絵がかたまったまま動くのが違和感あるので、パーツ分けするなどしていい感じに見えるようにアニメーションさせて」）:
+// 四つ足の敵を胴と足4本で描き、足を付け根を軸に振って歩かせる（drawQuadLegParts）。どちらも1枚絵と同じ大きさ・置き方（ENEMY_SPRITE_META の px・py・drawScale）で描く。
+// 足の絵は1枚絵から切り出したので、止まっているときは1枚絵と画素まで同じ見た目（図鑑も同じ描き方で描く）。
+//   parts … 足ごとの絵の位置（左上 x・y と大きさ w・h）と付け根（hipX・hipY）。どれも1枚絵の幅・高さに対する割合（tools/cut_quad_legs.py が出した値）。
+//           fl＝左前・fr＝右前・bl＝左後ろ・br＝右後ろ（絵の上が前）。足は胴の下に描くので、付け根のまわりの切り口は胴が隠す
+//   gait  … 歩き方。stride＝1歩の進む長さ（当たりの半径に掛ける。動いた距離で足の振りを進める＝滑って見えない）
+//           swing＝足を前後に振る角度（rad）・lift＝前へ振り出す足を持ち上げて見せる拡大の割合（真上からでは高さが出ないので大きさで見せる）
+//           bob＝胴が1歩ごとに少し持ち上がる拡大の割合・sway＝歩きに合わせて胴を左右に振る角度（rad）
+//           fullSpeed＝足を目いっぱい振る速さ（敵の速さ def.speed に掛ける。これより遅いと振りが小さくなり、止まると足をそろえる）
+//           settle＝振りの大きさを今の速さへ寄せる速さ（1/秒。止まる・歩き出すときに足がぱっと止まらないように）
+const QUAD_LEG_ART = {
+  // 衝撃兵：横へ張り出した太い足で這う獣。対角の足が組になって歩く（右前と左後ろ・左前と右後ろ）
+  shockman: {
+    body: "shockman_body",
+    parts: {
+      fl: { x: 0.0000, y: 0.1625, w: 0.3498, h: 0.3156, hipX: 0.2857, hipY: 0.3125 },
+      fr: { x: 0.6552, y: 0.1625, w: 0.3448, h: 0.2875, hipX: 0.7143, hipY: 0.3125 },
+      bl: { x: 0.1084, y: 0.4813, w: 0.3498, h: 0.3219, hipX: 0.3941, hipY: 0.6125 },
+      br: { x: 0.5468, y: 0.5687, w: 0.3448, h: 0.2250, hipX: 0.6059, hipY: 0.6125 },
+    },
+    gait: { stride: 1.0, swing: 0.34, lift: 0.07, bob: 0.02, sway: 0.05, fullSpeed: 0.6, settle: 5 },
+  },
+  // 殲滅砲兵：四隅の機械の足で歩く砲台。重い機械なので振りは小さめ・1歩は長め
+  annihilator: {
+    body: "annihilator_body",
+    parts: {
+      fl: { x: 0.0038, y: 0.1938, w: 0.2786, h: 0.2625, hipX: 0.2328, hipY: 0.3281 },
+      fr: { x: 0.7099, y: 0.2000, w: 0.2863, h: 0.2562, hipX: 0.7557, hipY: 0.3125 },
+      bl: { x: 0.0038, y: 0.6562, w: 0.3206, h: 0.3406, hipX: 0.2748, hipY: 0.6937 },
+      br: { x: 0.6718, y: 0.6562, w: 0.3244, h: 0.3406, hipX: 0.7176, hipY: 0.6937 },
+    },
+    gait: { stride: 0.9, swing: 0.24, lift: 0.06, bob: 0.012, sway: 0.025, fullSpeed: 0.6, settle: 4 },
+  },
 };
 
 // ロード済み敵画像（name → HTMLImageElement。ロード失敗したキーは入らない）

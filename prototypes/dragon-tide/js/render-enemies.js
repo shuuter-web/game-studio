@@ -1471,6 +1471,80 @@ function drawMammothParts(m, art, bodyImg, headImg, bodyRotation, lift) {
   m._headWY = m.wy + localX * sinB + localY * cosB;
 }
 
+// 案帳 DT-708: 四つ足の敵（QUAD_LEG_ART）の足の振り。対角の足が組（左前と右後ろ・右前と左後ろ）で、半周ずれて動く
+const QUAD_LEG_PHASE = { fl: 0, br: 0, fr: Math.PI, bl: Math.PI };
+const QUAD_LEG_SIDE  = { fl: 1, bl: 1, fr: -1, br: -1 };   // 前へ振る回転の向き（左の足は時計回り・右の足は反時計回りで足先が前へ出る）
+const QUAD_GAIT_MAX_STEP = 0.2;   // 1回の描画で進める歩きの割合の上限（1歩に対して）。突き飛ばされて一気に動いたとき足がばたつかないように
+
+/**
+ * 案帳 DT-708: 四つ足の敵の歩きの進み具合（描画だけ。ゲームの状態・乱数は触らない）。
+ * 前の描画からの動いた距離で足の振り（m._gaitPhase）を進める＝足の運びが進む速さに合う。速さで振りの大きさ（m._gaitMove）を変え、止まれば足をそろえる。
+ * 時間は breathTime（ゲームの時間）で測る＝止めている間は足も止まる。1枚の絵で影と本体の2回描くので、描く前に1回だけ呼ぶ
+ */
+function updateQuadGait(m, art) {
+  const now = breathTime;
+  if (m._gaitT === undefined) {
+    m._gaitT = now; m._gaitX = m.wx; m._gaitY = m.wy; m._gaitPhase = 0; m._gaitMove = 0;
+    return;
+  }
+  const dt = now - m._gaitT;
+  if (dt <= 0) return;
+  const dist = Math.hypot(m.wx - m._gaitX, m.wy - m._gaitY);
+  m._gaitT = now; m._gaitX = m.wx; m._gaitY = m.wy;
+  const gait = art.gait;
+  const strideLen = m.def.radius * gait.stride;
+  m._gaitPhase = (m._gaitPhase + Math.min(dist / strideLen, QUAD_GAIT_MAX_STEP) * Math.PI * 2) % (Math.PI * 2);
+  const fullSpeed = Math.max(1, (m.def.speed || 0) * gait.fullSpeed);
+  const target = Math.min(1, dist / dt / fullSpeed);
+  m._gaitMove += (target - m._gaitMove) * Math.min(1, dt * gait.settle);
+}
+
+/** 歩きに合わせた胴の左右の振り（rad）。drawMovers の歩きの揺れの代わりに使う */
+function quadGaitSway(m, art) {
+  return Math.sin(m._gaitPhase ?? 0) * (m._gaitMove ?? 0) * art.gait.sway;
+}
+
+/**
+ * 案帳 DT-708: 四つ足の敵を胴と足4本で描く。呼ぶ時点の ctx は敵の中心に置いて「絵の上＝前」に回してある。
+ * 1枚絵と同じ置き方（左上が -drawW*px, -drawH*py）で、足を付け根を軸に前後へ振り、胴を上に重ねる。
+ * imgs は { body, fl, fr, bl, br }（影の絵を渡せば影を描く）。図鑑も同じ関数で止まった姿を描く（ui-codex.js）
+ */
+function drawQuadLegParts(m, art, imgs, drawW, drawH, meta) {
+  const left = -drawW * meta.px, top = -drawH * meta.py;
+  const phase = m._gaitPhase ?? 0, move = m._gaitMove ?? 0;
+  const gait = art.gait;
+  for (const key of Object.keys(art.parts)) {
+    const part = art.parts[key];
+    const legPhase = phase + QUAD_LEG_PHASE[key];
+    const swing = Math.sin(legPhase) * gait.swing * move * QUAD_LEG_SIDE[key];
+    // 前へ振り出している間（振りの角度が増えている間）だけ、足を持ち上げて見せる
+    const lift = 1 + Math.max(0, Math.cos(legPhase)) * gait.lift * move;
+    const hipX = left + part.hipX * drawW, hipY = top + part.hipY * drawH;
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    if (swing !== 0) ctx.rotate(swing);
+    if (lift !== 1) ctx.scale(lift, lift);
+    ctx.drawImage(imgs[key], left + part.x * drawW - hipX, top + part.y * drawH - hipY, part.w * drawW, part.h * drawH);
+    ctx.restore();
+  }
+  // 胴は1歩ごと（足の組が入れ替わるたび）に少し持ち上がる
+  const bob = 1 + (0.5 - 0.5 * Math.cos(phase * 2)) * gait.bob * move;
+  if (bob !== 1) { ctx.save(); ctx.scale(bob, bob); }
+  ctx.drawImage(imgs.body, left, top, drawW, drawH);
+  if (bob !== 1) ctx.restore();
+}
+
+/** 四つ足の敵の胴と足の絵（全部読めていれば { body, fl, fr, bl, br }、どれか欠ければ null＝1枚絵で描く） */
+function quadLegImages(art) {
+  const imgs = { body: enemyImages[art.body] };
+  if (!imgs.body) return null;
+  for (const key of Object.keys(art.parts)) {
+    imgs[key] = enemyImages[`${art.body.replace(/_body$/, "")}_leg_${key}`];
+    if (!imgs[key]) return null;
+  }
+  return imgs;
+}
+
 // v3.313.0（案帳 DT-695）: 絵1枚で描かない地上の敵（人の形の兵・戦象・鎌付き戦車など）の丸い影。
 // 絵の形の影（groundShadowOf）が使えないので、キノコの家の影と同じ「右下へずらした丸」を体の下に敷く
 const MOVER_BLOB_SHADOW_R      = 0.6;    // 影の半径（当たりの半径に掛ける）。人の形の兵の肩幅くらい（足元の輪＝当たりの半径を影で埋めない）
@@ -1652,6 +1726,13 @@ function drawMovers() {
         const swayAmp = def.name === "ironclad" ? 0.02 : 0.05;
         sway = Math.sin(breathTime * 5.0 + phase) * swayAmp;
       }
+      // 案帳 DT-708: 四つ足の敵は胴と足4本で描き、揺れも歩きに合わせる（止まっていれば揺れない）
+      const quadArt = QUAD_LEG_ART[def.name];
+      const quadImgs = quadArt ? quadLegImages(quadArt) : null;
+      if (quadImgs) {
+        updateQuadGait(m, quadArt);
+        sway = quadGaitSway(m, quadArt);
+      }
       // v3.313.0（DT-695）: 影と本体で同じ向き・揺れを掛けるため、まとめて1つにした（中身は前と同じ）
       const applyPose = () => {
         if (meta.forward === "up")        ctx.rotate(angle + Math.PI / 2);
@@ -1669,9 +1750,11 @@ function drawMovers() {
         }
       };
       const mammothBody = mammothArt && enemyImages[mammothArt.body], mammothHead = mammothArt && enemyImages[mammothArt.head];
-      const drawBody = (bodyImg, headImg, wholeImg) => {
+      const drawBody = (bodyImg, headImg, wholeImg, legImgs) => {
         if (mammothBody && mammothHead) {
           drawMammothParts(m, mammothArt, bodyImg, headImg, angle + Math.PI / 2 + sway, lift);
+        } else if (quadImgs) {
+          drawQuadLegParts(m, quadArt, legImgs, drawW, drawH, meta);   // 案帳 DT-708: 四つ足の敵は足を振って歩く
         } else {
           ctx.drawImage(
             wholeImg,   // v3.307.0（DT-674 手直し）: 縁を焼いた絵（案D）はやめた。元の絵をそのまま描く
@@ -1687,19 +1770,25 @@ function drawMovers() {
       if (!meta.hover && !def.flying) {
         const shadowWhole = groundShadowOf(enemyImg);
         const shadowBody = mammothBody && groundShadowOf(mammothBody), shadowHead = mammothHead && groundShadowOf(mammothHead);
-        if (shadowWhole && (!mammothBody || (shadowBody && shadowHead))) {
+        let shadowLegs = null;   // 案帳 DT-708: 四つ足の敵は影も胴と足に分けて、足と一緒に動かす
+        if (quadImgs) {
+          shadowLegs = {};
+          for (const key of Object.keys(quadImgs)) shadowLegs[key] = groundShadowOf(quadImgs[key]);
+          if (Object.values(shadowLegs).some((c) => !c)) shadowLegs = null;
+        }
+        if (shadowWhole && (!mammothBody || (shadowBody && shadowHead)) && (!quadImgs || shadowLegs)) {
           ctx.save();
           ctx.globalAlpha = GROUND_SHADOW_ALPHA;
           ctx.translate(def.radius * GROUND_SHADOW_SHIFT_X * lift, def.radius * GROUND_SHADOW_SHIFT_Y * lift);
           applyPose();
           ctx.scale(GROUND_SHADOW_GROW, GROUND_SHADOW_GROW);   // 絵の中心（ピボット）を中心に少し大きく
-          drawBody(shadowBody, shadowHead, shadowWhole);
+          drawBody(shadowBody, shadowHead, shadowWhole, shadowLegs);
           ctx.restore();
         }
       }
 
       applyPose();
-      drawBody(mammothBody, mammothHead, enemyImg);
+      drawBody(mammothBody, mammothHead, enemyImg, quadImgs);
       ctx.restore();
     } else {
     if (moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く

@@ -834,7 +834,7 @@ function codexEnemyHtml() {
     if (def.splitInto) tags.push("分裂する");
     html +=
       `<div class="cx-row ${def.elite ? "elite" : ""} ${def.knockback ? "knock" : ""}">` +
-        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
+        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] || QUAD_LEG_ART[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${CODEX_ENEMY_NAMES[e.key]}</div>` +
           `<div class="cx-tags">${codexEraLabel(e.key)}${tags.length ? " ／ " + tags.join("・") : ""}</div>` +
@@ -863,10 +863,13 @@ function codexFillEnemyPartCanvases() {
   }
 }
 
+// 案帳 DT-708: 胴と足4本で描く四つ足の敵（衝撃兵・殲滅砲兵）も、ゲームと同じ drawQuadLegParts で止まった姿（足をそろえた形）を描く
 function codexEnemyPartCanvas(key) {
   const art = MAMMOTH_PART_ART[key];
   const bodyImg = art && enemyImages[art.body], headImg = art && enemyImages[art.head];
-  if (!bodyImg || !headImg) return null;
+  const quadArt = QUAD_LEG_ART[key], quadImgs = quadArt ? quadLegImages(quadArt) : null;
+  const quadMeta = ENEMY_SPRITE_META[key], quadWhole = enemyImages[key];
+  if (quadArt ? !(quadImgs && quadMeta && quadWhole) : (!bodyImg || !headImg)) return null;
   const under = document.createElement("canvas");
   under.width = under.height = CODEX_PART_UNDER_PX;
   // drawMammothParts は本編の ctx に描くので、下絵の間だけ差し替える（向き・踏鳴らしの形は持たない＝まっすぐ前のふつうの姿）
@@ -874,7 +877,13 @@ function codexEnemyPartCanvas(key) {
   ctx = under.getContext("2d");
   try {
     ctx.translate(CODEX_PART_UNDER_PX / 2, CODEX_PART_UNDER_PX / 2);
-    drawMammothParts({ def: { radius: CODEX_PART_UNDER_R }, wx: 0, wy: 0 }, art, bodyImg, headImg, 0, 1);
+    if (quadArt) {
+      // 本編と同じ大きさの決め方（半径×drawScale・縦横は1枚絵の比）。歩きの振りは持たない＝止まった姿
+      const drawW = CODEX_PART_UNDER_R * quadMeta.drawScale, drawH = drawW * quadWhole.naturalHeight / quadWhole.naturalWidth;
+      drawQuadLegParts({ def: { radius: CODEX_PART_UNDER_R } }, quadArt, quadImgs, drawW, drawH, quadMeta);
+    } else {
+      drawMammothParts({ def: { radius: CODEX_PART_UNDER_R }, wx: 0, wy: 0 }, art, bodyImg, headImg, 0, 1);
+    }
   } finally {
     ctx = gameCtx;
   }
