@@ -319,43 +319,20 @@ function spawnEgg(wx, wy) {
 
 // v3.129.0（案帳 DT-546 手直し・Shooter「卵がいきなり寄ってくるのは変。Bにしましょう」）:
 // 卵を吸引域で寄せる案A（v3.128.0）はやめ、アーティファクト「親竜の呼び声」にした。
-// 経験値（竜晶のかけら）はただの石なので吸い寄せられるが、卵は生きているので、
-// 指を離している間だけ群れが呼び、遠くの卵が**自分で**転がってくる（吸引域＝いつも・近く／呼び声＝止まったときだけ・遠く）。
-// 「止まっている間」を指を離している間で判定するのは、止まれない竜種（UFO・鮫竜など）でも使えるようにするため。
+// 経験値（竜晶のかけら）はただの石なので吸い寄せられるが、卵は生きているので、遠くの卵が**自分で**群れへ転がってくる
+// （吸引域＝近く／呼び声＝遠く・ゆっくり）。
+// 案帳 DT-710（Shooter「攻撃的なエフェクトに見えるので、やめましょう」「ゆびを離していないと寄ってこないという縛りもいらない」）:
+// 金の輪・点線・卵の揺れの演出をやめ、指を離している間だけという条件も外した（いつでも、卵が寄ってくるだけ）。
 const PARENT_CALL_RADIUS_BY_COUNT = [0, 600, 900];   // 持っている枚数ごとの、呼び声が届く半径（px）
-const PARENT_CALL_DELAY     = 0.4;    // 指を離してから呼び始めるまで（秒）。線を引き直す一瞬の離しでは呼ばない
 const PARENT_CALL_SPEED     = 160;    // 呼ばれた卵が群れへ転がる速さ（px/s）
-const PARENT_CALL_RING_EVERY = 1.2;   // 呼んでいる間、金の輪を広げる間隔（秒）
-const PARENT_CALL_RING_LIFE = 0.9;
-const PARENT_CALL_COLOR     = "rgba(255,214,90,0.85)";
-const eggCalled = new Uint8Array(MAX_EGGS);   // 1＝呼ばれて転がっている（見た目の揺れと点線に使う）
-const parentCallState = { releasedFor: 0, ringTimer: 0, cx: 0, cy: 0, active: false };
-function resetParentCallForStage() {
-  parentCallState.releasedFor = 0; parentCallState.ringTimer = 0; parentCallState.active = false;
-  eggCalled.fill(0);
-}
-/** 毎フレーム：指を離している間、呼び声の届く卵を群れの重心へ転がす */
+/** 毎フレーム：呼び声の届く卵を群れの重心へ転がす */
 function updateParentCall(dt) {
   const cards = upCount("f_call");
-  parentCallState.releasedFor = isDrawing ? 0 : parentCallState.releasedFor + dt;
-  const active = cards > 0 && parentCallState.releasedFor >= PARENT_CALL_DELAY && countAliveBoids() > 0;
-  if (!active) {
-    if (parentCallState.active) eggCalled.fill(0);
-    parentCallState.active = false; parentCallState.ringTimer = 0;
-    return;
-  }
+  if (cards <= 0 || countAliveBoids() <= 0) return;
   const radius = PARENT_CALL_RADIUS_BY_COUNT[Math.min(cards, PARENT_CALL_RADIUS_BY_COUNT.length - 1)];
   const c = calcFriendlyCentroid();
-  parentCallState.cx = c.x; parentCallState.cy = c.y;
-  if (!parentCallState.active || parentCallState.ringTimer <= 0) {   // 呼び始めと、その後は一定間隔で金の輪
-    fallFx.push({ kind: "ring", x: c.x, y: c.y, r: radius, t: 0, life: PARENT_CALL_RING_LIFE, color: PARENT_CALL_COLOR });
-    parentCallState.ringTimer = PARENT_CALL_RING_EVERY;
-  }
-  parentCallState.ringTimer -= dt;
-  parentCallState.active = true;
   const r2 = radius * radius;
   for (let e = 0; e < MAX_EGGS; e++) {
-    eggCalled[e] = 0;
     if (!eggActive[e]) continue;
     const dx = c.x - eggWx[e], dy = c.y - eggWy[e];
     const d2 = dx * dx + dy * dy;
@@ -364,7 +341,6 @@ function updateParentCall(dt) {
     const step = Math.min(d, PARENT_CALL_SPEED * dt);
     eggWx[e] += dx / d * step;
     eggWy[e] += dy / d * step;
-    eggCalled[e] = 1;
   }
 }
 

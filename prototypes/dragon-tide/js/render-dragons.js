@@ -700,25 +700,14 @@ function drawBoids() {
 
 function drawEggs() {
   ctx.save();
-  if (parentCallState.active) {   // v3.129.0（DT-546）: 呼ばれている卵と群れの間に薄い金の点線
-    ctx.strokeStyle = PARENT_CALL_COLOR; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
-    ctx.beginPath();
-    for (let e = 0; e < MAX_EGGS; e++) {
-      if (!eggActive[e] || !eggCalled[e]) continue;
-      ctx.moveTo(eggWx[e], eggWy[e]); ctx.lineTo(parentCallState.cx, parentCallState.cy);
-    }
-    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-  }
-  const wobbleT = performance.now() / 1000;
   for (let e = 0; e < MAX_EGGS; e++) {
     if (!eggActive[e]) continue;
-    // 呼ばれて転がっている卵は左右に揺れる（見た目だけ。位置は変えない）
-    const wob = eggCalled[e] ? Math.sin(wobbleT * 14 + e) * 2 : 0;
+    // 案帳 DT-710: 親竜の呼び声で転がる卵の揺れ・点線はやめた（演出なしで寄ってくるだけ）
     ctx.fillStyle = "rgba(255, 200, 40, 0.90)";
     ctx.strokeStyle = "rgba(255, 240, 120, 0.60)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(eggWx[e] + wob, eggWy[e], 5, 0, Math.PI * 2);
+    ctx.arc(eggWx[e], eggWy[e], 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }

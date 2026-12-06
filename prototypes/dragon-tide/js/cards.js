@@ -280,7 +280,6 @@ function clearStageCards(keepCards = false) {
   fallRoarTimer = 0;
   heatSec = 0; heatIdle = Infinity;   // v3.213.0（DT-202）
   resetRageForStage();   // v3.101.0（DT-201）
-  resetParentCallForStage();   // v3.129.0（DT-546）
   resetDiceForStage();   // v3.113.0（DT-172）
   boidGiant.fill(0);
   perkOfferQueue.length = 0;
