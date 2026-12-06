@@ -496,6 +496,7 @@ function generateStartCountryside(tinyBuildings, buildings, config, keepLoose) {
           bld.attackRadius = 0;
           bld.radius = tinyR;
           bld._faceAngle = Math.atan2(y - hy, x - hx) + Math.PI / 2 + randRange(-0.12, 0.12);   // 正面を野道へ
+          bld._alongRoad = true;   // DT-706: 野道沿いは長屋にできる
           placed.push(bld);
         }
       });
@@ -736,6 +737,7 @@ function generateRoadsideHamlets(existingBuildings, roadEdges, boss, config) {
         bld._tinySettlement = true;   // 足元の土広場・ミニマップ描画を tiny 集落と共通化
         bld.radius = tinyR;
         bld._faceAngle = faceAngle + randRange(-0.15, 0.15);
+        bld._alongRoad = true;   // DT-706: 道沿いの集落は長屋にできる
         result.push(bld);
         roadHouses.push(bld);
         occupied.push({ x: wx, y: wy, r: tinyR });
@@ -925,7 +927,7 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
         const off = side * randRange(offMin, offMax);
         // 家の正面を道に向ける（向き A を向く絵は _faceAngle＝A＋π/2。RAMPART_SPRITE_OFFSET と同じ決まり）
         const hx = x0 - uy * off, hy = y0 + ux * off;
-        tryPlace(hx, hy, Math.atan2(y0 - hy, x0 - hx) + Math.PI / 2);
+        if (tryPlace(hx, hy, Math.atan2(y0 - hy, x0 - hx) + Math.PI / 2)) result[result.length - 1]._alongRoad = true;   // DT-706
       }
     }
   };
@@ -975,7 +977,7 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
           const hx = x0 + ux * along - uy * off * side, hy = y0 + uy * along + ux * off * side;
           if (row > 0 && !offRoads(hx, hy)) continue;
           // 家の正面を道に向ける（向き A を向く絵は _faceAngle＝A＋π/2。RAMPART_SPRITE_OFFSET と同じ決まり）
-          tryPlace(hx, hy, Math.atan2(y0 + uy * along - hy, x0 + ux * along - hx) + Math.PI / 2);
+          if (tryPlace(hx, hy, Math.atan2(y0 + uy * along - hy, x0 + ux * along - hx) + Math.PI / 2) && row === 0) result[result.length - 1]._alongRoad = true;   // DT-706: 道に面した列は長屋にできる
         }
       }
     }
@@ -1999,6 +2001,11 @@ function generateStageLayout(stageIndex) {
     clearCanopy();
   }
 
+  // DT-706（A）: 町の裏手と小集落の脇に木立（見た目だけ）。DT-706（B）: 家の形違いの印（見た目だけ）。
+  // どちらもゲームの乱数（random）を引かない（地図・敵の並びを変えないため）。家・畑・森・岩山が全部そろってから置く
+  backdropGroves = placeBackdropGroves(result, townMetas, boss, keepLoose);
+  assignHouseVariants(result);
+
   // --- (7) v0.6-p4: 移動敵ユニット（文明別・ステージ数に応じた混成編成） ---
   movers = generateMovers(stageIndex, boss);
   shockwaveFxList.length = 0;
@@ -2135,6 +2142,7 @@ let countryLanes      = [];   // [[{x,y}, ...], ...] 集落の間を縫う野道
 let countrysideFields = [];   // [{x,y,w,h,angle,tone,furrow,hedge}] 田園の畑
 let countryWoods      = [];   // [{x,y,r}] 畑の合間の小さな林
 let startStreams      = [];   // [[{x,y}, ...], ...] 小川の中心線
+let backdropGroves    = [];   // [{x,y,r,rot}] DT-706: 町の裏手と小集落の脇の木（見た目だけ）
 let riverWidth       = 56;
 let bridgePlacements = [];    // [{x, y, angle}] 街道×川の交点
 
@@ -2807,3 +2815,142 @@ const CONCUSSION_ADVANCED_CHANCE   = 0.5;
 const CONCUSSION_IN_CAPITAL        = 3;  // 首都区画（_isCapital）に置く数
 
 const BEACH_TOWN_MARGIN   = 560;         // 町の中心を波打ち際・岩場からこれだけ離す（町の広がり×BEACH_TOWN_SPREAD）
+
+// =====================================================================
+// DT-706（A）: 町の裏手と小集落の脇の木立（12/6 Shooter「AとB両方です」）
+// Shooter「以前、道に沿って建物を増やしたり、木々に囲まれた集落を追加したりしたのは良い方向でした」。
+// 町の裏手（表の向き frontAngle の反対。畑のさらに外）と、小集落の脇に、木を数本ずつ固めて置く（影つき）。
+// 当たりは無く、地面に一度焼くだけ。家・畑・道・川・岩山・森の上には置かない。
+// 置き方は見た目専用の乱数（makeVisualRng）で決める。ゲームの乱数を引くと、この後の敵の並びや花火要塞が変わってしまうため
+// =====================================================================
+const BACKDROP_GROVE = {
+  perTown:      [1, 2],        // 町1つの裏手に置く木立の数
+  townGap:      [40, 170],     // 町の外形（maxExtent）から木立の真ん中まで
+  townSpread:   0.9,           // 裏手から左右にずらせる角度（ラジアン）
+  hamletChance: 0.6,           // 脇に木立を置く小集落の割合
+  hamletGap:    [30, 80],      // 小集落の広がりから木立の真ん中まで
+  trees:        [4, 7],        // 木立1つの木の数
+  treeR:        [11, 18],      // 木1本の半径
+  clusterR:     34,            // 木立の広がり
+  treeOverlap:  0.55,          // 木どうしはこの割合まで重ねてよい（固まりに見せる）
+  clearBuilding: 8,            // 家からの余白
+  clearRoad:    20,            // 街道の中心線から（街道の幅の半分＋余白）
+  clearLane:    11,            // 野道の中心線から
+  clearField:   4,             // 畑から
+  centerTries:  8,             // 木立の真ん中を探す回数
+  treeTries:    3,             // 木1本の置き場所を探す回数
+  capitalClear: WALL_OUTER_RING_RADIUS + 60,   // 首都の区画には置かない
+  gridCell:     64,
+};
+const BACKDROP_GROVE_SKIP = () => worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_WASTELAND ||
+  worldShape === SHAPE_SKYLAND || worldShape === SHAPE_BEACH || worldShape === SHAPE_FOREST;   // 地面の無い所・荒地・浜・樹冠が覆う大樹海には置かない
+
+function placeBackdropGroves(buildings, townMetas, boss, keepLoose) {
+  if (BACKDROP_GROVE_SKIP()) return [];
+  const rng = makeVisualRng((Math.floor(boss.wx) * 73856093) ^ (Math.floor(boss.wy) * 19349663) ^ (buildings.length * 83492791));
+  const range = (lo, hi) => lo + rng() * (hi - lo);
+  const rangeInt = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+  const grid = makeCountryGrid(BACKDROP_GROVE.gridCell);
+  for (const b of buildings) grid.add(b.wx, b.wy, (b.radius || 0) + BACKDROP_GROVE.clearBuilding);
+  for (const b of buildings) for (const f of b._townMeta?.fields ?? []) grid.add(f.x, f.y, Math.hypot(f.w, f.h) * 0.5 + BACKDROP_GROVE.clearField);
+  for (const f of countrysideFields) grid.add(f.x, f.y, Math.hypot(f.w, f.h) * 0.5 + BACKDROP_GROVE.clearField);
+  for (const o of countryWoods) grid.add(o.x, o.y, o.r);
+  for (const fo of forestClusters) grid.add(fo.wx, fo.wy, fo.radius);
+  for (const ob of terrainObstacles) grid.add(ob.wx, ob.wy, (ob.radius || 0) + 10);
+  for (const pl of highwayPolylines()) sampleCountryPolyline(pl, 14, (x, y) => grid.add(x, y, BACKDROP_GROVE.clearRoad));
+  for (const line of countryLanes) sampleCountryPolyline(line, 10, (x, y) => grid.add(x, y, BACKDROP_GROVE.clearLane));
+  const free = (x, y, r) => {
+    if (x < TINY_MARGIN || x > WORLD_W - TINY_MARGIN || y < TINY_MARGIN || y > WORLD_H - TINY_MARGIN) return false;
+    if (dist2(x, y, boss.wx, boss.wy) < BACKDROP_GROVE.capitalClear ** 2) return false;
+    if (!keepLoose({ wx: x, wy: y, radius: r })) return false;   // 川・小川・線路・城壁の上に置かない
+    const reach = r + grid.maxR;
+    return !grid.some(x - reach, y - reach, x + reach, y + reach, (p) => dist2(x, y, p.x, p.y) < (p.r + r) ** 2);
+  };
+  const trees = [];
+  /** 真ん中 (cx, cy) のまわりに木を数本。置けた本数を返す */
+  const plantGrove = (cx, cy) => {
+    const want = rangeInt(BACKDROP_GROVE.trees[0], BACKDROP_GROVE.trees[1]);
+    const own = [];
+    for (let i = 0; i < want; i++) {
+      for (let t = 0; t < BACKDROP_GROVE.treeTries; t++) {
+        const a = rng() * Math.PI * 2, d = i === 0 ? 0 : Math.sqrt(rng()) * BACKDROP_GROVE.clusterR;
+        const r = range(BACKDROP_GROVE.treeR[0], BACKDROP_GROVE.treeR[1]);
+        const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+        if (!free(x, y, r)) continue;
+        if (own.some(o => dist2(x, y, o.x, o.y) < ((o.r + r) * BACKDROP_GROVE.treeOverlap) ** 2)) continue;
+        own.push({ x, y, r, rot: rng() * Math.PI * 2 });
+        break;
+      }
+    }
+    // 1本だけだと木立に見えないので、2本に満たなければ捨てる
+    if (own.length < 2) return 0;
+    for (const o of own) { trees.push(o); grid.add(o.x, o.y, o.r * BACKDROP_GROVE.treeOverlap); }
+    return own.length;
+  };
+  /** 角度 baseAng を中心に、距離 gap の範囲で木立の真ん中を探して植える */
+  const tryAround = (cx, cy, baseAng, spread, gapMin, gapMax) => {
+    for (let t = 0; t < BACKDROP_GROVE.centerTries; t++) {
+      const a = baseAng + range(-spread, spread), d = range(gapMin, gapMax);
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      if (!free(x, y, BACKDROP_GROVE.treeR[0])) continue;
+      if (plantGrove(x, y) > 0) return true;
+    }
+    return false;
+  };
+  // 町の裏手（表の向きの反対。畑のさらに外）
+  for (const meta of townMetas) {
+    if (!meta || meta._rock || meta._crab || meta._metro) continue;
+    const ext = meta.maxExtent ?? meta.townR ?? 0;
+    const back = (meta.frontAngle ?? rng() * Math.PI * 2) + Math.PI;
+    const groves = rangeInt(BACKDROP_GROVE.perTown[0], BACKDROP_GROVE.perTown[1]);
+    for (let g = 0; g < groves; g++) tryAround(meta.cx, meta.cy, back, BACKDROP_GROVE.townSpread, ext + BACKDROP_GROVE.townGap[0], ext + BACKDROP_GROVE.townGap[1]);
+  }
+  // 小集落の脇（集落の目印の建物を真ん中に、家の広がりの外）
+  const hamletReach = new Map();
+  for (const b of buildings) if (b._landmark === "hamlet" && b._hamletKey != null && !hamletReach.has(b._hamletKey)) hamletReach.set(b._hamletKey, { x: b.wx, y: b.wy, reach: b.radius });
+  for (const b of buildings) {
+    if (b._hamletKey == null || b._landmark) continue;
+    const sym = hamletReach.get(b._hamletKey);
+    if (sym) sym.reach = Math.max(sym.reach, Math.hypot(b.wx - sym.x, b.wy - sym.y) + (b.radius || 0));
+  }
+  for (const h of hamletReach.values()) {
+    if (rng() > BACKDROP_GROVE.hamletChance) continue;
+    tryAround(h.x, h.y, rng() * Math.PI * 2, Math.PI, h.reach + BACKDROP_GROVE.hamletGap[0], h.reach + BACKDROP_GROVE.hamletGap[1]);
+  }
+  return trees;
+}
+
+// =====================================================================
+// DT-706（B）: 同じ時代・大きさの家に、形の違う絵を混ぜる（12/6 Shooter「AとB両方です」）
+// 置く場所で形を選ぶ：街道沿い・野道沿いは道に沿って寝かせた長屋（row）、田園の小集落は倉（store）と囲いの家（yard）、町の中は長屋を少し。
+// 体力・経験値・卵・当たりの大きさは今の家と同じで、絵だけが変わる（強さ・釣り合いに響かない）。
+// 絵は時代ごとに ChatGPT に依頼票で頼んでいる（assets/requests/DT-706.md）。絵の届いていない時代は今の絵のまま（render-buildings.js の HOUSE_VARIANT_ERAS_WITH_ART）。
+// どの家をどの形にするかは位置から決める（ゲームの乱数を引かない。地図・敵の並びを変えないため）
+// =====================================================================
+const HOUSE_VARIANT_SHARE = {
+  alongRoad: { row: 0.7 },                 // 街道沿い・野道沿いの家並み
+  rural:     { store: 0.3, yard: 0.25 },   // 小集落・開始地点のまわりの農家・隠れ里
+  town:      { row: 0.15 },                // 町の中の小さな家
+};
+
+/** 位置から 0〜1 の値（同じ位置なら同じ値。見た目の選び分けだけに使う） */
+function houseVariantHash(x, y) {
+  const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function assignHouseVariants(buildings) {
+  for (const b of buildings) {
+    if (b.isBoss || b._isWall || b._landmark || b._townRole || b._emplacement) continue;
+    if (b.size !== "tiny" && b.size !== "small") continue;
+    const group = b._alongRoad ? HOUSE_VARIANT_SHARE.alongRoad
+      : b._tinySettlement ? HOUSE_VARIANT_SHARE.rural
+      : b._townIndex != null ? HOUSE_VARIANT_SHARE.town : null;
+    if (!group) continue;
+    let h = houseVariantHash(b.wx, b.wy);
+    for (const [variant, share] of Object.entries(group)) {
+      if (h < share) { b._houseVariant = variant; break; }
+      h -= share;
+    }
+  }
+}

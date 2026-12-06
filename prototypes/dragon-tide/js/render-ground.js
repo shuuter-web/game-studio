@@ -280,6 +280,7 @@ function paintGroundTile(bctx, bounds) {
 
   // v0.17: 森（非ブロッキングの自然装飾。文明の外側に広がる林）
   drawForestsOnLayer(bctx, bounds);
+  drawBackdropGrovesOnLayer(bctx, bounds);   // DT-706（A）: 町の裏手と小集落の脇の木立
   drawSwordwayOnLayer(bctx, bounds);   // v3.122.0（案帳 DT-535）: 竹林の帯と、首都への参道「剣の道」
 
   // v0.9.1: 街区の下地（石畳ベース＋集落の土地面）。道路より先に敷く
@@ -328,7 +329,7 @@ function regenerateGroundDetail() {
     const alpha = 0.16 + fxRandom() * 0.10;
     const light = fxRandom() < 0.5;
     const rot   = fxRandom() * Math.PI;
-    groundDetailPatches[k] = { x, y, rx, ry, alpha, light, rot };
+    groundDetailPatches[k] = { x, y, rx, ry, alpha, light, rot, ...makeLowlandShape(k, x, y, rx, ry, light) };
   }
 
   for (let k = 0; k < speckleCount; k++) {
@@ -383,17 +384,8 @@ function drawGroundDetailOnLayer(bctx, bounds) {
     }
   }
 
-  // 大きな柔らかいパッチ（地表のむら）
-  for (let k = 0; k < groundDetailPatches.length; k++) {
-    const patch = groundDetailPatches[k];
-    const reach = Math.max(patch.rx, patch.ry);
-    if (!layerBoundsHitCircle(bounds, patch.x, patch.y, reach)) continue;
-    bctx.globalAlpha = patch.alpha;
-    bctx.fillStyle = patch.light ? lighter : darker;
-    bctx.beginPath();
-    bctx.ellipse(patch.x, patch.y, patch.rx, patch.ry, patch.rot, 0, Math.PI * 2);
-    bctx.fill();
-  }
+  // 大きな柔らかいパッチ（地表のむら）。DT-706（A）: 楕円をやめ、縁のでこぼこした草地（明るい方・小さな花の点）と苔の低地（暗い方・一段暗い芯）にした
+  drawGroundLowlands(bctx, bounds, lighter, darker);
 
   // 細かいスペックル（砂利・草むら。v0.9: タイルが質感を担うため減量）
   bctx.globalAlpha = 0.22;
@@ -404,6 +396,157 @@ function drawGroundDetailOnLayer(bctx, bounds) {
     bctx.fillRect(speckle.x, speckle.y, speckle.size, speckle.size);
   }
   bctx.globalAlpha = 1.0;
+}
+
+// ---- DT-706（A）: 地表のむらを、縁のでこぼこした草地・苔の低地に ----
+// Shooter「背景の楕円みたいな飾りをもう少し良いものに」。楕円は機械的に見えたので、縁を数本の波を重ねてでこぼこにする。
+// 形と花の点は、むらの番号と位置から作る見た目専用の乱数（makeVisualRng）で決める（fxRandom の列を変えないため。
+// 変えると、後で fxRandom を引く荒地の巨岩などの見た目まで動く）。地面に一度焼くだけなので、毎フレームの重さは変わらない
+const GROUND_LOWLAND = {
+  edgePoints:   22,              // 縁を刻む点の数
+  edgeWaves:    [[2, 0.10], [3, 0.08], [5, 0.06], [9, 0.035]],   // 縁の波（周の中の数, 振れ幅＝半径の割合）。重ねてでこぼこにする
+  greenTint:    { grass: 0.45, moss: 0.45 },   // 時代の地面の色を草・苔の緑へ寄せる割合
+  greenAlpha:   1.3,             // 草地・苔の低地にするときの濃さの倍率（楕円のころの濃さ 0.16〜0.26 だと縁のでこぼこが読めなかった）
+  grassColor:   "#5f8a3c",       // 草地の緑
+  mossColor:    "#1d3a1f",       // 苔の低地の暗い緑
+  coreScale:    0.55,            // 苔の低地の芯（一段暗い所）の大きさ
+  coreAlpha:    0.55,            // 芯の濃さ（むらの濃さに対する割合）
+  flowerPerArea: 1 / 2600,       // 草地の花の点の数（面積あたり）
+  flowerMax:    40,
+  flowerColors: ["#f2ecd0", "#f4e27a", "#e9b3c4", "#ffffff"],
+  flowerAlpha:  0.55,
+  flowerSize:   [1.1, 2.0],
+};
+// 緑にしない地域（乾いた荒地・紫の茸の谷・煤けた火薬の地・砂浜）。形だけでこぼこにして、色と花は今のまま
+const GROUND_LOWLAND_NO_GREEN = () => worldShape === SHAPE_WASTELAND || worldShape === SHAPE_MUSHROOM || worldShape === SHAPE_BOMB || worldShape === SHAPE_BEACH;
+
+/** むら1つの縁の形（半径の倍率の並び）と、草地なら花の点（むらの中の相対位置）を作る */
+function makeLowlandShape(index, x, y, rx, ry, light) {
+  const rng = makeVisualRng((index * 7919 + Math.floor(x) * 31 + Math.floor(y) * 17) >>> 0);
+  const phases = GROUND_LOWLAND.edgeWaves.map(() => rng() * Math.PI * 2);
+  const edge = new Array(GROUND_LOWLAND.edgePoints);
+  for (let i = 0; i < edge.length; i++) {
+    const a = (i / edge.length) * Math.PI * 2;
+    let m = 1;
+    GROUND_LOWLAND.edgeWaves.forEach(([n, amp], w) => { m += Math.sin(a * n + phases[w]) * amp; });
+    edge[i] = m * (0.94 + rng() * 0.12);
+  }
+  const flowers = [];
+  if (light) {
+    const count = Math.min(GROUND_LOWLAND.flowerMax, Math.round(Math.PI * rx * ry * GROUND_LOWLAND.flowerPerArea));
+    for (let i = 0; i < count; i++) {
+      const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * 0.85;   // 縁の少し内側まで
+      flowers.push({ u: Math.cos(a) * d, v: Math.sin(a) * d,
+        size: GROUND_LOWLAND.flowerSize[0] + rng() * (GROUND_LOWLAND.flowerSize[1] - GROUND_LOWLAND.flowerSize[0]),
+        color: GROUND_LOWLAND.flowerColors[Math.floor(rng() * GROUND_LOWLAND.flowerColors.length)] });
+    }
+  }
+  return { edge, flowers };
+}
+
+/** 色 a を色 b へ t の割合だけ寄せる */
+function mixColorRGB(a, b, t) {
+  const ca = parseColorRGB(a), cb = parseColorRGB(b);
+  if (!ca || !cb) return a;
+  const m = (i) => Math.round(ca[i] + (cb[i] - ca[i]) * t);
+  return `rgb(${m(0)},${m(1)},${m(2)})`;
+}
+
+/** むらの縁の形をなめらかな閉じた道にする（scale＝大きさの倍率） */
+function traceLowlandPath(bctx, patch, scale) {
+  const n = patch.edge.length, cr = Math.cos(patch.rot), sr = Math.sin(patch.rot);
+  const pt = (i) => {
+    const a = (i % n) / n * Math.PI * 2, m = patch.edge[i % n] * scale;
+    const u = Math.cos(a) * patch.rx * m, v = Math.sin(a) * patch.ry * m;
+    return [patch.x + u * cr - v * sr, patch.y + u * sr + v * cr];
+  };
+  // 点と点の中点を通り、点を制御点にした二次曲線でつなぐ（角が立たない）
+  const p0 = pt(0), p1 = pt(1);
+  bctx.beginPath();
+  bctx.moveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+  for (let i = 1; i <= n; i++) {
+    const c = pt(i), nx = pt(i + 1);
+    bctx.quadraticCurveTo(c[0], c[1], (c[0] + nx[0]) / 2, (c[1] + nx[1]) / 2);
+  }
+  bctx.closePath();
+}
+
+/** 草地・苔の低地を焼く（地表のむら） */
+function drawGroundLowlands(bctx, bounds, lighter, darker) {
+  const green = !GROUND_LOWLAND_NO_GREEN();
+  const grass = green ? mixColorRGB(lighter, GROUND_LOWLAND.grassColor, GROUND_LOWLAND.greenTint.grass) : lighter;
+  const moss  = green ? mixColorRGB(darker,  GROUND_LOWLAND.mossColor,  GROUND_LOWLAND.greenTint.moss)  : darker;
+  const alphaMult = green ? GROUND_LOWLAND.greenAlpha : 1;
+  const edgeMax = 1 + GROUND_LOWLAND.edgeWaves.reduce((t, w) => t + w[1], 0) + 0.06;
+  for (let k = 0; k < groundDetailPatches.length; k++) {
+    const patch = groundDetailPatches[k];
+    const reach = Math.max(patch.rx, patch.ry) * edgeMax;
+    if (!layerBoundsHitCircle(bounds, patch.x, patch.y, reach)) continue;
+    bctx.globalAlpha = patch.alpha * alphaMult;
+    bctx.fillStyle = patch.light ? grass : moss;
+    traceLowlandPath(bctx, patch, 1);
+    bctx.fill();
+    if (!patch.light) {
+      // 苔の低地：真ん中が一段暗くくぼんで見えるように、小さな芯を重ねる
+      bctx.globalAlpha = patch.alpha * alphaMult * GROUND_LOWLAND.coreAlpha;
+      traceLowlandPath(bctx, patch, GROUND_LOWLAND.coreScale);
+      bctx.fill();
+    } else if (green && patch.flowers.length > 0) {
+      const cr = Math.cos(patch.rot), sr = Math.sin(patch.rot);
+      bctx.globalAlpha = GROUND_LOWLAND.flowerAlpha;
+      for (const f of patch.flowers) {
+        const u = f.u * patch.rx, v = f.v * patch.ry;
+        bctx.fillStyle = f.color;
+        bctx.fillRect(patch.x + u * cr - v * sr, patch.y + u * sr + v * cr, f.size, f.size);
+      }
+    }
+  }
+}
+
+// ---- DT-706（A）: 町の裏手と小集落の脇の木立（見た目だけ。置き場所は map-country.js の placeBackdropGroves） ----
+const BACKDROP_GROVE_DRAW = {
+  spriteScale: 2.3,      // 木1本の絵の幅＝半径×これ（田園の小さな林と同じ）
+  spriteAlphaAdd: 0.15,  // 森の絵の濃さ（TERRAIN_SPRITE_ALPHA.forest）への上乗せ。町のそばで木立と読めるように少し濃く
+  shadowAlpha: 0.32,
+  shadowShift: [0.30, 0.42],   // 影を右下へずらす量（半径の割合。建物の影と同じ向き）
+  shadowScale: [1.0, 0.85],
+};
+
+function drawBackdropGrovesOnLayer(bctx, bounds) {
+  if (backdropGroves.length === 0) return;
+  const img = terrainImages.forest;
+  bctx.save();
+  // 影を先に全部敷く（隣の木の上に影が乗らないように）
+  bctx.globalAlpha = BACKDROP_GROVE_DRAW.shadowAlpha;
+  bctx.fillStyle = "#000000";
+  bctx.beginPath();
+  for (const t of backdropGroves) {
+    if (!layerBoundsHitCircle(bounds, t.x, t.y, t.r * 1.6)) continue;
+    const sx = t.x + t.r * BACKDROP_GROVE_DRAW.shadowShift[0], sy = t.y + t.r * BACKDROP_GROVE_DRAW.shadowShift[1];
+    bctx.moveTo(sx + t.r * BACKDROP_GROVE_DRAW.shadowScale[0], sy);
+    bctx.ellipse(sx, sy, t.r * BACKDROP_GROVE_DRAW.shadowScale[0], t.r * BACKDROP_GROVE_DRAW.shadowScale[1], 0, 0, Math.PI * 2);
+  }
+  bctx.fill();
+  for (const t of backdropGroves) {
+    if (!layerBoundsHitCircle(bounds, t.x, t.y, t.r * BACKDROP_GROVE_DRAW.spriteScale)) continue;
+    bctx.save();
+    bctx.translate(t.x, t.y);
+    bctx.rotate(t.rot);
+    if (img) {
+      const dw = t.r * BACKDROP_GROVE_DRAW.spriteScale, dh = dw * (img.naturalHeight / img.naturalWidth);
+      bctx.globalAlpha = TERRAIN_SPRITE_ALPHA.forest + BACKDROP_GROVE_DRAW.spriteAlphaAdd;
+      bctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    } else {
+      bctx.globalAlpha = 0.7;
+      bctx.fillStyle = "#2c4524";
+      bctx.beginPath();
+      bctx.arc(0, 0, t.r, 0, Math.PI * 2);
+      bctx.fill();
+    }
+    bctx.restore();
+  }
+  bctx.restore();
+  bctx.globalAlpha = 1;
 }
 
 function drawRoadsOnLayer(bctx, bounds) {

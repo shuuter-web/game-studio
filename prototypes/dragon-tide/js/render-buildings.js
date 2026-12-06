@@ -237,7 +237,20 @@ function buildingSpriteKeyFor(settlement) {
   }
   // v0.70: その文明の建築があればそれを使う（無ければ旧共通の絵に落ちる）。
   const eraKey = "e" + (currentStage + 1) + "_" + size;
+  // DT-706（B）: 形違いの家（長屋・倉・囲いの家）。その時代の絵が届いていなければ今の絵のまま
+  if (settlement._houseVariant && buildingImages[eraKey + "_" + settlement._houseVariant]) return eraKey + "_" + settlement._houseVariant;
   return buildingImages[eraKey] ? eraKey : size;
+}
+
+// DT-706（B）: 形違いの家の絵の幅（ふつうの家の絵の幅＝半径×2.3 に対する倍率）。当たりの大きさは変えない（強さは今の家と同じ）。
+// 長屋は横長の絵なので、幅を少し広げないと屋根の面積が小さく見える
+const HOUSE_VARIANT_DRAW_SCALE = { row: 1.3, store: 1.0, yard: 1.1 };
+
+/** 建物の絵を描く幅（drawSettlementOnLayer と、絵を割って飛ばす shatterBuilding で同じにする） */
+function buildingSpriteDrawWidth(settlement, spriteKey) {
+  const base = settlement.radius * (settlement._landmark ? 2.6 : 2.3);
+  const variant = settlement._houseVariant;
+  return variant && spriteKey && spriteKey.endsWith("_" + variant) ? base * (HOUSE_VARIANT_DRAW_SCALE[variant] ?? 1) : base;
 }
 
 function drawSettlementOnLayer(bctx, settlement) {
@@ -297,7 +310,7 @@ function drawSettlementOnLayer(bctx, settlement) {
     bctx.drawImage(ruinImg, -drawW / 2, -drawH / 2, drawW, drawH);
     bctx.restore();
   } else if (tinted) {
-    const drawW = settlement.radius * (settlement._landmark ? 2.6 : 2.3);
+    const drawW = buildingSpriteDrawWidth(settlement, spriteKey);
     const drawH = drawW * (tinted.height / tinted.width);
     // 座標由来の決定的な左右反転でタイル感を減らす。
     // v0.84: 向きに意味がある建物（前哨堡）は反転すると砲口が逆を向くので切る。

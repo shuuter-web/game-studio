@@ -474,6 +474,14 @@ const BUILDING_IMAGE_SOURCES = {
   e7_rampart_gun: "assets/building_e7_rampart_gun.png",
   e8_rampart_gun: "assets/building_e8_rampart_gun.png",
 };
+// DT-706（B）: 同じ時代・大きさの家の形違い（e1_small_row など。置き方は map-country.js の assignHouseVariants）。
+// 絵は ChatGPT に依頼票（assets/requests/DT-706.md）で頼んでいる。届いた時代の番号をここに足すと読み込み、その時代から混ざる
+// （届いていない時代の絵を読みに行くと、無い絵の読み込みの失敗が毎回出るため）
+const HOUSE_VARIANT_KINDS = ["row", "store", "yard"];
+const HOUSE_VARIANT_ERAS_WITH_ART = [];
+for (const era of HOUSE_VARIANT_ERAS_WITH_ART) {
+  for (const kind of HOUSE_VARIANT_KINDS) BUILDING_IMAGE_SOURCES[`e${era}_small_${kind}`] = `assets/building_e${era}_small_${kind}.png`;
+}
 const buildingImages = {};
 
 // -----------------------------------------------------------------

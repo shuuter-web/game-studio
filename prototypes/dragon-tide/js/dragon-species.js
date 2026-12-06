@@ -575,7 +575,7 @@ function shatterBuilding(st, from) {
   let layout = null;
   if (img) {
     const grid = (st._landmark || st._townRole || st._emplacement) ? SHATTER_GRID_LANDMARK : (SHATTER_GRID[st.size] ?? 2);
-    const drawW = st.radius * (st._landmark ? 2.6 : 2.3);
+    const drawW = buildingSpriteDrawWidth(st, key);
     const drawH = drawW * (img.height / img.width);
     const flip = st._noFlip ? 1 : ((Math.floor(st.wx * 7 + st.wy * 13) % 2 === 0) ? 1 : -1);
     const face = st._faceAngle ?? 0;
