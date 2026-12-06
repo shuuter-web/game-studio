@@ -445,6 +445,8 @@ function autoplayWorthTarget(b, hamletSkip) {
  * 四方の祠の結界では、祠が1つ立つごとに首都へのダメージが2割減る（region-sanctuary.js）。前のオートプレイは祠を知らず、
  * 首都を狙ってよくなるとまっすぐ首都へ向かい、結界の掛かった首都を叩き続けていた（祠は町の外の建物として後回しの点が付き、狙われなかった）。
  * 首都を狙ってよくなったら、立っている祠のうち群れにいちばん近いものを先に壊しに行く。祠が無い地域・全部壊した後は null（＝首都へ）
+ * v3.325.0（DT-704 手直し・Shooter「首都を狙って良くなったら、だとまだるっこいし、とくに守られているわけでもないので序盤から狙いに行っていい。
+ * 外側の方が街も弱いですし、自然なルートになりそう」）: 首都を狙ってよくなるのを待たず、ステージの始めから祠へ向かう（autoplayPlan）
  */
 function autoplayStandingShrine(c) {
   let best = null, bestD2 = Infinity;
@@ -522,13 +524,16 @@ function autoplayPlan(c) {
   const bossOk = !!boss && !boss.fallen &&
     (standing + flockOverflow >= bossFlock || stageS > AUTO_BOSS_LATE_S || (all > 0 && left / all < AUTO_BOSS_LEFT_RATIO));
   // v3.322.0（案帳 DT-704）: 四方の祠の結界では、首都へ向かう前に立っている祠を先に壊す（行き先＝goal を祠にする）
-  const ward = bossOk ? autoplayStandingShrine(c) : null;
+  // v3.325.0（DT-704 手直し）: 首都を狙ってよくなるのを待たず、序盤から祠へ向かう。祠は外側にあり、途中の町も首都のそばより弱いので、
+  // 外側の町をついでに落としながら祠を回るのが自然な道筋になる。卵は首都を狙ってよくなるまではこれまでどおり全部見る（序盤は群れを増やすのが先）
+  const ward = boss && !boss.fallen ? autoplayStandingShrine(c) : null;
   const goal = ward || boss;
+  const heading = bossOk || !!ward;   // 行き先（祠か首都）へ向かっている
   // 卵（群れが増える＝この先が楽になる）。首都を狙ってよくなったら、すぐそばの卵と首都の方角の卵だけ拾う
   // （DT-646: 全部の卵を追うと首都へ向かえなかった。手直しで 100px 以内か首都の方角±60°・首都より手前の卵は拾う）
   // 祠へ向かう間は「首都の方角」を祠の方角として見る
   let bdx = 0, bdy = 0, bossD = 0;
-  if (bossOk) { bdx = goal.wx - c.x; bdy = goal.wy - c.y; bossD = Math.hypot(bdx, bdy) || 1; }
+  if (heading) { bdx = goal.wx - c.x; bdy = goal.wy - c.y; bossD = Math.hypot(bdx, bdy) || 1; }
   const eggCos = Math.cos(AUTO_BOSS_EGG_CONE_DEG * Math.PI / 180);
   let egg = -1, ed = AUTO_EGG_RANGE * AUTO_EGG_RANGE;
   const eggsOn = valhallaAi("eggs");   // v3.257.0（DT-642 4回目）: ヴァルハラの AI の性向で切れる
@@ -567,7 +572,7 @@ function autoplayPlan(c) {
   }
   if (egg >= 0) return { kind: "egg", x: eggWx[egg], y: eggWy[egg] };
   // 首都（祠へ向かう間は祠）へ向かう途中の町：その方角±30°・それより手前の、陥落していない町はついでに落とす（DT-646 手直し）
-  if (bossOk) {
+  if (heading) {
     const onWay = autoplayOnWayTownBuilding(c, bdx, bdy, bossD);
     if (onWay) return { kind: "target", x: onWay.wx, y: onWay.wy, t: onWay };
   }

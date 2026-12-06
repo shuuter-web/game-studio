@@ -1293,12 +1293,13 @@ function codexAutoplayHtml() {
       q(`${AUTO_EGG_RANGE}px以内に卵、または卵を落とす建物（卵持ちの建物・穀倉・竜檻）？<small>建物は、建物を狙うときに後回しにするもの（群れが小さいうちの格上の街・要塞都市、前哨堡のそば、首都のそば）を除く</small>`,
         `<b>いちばん近いものへ</b><small>卵ならまっすぐ、卵の${AUTO_EGG_OVERSHOOT}px先まで。建物なら壊しに行く（線の形は建物と同じ）</small>`) +
       no() +
+      `<div class="cx-flow-a"><small>四方の祠の結界で祠が立っているうちは、ここから下の「建物を狙う」の代わりに、群れにいちばん近い祠へ向かう（下の「首都へ向かう」の町を落とす・首都を狙うを、首都を祠と読んでたどる）。外側の祠を回りながら途中の町を落とす</small></div>` +
       `<div class="cx-flow-a"><b>建物を狙う</b><small>小集落・陥落した町の残りの建物・道沿いの埋め草は狙わない（卵も落とさず町の陥落にも数えないので）。` +
         `残りから近い順に${AUTO_TARGET_NEAREST}棟を選び、その中からくじで1棟。距離に次の分を足して遠いものとして数える：` +
         `町の外の建物（首都区画など） +${AUTO_HAMLET_PENALTY}／立っている竜が${AUTO_STRONG_MIN_FLOCK}匹未満なら格上の街・要塞都市 +${AUTO_STRONG_PENALTY}／` +
         `立っている竜が${AUTO_RAMPART_FLOCK}匹未満なら前哨堡の${AUTO_RAMPART_R}px以内 +${AUTO_RAMPART_PENALTY}／首都の${AUTO_BOSS_AVOID_R}px以内 +${AUTO_BOSS_AREA_PENALTY}</small></div>` +
       `<div class="cx-flow-head go">はい → 首都へ向かう</div>` +
-      `<div class="cx-flow-a"><small>四方の祠の結界で祠が立っているうちは、首都の代わりに群れにいちばん近い祠へ向かう（下の「首都」は祠と読む）。祠を全部壊したら首都へ</small></div>` +
+      `<div class="cx-flow-a"><small>四方の祠の結界で祠が立っているうちは、首都を狙ってよい前から、首都の代わりに群れにいちばん近い祠へ向かう（下の「首都」は祠と読む）。祠を全部壊したら首都へ</small></div>` +
       q(`卵か卵を落とす建物が${AUTO_BOSS_EGG_NEAR}px以内？<small>または、首都の方角±${AUTO_BOSS_EGG_CONE_DEG}°・${AUTO_EGG_RANGE}px以内・首都より手前</small>`,
         `<b>その卵・建物へ</b><small>寄り道。首都の方角の卵は拾っても首都に近づく</small>`) +
       no() +
