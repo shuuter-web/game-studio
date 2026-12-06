@@ -14,6 +14,7 @@ figcaption{font-size:13px;color:var(--sub);margin-top:4px}.parts img{max-height:
 details{margin-top:6px;font-size:12px;color:var(--sub)}pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#1a2a17;padding:8px;border-radius:6px}
 code{font-size:12px}
 #dt679 .sp{flex:1 1 200px}
+#dt682 figure{flex:1 1 220px}#dt682 h3.d682{font-size:15px;margin:12px 0 6px}
 /* DT-640 手直し：結果の画面の表示内容の見比べ（ゲームの #overlay・リザルトのカードの見た目を写した見本） */
 #dt640 .rx{display:flex;flex-wrap:wrap;gap:14px}#dt640 .opt{flex:1 1 330px}#dt640 .opt h3{font-size:15px;margin:0 0 6px}
 #dt640 .pair{display:flex;gap:8px}#dt640 .scr{flex:1;min-height:330px;border-radius:8px;background:#0b0f0a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 8px;box-sizing:border-box;font-family:monospace;position:relative}
@@ -34,6 +35,240 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<section id="dt682"><h2>時代の敵で絵の無いもの：戦象・落下兵の飛行船・プリズム運び（12/6 DT-682・まだゲームに入れていない）</h2><p class="d">いまは図形だけで描いている時代の敵のうち、画面で大きい3種を画像生成の絵にする案です（ChatGPT に依頼票 <code>assets/requests/DT-682.md</code> で頼んだ絵）。新しいデザインなので1種につき3通り（A・B・C）。
+下の絵はゲームと同じ寸法（2倍に拡大して表示）・同じ速さで、地面の上をゆっくり回って歩く（飛ぶ）所です。いちばん左の「いま」は今のゲームの図形。当たり判定・動き・攻撃・数値は変えません（絵だけ）。<br>
+戦象の背の弓兵4人は別の敵なので、絵には入れず、遠矢の弓隊と同じ人の体（DT-579）を今の座席の位置に重ねています。落下兵の飛行船は3秒ごとに後ろへ落下兵を落とし、地面に影が落ちます。プリズム運びは胴とプリズムが別の絵で、4秒ごとに光線が当たってプリズムが白く光り、3本に割れる所も見せています。
+残りの小さい4種（行商の隊・輪乗りの騎兵・湧き出る門・爆ぜ岩）は、ここで選ばれた方向で次に頼みます。</p>
+<h3 class="d682">戦象（古代・中世）</h3>
+<div class="row">
+<figure><canvas data-k="elephant" data-v="now"></canvas><figcaption><strong>いま</strong>：灰色の楕円の胴・耳・牙・揺れる鼻、背に木の四角い台</figcaption></figure>
+<figure><canvas data-k="elephant" data-v="A"></canvas><figcaption><strong>A 王の戦象</strong>：赤と金の飾り布（房つき）・金の額当て・長く反った象牙。背に彫りのある木の輿。いちばん華やかで遠くからも「象」と分かる</figcaption></figure>
+<figure><canvas data-k="elephant" data-v="B"></canvas><figcaption><strong>B 鉄の鎧の攻城象</strong>：鋲打ちの鉄板で頭から背を覆い、牙の先に鉄の棘・脇に鎖かたびら。背は鉄で補強した木の櫓。暗く重い</figcaption></figure>
+<figure><canvas data-k="elephant" data-v="C"></canvas><figcaption><strong>C 革と青銅の古代の戦象</strong>：革の帯に丸い青銅の飾り・青と白の縞の鞍敷き・短い牙。背は丸い盾を並べた籠の台。素朴で明るい</figcaption></figure>
+</div>
+<h3 class="d682">落下兵の飛行船（工業・電気・大戦の時代）</h3>
+<div class="row">
+<figure><canvas data-k="airship" data-v="now"></canvas><figcaption><strong>いま</strong>：青灰の楕円の気嚢・後ろの尾翼・下の小さなゴンドラ</figcaption></figure>
+<figure><canvas data-k="airship" data-v="A"></canvas><figcaption><strong>A 灰色の軍用ツェッペリン</strong>：細長い青灰の硬式飛行船。縦の継ぎ目・十字の尾翼・後ろ寄りの両脇にプロペラ・背の後ろ半分に開いた落下兵の扉。細身ですっきり</figcaption></figure>
+<figure><canvas data-k="airship" data-v="B"></canvas><figcaption><strong>B 真鍮と帆布のスチームパンク</strong>：継ぎはぎの茶の帆布の気嚢を真鍮の骨と網で包み、両脇に大きな真鍮の外輪、扇形の尾びれ。太くて目立つ</figcaption></figure>
+<figure><canvas data-k="airship" data-v="C"></canvas><figcaption><strong>C 大戦の飛行船</strong>：カーキの布の気嚢に赤白青の丸い国籍の印と「C3」の番号、背に黒い筋、両脇にエンジン。いちばん「大戦の時代」らしい</figcaption></figure>
+</div>
+<h3 class="d682">プリズム運び（光線の高原）</h3>
+<div class="row">
+<figure><canvas data-k="prism" data-v="now"></canvas><figcaption><strong>いま</strong>：灰青の楕円の胴と肩の丸、水色の三角のプリズム</figcaption></figure>
+<figure><canvas data-k="prism" data-v="A"></canvas><figcaption><strong>A 石のゴーレム</strong>：苔の生えた青灰の石を積んだずんぐりの巨人。背の石の受け台に、荒い天然の水晶のプリズム。いちばん大きく見え、どっしり遅そう</figcaption></figure>
+<figure><canvas data-k="prism" data-v="B"></canvas><figcaption><strong>B 大きな甲虫</strong>：真珠の光沢の青い甲羅の甲虫を、革と真鍮の帯で縛り、真鍮の枠に磨いたガラスのプリズム（虹のきらめき）。生き物らしく、胴は細め</figcaption></figure>
+<figure><canvas data-k="prism" data-v="C"></canvas><figcaption><strong>C ぜんまいの歩く機械</strong>：鋲打ちの丸い鋼の胴・歯車の見える4本のカニの脚・後ろに排気管。鋼の枠に灯台のレンズのようなプリズム。機械の地域に合う</figcaption></figure>
+</div>
+<script>
+(() => {
+  "use strict";
+  // ゲームの値（js/enemy-movers.js の MOVER_DEFS・js/region-skyland.js の座席と落下傘・js/render-enemies.js の影）をそのまま使う
+  const SPEED = { elephant: 34, airship: 70, prism: 30 };
+  const RADIUS = { elephant: 30, airship: 28, prism: 28 };
+  const WAR_ELEPHANT_SEATS = [[-2, -8], [-2, 8], [-15, -8], [-15, 8]];
+  const PARA_FALL_TIME = 1.3;
+  const SHADOW = { alpha: 0.3, r: 0.6, aspect: 0.92, shiftX: 0.13, shiftY: 0.18 };
+  const HUMAN_W = 5 * 2 * 1.12;   // 人の体の絵の横幅（肩幅×spriteSpan・倍率1）
+  // 見本の寸法：ゲームの「いま」の図形とほぼ同じ大きさになる倍率（絵の1pxがゲームの何pxか）
+  const ELEPHANT_SCALE = 0.27, AIRSHIP_LEN = 74, PRISM_BODY_LONG = 56;
+  // 絵ごとの目印（絵の上のpx。前が上）：戦象の背の台の中心の高さ、プリズム運びの受け台の三角（中心・幅・高さ）
+  const VARIANT = {
+    elephant: { A: { platY: 172 }, B: { platY: 190 }, C: { platY: 190 } },
+    prism: { A: { cx: 146, cy: 142, w: 138, h: 116 }, B: { cx: 105, cy: 121, w: 96, h: 80 }, C: { cx: 160, cy: 82, w: 124, h: 80 } },
+  };
+  const W = 200, H = 120, ZOOM = 2;
+  const imgs = {};
+  const load = (k, src) => { imgs[k] = new Image(); imgs[k].src = src; };
+  for (const v of "ABC") {
+    load("elephant" + v, "assets/mover_war_elephant_" + v + ".png");
+    load("airship" + v, "assets/mover_troop_airship_" + v + ".png");
+    load("prismBody" + v, "assets/mover_prism_bearer_" + v + ".png");
+    load("prism" + v, "assets/mover_prism_" + v + ".png");
+  }
+  load("bow", "assets/mover_human_longbow.png");
+  load("para", "assets/mover_human_para.png");
+  load("ground", "assets/ground_tile.jpg");
+  const TAU = Math.PI * 2;
+
+  // 白く光らせた絵・影の絵は、読み込み後に一度だけ作る（毎フレーム作らない）
+  const tinted = new Map();
+  function tint(img, color) {
+    const key = img.src + color;
+    if (tinted.has(key)) return tinted.get(key);
+    const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    tinted.set(key, c); return c;
+  }
+  // 前が上の絵を、前＝+x の座標で描く（中心を前後 fx に置く）
+  function drawUp(g, img, fx, w, h) {
+    g.save(); g.translate(fx, 0); g.rotate(Math.PI / 2); g.drawImage(img, -w / 2, -h / 2, w, h); g.restore();
+  }
+  function blobShadow(g, r) {
+    const rr = r * SHADOW.r;
+    g.save(); g.globalAlpha = SHADOW.alpha; g.fillStyle = "#000";
+    g.beginPath(); g.ellipse(r * SHADOW.shiftX, r * SHADOW.shiftY, rr, rr * SHADOW.aspect, 0, 0, TAU); g.fill(); g.restore();
+  }
+  function rider(g, x, y, turn) {
+    const img = imgs.bow; if (!img.naturalWidth) return;
+    g.save(); g.translate(x, y); g.rotate(turn); drawUp(g, img, 0, HUMAN_W, HUMAN_W * img.naturalHeight / img.naturalWidth); g.restore();
+  }
+
+  // ---- いま（js/render-enemies.js の図形と同じ）----
+  const NOW = {
+    elephant(g, t) {
+      g.fillStyle = "#8c9198"; g.beginPath(); g.ellipse(-4, 0, 26, 18, 0, 0, TAU); g.fill();
+      g.fillStyle = "#7c8188";
+      g.beginPath(); g.ellipse(18, -12, 7, 10, -0.4, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(18, 12, 7, 10, 0.4, 0, TAU); g.fill();
+      g.fillStyle = "#8c9198"; g.beginPath(); g.arc(24, 0, 10, 0, TAU); g.fill();
+      g.strokeStyle = "#f0ead8"; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(29, -5); g.quadraticCurveTo(37, -7, 40, -3); g.moveTo(29, 5); g.quadraticCurveTo(37, 7, 40, 3); g.stroke();
+      g.strokeStyle = "#7c8188"; g.lineWidth = 4; g.lineCap = "round";
+      const sw = Math.sin(t * 3) * 4;
+      g.beginPath(); g.moveTo(32, 0); g.quadraticCurveTo(40, sw, 44, sw * 1.6); g.stroke(); g.lineCap = "butt";
+      g.fillStyle = "#8a5a2a"; g.strokeStyle = "#4a3016"; g.lineWidth = 1.2; g.fillRect(-21, -13, 23, 26); g.strokeRect(-21, -13, 23, 26);
+      g.fillStyle = "#7c8ea4"; g.strokeStyle = "#d8c8a0";
+      for (const [sx, sy] of WAR_ELEPHANT_SEATS) {
+        g.beginPath(); g.arc(sx, sy, 4.5, 0, TAU); g.fill();
+        g.lineWidth = 1.2; g.beginPath(); g.arc(sx + 2, sy, 5, -1.1, 1.1); g.stroke();
+      }
+    },
+    airship(g) {
+      g.fillStyle = "#8a96a8"; g.strokeStyle = "#3a4458"; g.lineWidth = 1.5;
+      g.beginPath(); g.ellipse(0, 0, 32, 13, 0, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = "rgba(60,70,90,0.5)"; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-26, -5); g.lineTo(26, -5); g.moveTo(-26, 5); g.lineTo(26, 5); g.stroke();
+      g.fillStyle = "#5a6478";
+      g.beginPath(); g.moveTo(-28, 0); g.lineTo(-40, -11); g.lineTo(-36, 0); g.lineTo(-40, 11); g.closePath(); g.fill();
+      g.fillStyle = "#4a3a28"; g.fillRect(-8, -4, 16, 8);
+    },
+    prism(g, t, lit) {
+      g.fillStyle = "#7f93a6"; g.beginPath(); g.ellipse(-6, 0, 22, 18, 0, 0, TAU); g.fill();
+      g.strokeStyle = "#3a4a58"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = "#5a6a7a"; g.beginPath(); g.arc(-6, -15, 6, 0, TAU); g.arc(-6, 15, 6, 0, TAU); g.fill();
+      g.fillStyle = lit ? "rgba(245,255,255,0.95)" : "rgba(190,245,255,0.9)"; g.strokeStyle = "#2a5a70"; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(24, 0); g.lineTo(-8, -17); g.lineTo(-8, 17); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-8, 0); g.lineTo(24, 0); g.stroke();
+    },
+  };
+  const PRISM_TIP_NOW = 24;
+
+  // ---- 新しい絵（A・B・C）----
+  function elephantNew(g, t, v) {
+    const img = imgs["elephant" + v]; if (!img.naturalWidth) return;
+    const w = img.naturalWidth * ELEPHANT_SCALE, h = img.naturalHeight * ELEPHANT_SCALE;
+    // 背の台の中心を、弓兵4人の座席の中心にそろえる
+    const seatMid = (WAR_ELEPHANT_SEATS[0][0] + WAR_ELEPHANT_SEATS[2][0]) / 2;
+    const off = seatMid - (img.naturalHeight / 2 - VARIANT.elephant[v].platY) * ELEPHANT_SCALE;
+    g.save(); g.rotate(Math.sin(t * 2.2) * 0.025);   // 歩くときの体の揺れ
+    drawUp(g, img, off, w, h);
+    WAR_ELEPHANT_SEATS.forEach(([sx, sy], k) => rider(g, sx, sy, Math.sin(t * 0.9 + k * 1.7) * 0.5));
+    g.restore();
+  }
+  function airshipNew(g, v) {
+    const img = imgs["airship" + v]; if (!img.naturalWidth) return;
+    const s = AIRSHIP_LEN / img.naturalHeight;
+    drawUp(g, img, 0, img.naturalWidth * s, AIRSHIP_LEN);
+  }
+  function airshipShadow(g, v, angle) {
+    // 飛んでいるので地面の影は右下にずらす（いまの図形の影と同じずれ・濃さ）
+    if (v === "now") { g.save(); g.rotate(-angle); g.globalAlpha = 0.22; g.fillStyle = "#000"; g.beginPath(); g.ellipse(10, 16, 30, 13, angle, 0, TAU); g.fill(); g.restore(); return; }
+    const img = imgs["airship" + v]; if (!img.naturalWidth) return;
+    const s = AIRSHIP_LEN / img.naturalHeight;
+    g.save(); g.translate(10, 16); g.rotate(angle); g.globalAlpha = 0.22;
+    drawUp(g, tint(img, "#000"), 0, img.naturalWidth * s, AIRSHIP_LEN); g.restore();
+  }
+  function prismNew(g, t, v, lit) {
+    const body = imgs["prismBody" + v], pr = imgs["prism" + v]; if (!body.naturalWidth || !pr.naturalWidth) return 0;
+    const s = PRISM_BODY_LONG / Math.max(body.naturalWidth, body.naturalHeight);
+    drawUp(g, body, 0, body.naturalWidth * s, body.naturalHeight * s);
+    const c = VARIANT.prism[v];
+    const fx = (body.naturalHeight / 2 - c.cy) * s, side = (c.cx - body.naturalWidth / 2) * s;
+    const pw = c.w * s, ph = c.h * s;
+    g.save(); g.translate(0, side);
+    drawUp(g, pr, fx, pw, ph);
+    if (lit) { g.globalAlpha = 0.75; drawUp(g, tint(pr, "#f5ffff"), fx, pw, ph); }
+    g.restore();
+    return fx + ph / 2;
+  }
+
+  // 光線：後ろから当たって、プリズムの先から3本に割れる（js/render-region-plateau.js の色）
+  function beams(g, tipX, k) {
+    const draw = (x0, y0, x1, y1) => {
+      g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1);
+      g.strokeStyle = "rgba(90,220,255,0.28)"; g.lineWidth = 7; g.stroke();
+      g.strokeStyle = "rgba(120,235,255,0.75)"; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = "rgba(245,255,255,0.95)"; g.lineWidth = 1.2; g.stroke();
+    };
+    g.save(); g.globalAlpha = k;
+    draw(-200, 0, 0, 0);
+    for (const a of [-0.35, 0, 0.35]) draw(tipX, 0, tipX + Math.cos(a) * 200, Math.sin(a) * 200);
+    g.restore();
+  }
+
+  const scenes = [];
+  for (const cv of document.querySelectorAll("#dt682 canvas")) {
+    cv.width = W * ZOOM * devicePixelRatio; cv.height = H * ZOOM * devicePixelRatio;
+    cv.style.width = "100%"; cv.style.maxWidth = W * ZOOM + "px"; cv.style.aspectRatio = W + " / " + H;
+    scenes.push({ cv, g: cv.getContext("2d"), kind: cv.dataset.k, v: cv.dataset.v, paras: [], nextDrop: 1.5, u: 0 });
+  }
+  // 回る道：横長の楕円。弧の長さで進むので、ゲームと同じ速さで歩く
+  const PATH = { rx: 40, ry: 16 };
+  function pathAt(u) { return { x: W / 2 + PATH.rx * Math.cos(u), y: H / 2 + PATH.ry * Math.sin(u), dx: -PATH.rx * Math.sin(u), dy: PATH.ry * Math.cos(u) }; }
+
+  let last = performance.now(), time = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; time += dt;
+    for (const sc of scenes) {
+      const { g, kind, v } = sc;
+      const p0 = pathAt(sc.u);
+      sc.u += SPEED[kind] * dt / Math.hypot(p0.dx, p0.dy);
+      const p = pathAt(sc.u), angle = Math.atan2(p.dy, p.dx);
+      g.setTransform(ZOOM * devicePixelRatio, 0, 0, ZOOM * devicePixelRatio, 0, 0);
+      const gi = imgs.ground;
+      if (gi.naturalWidth) { sc.pat = sc.pat || g.createPattern(gi, "repeat"); g.fillStyle = sc.pat; } else g.fillStyle = "#24361f";
+      g.fillRect(0, 0, W, H);
+
+      // 落下兵（飛行船の後ろへ落とす。降りている間は落下傘・だんだん小さく）
+      if (kind === "airship") {
+        sc.nextDrop -= dt;
+        if (sc.nextDrop <= 0) { sc.nextDrop = 3; sc.paras.push({ x: p.x - Math.cos(angle) * 30, y: p.y - Math.sin(angle) * 30, t: PARA_FALL_TIME, a: angle, life: PARA_FALL_TIME + 1.5 }); }
+        for (const q of sc.paras) {
+          q.t -= dt; q.life -= dt;
+          const img = imgs.para; if (!img.naturalWidth) continue;
+          g.save(); g.translate(q.x, q.y); g.globalAlpha = Math.max(0, Math.min(1, q.life / 0.4));
+          g.save(); g.rotate(q.a); drawUp(g, img, 0, HUMAN_W, HUMAN_W * img.naturalHeight / img.naturalWidth); g.restore();
+          if (q.t > 0) {
+            const k = q.t / PARA_FALL_TIME;
+            g.fillStyle = "#f0ece0"; g.strokeStyle = "#a09880"; g.lineWidth = 1;
+            g.beginPath(); g.arc(0, -6 - 10 * k, 7 + 6 * k, Math.PI, 0); g.fill(); g.stroke();
+            g.beginPath(); g.moveTo(-7 - 6 * k, -6 - 10 * k); g.lineTo(0, 0); g.lineTo(7 + 6 * k, -6 - 10 * k); g.stroke();
+          }
+          g.restore();
+        }
+        sc.paras = sc.paras.filter((q) => q.life > 0);
+      }
+
+      g.save(); g.translate(p.x, p.y);
+      if (kind === "airship") airshipShadow(g, v, angle); else blobShadow(g, RADIUS[kind]);
+      g.rotate(angle);
+      if (kind === "elephant") { if (v === "now") NOW.elephant(g, time); else elephantNew(g, time, v); }
+      else if (kind === "airship") { if (v === "now") NOW.airship(g); else airshipNew(g, v); }
+      else {
+        const ph = time % 4, lit = ph > 2.2 && ph < 3.6, k = lit ? Math.min(1, (ph - 2.2) / 0.15, (3.6 - ph) / 0.15) : 0;
+        let tipX = PRISM_TIP_NOW;
+        if (v === "now") NOW.prism(g, time, lit); else tipX = prismNew(g, time, v, lit);
+        if (k > 0) beams(g, tipX, k);
+      }
+      g.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</section>
 <section id="dt706"><h2>壊す対象としてのジオラマの作り込み（12/6 DT-706・まだゲームに入れていない）</h2><p class="d">Shooter「いい感じにしたいです。背景の楕円みたいな飾りをもう少し良いものにするとか、建物の種類をもう少し増やすとか」「以前、道に沿って建物を増やしたり、木々に囲まれた集落を追加したりしたのは良い方向でした」（＝DT-590 の街道沿いの家並みと、林に囲まれた隠れ里）。
 方向を3通り（A・B・C）にしました。下の絵は<strong>どれもゲームそのものを開いて、地面・建物の描き方を差し替えて撮ったもの</strong>です（大陸・石器時代・シード4242。竜の群れは外しています。上下のぼかしはゲームのジオラマのぼかし）。同じ場所を「いま・A・B・C」で横に並べました。</p>
 <h3 style="font-size:15px;margin:10px 0 4px">素の街とそのまわり（ふだんの寄り）</h3>
