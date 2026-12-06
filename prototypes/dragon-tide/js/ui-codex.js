@@ -771,6 +771,7 @@ function renderCodex() {
   codexOverlayEl.innerHTML = html;
   // 弾のページは canvas を後から差し込む（innerHTML では canvas の中身を渡せない）
   if (codexTab === "shot") codexFillShotCanvases();
+  if (codexTab === "enemy") codexFillEnemyPartCanvases();   // DT-693
   if (codexTab === "dragon") codexFillDragonCanvases();
   if (codexTab === "special") codexFillSpecialCanvases();
   if (codexTab === "region") codexFillRegionCanvases();
@@ -819,7 +820,7 @@ function codexEnemyHtml() {
     if (def.splitInto) tags.push("分裂する");
     html +=
       `<div class="cx-row ${def.elite ? "elite" : ""} ${def.knockback ? "knock" : ""}">` +
-        `<div class="cx-thumb">${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
+        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${CODEX_ENEMY_NAMES[e.key]}</div>` +
           `<div class="cx-tags">${codexEraLabel(e.key)}${tags.length ? " ／ " + tags.join("・") : ""}</div>` +
@@ -832,6 +833,46 @@ function codexEnemyHtml() {
   }
   html += `</div>`;
   return html;
+}
+
+// DT-693 手直し（12/6 Shooter「図鑑も同じにして下さい。基本的に図鑑はゲーム内と同じ見た目が良いです」）:
+// ゲームで胴と頭の2枚で描く敵（マンモス・長牙のマンモス）は、図鑑でも同じ描き方（drawMammothParts・頭はまっすぐ前）で描く。
+// 1枚絵（mover_mammoth*.png）は足が見えるなどゲームの見た目と違うため。絵が読めていないときは1枚絵のまま
+const CODEX_PART_UNDER_R = 48;   // 下絵で描く当たりの半径（px）。下絵から塗られた所を切り出して枠に収めるので、細かく描ければよい
+const CODEX_PART_UNDER_PX = CODEX_PART_UNDER_R * 6;   // 下絵の大きさ（胴＋頭が半径の約4倍に収まるので余裕を持たせる）
+const CODEX_THUMB_PX = 104;      // 図鑑の敵の絵の canvas（DPR2相当。CSS で 52px の枠に縮める）
+
+function codexFillEnemyPartCanvases() {
+  for (const slot of codexOverlayEl.querySelectorAll(".cx-thumb[data-parts]")) {
+    const cv = codexEnemyPartCanvas(slot.getAttribute("data-parts"));
+    if (cv) slot.replaceChildren(cv);
+  }
+}
+
+function codexEnemyPartCanvas(key) {
+  const art = MAMMOTH_PART_ART[key];
+  const bodyImg = art && enemyImages[art.body], headImg = art && enemyImages[art.head];
+  if (!bodyImg || !headImg) return null;
+  const under = document.createElement("canvas");
+  under.width = under.height = CODEX_PART_UNDER_PX;
+  // drawMammothParts は本編の ctx に描くので、下絵の間だけ差し替える（向き・踏鳴らしの形は持たない＝まっすぐ前のふつうの姿）
+  const gameCtx = ctx;
+  ctx = under.getContext("2d");
+  try {
+    ctx.translate(CODEX_PART_UNDER_PX / 2, CODEX_PART_UNDER_PX / 2);
+    drawMammothParts({ def: { radius: CODEX_PART_UNDER_R }, wx: 0, wy: 0 }, art, bodyImg, headImg, 0, 1);
+  } finally {
+    ctx = gameCtx;
+  }
+  const b = codexOpaqueBounds(under) ?? { x0: 0, y0: 0, x1: CODEX_PART_UNDER_PX, y1: CODEX_PART_UNDER_PX };
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = CODEX_THUMB_PX;
+  cv.className = "cx-thumb-cv";
+  const w = b.x1 - b.x0, h = b.y1 - b.y0, k = CODEX_THUMB_PX / Math.max(w, h);
+  const c = cv.getContext("2d");
+  c.imageSmoothingQuality = "high";
+  c.drawImage(under, b.x0, b.y0, w, h, (CODEX_THUMB_PX - w * k) / 2, (CODEX_THUMB_PX - h * k) / 2, w * k, h * k);
+  return cv;
 }
 
 /** 建物ページ。時代兵器 → 通常の建物 → 首都・城壁 の順。 */
