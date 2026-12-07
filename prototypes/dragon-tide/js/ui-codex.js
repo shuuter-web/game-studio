@@ -834,13 +834,14 @@ function codexEnemyHtml() {
     if (def.splitInto) tags.push("分裂する");
     html +=
       `<div class="cx-row ${def.elite ? "elite" : ""} ${def.knockback ? "knock" : ""}">` +
-        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] || QUAD_LEG_ART[def.name] || CODEX_SKY_ENEMY_DRAW[def.name] || CODEX_GAME_DRAW[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
+        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] || QUAD_LEG_ART[def.name] || CODEX_SKY_ENEMY_DRAW[def.name] || CODEX_GAME_DRAW[def.name] || ERA_LOOK_ART[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${CODEX_ENEMY_NAMES[e.key]}</div>` +
           `<div class="cx-tags">${codexEraLabel(e.key)}${tags.length ? " ／ " + tags.join("・") : ""}</div>` +
           `<div class="cx-atk">${codexAttackLabel(def)}</div>` +
           codexPowerHtml(codexMoverPowers(def), "enemy") +
           codexEnemyDpsHtml(codexEnemyFireRates(def)) +
+          (ERA_LOOK_ART[def.name] ? `<div class="cx-stat">絵は時代で変わる：${ERA_LOOK_ART[def.name].codexNote}</div>` : "") +   // 案帳 DT-682
           `<div class="cx-stat">HP ${def.hp} ／ XP ${def.xp} ／ 卵 ${codexEggLabel(def)}</div>` +
         `</div>` +
       `</div>`;
@@ -897,7 +898,36 @@ function codexSkyEnemyUnder(key) {
   return under;
 }
 
+// 案帳 DT-682: 時代で絵の変わる敵（戦象・落下兵の飛行船・プリズム運び）は、ゲームと同じ drawEraLookMover で、はじめて出る時代の絵を描く。
+// 戦象は背の弓兵4人（別の敵）もゲームと同じ drawOtherHuman で座席に載せる（ゲームでは乗った姿で出てくるため）
+function codexEraLookCanvas(key) {
+  const eraArt = ERA_LOOK_ART[key], look = eraLookFor(key, eraArt.codexEra);
+  const under = document.createElement("canvas");
+  under.width = under.height = CODEX_PART_UNDER_PX;
+  const gameCtx = ctx, gameStage = currentStage, up = -Math.PI / 2;
+  ctx = under.getContext("2d");
+  let drawn = false;
+  try {
+    currentStage = eraArt.codexEra;
+    // 図鑑の大きさに合わせて拡大（ゲームの寸法の絵をそのまま大きく描く）。まっすぐ前（上）向き・光線は当たっていない姿
+    ctx.translate(CODEX_PART_UNDER_PX / 2, CODEX_PART_UNDER_PX / 2);
+    ctx.scale(CODEX_PART_UNDER_R / MOVER_DEFS[key].radius, CODEX_PART_UNDER_R / MOVER_DEFS[key].radius);
+    drawn = drawEraLookMover({ def: MOVER_DEFS[key], prismLit: false, swayPhase: -breathTime * WAR_ELEPHANT_ART_SWAY_SPEED }, up, false);
+    if (drawn && key === "war_elephant") {
+      for (const [fwd, side] of WAR_ELEPHANT_SEATS) {
+        ctx.save(); ctx.rotate(up); ctx.translate(fwd, side);
+        drawOtherHuman({ def: MOVER_DEFS.war_elephant_rider }, up);
+        ctx.restore();
+      }
+    }
+  } finally {
+    ctx = gameCtx; currentStage = gameStage;
+  }
+  return drawn && look ? under : null;
+}
+
 function codexEnemyPartCanvas(key) {
+  if (ERA_LOOK_ART[key]) { const under = codexEraLookCanvas(key); return under ? codexThumbFromUnder(under) : null; }   // DT-682
   if (CODEX_SKY_ENEMY_DRAW[key]) return codexThumbFromUnder(codexSkyEnemyUnder(key));
   if (CODEX_GAME_DRAW[key]) return codexGameDrawCanvas(key);   // DT-707
   const art = MAMMOTH_PART_ART[key];

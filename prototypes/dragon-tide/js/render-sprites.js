@@ -317,6 +317,14 @@ const ENEMY_IMAGE_SOURCES = {
   splitter_mid:   "assets/mover_splitter_mid.png",
   splitter_small: "assets/mover_splitter_small.png",
 };
+// 案帳 DT-682: 時代で絵の変わる敵（戦象・落下兵の飛行船・プリズム運び）の通りごとの絵（表は render-era-enemies.js の ERA_LOOK_ART）。
+// 敵の名前そのもの（war_elephant など）では載せない＝1枚絵の描き方（ENEMY_SPRITE_META）を通らず drawEraLookMover が描く
+for (const name of Object.keys(ERA_LOOK_ART)) {
+  for (const [look, art] of Object.entries(ERA_LOOK_ART[name].looks)) {
+    ENEMY_IMAGE_SOURCES[eraLookImageKey(name, look)] = art.src;
+    if (art.prismSrc) ENEMY_IMAGE_SOURCES[eraPrismImageKey(look)] = art.prismSrc;
+  }
+}
 
 // 案帳 DT-680: 地域ごとの首都の絵と、陥落した首都（廃墟）の絵（ChatGPT の依頼票 DT-680）。
 // 地域の id（STAGE_SHAPES の id）→ { alive, ruin }。ここに無い地域は今までどおり（城の絵 citadel・廃墟は building_ruin）。

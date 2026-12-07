@@ -1850,9 +1850,13 @@ function drawMovers() {
       drawBody(mammothBody, mammothHead, enemyImg, quadImgs);
       ctx.restore();
     } else {
-    if (moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く
+    // 案帳 DT-682: 戦象・落下兵の飛行船・プリズム運びは時代で変わる絵（render-era-enemies.js。影も絵の形で敷く）。絵が読めていなければ下の図形
+    const eraArtDrawn = drawEraLookMover(m, angle);
+    if (!eraArtDrawn && moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く
     ctx.rotate(angle);
-    if (def.name === "mammoth") {
+    if (eraArtDrawn) {
+      // 描き終えている
+    } else if (def.name === "mammoth") {
       // v0.13: 単体マンモス（楕円1体＋牙）。個体分割によりフォールバックも1頭分
       ctx.fillStyle = def.color;
       ctx.strokeStyle = "rgba(255,255,255,0.4)";
@@ -1988,12 +1992,6 @@ function drawMovers() {
       ctx.fillStyle = "#8a5a2a"; ctx.strokeStyle = "#4a3016"; ctx.lineWidth = 1.2;
       ctx.fillRect(-21, -13, 23, 26); ctx.strokeRect(-21, -13, 23, 26);
       if (elephantRidersLeft(m)) { ctx.strokeStyle = "rgba(255,230,160,0.5)"; ctx.lineWidth = 1.5; ctx.strokeRect(-23, -15, 27, 30); }
-    } else if (def.name === "war_elephant_rider") {
-      // v3.60.0 戦象の背の弓兵: 小さな青灰の兵と弓
-      ctx.fillStyle = def.color;
-      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#d8c8a0"; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(2, 0, 5, -1.1, 1.1); ctx.stroke();
     } else if (def.scythe) {
       // v3.60.0 鎌付き戦車: 馬・車体・車輪。右（+y）にだけ銀の三日月の鎌。走るときらっと光る
       // 案帳 DT-239 手直し: 車体と鎌は別々の絵を組み立てる（drawScytheChariotSprite）。車列の強化版も同じ絵
@@ -2029,7 +2027,7 @@ function drawMovers() {
     } else if (def.bombRoller) {
       drawBombRoller(m);
     } else if (OTHER_HUMAN_LOOK[def.name]) {
-      drawOtherHuman(m, angle);   // v3.215.0（DT-579）: 遠矢の弓隊・落下兵・雷凧の兵・竜狩りの騎士・行商の護衛（丸をやめて人の体）
+      drawOtherHuman(m, angle);   // v3.215.0（DT-579）: 遠矢の弓隊・落下兵・雷凧の兵・竜狩りの騎士・行商の護衛（丸をやめて人の体）。DT-682: 戦象の背の弓兵も
     } else if (def.skyCarrier) {
       drawSkyCarrierBody(m, angle);   // v3.87.0（案帳 DT-124・2回目）／v3.335.0（DT-681）: 船体・砦・砲の3枚の絵で組む（render-region-skyland.js）
     } else if (def.skyMine) {

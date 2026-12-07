@@ -108,6 +108,9 @@ const OTHER_HUMAN_LOOK = {
                     ring: { color: "rgba(255,255,255,0.45)", width: 1.1 } },
   longbowmen:     { sprite: "human_longbow", cloth: "#4a5a3a", clothRim: "#2c3622", head: "#56663e", headRim: "#2c3622",
                     ring: { color: "rgba(255,255,255,0.22)", width: 0.8 } },
+  // 案帳 DT-682: 戦象の背の弓兵は遠矢の弓隊と同じ人の体と長弓（前は青灰の丸と弓）
+  war_elephant_rider: { sprite: "human_longbow", cloth: "#4a5a3a", clothRim: "#2c3622", head: "#56663e", headRim: "#2c3622",
+                    ring: { color: "rgba(255,255,255,0.22)", width: 0.8 } },
   paratrooper:    { sprite: "human_para",    cloth: "#8a8a5a", clothRim: "#4a4a2a", head: "#5a6040", headRim: "#30341e", ring: null },
   kite_soldier:   { sprite: "human_kite",    cloth: "#5a7090", clothRim: "#2e3a4c", head: "#e0c070", headRim: "#8a7030",
                     ring: { color: "rgba(255,255,255,0.25)", width: 0.8 } },
@@ -121,7 +124,7 @@ function drawOtherHuman(m, angle) {
     ctx.strokeStyle = look.ring.color; ctx.lineWidth = look.ring.width;
     ctx.beginPath(); ctx.arc(0, 0, def.radius, 0, Math.PI * 2); ctx.stroke();
   }
-  if (def.name === "longbowmen") {
+  if (def.name === "longbowmen" || def.name === "war_elephant_rider") {
     // 長弓は体の前に構える（弓を引いている間は弦を引き絞る。DT-236 手直しの見せ方を引き継ぐ）
     const bx = hx + 1, br = 8 * s;
     ctx.strokeStyle = "#c8a070"; ctx.lineWidth = 1.6;

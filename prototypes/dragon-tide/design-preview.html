@@ -42,30 +42,25 @@ code{font-size:12px}
 <div class="parts"><img src="assets/sky_carrier_hull.png" alt="浮き砦の船体"><img src="assets/sky_carrier_keep.png" alt="浮き砦の砦の建物"><img src="assets/sky_carrier_gun.png" alt="浮き砦の砲"><img src="assets/wind_rider_wing.png" alt="風乗りの兵の翼"><img src="assets/sky_mine.png" alt="浮き機雷"><img src="assets/sky_kite.png" alt="雷凧の兵の凧"></div>
 </section>
 
-<section id="dt682"><h2>時代の敵で絵の無いもの：戦象・落下兵の飛行船・プリズム運び（12/6 DT-682・まだゲームに入れていない）</h2><p class="d">いまは図形だけで描いている時代の敵のうち、画面で大きい3種を画像生成の絵にする案です（ChatGPT に依頼票 <code>assets/requests/DT-682.md</code> で頼んだ絵）。新しいデザインなので1種につき3通り（A・B・C）。
-下の絵はゲームと同じ寸法（2倍に拡大して表示）・同じ速さで、地面の上をゆっくり回って歩く（飛ぶ）所です。いちばん左の「いま」は今のゲームの図形。当たり判定・動き・攻撃・数値は変えません（絵だけ）。<br>
-戦象の背の弓兵4人は別の敵なので、絵には入れず、遠矢の弓隊と同じ人の体（DT-579）を今の座席の位置に重ねています。落下兵の飛行船は3秒ごとに後ろへ落下兵を落とし、地面に影が落ちます。プリズム運びは胴とプリズムが別の絵で、4秒ごとに光線が当たってプリズムが白く光り、3本に割れる所も見せています。
-残りの小さい4種（行商の隊・輪乗りの騎兵・湧き出る門・爆ぜ岩）は、ここで選ばれた方向で次に頼みます。</p>
-<h3 class="d682">戦象（古代・中世）</h3>
+<section id="dt682"><h2>時代の敵で絵の無いもの：戦象・落下兵の飛行船・プリズム運び（DT-682・v3.337.0 でゲームに入れた。時代で絵が変わる）</h2><p class="d">図形だけで描いていた時代の敵のうち、画面で大きい3種を ChatGPT の絵（依頼票 <code>assets/requests/DT-682.md</code>）にしました。
+Shooter 12/7「大戦の飛行船と大きな甲虫はやめときましょうか。あとは全部悪くないので、時代によって変わるように」で、選ばれた通りを<strong>時代で描き分けて</strong>います（表は <code>js/render-era-enemies.js</code> の <code>ERA_LOOK_ART</code>）。
+下はゲームと同じ寸法（2倍に拡大）・同じ速さの見え方です。当たり判定・動き・攻撃・数値は変えていません（絵だけ）。戦象の背の弓兵4人は遠矢の弓隊と同じ人の体（DT-579）にしました。図鑑の絵もゲームと同じ描き方で、はじめて出る時代の絵です。<br>
+残りの小さい4種（行商の隊・輪乗りの騎兵・湧き出る門・爆ぜ岩）は、次の依頼票（DT-682-2）で頼みます。</p>
+<h3 class="d682">戦象（ふだん出るのは古代・中世）</h3>
 <div class="row">
-<figure><canvas data-k="elephant" data-v="now"></canvas><figcaption><strong>いま</strong>：灰色の楕円の胴・耳・牙・揺れる鼻、背に木の四角い台</figcaption></figure>
-<figure><canvas data-k="elephant" data-v="A"></canvas><figcaption><strong>A 王の戦象</strong>：赤と金の飾り布（房つき）・金の額当て・長く反った象牙。背に彫りのある木の輿。いちばん華やかで遠くからも「象」と分かる</figcaption></figure>
-<figure><canvas data-k="elephant" data-v="B"></canvas><figcaption><strong>B 鉄の鎧の攻城象</strong>：鋲打ちの鉄板で頭から背を覆い、牙の先に鉄の棘・脇に鎖かたびら。背は鉄で補強した木の櫓。暗く重い</figcaption></figure>
-<figure><canvas data-k="elephant" data-v="C"></canvas><figcaption><strong>C 革と青銅の古代の戦象</strong>：革の帯に丸い青銅の飾り・青と白の縞の鞍敷き・短い牙。背は丸い盾を並べた籠の台。素朴で明るい</figcaption></figure>
+<figure><canvas data-k="elephant" data-v="C"></canvas><figcaption><strong>石器・古代</strong>：C 革と青銅の古代の戦象（革の帯に丸い青銅の飾り・青と白の縞の鞍敷き・丸い盾を並べた籠の台）</figcaption></figure>
+<figure><canvas data-k="elephant" data-v="A"></canvas><figcaption><strong>中世</strong>：A 王の戦象（赤と金の飾り布・金の額当て・長く反った象牙・彫りのある木の輿）</figcaption></figure>
+<figure><canvas data-k="elephant" data-v="B"></canvas><figcaption><strong>近世から先</strong>：B 鉄の鎧の攻城象（鋲打ちの鉄板・牙の先に鉄の棘・鉄で補強した木の櫓）。戦象はふだん中世までしか出ないので、いまはデバッグで出したときだけ</figcaption></figure>
 </div>
-<h3 class="d682">落下兵の飛行船（工業・電気・大戦の時代）</h3>
+<h3 class="d682">落下兵の飛行船（ふだん出るのは産業・電気・大戦）</h3>
 <div class="row">
-<figure><canvas data-k="airship" data-v="now"></canvas><figcaption><strong>いま</strong>：青灰の楕円の気嚢・後ろの尾翼・下の小さなゴンドラ</figcaption></figure>
-<figure><canvas data-k="airship" data-v="A"></canvas><figcaption><strong>A 灰色の軍用ツェッペリン</strong>：細長い青灰の硬式飛行船。縦の継ぎ目・十字の尾翼・後ろ寄りの両脇にプロペラ・背の後ろ半分に開いた落下兵の扉。細身ですっきり</figcaption></figure>
-<figure><canvas data-k="airship" data-v="B"></canvas><figcaption><strong>B 真鍮と帆布のスチームパンク</strong>：継ぎはぎの茶の帆布の気嚢を真鍮の骨と網で包み、両脇に大きな真鍮の外輪、扇形の尾びれ。太くて目立つ</figcaption></figure>
-<figure><canvas data-k="airship" data-v="C"></canvas><figcaption><strong>C 大戦の飛行船</strong>：カーキの布の気嚢に赤白青の丸い国籍の印と「C3」の番号、背に黒い筋、両脇にエンジン。いちばん「大戦の時代」らしい</figcaption></figure>
+<figure><canvas data-k="airship" data-v="B"></canvas><figcaption><strong>産業まで</strong>：B 真鍮と帆布の飛行船（継ぎはぎの茶の帆布を真鍮の骨と網で包み、両脇に大きな外輪）</figcaption></figure>
+<figure><canvas data-k="airship" data-v="A"></canvas><figcaption><strong>電気から先</strong>：A 灰色の軍用ツェッペリン（細長い青灰の硬式飛行船・十字の尾翼・背の落下兵の扉）</figcaption></figure>
 </div>
-<h3 class="d682">プリズム運び（光線の高原）</h3>
+<h3 class="d682">プリズム運び（光線の高原・全時代）</h3>
 <div class="row">
-<figure><canvas data-k="prism" data-v="now"></canvas><figcaption><strong>いま</strong>：灰青の楕円の胴と肩の丸、水色の三角のプリズム</figcaption></figure>
-<figure><canvas data-k="prism" data-v="A"></canvas><figcaption><strong>A 石のゴーレム</strong>：苔の生えた青灰の石を積んだずんぐりの巨人。背の石の受け台に、荒い天然の水晶のプリズム。いちばん大きく見え、どっしり遅そう</figcaption></figure>
-<figure><canvas data-k="prism" data-v="B"></canvas><figcaption><strong>B 大きな甲虫</strong>：真珠の光沢の青い甲羅の甲虫を、革と真鍮の帯で縛り、真鍮の枠に磨いたガラスのプリズム（虹のきらめき）。生き物らしく、胴は細め</figcaption></figure>
-<figure><canvas data-k="prism" data-v="C"></canvas><figcaption><strong>C ぜんまいの歩く機械</strong>：鋲打ちの丸い鋼の胴・歯車の見える4本のカニの脚・後ろに排気管。鋼の枠に灯台のレンズのようなプリズム。機械の地域に合う</figcaption></figure>
+<figure><canvas data-k="prism" data-v="A"></canvas><figcaption><strong>石器〜近世</strong>：A 石のゴーレム（苔の生えた青灰の石の巨人・石の受け台に荒い水晶のプリズム）</figcaption></figure>
+<figure><canvas data-k="prism" data-v="C"></canvas><figcaption><strong>産業〜最終王朝</strong>：C ぜんまいの歩く機械（鋲打ちの丸い鋼の胴・4本のカニの脚・レンズのプリズム）</figcaption></figure>
 </div>
 <script>
 (() => {
@@ -82,14 +77,14 @@ code{font-size:12px}
   // 絵ごとの目印（絵の上のpx。前が上）：戦象の背の台の中心の高さ、プリズム運びの受け台の三角（中心・幅・高さ）
   const VARIANT = {
     elephant: { A: { platY: 172 }, B: { platY: 190 }, C: { platY: 190 } },
-    prism: { A: { cx: 146, cy: 142, w: 138, h: 116 }, B: { cx: 105, cy: 121, w: 96, h: 80 }, C: { cx: 160, cy: 82, w: 124, h: 80 } },
+    prism: { A: { cx: 146, cy: 142, w: 138, h: 116 }, C: { cx: 160, cy: 82, w: 124, h: 80 } },
   };
   const W = 200, H = 120, ZOOM = 2;
   const imgs = {};
   const load = (k, src) => { imgs[k] = new Image(); imgs[k].src = src; };
-  for (const v of "ABC") {
-    load("elephant" + v, "assets/mover_war_elephant_" + v + ".png");
-    load("airship" + v, "assets/mover_troop_airship_" + v + ".png");
+  for (const v of "ABC") load("elephant" + v, "assets/mover_war_elephant_" + v + ".png");
+  for (const v of "AB") load("airship" + v, "assets/mover_troop_airship_" + v + ".png");
+  for (const v of "AC") {
     load("prismBody" + v, "assets/mover_prism_bearer_" + v + ".png");
     load("prism" + v, "assets/mover_prism_" + v + ".png");
   }

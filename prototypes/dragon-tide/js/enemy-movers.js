@@ -113,7 +113,7 @@ const MOVER_DEFS = {
   },
   war_elephant_rider: {
     name: "war_elephant_rider", part: "rider", hp: 70, speed: 0, xp: 60, eggDrop: 0, eggChance: 0.5, radius: 7,
-    color: "#7c8ea4", glowColor: "#c8d8f0", moveType: "patrol",
+    color: "#7c8ea4", glowColor: "#c8d8f0", moveType: "patrol", codexSprite: "human_longbow",   // 案帳 DT-682: ゲームと同じ遠矢の弓隊の人の体
   },
   // v3.60.0（案帳 DT-239）: 鎌付き戦車。右側にだけ大きな鎌。群れのまわりを回り込み、鎌の側ですれ違いざまに薙ぐ。
   // 鎌の無い側（左・前・後ろ）からの攻撃は2倍効く。予告線は無い（鎌の向きで危ない側が分かる）
