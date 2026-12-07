@@ -226,6 +226,14 @@ const ENEMY_IMAGE_SOURCES = {
   human_para:          "assets/mover_human_para.png",        // 落下兵（鉄兜・背の落下傘の包み）
   human_kite:          "assets/mover_human_kite.png",        // 雷凧の兵（笠・肩に銅の糸の束）
   human_guard:         "assets/mover_human_guard.png",       // 行商の隊の護衛（ターバン・赤い襷）
+  // v3.335.0（案帳 DT-681・12/8 Shooter が3通りから選んだ「浮き砦 C・風乗りの兵 C・浮き機雷 A・凧 A」。ChatGPT の依頼票 DT-681）:
+  // 浮き城の空の敵の絵（前が上）。render-region-skyland.js が組み立てる。ENEMY_SPRITE_META には載せず、敵の名前と同じ鍵にもしない（1枚絵の描き方に入らないように）
+  sky_carrier_hull:    "assets/sky_carrier_hull.png",        // 浮き砦の船体（浮き島を削った石の箱舟・甲板つき。プロペラの羽根は描画で回す）
+  sky_carrier_keep:    "assets/sky_carrier_keep.png",        // 甲板の砦の建物（白い石と金・青い屋根の城。四隅の砲台は空）
+  sky_carrier_gun:     "assets/sky_carrier_gun.png",         // 四隅の砲（水晶付きの青銅の砲。砲身が上・台の丸の中心で回す）
+  wind_rider_wing:     "assets/wind_rider_wing.png",         // 風乗りの兵の翼（鳥の羽根の翼。兵は落下兵の体を真ん中に描く）
+  sky_mine_art:        "assets/sky_mine.png",                // 浮き機雷（とげの鉄の球。赤い灯は描画）
+  sky_kite:            "assets/sky_kite.png",                // 雷凧の兵の凧（赤い菱形の凧に避雷針。糸・尾・雷は描画）
   // v3.311.0（DT-684）: 爆弾玉の国の兵の体（ChatGPT の依頼票 DT-684）
   human_batter:        "assets/mover_human_batter.png",      // 打ち返す兵（錆色の綿入れ・鉄の頭巾・胸の革帯）
   human_roller:        "assets/mover_human_roller.png",      // 玉転がしの兵（灰茶の作業着・帽子・肩に導火線の束）

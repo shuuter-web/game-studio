@@ -2027,15 +2027,15 @@ function drawMovers() {
     } else if (OTHER_HUMAN_LOOK[def.name]) {
       drawOtherHuman(m, angle);   // v3.215.0（DT-579）: 遠矢の弓隊・落下兵・雷凧の兵・竜狩りの騎士・行商の護衛（丸をやめて人の体）
     } else if (def.skyCarrier) {
-      drawSkyCarrierBody(m, angle);   // v3.87.0（案帳 DT-124・2回目）: 画像なしのベクター専用
+      drawSkyCarrierBody(m, angle);   // v3.87.0（案帳 DT-124・2回目）／v3.335.0（DT-681）: 船体・砦・砲の3枚の絵で組む（render-region-skyland.js）
     } else if (def.skyMine) {
-      drawSkyMine(m, angle);   // v3.95.0（案帳 DT-179）: 画像なしのベクター専用
+      drawSkyMine(m, angle);   // v3.95.0（案帳 DT-179）／v3.335.0（DT-681）: とげの鉄の球の絵＋赤い灯
     } else if (def.name === "ring_rider") {
       drawRingRiderBody(m, angle);   // v3.97.0（案帳 DT-207）: 画像なしのベクター専用
     } else if (def.blastRock) {
       drawBlastRockBody(m, angle);   // v3.112.0（案帳 DT-168）: 画像なしのベクター専用
     } else if (def.windRider) {
-      drawWindRider(m, angle);   // v3.78.0（案帳 DT-124）: 画像なしのベクター専用
+      drawWindRider(m, angle);   // v3.78.0（案帳 DT-124）／v3.335.0（DT-681）: 鳥の羽根の翼の絵＋落下兵の体
     } else if (def.name === "troop_airship") {
       // v3.63.0 落下兵の飛行船: 大きな楕円の気嚢・尾翼・下のゴンドラ。地面に影
       ctx.save(); ctx.rotate(-angle); ctx.globalAlpha = 0.22; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(10, 16, 30, 13, angle, 0, Math.PI * 2); ctx.fill(); ctx.restore();

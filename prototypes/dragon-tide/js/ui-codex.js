@@ -834,7 +834,7 @@ function codexEnemyHtml() {
     if (def.splitInto) tags.push("分裂する");
     html +=
       `<div class="cx-row ${def.elite ? "elite" : ""} ${def.knockback ? "knock" : ""}">` +
-        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] || QUAD_LEG_ART[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
+        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] || QUAD_LEG_ART[def.name] || CODEX_SKY_ENEMY_DRAW[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${CODEX_ENEMY_NAMES[e.key]}</div>` +
           `<div class="cx-tags">${codexEraLabel(e.key)}${tags.length ? " ／ " + tags.join("・") : ""}</div>` +
@@ -864,7 +864,41 @@ function codexFillEnemyPartCanvases() {
 }
 
 // 案帳 DT-708: 胴と足4本で描く四つ足の敵（衝撃兵・殲滅砲兵）も、ゲームと同じ drawQuadLegParts で止まった姿（足をそろえた形）を描く
+// 案帳 DT-681: 浮き城の空の敵（浮き砦・風乗りの兵・浮き機雷・雷凧の兵）も、ゲームの描画の関数（drawSkyCarrierBody・drawWindRider・
+// drawSkyMine・drawOtherHuman＋drawKiteShape）で前を上にして描く。reach は下絵に収める中心からの広さ（ゲームの px。雲海に落ちる影も入れる）
+const CODEX_SKY_KITE_LINE = 34;   // 図鑑の雷凧の兵の糸の長さ（ゲームの KITE_LINE_LEN は長すぎて、枠の中で兵と凧が小さくなるため短くする）
+const CODEX_SKY_ENEMY_DRAW = {
+  sky_carrier: { reach: 720, draw: (m) => drawSkyCarrierBody(m, -Math.PI / 2) },
+  wind_rider:  { reach: 52, draw: (m) => drawWindRider(m, -Math.PI / 2) },
+  sky_mine:    { reach: 30, draw: (m) => drawSkyMine(m, -Math.PI / 2) },
+  kite_soldier: { reach: 40, draw: (m) => {
+    const sx = -12, sy = 22, kx = sx + CODEX_SKY_KITE_LINE * 0.6, ky = sy - CODEX_SKY_KITE_LINE;
+    drawKiteString(sx, sy, kx, ky);
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(-Math.PI / 2); drawOtherHuman(m, -Math.PI / 2); ctx.restore();
+    drawKiteShape(kx, ky, 0, 0, 0);
+  } },
+};
+function codexSkyEnemyUnder(key) {
+  const sky = CODEX_SKY_ENEMY_DRAW[key];
+  const under = document.createElement("canvas");
+  under.width = under.height = CODEX_PART_UNDER_PX;
+  const gameCtx = ctx;
+  ctx = under.getContext("2d");
+  try {
+    const k = CODEX_PART_UNDER_PX / 2 / sky.reach;
+    ctx.translate(CODEX_PART_UNDER_PX / 2, CODEX_PART_UNDER_PX / 2); ctx.scale(k, k);
+    ctx.save();
+    if (key !== "kite_soldier") ctx.rotate(-Math.PI / 2);   // ゲームは ctx を進む向き（+x）へ回して呼ぶ。図鑑は前が上
+    sky.draw({ def: MOVER_DEFS[key], swayPhase: 0, hp: 1, maxHp: 1 });
+    ctx.restore();
+  } finally {
+    ctx = gameCtx;
+  }
+  return under;
+}
+
 function codexEnemyPartCanvas(key) {
+  if (CODEX_SKY_ENEMY_DRAW[key]) return codexThumbFromUnder(codexSkyEnemyUnder(key));
   const art = MAMMOTH_PART_ART[key];
   const bodyImg = art && enemyImages[art.body], headImg = art && enemyImages[art.head];
   const quadArt = QUAD_LEG_ART[key], quadImgs = quadArt ? quadLegImages(quadArt) : null;
@@ -887,6 +921,11 @@ function codexEnemyPartCanvas(key) {
   } finally {
     ctx = gameCtx;
   }
+  return codexThumbFromUnder(under);
+}
+
+/** 下絵の塗られた所を切り出して、図鑑の敵の枠の canvas に収める */
+function codexThumbFromUnder(under) {
   const b = codexOpaqueBounds(under) ?? { x0: 0, y0: 0, x1: CODEX_PART_UNDER_PX, y1: CODEX_PART_UNDER_PX };
   const cv = document.createElement("canvas");
   cv.width = cv.height = CODEX_THUMB_PX;
