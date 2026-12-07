@@ -1509,11 +1509,12 @@ function quadGaitSway(m, art) {
  * 1枚絵と同じ置き方（左上が -drawW*px, -drawH*py）で、足を付け根を軸に前後へ振り、胴を上に重ねる。
  * imgs は { body, fl, fr, bl, br }（影の絵を渡せば影を描く）。図鑑も同じ関数で止まった姿を描く（ui-codex.js）
  */
-function drawQuadLegParts(m, art, imgs, drawW, drawH, meta) {
+function drawQuadLegParts(m, art, imgs, drawW, drawH, meta, only) {
   const left = -drawW * meta.px, top = -drawH * meta.py;
   const phase = m._gaitPhase ?? 0, move = m._gaitMove ?? 0;
   const gait = art.gait;
-  for (const key of Object.keys(art.parts)) {
+  // only … "legs"＝足だけ・"body"＝胴だけ（影を足と胴で別のずれで描くため。DT-708 手直し）。省けば両方
+  if (only !== "body") for (const key of Object.keys(art.parts)) {
     const part = art.parts[key];
     const legPhase = phase + QUAD_LEG_PHASE[key];
     const swing = Math.sin(legPhase) * gait.swing * move * QUAD_LEG_SIDE[key];
@@ -1527,11 +1528,61 @@ function drawQuadLegParts(m, art, imgs, drawW, drawH, meta) {
     ctx.drawImage(imgs[key], left + part.x * drawW - hipX, top + part.y * drawH - hipY, part.w * drawW, part.h * drawH);
     ctx.restore();
   }
+  if (only === "legs") return;
   // 胴は1歩ごと（足の組が入れ替わるたび）に少し持ち上がる
   const bob = 1 + (0.5 - 0.5 * Math.cos(phase * 2)) * gait.bob * move;
   if (bob !== 1) { ctx.save(); ctx.scale(bob, bob); }
   ctx.drawImage(imgs.body, left, top, drawW, drawH);
   if (bob !== 1) ctx.restore();
+}
+
+// 案帳 DT-708 手直し（Shooter「足の部分の影は他の部位より薄く(濃さではなく厚み)」「全体が同じ厚さの影だと全身が浮いているみたいに見える」）:
+// 足は地面に着いているので、足の影は胴の影よりずれを小さく・広げずに敷く（濃さは胴と同じ）。
+// 足と胴の影が重なったところが二重に濃くならないよう、影は下書きの canvas に濃さ1で描いてから、まとめて影の濃さで重ねる
+const QUAD_LEG_SHADOW_SHIFT = 0.3;    // 足の影のずれ（胴の影のずれ GROUND_SHADOW_SHIFT_X・Y に掛ける）
+const QUAD_LEG_SHADOW_GROW  = 1.0;    // 足の影の大きさ（胴の影は GROUND_SHADOW_GROW で少し大きい。足は広げず細いまま）
+const QUAD_SHADOW_PAD       = 1.4;    // 影の下書きの canvas の半分の大きさ（絵の対角の半分に掛ける。足の振り・持ち上げ・影のずれのぶんの余白）
+let quadShadowCanvas = null;          // 影の下書き（四つ足の敵みんなで使い回す）
+
+/**
+ * 案帳 DT-708 手直し: 四つ足の敵の地面の影。足は薄く（ずれ小さく）、胴はほかの敵と同じ厚みで敷く。
+ * 呼ぶ時点の ctx は敵の中心に置いてあり、まだ回していない（applyPose は向き・揺れを掛ける）。
+ * shiftX・shiftY は胴の影のずれ（画面の右下へ）、shadows は { body, fl, fr, bl, br } の影の絵
+ */
+function drawQuadGroundShadow(m, art, shadows, drawW, drawH, meta, shiftX, shiftY, applyPose) {
+  const t = ctx.getTransform();
+  const pxScale = Math.hypot(t.a, t.b);   // 画面の1単位が何 px か（カメラの拡大・端末の画素比）
+  const half = Math.ceil(Math.hypot(drawW, drawH) * 0.5 * QUAD_SHADOW_PAD * pxScale);
+  if (half <= 0) return;
+  if (!quadShadowCanvas) quadShadowCanvas = document.createElement("canvas");
+  const size = half * 2;
+  if (quadShadowCanvas.width < size || quadShadowCanvas.height < size) {
+    quadShadowCanvas.width = Math.max(quadShadowCanvas.width, size);
+    quadShadowCanvas.height = Math.max(quadShadowCanvas.height, size);
+  }
+  const c = quadShadowCanvas.getContext("2d");
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, size, size);
+  const gameCtx = ctx;
+  ctx = c;   // drawQuadLegParts・applyPose は ctx に描くので、下書きの間だけ差し替える（図鑑の下絵と同じやり方）
+  try {
+    const layers = [["legs", QUAD_LEG_SHADOW_SHIFT, QUAD_LEG_SHADOW_GROW], ["body", 1, GROUND_SHADOW_GROW]];
+    for (const [only, shiftRate, grow] of layers) {
+      // 画面の向き・拡大は本編の ctx と同じにして、中心だけ下書きの真ん中に置く
+      c.setTransform(t.a, t.b, t.c, t.d, half, half);
+      c.translate(shiftX * shiftRate, shiftY * shiftRate);
+      applyPose();
+      c.scale(grow, grow);   // 絵の中心（ピボット）を中心に
+      drawQuadLegParts(m, art, shadows, drawW, drawH, meta, only);
+    }
+  } finally {
+    ctx = gameCtx;
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, t.e, t.f);
+  ctx.globalAlpha = GROUND_SHADOW_ALPHA;
+  ctx.drawImage(quadShadowCanvas, 0, 0, size, size, -half, -half, size, size);
+  ctx.restore();
 }
 
 /** 四つ足の敵の胴と足の絵（全部読めていれば { body, fl, fr, bl, br }、どれか欠ければ null＝1枚絵で描く） */
@@ -1776,7 +1827,11 @@ function drawMovers() {
           for (const key of Object.keys(quadImgs)) shadowLegs[key] = groundShadowOf(quadImgs[key]);
           if (Object.values(shadowLegs).some((c) => !c)) shadowLegs = null;
         }
-        if (shadowWhole && (!mammothBody || (shadowBody && shadowHead)) && (!quadImgs || shadowLegs)) {
+        if (shadowWhole && shadowLegs) {
+          // 案帳 DT-708 手直し: 四つ足の敵は足の影を薄く（胴より小さいずれで）敷く
+          drawQuadGroundShadow(m, quadArt, shadowLegs, drawW, drawH, meta,
+            def.radius * GROUND_SHADOW_SHIFT_X * lift, def.radius * GROUND_SHADOW_SHIFT_Y * lift, applyPose);
+        } else if (shadowWhole && (!mammothBody || (shadowBody && shadowHead)) && !quadImgs) {
           ctx.save();
           ctx.globalAlpha = GROUND_SHADOW_ALPHA;
           ctx.translate(def.radius * GROUND_SHADOW_SHIFT_X * lift, def.radius * GROUND_SHADOW_SHIFT_Y * lift);
