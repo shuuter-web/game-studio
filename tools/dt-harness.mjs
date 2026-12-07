@@ -12,15 +12,17 @@ const { chromium } = require("playwright");
 
 /**
  * ゲームを開き、ゲームループが登録されるまで待つ。errors には実行時エラーが溜まる。
+ * viewport: 画面の大きさ（CSS px。既定はスマホ縦の 390×844）。
  * noRender: true で画面を描かない（render と地図を空にする）。DT-615: 1歩の時間のほとんどは描画で、
  * 描かないと8〜10倍速く回る。オートプレイの判断は v3.192.0 から描画と別の乱数なので、描いても描かなくても同じランになる
  * （指紋で確かめた）。画面の絵を撮る道具（dt-probe の --shot）では描く。
  */
-export async function openGame({ file, seed, noRender = false }) {
+export async function openGame({ file, seed, noRender = false, viewport = { width: 390, height: 844 } }) {
   const browser = await chromium.launch();
   // DT-694: 環境変数 DT_DPR で端末の画素比を変えられる（既定 1。スマホは 2〜3 で、竜の絵を焼く大きさ・描く重さが変わるので、絵の細かさの比べは 2 で測る）
   const deviceScaleFactor = Number(process.env.DT_DPR) || 1;
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor });
+  // DT-711: PV を撮る道具（dt-pv-capture.mjs）は横長の画面で開くので、画面の大きさを渡せる（既定はスマホ縦）
+  const page = await browser.newPage({ viewport, deviceScaleFactor });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e && e.stack || e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

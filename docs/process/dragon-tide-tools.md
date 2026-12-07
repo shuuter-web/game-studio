@@ -45,6 +45,11 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 **Dragon Tide の図鑑の特殊個体の演出の絵**（DT-697〜）: `DT_DPR=2 node tools/dt-codex-scenes.mjs` は、特殊個体ごとに火竜の群れ（8匹）へ1体入れて小さな町のまわりを回し、決まったコマでその特殊個体のまわりを撮って `prototypes/dragon-tide/assets/codex/special_<key>.jpg`（240px 角）に書く（図鑑の特殊個体の行の「ゲーム中の見え方」の絵）。
 `--keys heal,aim` で一部だけ、`--candidates <フォルダ>` で全コマを候補として書き出す（演出が変わって撮り直すとき、候補を見てから道具の中の `SCENES` のコマの番号を選び直す）。特殊個体を足したら `SCENES` に1行足す。
 
+**Dragon Tide の PV**（DT-711〜）: `node tools/dt-pv.mjs capture --work <作業> [--clean]` → `music --work <作業>` → `compose --work <作業>` で、
+`prototypes/dragon-tide/pv/` のゲームプレイ映像（HUD つき・字幕なし）とプロモーション映像（`--clean` で撮った HUD なしの画面・タイトルと字幕入り）を作り直す（見るページは同じ場所の `index.html`）。
+場面（竜種・時代・地域・群れの数・撮る秒）は `dt-pv.mjs` の `SCENES`、切り方・字幕・楽団の段は `dt-pv-edit.mjs` の `EDITS`。1280×720（CSS 960×540 を画素比 4/3）で、時計を手で進めて2歩ごとに1枚撮る（同じ版なら同じ絵）。
+音はゲームの BGM を OfflineAudioContext で書き出し、撮ったときに記録した効果音を同じ時刻に鳴らす。字幕の名前・文はゲームの正式な名前と一文を使う。撮るのに5分ほど・組むのに3分ほど。
+
 **Dragon Tide の名前の表**（DT-635〜）: `node tools/dt-names.mjs` は、ゲームを開いて竜種・特殊個体・敵・強化カード・アーティファクト・地域の内部の名前・画面の名前・図鑑に載っているかを `docs/narrative/dragon-tide-names.md` に書き出し、図鑑の抜けとデバッグの名札のずれを一覧にする。名前を足す・変えたら作り直す。2回目（v3.280.0）から、改名した名前の古い呼び名（道具の中の `OLD_NAMES`）が画面の文・図鑑・js/ のコメントに残っていないかと、英語の名前も並べる。**名前を変えたら `OLD_NAMES` に1行足す**。
 
 **クラウド（定時チェック）からの画像生成**（DT-579〜）: `python3 tools/gen_sprite_cloud.py <out.png> "<描写>" [長辺px]`
