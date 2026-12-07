@@ -834,7 +834,7 @@ function codexEnemyHtml() {
     if (def.splitInto) tags.push("分裂する");
     html +=
       `<div class="cx-row ${def.elite ? "elite" : ""} ${def.knockback ? "knock" : ""}">` +
-        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] || QUAD_LEG_ART[def.name] || CODEX_SKY_ENEMY_DRAW[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
+        `<div class="cx-thumb"${MAMMOTH_PART_ART[def.name] || QUAD_LEG_ART[def.name] || CODEX_SKY_ENEMY_DRAW[def.name] || CODEX_GAME_DRAW[def.name] ? ` data-parts="${def.name}"` : ""}>${src ? `<img src="${src}" alt=""${def.codexFilter ? ` style="filter:${def.codexFilter}"` : ""}>` : (def.codexEmoji ?? "？")}</div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${CODEX_ENEMY_NAMES[e.key]}</div>` +
           `<div class="cx-tags">${codexEraLabel(e.key)}${tags.length ? " ／ " + tags.join("・") : ""}</div>` +
@@ -899,6 +899,7 @@ function codexSkyEnemyUnder(key) {
 
 function codexEnemyPartCanvas(key) {
   if (CODEX_SKY_ENEMY_DRAW[key]) return codexThumbFromUnder(codexSkyEnemyUnder(key));
+  if (CODEX_GAME_DRAW[key]) return codexGameDrawCanvas(key);   // DT-707
   const art = MAMMOTH_PART_ART[key];
   const bodyImg = art && enemyImages[art.body], headImg = art && enemyImages[art.head];
   const quadArt = QUAD_LEG_ART[key], quadImgs = quadArt ? quadLegImages(quadArt) : null;
@@ -924,9 +925,160 @@ function codexEnemyPartCanvas(key) {
   return codexThumbFromUnder(under);
 }
 
+// 案帳 DT-707（DT-693 の決まり「図鑑はゲーム内と同じ見た目」）: 図鑑で部品1枚・絵文字・色フィルタの1枚絵で出していた敵も、
+// ゲームの描画の関数をそのまま下絵に呼んで描き、塗られた所を切り出して枠に収める。止まったふつうの姿（踏む・撃つ・光るなどの途中でない形）。
+// 乱数は使わない（ゲームの random() を減らさない）。描画の時計（breathTime・flowerClock）は描く間だけ 0 にして、いつ開いても同じ絵にする
+const CODEX_GAME_UNDER_PX = 320;   // 下絵の大きさ（px）。span（世界の px）がこの半分に収まる倍率で描く
+const CODEX_SERPENT_COIL_R = 1.6;  // 図鑑の大蛇は、胴の太さ×これの半径で短く1巻きした形（ゲームの巻き方 layCoilBody で並べる）
+const CODEX_SPROUT_LEFT = 0.5;     // 図鑑の花の芽の、咲くまでの残り（割合）。ゲームの芽の弧が半分まで回ったところ
+
+/** 前＝+x のゲームの座標系を、図鑑の絵の前＝上に向ける */
+function codexFaceUp() { ctx.rotate(-Math.PI / 2); }
+
+/** 大蛇を短く1巻きした形（ゲームの巻いた大蛇と同じ並べ方）。頭は前＝+x を向く */
+function codexDrawSerpentCoil(def, kind, width, gap) {
+  const S = { kind, m: { alive: false, def }, cx: 0, cy: 0, R: width * CODEX_SERPENT_COIL_R, theta: Math.PI / 2, dirSign: -1,
+              w: width, gap, pts: [], hx: 0, hy: 0, ang: 0, state: "coil", t: 0 };
+  layCoilBody(S);
+  const all = { minX: -Infinity, maxX: Infinity, minY: -Infinity, maxY: Infinity };
+  codexFaceUp();
+  drawSerpentOne(S, all, enemyImages[SERPENT_KEYS.body], enemyImages[SERPENT_KEYS.head]);
+}
+
+/** 鎌付き戦車を count 台、前後に車間をあけて並べる（車列は先頭が上） */
+function codexDrawScytheChariots(def, count) {
+  codexFaceUp();
+  for (let k = count - 1; k >= 0; k--) {
+    ctx.save();
+    ctx.translate(((count - 1) / 2 - k) * SCYTHE_CONVOY_GAP, 0);
+    drawScytheChariotSprite({ def });
+    ctx.restore();
+  }
+  return !!(enemyImages.scythe_chariot_body && enemyImages.scythe_blade);
+}
+
+// span: 絵の届く半分の大きさ（世界の px・多めに）。draw: ctx の原点に描く。false を返すと（絵が読めていない）1枚絵のまま
+const CODEX_GAME_DRAW = {
+  moving_fortress: {
+    span: (def) => def.radius * 1.9,
+    draw: (def) => {
+      codexFaceUp();
+      if (!drawMovingFortressSprite({ def, headingX: 1, headingY: 0 })) return false;
+      const turretDef = MOVER_DEFS.fortress_turret;
+      for (const seat of fortressCornerSeats(def)) {   // 四隅の砲台は外向きに構える（出てきたときの向き）
+        ctx.save();
+        ctx.translate(seat[0], seat[1]); ctx.rotate(Math.atan2(seat[1], seat[0]));
+        drawFortressTurretSprite({ def: turretDef, flash: 0 });
+        ctx.restore();
+      }
+      return true;
+    },
+  },
+  fortress_turret: {
+    span: (def) => def.radius * 2.4,
+    draw: (def) => { codexFaceUp(); drawFortressTurretSprite({ def, flash: 0 }); return !!enemyImages.fortress_gun; },
+  },
+  stone_titan: {
+    span: (def) => def.radius * (STONE_TITAN_ART.bodyScale / 2 + TITAN_LEG_REACH + 0.4),
+    draw: (def) => {
+      if (!enemyImages.titan_body || !enemyImages.titan_leg) return false;
+      codexFaceUp();
+      const m = { def, wx: 0, wy: 0, headingX: 1, headingY: 0 };
+      m._titan = { legs: STONE_TITAN_ART.hips.map((_, k) => ({ ...titanFootRest(m, k, 0), lift: -1 })) };
+      drawStoneTitanLegs(m, enemyImages.titan_leg);
+      return drawStoneTitanSprite(m);
+    },
+  },
+  rock_giant: {
+    span: (def) => def.radius * 2,
+    draw: (def) => {
+      if (!enemyImages[ROCKGIANT_KEYS.torso] || !enemyImages[ROCKGIANT_KEYS.foot]) return false;
+      codexFaceUp();
+      const m = { def, wx: 0, wy: 0, headingX: 1, headingY: 0 };
+      for (let k = 0; k < 2; k++) {   // 立ち姿は片足が前・片足が後ろ（initRockGiant と同じ）
+        const f = rockGiantFootRest(m, k, (k === 0 ? 1 : -1) * def.radius * ROCKGIANT_STANCE);
+        drawRockGiantFoot(m, f, enemyImages[ROCKGIANT_KEYS.foot], 0, 0, k === 1, ROCKGIANT_KEYS, 0);
+      }
+      return drawRockGiantBody(def.radius, null, ROCKGIANT_KEYS, 0);
+    },
+  },
+  scythe_chariot: {
+    span: (def) => def.radius * 3,
+    draw: (def) => codexDrawScytheChariots(def, 1),
+  },
+  scythe_convoy: {
+    span: (def) => def.radius * 3 + SCYTHE_CONVOY_GAP * (def.convoyCount - 1) / 2,
+    draw: (def) => codexDrawScytheChariots(def, def.convoyCount),
+  },
+  serpent_coil: {
+    span: () => COIL_WIDTH * (CODEX_SERPENT_COIL_R + 1.3),
+    draw: (def) => { codexDrawSerpentCoil(def, "coil", COIL_WIDTH, COIL_GAP); return !!enemyImages[SERPENT_KEYS.head]; },
+  },
+  serpent_god: {
+    span: () => GOD_WIDTH * (CODEX_SERPENT_COIL_R + 1.3),
+    draw: (def) => { codexDrawSerpentCoil(def, "coil", GOD_WIDTH, GOD_GAP); return !!enemyImages[SERPENT_KEYS.head]; },
+  },
+  serpent_crawl: {
+    span: () => CRAWL_WIDTH * (CODEX_SERPENT_COIL_R + 1.3),
+    draw: (def) => { codexDrawSerpentCoil(def, "crawl", CRAWL_WIDTH, CRAWL_GAP); return !!enemyImages[SERPENT_KEYS.head]; },
+  },
+  serpent_spitter: {   // 首をもたげて上を見た姿（草むらの渦の上に短い胴と頭）
+    span: () => SPITTER_ART_W * 1.6,
+    draw: (def) => {
+      codexFaceUp();
+      drawSpitter({ def, wx: 0, wy: 0, hp: 1, maxHp: 1, _spit: { rise: 1, look: 0 } });
+      return !!enemyImages[SERPENT_KEYS.head];
+    },
+  },
+  eater_flower: {   // 口を開けた姿（竜を飲み込む前。これまでの図鑑と同じ形）
+    span: () => FLOWER_DRAW_R * 1.15,
+    draw: () => { drawFlowerPlant({ _fl: { kind: "eater", size: 1, spin: 0, st: "open" } }, 0); return !!enemyImages.flower_open; },
+  },
+  seed_flower:   { span: () => FLOWER_DRAW_R, draw: () => { drawFlowerPlant({ _fl: { kind: "seed", size: 1, spin: 0, st: "idle" } }, 0); return true; } },
+  pollen_flower: { span: () => FLOWER_DRAW_R, draw: () => { drawFlowerPlant({ _fl: { kind: "pollen", size: 1, spin: 0, st: "idle" } }, 0); return true; } },
+  hive_flower:   { span: () => FLOWER_DRAW_R, draw: () => { drawFlowerPlant({ _fl: { kind: "hive", size: 1, spin: 0, st: "idle" } }, 0); return true; } },
+  flower_sprout: {
+    span: (def) => def.radius + 6,
+    draw: (def) => { drawFlowerPlant({ def, _fl: { kind: "sprout" }, _spr: { t: SEED_SPROUT_TIME * CODEX_SPROUT_LEFT } }, 0); return true; },
+  },
+  flower_bee: {
+    span: () => 7,
+    draw: () => { codexFaceUp(); drawFlowerBee({ _bee: { phase: 0 } }); return true; },
+  },
+  queen_petal: {   // 花びら1枚（付け根が下・先が上）を、花びらの真ん中が原点に来るようにずらして描く
+    span: () => QUEEN_PETAL_LEN * 0.55,
+    draw: () => {
+      ctx.translate(0, QUEEN_PETAL_BASE + QUEEN_PETAL_LEN / 2);
+      drawQueenPetal(enemyImages.queen_petal_art, 0);
+      return !!enemyImages.queen_petal_art;
+    },
+  },
+};
+
+/** CODEX_GAME_DRAW の敵1体を、ゲームの描画の関数で下絵に描いて図鑑の枠の canvas にする。絵が読めていなければ null（1枚絵のまま） */
+function codexGameDrawCanvas(key) {
+  const entry = CODEX_GAME_DRAW[key], def = MOVER_DEFS[key];
+  const under = document.createElement("canvas");
+  under.width = under.height = CODEX_GAME_UNDER_PX;
+  const gameCtx = ctx, gameBreathTime = breathTime, gameFlowerClock = flowerClock;
+  ctx = under.getContext("2d");
+  breathTime = 0; flowerClock = 0;
+  let drawn = false;
+  try {
+    ctx.translate(CODEX_GAME_UNDER_PX / 2, CODEX_GAME_UNDER_PX / 2);
+    const scale = CODEX_GAME_UNDER_PX / 2 / entry.span(def);
+    ctx.scale(scale, scale);
+    drawn = entry.draw(def) !== false;
+  } finally {
+    ctx = gameCtx; breathTime = gameBreathTime; flowerClock = gameFlowerClock;
+  }
+  if (!drawn) return null;
+  return codexThumbFromUnder(under);
+}
+
 /** 下絵の塗られた所を切り出して、図鑑の敵の枠の canvas に収める */
 function codexThumbFromUnder(under) {
-  const b = codexOpaqueBounds(under) ?? { x0: 0, y0: 0, x1: CODEX_PART_UNDER_PX, y1: CODEX_PART_UNDER_PX };
+  const b = codexOpaqueBounds(under) ?? { x0: 0, y0: 0, x1: under.width, y1: under.height };
   const cv = document.createElement("canvas");
   cv.width = cv.height = CODEX_THUMB_PX;
   cv.className = "cx-thumb-cv";

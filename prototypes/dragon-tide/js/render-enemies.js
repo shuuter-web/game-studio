@@ -604,7 +604,6 @@ function drawStoneTitanUnder() {
     ctx.restore();
   }
   const legImg = enemyImages.titan_leg;
-  const A = STONE_TITAN_ART;
   for (const m of movers) {
     if (!m.alive || !m.def.titan || !m._titan) continue;
     if (m.wx < vb.minX || m.wx > vb.maxX || m.wy < vb.minY || m.wy > vb.maxY) continue;
@@ -626,32 +625,37 @@ function drawStoneTitanUnder() {
         ctx.restore();
       }
     }
-    // 脚：腰から足まで、脚の絵を伸ばして描く。持ち上げている足は影を落として少し大きく・浮かせる
-    for (let k = 0; k < T.legs.length; k++) {
-      const L = T.legs[k], hip = titanHip(m, k);
-      const lifting = L.lift >= 0 ? Math.sin(Math.PI * Math.min(1, L.lift / TITAN_STEP_WARN)) : 0;
-      if (lifting > 0) {
-        ctx.save();
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = "#000";
-        ctx.beginPath(); ctx.ellipse(L.x, L.y, 20, 14, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
-      const lift = 1 + TITAN_LIFT_SCALE * lifting;
-      const fx = L.x, fy = L.y - lifting * TITAN_LIFT_OFFSET;
-      const dx = fx - hip.x, dy = fy - hip.y, len = Math.hypot(dx, dy) || 1;
+    drawStoneTitanLegs(m, legImg);
+  }
+}
+
+/** 脚：腰から足まで、脚の絵を伸ばして描く。持ち上げている足は影を落として少し大きく・浮かせる（DT-707: 図鑑も同じ関数で描く） */
+function drawStoneTitanLegs(m, legImg) {
+  const T = m._titan, A = STONE_TITAN_ART;
+  for (let k = 0; k < T.legs.length; k++) {
+    const L = T.legs[k], hip = titanHip(m, k);
+    const lifting = L.lift >= 0 ? Math.sin(Math.PI * Math.min(1, L.lift / TITAN_STEP_WARN)) : 0;
+    if (lifting > 0) {
       ctx.save();
-      ctx.translate(hip.x, hip.y);
-      ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-      if (legImg) {
-        const h = len / (A.legBallY - A.legFootY), w = m.def.radius * TITAN_LEG_WIDTH * lift;
-        ctx.drawImage(legImg, -w / 2, -h * A.legBallY, w, h);
-      } else {
-        ctx.fillStyle = m.def.color; ctx.strokeStyle = "#3a322a"; ctx.lineWidth = 2;
-        ctx.fillRect(-7, -len, 14, len); ctx.strokeRect(-7, -len, 14, len);
-      }
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = "#000";
+      ctx.beginPath(); ctx.ellipse(L.x, L.y, 20, 14, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+    const lift = 1 + TITAN_LIFT_SCALE * lifting;
+    const fx = L.x, fy = L.y - lifting * TITAN_LIFT_OFFSET;
+    const dx = fx - hip.x, dy = fy - hip.y, len = Math.hypot(dx, dy) || 1;
+    ctx.save();
+    ctx.translate(hip.x, hip.y);
+    ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
+    if (legImg) {
+      const h = len / (A.legBallY - A.legFootY), w = m.def.radius * TITAN_LEG_WIDTH * lift;
+      ctx.drawImage(legImg, -w / 2, -h * A.legBallY, w, h);
+    } else {
+      ctx.fillStyle = m.def.color; ctx.strokeStyle = "#3a322a"; ctx.lineWidth = 2;
+      ctx.fillRect(-7, -len, 14, len); ctx.strokeRect(-7, -len, 14, len);
+    }
+    ctx.restore();
   }
 }
 

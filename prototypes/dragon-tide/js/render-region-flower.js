@@ -239,17 +239,20 @@ function drawQueenFlowerUnder(view) {
     if (!p.alive || !p._petal) continue;
     const a = p._petal.a + (shake ? Math.sin(flowerClock * 40 + p._petal.a * 7) * shake : 0);
     ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2);   // 絵は付け根が下・先が上
-    const hurt = 1 - Math.max(0, p.hp / p.maxHp);
-    if (img) ctx.drawImage(img, -QUEEN_PETAL_WIDTH / 2, -QUEEN_PETAL_BASE - QUEEN_PETAL_LEN, QUEEN_PETAL_WIDTH, QUEEN_PETAL_LEN);
-    else { ctx.fillStyle = "#b02460"; ctx.beginPath(); ctx.ellipse(0, -QUEEN_PETAL_BASE - QUEEN_PETAL_LEN / 2, QUEEN_PETAL_WIDTH / 2, QUEEN_PETAL_LEN / 2, 0, 0, Math.PI * 2); ctx.fill(); }
-    if (hurt > 0.02) {   // 傷んだ花びらは茶色くしおれる
-      ctx.globalAlpha = 0.55 * hurt; ctx.fillStyle = "#3a2410";
-      ctx.beginPath(); ctx.ellipse(0, -QUEEN_PETAL_BASE - QUEEN_PETAL_LEN / 2, QUEEN_PETAL_WIDTH * 0.42, QUEEN_PETAL_LEN * 0.46, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 1;
-    }
+    drawQueenPetal(img, 1 - Math.max(0, p.hp / p.maxHp));
     ctx.restore();
   }
   drawQueenFlower(boss);
+}
+/** 花びら1枚（付け根が下・先が上。ctx は首都の中心に置いて回してある）。hurt（0〜1）でしおれる。DT-707: 図鑑も同じ関数で描く */
+function drawQueenPetal(img, hurt) {
+  if (img) ctx.drawImage(img, -QUEEN_PETAL_WIDTH / 2, -QUEEN_PETAL_BASE - QUEEN_PETAL_LEN, QUEEN_PETAL_WIDTH, QUEEN_PETAL_LEN);
+  else { ctx.fillStyle = "#b02460"; ctx.beginPath(); ctx.ellipse(0, -QUEEN_PETAL_BASE - QUEEN_PETAL_LEN / 2, QUEEN_PETAL_WIDTH / 2, QUEEN_PETAL_LEN / 2, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (hurt > 0.02) {   // 傷んだ花びらは茶色くしおれる
+    ctx.globalAlpha = 0.55 * hurt; ctx.fillStyle = "#3a2410";
+    ctx.beginPath(); ctx.ellipse(0, -QUEEN_PETAL_BASE - QUEEN_PETAL_LEN / 2, QUEEN_PETAL_WIDTH * 0.42, QUEEN_PETAL_LEN * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
 }
 /** 女王花の芯（首都の絵。花びらの上に描く）。倒れたら枯れた茶色の芯 */
 function drawQueenFlower(boss) {

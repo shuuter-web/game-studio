@@ -22,70 +22,73 @@ function drawSerpents() {
   if (serpents.length === 0) return;
   const vb = getViewBoundsWorld(120);
   const bodyImg = enemyImages[SERPENT_KEYS.body], headImg = enemyImages[SERPENT_KEYS.head];
-  for (const S of serpents) {
-    const alpha = S.state === "flee" ? Math.max(0, 1 - S.t / COIL_FLEE_TIME)
-                : S.state === "dying" ? Math.max(0, 1 - S.t / CRAWL_DIE_TIME) : 1;
-    if (alpha <= 0) continue;
+  for (const S of serpents) drawSerpentOne(S, vb, bodyImg, headImg);
+}
+
+/** 大蛇1匹（DT-707: 図鑑も同じ関数で、短く巻いた胴を描く。vb の外の点は描かない） */
+function drawSerpentOne(S, vb, bodyImg, headImg) {
+  const alpha = S.state === "flee" ? Math.max(0, 1 - S.t / COIL_FLEE_TIME)
+              : S.state === "dying" ? Math.max(0, 1 - S.t / CRAWL_DIE_TIME) : 1;
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // 輪を作っている間は、閉じたら締められる範囲を黄の点線で予告。締めている間は内側を赤く
+  if (S.kind === "crawl" && (S.state === "encircle" || S.state === "squeeze")) {
+    ctx.beginPath(); ctx.arc(S.ccx, S.ccy, Math.max(4, S.R - S.w * 0.5), 0, Math.PI * 2);
+    if (S.state === "squeeze") { ctx.fillStyle = SERPENT_SQUEEZE_FILL; ctx.fill(); }
+    else { ctx.strokeStyle = SERPENT_WARN_COLOR; ctx.lineWidth = 2.5; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  const n = S.pts.length;
+  // v3.114.2: 押されたたわみ（頭が一番大きく、首から胴へ薄くなる）
+  const kx = S.kx || 0, ky = S.ky || 0, bent = kx !== 0 || ky !== 0;
+  const bend = (k) => (k < SERPENT_KNOCK_BODY ? 1 - (k + 1) / (SERPENT_KNOCK_BODY + 1) : 0);
+  for (let k = n - 1; k >= 0; k--) {
+    const p = S.pts[k];
+    if (p.x < vb.minX || p.x > vb.maxX || p.y < vb.minY || p.y > vb.maxY) continue;
+    const q = k === 0 ? { x: S.hx + kx, y: S.hy + ky } : S.pts[k - 1];
+    const fp = bent ? bend(k) : 0, fq = bent && k > 0 ? bend(k - 1) : 0;   // k=0 の先は頭（q にたわみ込み済み）
+    const ang = Math.atan2(q.y + ky * fq - (p.y + ky * fp), q.x + kx * fq - (p.x + kx * fp));
+    const fromTail = n - 1 - k;
+    const w = S.w * (fromTail < SERPENT_TAPER_PTS ? SERPENT_TAPER_MIN + (1 - SERPENT_TAPER_MIN) * fromTail / SERPENT_TAPER_PTS : 1);
     ctx.save();
-    ctx.globalAlpha = alpha;
-    // 輪を作っている間は、閉じたら締められる範囲を黄の点線で予告。締めている間は内側を赤く
-    if (S.kind === "crawl" && (S.state === "encircle" || S.state === "squeeze")) {
-      ctx.beginPath(); ctx.arc(S.ccx, S.ccy, Math.max(4, S.R - S.w * 0.5), 0, Math.PI * 2);
-      if (S.state === "squeeze") { ctx.fillStyle = SERPENT_SQUEEZE_FILL; ctx.fill(); }
-      else { ctx.strokeStyle = SERPENT_WARN_COLOR; ctx.lineWidth = 2.5; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]); }
-    }
-    const n = S.pts.length;
-    // v3.114.2: 押されたたわみ（頭が一番大きく、首から胴へ薄くなる）
-    const kx = S.kx || 0, ky = S.ky || 0, bent = kx !== 0 || ky !== 0;
-    const bend = (k) => (k < SERPENT_KNOCK_BODY ? 1 - (k + 1) / (SERPENT_KNOCK_BODY + 1) : 0);
-    for (let k = n - 1; k >= 0; k--) {
-      const p = S.pts[k];
-      if (p.x < vb.minX || p.x > vb.maxX || p.y < vb.minY || p.y > vb.maxY) continue;
-      const q = k === 0 ? { x: S.hx + kx, y: S.hy + ky } : S.pts[k - 1];
-      const fp = bent ? bend(k) : 0, fq = bent && k > 0 ? bend(k - 1) : 0;   // k=0 の先は頭（q にたわみ込み済み）
-      const ang = Math.atan2(q.y + ky * fq - (p.y + ky * fp), q.x + kx * fq - (p.x + kx * fp));
-      const fromTail = n - 1 - k;
-      const w = S.w * (fromTail < SERPENT_TAPER_PTS ? SERPENT_TAPER_MIN + (1 - SERPENT_TAPER_MIN) * fromTail / SERPENT_TAPER_PTS : 1);
-      ctx.save();
-      ctx.translate(p.x + kx * fp, p.y + ky * fp); ctx.rotate(ang + Math.PI / 2);
-      if (bodyImg) ctx.drawImage(bodyImg, -w / 2, -S.gap * SERPENT_SEG_ART / 2, w, S.gap * SERPENT_SEG_ART);
-      else { ctx.fillStyle = MOVER_DEFS.serpent_crawl.color; ctx.beginPath(); ctx.arc(0, 0, w / 2, 0, Math.PI * 2); ctx.fill(); }
-      ctx.restore();
-    }
-    // v3.103.0: 蛇神の伸ばした首（輪の付け根から頭まで）
-    if (S.neck && S.neck.length > 0 && bodyImg) {
-      for (let k = S.neck.length - 1; k >= 0; k--) {
-        const p = S.neck[k];
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(S.ang + Math.PI / 2);
-        ctx.drawImage(bodyImg, -S.w * 0.4, -S.gap * SERPENT_SEG_ART / 2, S.w * 0.8, S.gap * SERPENT_SEG_ART);
-        ctx.restore();
-      }
-    }
-    if (S.m.alive && S.m.submerged) ctx.globalAlpha = alpha * 0.6;   // v3.103.0: 内側の輪の頭は外の輪がほどけるまで潜っている
-    if (S.hx >= vb.minX && S.hx <= vb.maxX && S.hy >= vb.minY && S.hy <= vb.maxY) {
-      const hw = S.w * SERPENT_HEAD_ART;
-      ctx.save();
-      ctx.translate(S.hx + kx, S.hy + ky); ctx.rotate(S.ang + Math.PI / 2);
-      if (headImg) {
-        const hh = hw * headImg.naturalHeight / headImg.naturalWidth;
-        ctx.drawImage(headImg, -hw / 2, -hh * 0.62, hw, hh);   // 首の付け根が胴の先に重なるよう、少し前へずらす
-      } else {
-        ctx.fillStyle = MOVER_DEFS.serpent_crawl.color; ctx.beginPath(); ctx.ellipse(0, 0, hw * 0.45, hw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = MOVER_DEFS.serpent_crawl.glowColor;
-        for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * hw * 0.2, -hw * 0.12, hw * 0.07, 0, Math.PI * 2); ctx.fill(); }
-      }
-      ctx.restore();
-      if (S.m.alive && !S.m.submerged) {
-        const ratio = Math.max(0, S.m.hp / S.m.maxHp), barW = S.m.def.radius * 2.4;
-        const bx = S.hx + kx - barW / 2, by = S.hy + ky - S.m.def.radius - 22;
-        ctx.globalAlpha = 0.9 * alpha;
-        ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, by - 1, barW + 2, 7);
-        ctx.fillStyle = ratio > 0.5 ? S.m.def.glowColor : (ratio > 0.25 ? "#e0c040" : "#e04040");
-        ctx.fillRect(bx, by, barW * ratio, 5);
-      }
-    }
+    ctx.translate(p.x + kx * fp, p.y + ky * fp); ctx.rotate(ang + Math.PI / 2);
+    if (bodyImg) ctx.drawImage(bodyImg, -w / 2, -S.gap * SERPENT_SEG_ART / 2, w, S.gap * SERPENT_SEG_ART);
+    else { ctx.fillStyle = MOVER_DEFS.serpent_crawl.color; ctx.beginPath(); ctx.arc(0, 0, w / 2, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }
+  // v3.103.0: 蛇神の伸ばした首（輪の付け根から頭まで）
+  if (S.neck && S.neck.length > 0 && bodyImg) {
+    for (let k = S.neck.length - 1; k >= 0; k--) {
+      const p = S.neck[k];
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(S.ang + Math.PI / 2);
+      ctx.drawImage(bodyImg, -S.w * 0.4, -S.gap * SERPENT_SEG_ART / 2, S.w * 0.8, S.gap * SERPENT_SEG_ART);
+      ctx.restore();
+    }
+  }
+  if (S.m.alive && S.m.submerged) ctx.globalAlpha = alpha * 0.6;   // v3.103.0: 内側の輪の頭は外の輪がほどけるまで潜っている
+  if (S.hx >= vb.minX && S.hx <= vb.maxX && S.hy >= vb.minY && S.hy <= vb.maxY) {
+    const hw = S.w * SERPENT_HEAD_ART;
+    ctx.save();
+    ctx.translate(S.hx + kx, S.hy + ky); ctx.rotate(S.ang + Math.PI / 2);
+    if (headImg) {
+      const hh = hw * headImg.naturalHeight / headImg.naturalWidth;
+      ctx.drawImage(headImg, -hw / 2, -hh * 0.62, hw, hh);   // 首の付け根が胴の先に重なるよう、少し前へずらす
+    } else {
+      ctx.fillStyle = MOVER_DEFS.serpent_crawl.color; ctx.beginPath(); ctx.ellipse(0, 0, hw * 0.45, hw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = MOVER_DEFS.serpent_crawl.glowColor;
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * hw * 0.2, -hw * 0.12, hw * 0.07, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.restore();
+    if (S.m.alive && !S.m.submerged) {
+      const ratio = Math.max(0, S.m.hp / S.m.maxHp), barW = S.m.def.radius * 2.4;
+      const bx = S.hx + kx - barW / 2, by = S.hy + ky - S.m.def.radius - 22;
+      ctx.globalAlpha = 0.9 * alpha;
+      ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(bx - 1, by - 1, barW + 2, 7);
+      ctx.fillStyle = ratio > 0.5 ? S.m.def.glowColor : (ratio > 0.25 ? "#e0c040" : "#e04040");
+      ctx.fillRect(bx, by, barW * ratio, 5);
+    }
+  }
+  ctx.restore();
 }
 
 // ---- v3.103.0（案帳 DT-180・2回目）: 毒吐き蛇と首都の蛇神（続き。この節の説明は map-regions.js）----
