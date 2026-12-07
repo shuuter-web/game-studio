@@ -32,9 +32,332 @@ code{font-size:12px}
 #dt640 .tbl{display:grid;grid-template-columns:auto auto;gap:3px 12px;font-size:11px;text-align:left}#dt640 .tbl .v{text-align:right}
 #dt640 .bank{color:#ffe08a;font-size:16px;font-weight:bold}#dt640 .sum{border-top:1px solid rgba(255,224,138,.5);padding-top:4px}
 #dt640 .gone{text-decoration:line-through;opacity:.45}
+#dt712 figure{flex:1 1 200px}#dt712 canvas{background:#2c4524;border-radius:6px}.dt712ctl{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px;font-size:14px}.dt712ctl button{background:#1a2a17;color:var(--fg);border:1px solid #4a6a40;border-radius:14px;padding:4px 10px;font-size:13px}.dt712ctl button.on{background:#4a6a40}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<section id="dt712"><h2>大物ユニットのやられ演出：今・暗さを抑えた版・A・B・C（12/8 DT-712 の案。ゲームにはまだ入れていません）</h2><p class="d">Shooter（12/7）「精鋭系だけでなく、大物ユニット全般でやられ演出がほしい。今の黒くなるのはちょっと黒くなりすぎな気がするので抑えるのと、なにか別のいい感じの演出案があれば」。
+下はゲームの敵の絵をそのまま使い、ゲームと同じ時間の進み方（崩れる0.8秒・暗くなる0.12秒・倒れ込みの衝撃波と炎・くすぶる煙）で動かした見本です（ゲームの1.6倍の大きさ）。
+<strong>残骸が残る時間だけ、見本では5秒を2秒に縮めています</strong>（繰り返して見比べやすくするため）。
+「今」は <code>js/render-enemies.js</code> の <code>wreckDarkSpriteFor</code>（絵の上を 88% の濃さの黒 #0b0a09 で塗る）と <code>js/enemy-movers.js</code> の最期の3拍そのままです。
+「抑えた暗さ」と A・C は、どれも黒の代わりに<strong>色を半分ほど抜いて焦げ茶を 45% 重ねる</strong>暗さにしています（形と細部が見えたまま、死んでいるのは分かる濃さ）。</p>
+<div class="dt712ctl"><span>敵：</span><span id="dt712units"></span><label><input type="checkbox" id="dt712slow"> ゆっくり（1/3の速さ）</label></div>
+<div class="row" id="dt712row">
+<figure><canvas data-v="now"></canvas><figcaption><strong>今</strong>：0.12秒でほぼ真っ黒（88%）に落ち、体の上を小爆発が走り、0.8秒で倒れ込み（衝撃波・炎・群れを押す）、黒い残骸が5秒残って1秒で消える</figcaption></figure>
+<figure><canvas data-v="soft"></canvas><figcaption><strong>抑えた暗さ</strong>：動きは今のまま、色だけ「色を半分抜いて焦げ茶を45%」にした。残骸の形と色味が見えたまま、生きている敵とは見分けがつく</figcaption></figure>
+<figure><canvas data-v="A"></canvas><figcaption><strong>A 白く光ってから崩れる</strong>：倒した瞬間に絵が白く光り（0.1秒）、白い輪が弾けてから、抑えた暗さの残骸に移る。そのあとは今と同じ（衝撃波・炎・煙・残骸）。暗さを抑えても「倒した」が1コマ目で伝わる</figcaption></figure>
+<figure><canvas data-v="B"></canvas><figcaption><strong>B 割れて崩れる</strong>：白く光ってから、絵がひび割れて7〜8枚のかけらに割れ、外へずれながら回って倒れ込む（衝撃波・土ぼこり）。かけらが瓦礫として残り、薄れて消える。黒くはしない</figcaption></figure>
+<figure><canvas data-v="C"></canvas><figcaption><strong>C 燃え尽きて灰になる</strong>：倒れ込んだあと、ふちから橙に焼けながら崩れて消え、火の粉が上がって灰が少し残る。黒い残骸は残さない（竜の炎で焼き尽くした感じ）</figcaption></figure>
+</div>
+<p class="d" style="margin-top:12px"><strong>対象（大物ユニット）の案</strong>：今は半径34以上の敵だけ（長牙のマンモス・剣の巨獣・ウォーロード・黄金の巨像・雷公・殲滅砲兵・多脚戦車・攻城塔・動く砦・岩脚の巨像・巨獣（コア）・装甲列車）がこの最期を持ち、ほとんどが精鋭です。
+これを<strong>半径26以上</strong>に広げ、コロッサス・陸上甲鉄艦・森番の巨人・衝撃兵・衝撃砲・攻撃ヘリ・戦車・蒸気打鉄・重力砲・火吹き車・破城槌・戦象・落下兵の飛行船・プリズム運びにも同じ最期を付けます（今はこれらはその場で消える）。
+自前の最期を持つ岩の巨人（岩の山に崩れる）・浮き砦（雲海へ沈む）・大蛇／蛇神・鉄路の車両（残骸を引きずる）はそのままにします。ボスの倒れ方は DT-713 で作っている最中なので触りません（選んだ演出をボスにもそろえるかは DT-713 のあとで決めてください）。</p>
+<script>
+(() => {
+  "use strict";
+  // ゲームの値（js/enemy-movers.js・js/render-enemies.js の最期の3拍と、MOVER_DEFS・ENEMY_SPRITE_META の寸法）をそのまま使う
+  const DEATH_COLLAPSE = 0.8, DEATH_DARKEN = 0.12, DEATH_POP_GAP = 0.16, DEATH_FADE = 1.0;
+  const SAMPLE_HOLD = 2.0;          // ゲームは5秒。見本は繰り返して見比べやすいよう縮める
+  const ALIVE_TIME = 1.2;           // 倒す前に動いて見せる時間
+  const SHOCKWAVE_TIME = 0.5, FIRE_TIME = 2.4;
+  const NOW_DARK = { alpha: 0.88, color: "#0b0a09" };                     // 今の wreckDarkSpriteFor
+  const SOFT_DARK = { desat: 0.55, alpha: 0.45, color: "#2b1d14" };       // 抑えた暗さ
+  const FLASH_TIME = 0.10;          // A・B：白く光る時間
+  const SHARD_COUNT = 8;            // B：かけらの数
+  const BURN_START = 0.4, BURN_TIME = 2.4;   // C：焼け始め（倒れてから）・焼け切るまで
+  const VIEW_SCALE = 1.6, CW = 250, CH = 250;
+  // 敵（内部の名前・画面の名前・半径・絵の寸法）。今の最期がある3体と、広げると付く3体
+  const UNITS = [
+    { key: "mammoth_lord", name: "長牙のマンモス", r: 34, ds: 1.76, px: 0.501, py: 0.549, now: true },
+    { key: "walker_hull", name: "多脚戦車", r: 44, ds: 3.1, px: 0.498, py: 0.498, now: true },
+    { key: "gilded_colossus", name: "黄金の巨像", r: 40, ds: 2.8, px: 0.499, py: 0.515, now: true },
+    { key: "forest_giant", name: "森番の巨人", r: 30, ds: 3.58, px: 0.498, py: 0.532, now: false },
+    { key: "ironclad", name: "陸上甲鉄艦", r: 30, ds: 1.34, px: 0.497, py: 0.54, now: false },
+    { key: "metro_tank", name: "戦車", r: 26, ds: 2.35, px: 0.5, py: 0.5, now: false },
+  ];
+  let unit = UNITS[0];
+  const images = {};
+  for (const u of UNITS) { images[u.key] = new Image(); images[u.key].src = "assets/mover_" + u.key + ".png"; }
+
+  // 見本の中だけの決まった乱数（見本ページも Math.random を使わない）
+  const makeRandom = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  // ---- 絵の焼き置き（ゲームと同じく、暗くした絵を先に1枚焼いて globalAlpha だけで薄める） ----
+  const baked = new Map();
+  function bake(u) {
+    const img = images[u.key];
+    if (!img.complete || !img.naturalWidth) return null;
+    if (baked.has(u.key)) return baked.get(u.key);
+    const w = Math.round(u.r * u.ds * VIEW_SCALE), h = Math.round(w * img.naturalHeight / img.naturalWidth);
+    const mk = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+    const base = mk(); base.getContext("2d").drawImage(img, 0, 0, w, h);
+    const tint = (fill, alpha) => {
+      const c = mk(), g = c.getContext("2d");
+      g.drawImage(base, 0, 0);
+      g.globalCompositeOperation = "source-atop"; g.globalAlpha = alpha; g.fillStyle = fill; g.fillRect(0, 0, w, h);
+      return c;
+    };
+    const soft = mk(); {
+      const g = soft.getContext("2d");
+      g.drawImage(base, 0, 0);
+      // 色を抜く（saturation 合成は透明な所にも塗るので、あとで元の形で切り抜く）
+      g.globalCompositeOperation = "saturation"; g.globalAlpha = SOFT_DARK.desat; g.fillStyle = "#808080"; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = "destination-in"; g.globalAlpha = 1; g.drawImage(base, 0, 0);
+      g.globalCompositeOperation = "source-atop"; g.globalAlpha = SOFT_DARK.alpha; g.fillStyle = SOFT_DARK.color; g.fillRect(0, 0, w, h);
+    }
+    const b = { w, h, ax: w * u.px, ay: h * u.py, base, soft, now: tint(NOW_DARK.color, NOW_DARK.alpha),
+                white: tint("#fffbe8", 1), glow: tint("#ff8a2a", 1) };
+    baked.set(u.key, b);
+    return b;
+  }
+
+  // ---- 地面（暗い緑に少しまだら） ----
+  const ground = document.createElement("canvas"); ground.width = CW; ground.height = CH; {
+    const g = ground.getContext("2d"), rnd = makeRandom(7);
+    g.fillStyle = "#2c4524"; g.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 90; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(70,100,50,0.35)" : "rgba(20,35,16,0.35)"; g.beginPath(); g.arc(rnd() * CW, rnd() * CH, 3 + rnd() * 10, 0, Math.PI * 2); g.fill(); }
+  }
+
+  // ---- 1枚の見本の状態 ----
+  const panels = [...document.querySelectorAll("#dt712row canvas")].map((cv, i) => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = CW * dpr; cv.height = CH * dpr; cv.style.width = "100%"; cv.style.maxWidth = CW + "px"; cv.style.aspectRatio = CW + "/" + CH;
+    return { cv, g: cv.getContext("2d"), dpr, v: cv.dataset.v, seed: 100 + i };
+  });
+  function resetPanel(p) {
+    p.rnd = makeRandom(p.seed);
+    p.parts = []; p.fires = []; p.rings = []; p.popT = 0; p.slammed = false; p.flashRing = false;
+    p.tilt = (p.rnd() - 0.5) * 0.5;
+    p.shards = null; p.burn = null; p.ash = [];
+  }
+  panels.forEach(resetPanel);
+
+  const LOOP = ALIVE_TIME + DEATH_COLLAPSE + SAMPLE_HOLD + DEATH_FADE + 0.6;
+  let clock = 0, last = performance.now();
+
+  function spark(p, x, y, color, speed, life, up) {
+    const a = p.rnd() * Math.PI * 2, s = speed * (0.4 + p.rnd() * 0.6);
+    p.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - (up || 0), life, max: life, color, size: 1.5 + p.rnd() * 2 });
+  }
+  function slam(p, b, dust) {
+    p.rings.push({ t: 0, maxR: unit.r * 4 * VIEW_SCALE, color: dust ? "#b8a07a" : "#c8b088" });
+    if (!dust) p.fires.push({ t: 0, r: unit.r * 1.3 * VIEW_SCALE });
+    for (let k = 0; k < 14; k++) spark(p, (p.rnd() - 0.5) * b.w * 0.8, (p.rnd() - 0.5) * b.h * 0.8, dust ? "#a89478" : "#ffcf80", 90, 0.5, 0);
+    p.shake = 0.16;
+  }
+
+  // B：中心から放射状のひびで割ったかけら（扇形の多角形）
+  function makeShards(p, b) {
+    const R = Math.hypot(b.w, b.h);
+    const angles = [];
+    for (let i = 0; i < SHARD_COUNT; i++) angles.push((i + 0.25 + p.rnd() * 0.5) / SHARD_COUNT * Math.PI * 2);
+    const cx = (p.rnd() - 0.5) * b.w * 0.15, cy = (p.rnd() - 0.5) * b.h * 0.15;
+    return angles.map((a0, i) => {
+      const a1 = angles[(i + 1) % SHARD_COUNT] + (i === SHARD_COUNT - 1 ? Math.PI * 2 : 0);
+      const mid = (a0 + a1) / 2;
+      return { cx, cy, a0, a1, R, dir: mid, dist: 6 + p.rnd() * 10, spin: (p.rnd() - 0.5) * 0.3, sink: 0.2 + p.rnd() * 0.3 };
+    });
+  }
+  // C：焼け穴の種（ふち寄りほど早く焼け始める）。穴が広がって絵を食い、穴のふちが橙に光る
+  const BURN_SEEDS = 16, BURN_RIM = 4;
+  function makeBurn(p, b) {
+    const seeds = [];
+    for (let i = 0; i < BURN_SEEDS; i++) {
+      const x = (p.rnd() - 0.5) * b.w * 0.9, y = (p.rnd() - 0.5) * b.h * 0.9;
+      const edge = 1 - Math.min(1, Math.hypot(x / b.w, y / b.h) * 2);   // 1=真ん中 0=ふち
+      seeds.push({ x: x + b.w / 2, y: y + b.h / 2, start: edge * 0.45 + p.rnd() * 0.15 });
+    }
+    const mk = () => { const c = document.createElement("canvas"); c.width = b.w; c.height = b.h; return c; };
+    return { seeds, body: mk(), rim: mk(), maxR: Math.hypot(b.w, b.h) * 0.3 };
+  }
+  function burnHoles(gc, B, burn, pad) {
+    gc.beginPath();
+    for (const s of B.seeds) {
+      const r = Math.max(0, burn - s.start) / (1 - s.start) * B.maxR + (burn > s.start ? pad : 0);
+      if (r > 0) { gc.moveTo(s.x + r, s.y); gc.arc(s.x, s.y, r, 0, Math.PI * 2); }
+    }
+    gc.fill();
+  }
+
+  function drawPanel(p, dt) {
+    const g = p.g, b = bake(unit);
+    g.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+    g.drawImage(ground, 0, 0);
+    if (!b) return;
+    const t = clock - ALIVE_TIME;   // 倒れてからの時間（負なら生きている）
+    let shx = 0, shy = 0;
+    if (p.shake > 0) { p.shake -= dt; shx = (p.rnd() - 0.5) * 6; shy = (p.rnd() - 0.5) * 6; }
+    g.translate(CW / 2 + shx, CH / 2 + 8 + shy);
+
+    // 生きている間：ゆっくり前へ（上へ）進み、竜の攻撃の火花が当たる
+    const walk = Math.min(clock, ALIVE_TIME) * 10;
+    g.translate(0, 10 - walk);
+    if (t < 0) {
+      g.drawImage(b.base, -b.ax, -b.ay);
+      if (p.rnd() < 0.35) spark(p, (p.rnd() - 0.5) * b.w * 0.6, (p.rnd() - 0.5) * b.h * 0.6, "#ffd27a", 60, 0.3, 0);
+    } else {
+      const fadeStart = DEATH_COLLAPSE + SAMPLE_HOLD;
+      const alpha = t <= fadeStart ? 1 : Math.max(0, 1 - (t - fadeStart) / DEATH_FADE);
+      const sink = Math.min(1, t / DEATH_COLLAPSE);
+      // ① 崩れる間の小爆発（B はかけらが割れるので出さない）
+      if (t < DEATH_COLLAPSE && p.v !== "B") {
+        p.popT -= dt;
+        if (p.popT <= 0) { p.popT = DEATH_POP_GAP; const a = p.rnd() * Math.PI * 2, r = p.rnd() * unit.r * 0.9 * VIEW_SCALE; for (let k = 0; k < 4; k++) spark(p, Math.cos(a) * r, Math.sin(a) * r, "#ffb060", 60, 0.3, 0); }
+      }
+      // ② 倒れ込み
+      if (t >= DEATH_COLLAPSE && !p.slammed) { p.slammed = true; slam(p, b, p.v === "B"); }
+      // A・B：白い光と輪
+      if ((p.v === "A" || p.v === "B") && !p.flashRing) {
+        p.flashRing = true;
+        p.rings.push({ t: 0, maxR: unit.r * 2.2 * VIEW_SCALE, color: "#fff6d8", width: 5, life: 0.35 });
+        for (let k = 0; k < 18; k++) spark(p, 0, 0, "#fff2c0", 160, 0.4, 0);
+      }
+      const flash = (p.v === "A" || p.v === "B") ? Math.max(0, 1 - t / FLASH_TIME) : 0;
+
+      g.save();
+      g.rotate(p.tilt * sink);
+      if (p.v === "now" || p.v === "soft" || p.v === "A") {
+        const dark = p.v === "now" ? b.now : b.soft;
+        const darken = Math.min(1, t / DEATH_DARKEN);
+        g.globalAlpha = alpha * (1 - darken); g.drawImage(b.base, -b.ax, -b.ay);
+        g.globalAlpha = alpha * darken; g.drawImage(dark, -b.ax, -b.ay);
+        if (flash > 0) { g.globalAlpha = flash; g.drawImage(b.white, -b.ax, -b.ay); }
+      } else if (p.v === "B") {
+        if (!p.shards) p.shards = makeShards(p, b);
+        const open = t < FLASH_TIME ? 0 : Math.min(1, (t - FLASH_TIME) / (DEATH_COLLAPSE - FLASH_TIME));
+        const ease = 1 - (1 - open) * (1 - open);
+        for (const s of p.shards) {
+          g.save();
+          g.translate(Math.cos(s.dir) * s.dist * ease, Math.sin(s.dir) * s.dist * ease);
+          g.rotate(s.spin * ease);
+          g.beginPath(); g.moveTo(s.cx, s.cy);
+          g.lineTo(s.cx + Math.cos(s.a0) * s.R, s.cy + Math.sin(s.a0) * s.R);
+          g.lineTo(s.cx + Math.cos(s.a1) * s.R, s.cy + Math.sin(s.a1) * s.R);
+          g.closePath(); g.clip();
+          const darken = Math.min(1, t / 0.4) * (0.6 + s.sink);
+          g.globalAlpha = alpha * (1 - Math.min(1, darken)); g.drawImage(b.base, -b.ax, -b.ay);
+          g.globalAlpha = alpha * Math.min(1, darken); g.drawImage(b.soft, -b.ax, -b.ay);
+          if (flash > 0) { g.globalAlpha = flash; g.drawImage(b.white, -b.ax, -b.ay); }
+          g.restore();
+        }
+        // ひびの線（割れた直後だけ光る）
+        if (open > 0 && open < 1) {
+          g.globalAlpha = (1 - open) * 0.9; g.strokeStyle = "#ffe8b0"; g.lineWidth = 1.5;
+          for (const s of p.shards) { g.beginPath(); g.moveTo(s.cx, s.cy); g.lineTo(s.cx + Math.cos(s.a0) * b.w * 0.45, s.cy + Math.sin(s.a0) * b.h * 0.45); g.stroke(); }
+        }
+      } else if (p.v === "C") {
+        if (!p.burn) p.burn = makeBurn(p, b);
+        const B = p.burn;
+        const burn = t < DEATH_COLLAPSE + BURN_START ? 0 : Math.min(1.05, (t - DEATH_COLLAPSE - BURN_START) / BURN_TIME);
+        const darken = Math.min(1, t / DEATH_DARKEN);
+        // 体：抑えた暗さの絵から穴を抜く
+        const bg = B.body.getContext("2d");
+        bg.globalCompositeOperation = "source-over"; bg.clearRect(0, 0, b.w, b.h);
+        bg.globalAlpha = 1 - darken; bg.drawImage(b.base, 0, 0);
+        bg.globalAlpha = darken; bg.drawImage(b.soft, 0, 0);
+        bg.globalAlpha = 1; bg.globalCompositeOperation = "destination-out"; burnHoles(bg, B, burn, 0);
+        g.globalAlpha = alpha; g.drawImage(B.body, -b.ax, -b.ay); g.globalAlpha = 1;
+        if (burn > 0) {
+          // 穴のふち：橙の絵を「少し大きい穴」で切り抜き、穴そのものを抜く＝輪だけ残る
+          const rg = B.rim.getContext("2d");
+          rg.globalCompositeOperation = "source-over"; rg.clearRect(0, 0, b.w, b.h);
+          rg.drawImage(b.glow, 0, 0);
+          rg.globalCompositeOperation = "destination-in"; burnHoles(rg, B, burn, BURN_RIM);
+          rg.globalCompositeOperation = "destination-out"; burnHoles(rg, B, burn, 0);
+          g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.95 * alpha; g.drawImage(B.rim, -b.ax, -b.ay);
+          g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+          // 火の粉と灰（焼けている穴のふちから）
+          if (burn < 1 && p.rnd() < 0.8) {
+            const s = B.seeds[Math.floor(p.rnd() * BURN_SEEDS)];
+            if (burn > s.start) {
+              const r = (burn - s.start) / (1 - s.start) * B.maxR, a = p.rnd() * Math.PI * 2;
+              const x = s.x - b.ax + Math.cos(a) * r, y = s.y - b.ay + Math.sin(a) * r;
+              if (Math.abs(x) < b.w / 2 && Math.abs(y) < b.h / 2) {
+                spark(p, x, y, p.rnd() < 0.5 ? "#ffb040" : "#ff7a20", 25, 0.9 + p.rnd() * 0.6, 35);
+                if (p.rnd() < 0.3) p.ash.push({ x, y });
+              }
+            }
+          }
+        }
+      }
+      g.restore();
+      g.globalAlpha = 1;
+
+      // C：灰（焼けた升目の跡に薄く残って、残骸の消える時刻に合わせて消える）
+      if (p.v === "C") {
+        g.fillStyle = "#8f8a82";
+        for (const a of p.ash) { g.globalAlpha = 0.22 * alpha; g.beginPath(); g.arc(a.x, a.y, 3, 0, Math.PI * 2); g.fill(); }
+        g.globalAlpha = 1;
+      }
+      // くすぶる煙（今・抑えた暗さ・A。B は土ぼこり、C は火の粉なので出さない）
+      if (p.v !== "B" && p.v !== "C") {
+        const st = clock * 0.8 + p.tilt * 7;
+        g.fillStyle = "#6b6258";
+        for (let k = 0; k < 3; k++) {
+          const ph = (st + k * 0.33) % 1;
+          g.globalAlpha = 0.26 * (1 - ph) * alpha * sink;
+          g.beginPath(); g.arc(Math.sin((st + k) * 2.1) * 12, -ph * 40, 6 + ph * 14, 0, Math.PI * 2); g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+    }
+
+    // 炎（倒れ込みのとき。建物の炎の代わりに、橙の揺れる塊で近い見え方にした）
+    for (const f of p.fires) {
+      f.t += dt;
+      const k = f.t / FIRE_TIME;
+      if (k >= 1) continue;
+      g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.05 + f.t * 3, rr = f.r * 0.45 * (0.6 + 0.4 * Math.sin(f.t * 9 + i));
+        g.globalAlpha = 0.28 * (1 - k);
+        g.fillStyle = i % 2 ? "#ff7a1a" : "#ffc040";
+        g.beginPath(); g.arc(Math.cos(a) * f.r * 0.35, Math.sin(a) * f.r * 0.35 - k * 10, rr, 0, Math.PI * 2); g.fill();
+      }
+      g.globalCompositeOperation = "source-over";
+    }
+    // 輪（衝撃波・白い輪）
+    for (const r of p.rings) {
+      r.t += dt;
+      const life = r.life || SHOCKWAVE_TIME, k = r.t / life;
+      if (k >= 1) continue;
+      g.globalAlpha = 1 - k; g.strokeStyle = r.color; g.lineWidth = (r.width || 3) * (1 - k * 0.5);
+      g.beginPath(); g.arc(0, 0, r.maxR * (0.15 + 0.85 * k), 0, Math.PI * 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    // 火花・火の粉
+    p.parts = p.parts.filter((q) => (q.life -= dt) > 0);
+    for (const q of p.parts) {
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      g.globalAlpha = Math.min(1, q.life / q.max * 1.5); g.fillStyle = q.color;
+      g.beginPath(); g.arc(q.x, q.y, q.size, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    const slow = document.getElementById("dt712slow").checked ? 1 / 3 : 1;
+    const dt = Math.min(0.05, (now - last) / 1000) * slow;
+    last = now;
+    clock += dt;
+    if (clock >= LOOP) { clock = 0; panels.forEach(resetPanel); }
+    for (const p of panels) drawPanel(p, dt);
+    requestAnimationFrame(frame);
+  }
+
+  const holder = document.getElementById("dt712units");
+  for (const u of UNITS) {
+    const btn = document.createElement("button");
+    btn.textContent = u.name + (u.now ? "" : "（広げると付く）");
+    btn.onclick = () => { unit = u; clock = 0; panels.forEach(resetPanel); holder.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === btn)); };
+    if (u === unit) btn.classList.add("on");
+    holder.appendChild(btn);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</section>
+
 <section id="dt681"><h2>浮き城の空の敵の絵：浮き砦 C・風乗りの兵 C・浮き機雷 A・凧 A に決めてゲームに入れた（12/8 DT-681・v3.335.0）</h2><p class="d">3通りずつ並べた絵から、Shooter（12/8）「浮砦はc・風乗りの兵士はc・浮き機雷はa・凧もa」で決め、ゲームに入れました（選ばれなかった通りの絵は消しました）。ChatGPT に依頼票 <code>assets/requests/DT-681.md</code> で頼んだ絵です。
 <strong>浮き砦</strong>＝浮き島を削った石の箱舟（白い石と金の縁・水晶の飾り）に、青い屋根の城と水晶付きの青銅の砲。船体・甲板の砦・砲の3枚で組み、砲は群れへ回ります。
 <strong>風乗りの兵</strong>＝鳥の羽根の翼の真ん中に、落下兵の体の絵。<strong>浮き機雷</strong>＝とげの鉄の球（真ん中の赤い灯はゲームが描く）。<strong>雷凧の兵の凧</strong>＝赤い菱形の凧に避雷針（糸・尾・雷雲・稲妻はゲームが描く）。
