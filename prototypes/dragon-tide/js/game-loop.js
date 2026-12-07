@@ -134,6 +134,21 @@ function tick() {
     simStep(dt);
     updateCamera(dt);
     updateParticles(dt);
+  } else if (gameState === "capital-fall") {
+    // 案帳 DT-713: 首都陥落の見せ場。敵・建物・全滅・レベルアップは止め、竜の群れだけスローモーで動かす。
+    // 爆発・火・粒は実時間で進める（世界がほぼ止まっている間も爆発は勢いよく見せる）
+    const wdt = dt * capitalFallWorldScale();
+    simStep(wdt);
+    applyObstaclePushout();
+    updateCamera(wdt, dt);
+    updateExplosionFx(dt);
+    updateParticles(dt);
+    updateAppearEffects(dt);
+    updateDownEffects(dt);
+    updateFires(dt);
+    updateFallFx(dt);
+    updateWorldTextFx(dt);
+    updateCapitalFallShow(dt);    // 最後に呼ぶ：見せ場が終わるとここでステージクリア（ラン完了）の画面へ移る
   } else if (gameState === "stage-clear") {
     simStep(dt);
     updateHazards(dt);            // v0.42: クリア演出中も燃え尽きさせる（画面に焼き付いたまま残さない）
@@ -156,8 +171,11 @@ function tick() {
 
   updateGfxAuto(dtMs);   // v3.224.0（DT-066）: 重さが続いたら見た目だけの演出を減らす
   updateRunIntroZoom(dt);   // v3.300.0（案帳 DT-692）: ランの始めの寄り（見た目だけ・実時間）
+  updateCapitalFallFx(dt);  // 案帳 DT-713: 首都陥落の衝撃の輪・見出し・カメラの寄り（見た目だけ・実時間）
   const introView = applyRunIntroView();
+  const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   render(now);
+  if (fallView) restoreCapitalFallView();
   if (introView) restoreRunIntroView();   // 描き終えたらロジックのカメラに戻す（地図・入力・ロジックはふだんの見え方のまま）
   // v3.71.0（案帳 DT-505）: タイトル画面では上部の UI を隠す。切り替わった時だけ class を触る
   const onTitle = gameState === "title" || titleBgRun;   // v3.271.0（DT-642 5回目）: タイトルの裏のランもタイトルの見え方（HUD・地図を出さない）

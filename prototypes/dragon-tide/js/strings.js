@@ -235,6 +235,7 @@ const STRINGS = {
   listSep: "・",      // 並べた名前の区切り（英語は ", "）
   fxRebuilt: (n) => `再建 ${n}棟`,
   fxFallen: "陥落",
+  capitalFallBanner: "首都陥落",   // 案帳 DT-713: 首都が落ちたときの見出し
   fxJoined: (name) => `${name} 加入`,
   newBest: "自己ベスト更新",
   runPathNow: "今回",
@@ -988,6 +989,7 @@ const STRINGS_EN = {
   listSep: ", ",
   fxRebuilt: (n) => `${n} rebuilt`,
   fxFallen: "Fallen",
+  capitalFallBanner: "CAPITAL FALLEN",
   fxJoined: (name) => `${name} joined`,
   newBest: "New best",
   runPathNow: "Now",

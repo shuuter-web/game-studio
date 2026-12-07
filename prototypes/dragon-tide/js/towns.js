@@ -532,7 +532,7 @@ function settlementFall(settlementIndex) {
   if (settlement.isBoss) {
     if (settlement._giantBoss) crumbleRockGiant(settlement._giantBoss, ROCKGIANT_BOSS_KEYS);   // v3.81.0: 大巨人は前へ倒れて岩の山に
     if (settlement._mushBoss) mushBossCrumble(settlement);   // v3.134.0（案帳 DT-554）: 大笠茸は胞子の粉を散らしてしぼむ
-    onCapitalFallen();   // v3.0.0: 8ステージ目ならラン完了、それ以外はステージクリア
+    onCapitalFallen(settlement);   // v3.0.0: 8ステージ目ならラン完了、それ以外はステージクリア
     return;
   }
 

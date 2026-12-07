@@ -128,6 +128,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   regionChoices = [];
   wipeGraceTimer = 0;
   wipeShowTimer  = 0;   // v3.12.2: 全滅の見せ場の途中でステージが変わっても持ち越さない
+  clearCapitalFallShow();   // 案帳 DT-713: 首都陥落の見せ場・カメラの寄りも持ち越さない
   stageEpitaphEl.textContent = "";   // v3.13.0
   runRerollsLeft = permaBuff.rerolls;   // v3.3.0: 引き直しはステージごとに戻る
 
@@ -150,16 +151,22 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   hapticPulse(30);
 }
 
-/** 首都が落ちた。最終ステージならラン完了、それ以外はステージクリア。 */
-function onCapitalFallen() {
+/**
+ * 首都が落ちた。最終ステージならラン完了、それ以外はステージクリア。
+ * 案帳 DT-713: すぐには画面を出さず、首都陥落の見せ場（fx-capital-fall.js・約3秒）の後に出す。
+ * capital を省いたとき（デバッグの「このステージをクリア」）は首都を探して、その場所で見せる。
+ */
+function onCapitalFallen(capital) {
+  if (gameState !== "playing") return;   // 見せ場の途中に二度呼ばれても、画面を二重に出さない
   cancelTierRush(true);   // v3.16.0
-  sfxTownFall(true);   // v3.176.0（DT-075）
+  // v3.176.0（DT-075）の陥落の和音は、DT-713 から見せ場の最後の大爆発で鳴らす
   // v3.185.0（DT-610）: 攻めていた国を滅ぼす。世界のすべての国が滅びたらラン完了（ステージの数ではなく）
   if (!WORLD_MAP.world) rebuildRunWorld();
   if (runWorldTarget !== null && WORLD_MAP.destroy(runWorldTarget)) runWorldOrder.push(runWorldTarget);
   runWorldTarget = null;
-  if (WORLD_MAP.world.done) triggerRunComplete();
-  else triggerStageCleared();
+  const runDone = WORLD_MAP.world.done;
+  const shown = capital || settlements.find(s => s && s.isBoss) || null;
+  startCapitalFallShow(shown, runDone ? triggerRunComplete : triggerStageCleared);
 }
 
 /** ステージクリア → 結果を見せて「次の時代へ」で地域3択へ。 */
@@ -757,6 +764,7 @@ function returnToTitle(opts = {}) {
   dismissRegionPick();      // v3.185.0（DT-610）: 世界図を出したままタイトルへ戻らない
   regionPicking   = false;   // v3.12.1: 地域選択の最中に戻っても HUD を隠したままにしない
   wipeShowTimer   = 0;       // v3.12.2
+  clearCapitalFallShow();    // 案帳 DT-713
   stageEpitaphEl.textContent = "";   // v3.13.0
   stageOverlayEl.classList.remove("visible");
   document.body.classList.remove("region-picking");

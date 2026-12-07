@@ -8,7 +8,7 @@
 
 // -----------------------------------------------------------------
 // ステージ状態管理
-// v0.6.1: gameState = "title" | "playing" | "stage-clear" | "all-clear"
+// v0.6.1: gameState = "title" | "playing" | "stage-clear" | "all-clear" （案帳 DT-713: | "capital-fall"＝首都陥落の見せ場）
 // （3択カードは非モーダル化したため "levelup" 状態は廃止。playing のままスローモーになる。
 //  竜の進化の画面・アーティファクトの三択は playing のまま tick が時間を止める）
 // 全滅（defeat）は存在しない — ダウンした竜は必ず復帰する（仕様 §2.2）。

@@ -783,3 +783,52 @@ function drawFlash() {
   ctx.fillStyle = flashColor;
   ctx.fillRect(0, 0, viewW, viewH);
 }
+
+// ---- 案帳 DT-713: 首都陥落の演出（動きと時刻は fx-capital-fall.js）----
+const CAPITAL_FALL_RING_COLOR   = "rgba(255,226,170,1)";
+const CAPITAL_FALL_RING_DUST    = "rgba(120,96,72,1)";
+const CAPITAL_FALL_BANNER_PX    = 44;     // 見出しの文字の大きさ（画面の px。狭い画面では幅に合わせて縮める）
+const CAPITAL_FALL_BANNER_Y     = 0.36;   // 見出しの高さ（画面の高さに対して。首都が真ん中に来るので少し上）
+const CAPITAL_FALL_BANNER_POP   = 0.6;    // 出た瞬間の大きさの上乗せ（1＋これ から 1 へ縮む）
+
+/** 最後の大爆発の衝撃の輪（ワールド座標。竜の下） */
+function drawCapitalFallFx() {
+  if (capitalFallRings.length === 0) return;
+  ctx.save();
+  for (const ring of capitalFallRings) {
+    if (ring.t < 0) continue;
+    const k = ring.t / ring.life, ease = 1 - (1 - k) * (1 - k);
+    const rr = ring.maxR * ease;
+    ctx.globalAlpha = (1 - k) * 0.5;
+    ctx.strokeStyle = CAPITAL_FALL_RING_DUST; ctx.lineWidth = ring.width * 3;
+    ctx.beginPath(); ctx.arc(ring.x, ring.y, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1 - k;
+    ctx.strokeStyle = CAPITAL_FALL_RING_COLOR; ctx.lineWidth = ring.width * (1 - k * 0.6);
+    ctx.beginPath(); ctx.arc(ring.x, ring.y, rr, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 「首都陥落」の見出し（画面座標。大きく出て縮み、見せ場が終わると薄れる） */
+function drawCapitalFallBanner() {
+  if (capitalFallBannerT < 0 || autoplayHidesUi()) return;
+  const t = capitalFallBannerT, life = capitalFallBannerLife();
+  const pop = Math.min(1, t / CAPITAL_FALL_BANNER_IN_S);
+  const scale = 1 + CAPITAL_FALL_BANNER_POP * (1 - pop) * (1 - pop);
+  const alpha = Math.min(pop * 2, 1, (life - t) / CAPITAL_FALL_BANNER_OUT_S);
+  if (alpha <= 0) return;
+  const text = STRINGS.capitalFallBanner;
+  ctx.save();
+  ctx.font = `bold ${CAPITAL_FALL_BANNER_PX}px serif`;
+  const fit = Math.min(1, (viewW - 32) / Math.max(1, ctx.measureText(text).width));
+  ctx.translate(viewW * 0.5, viewH * CAPITAL_FALL_BANNER_Y);
+  ctx.scale(scale * fit, scale * fit);
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 8; ctx.strokeStyle = "rgba(40,10,0,0.8)";
+  ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = "#ffe08a";
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
