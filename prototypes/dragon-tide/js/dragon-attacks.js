@@ -276,6 +276,8 @@ const eggActive = new Uint8Array(MAX_EGGS);
 
 // 各個体の射撃タイマー（BULLET/MISSILE共用。initBoids で確保）
 let boidFireTimer = null;
+// DT-714: 砲撃竜が撃った後に遅くなっている残り秒数（initBoids で確保。dragon-flock.js の操舵で望む速さに掛ける）
+let boidFireSlowT = null;
 
 const HEAVY_RAM_COOLDOWN = 0.40;  // 体当たりの再発動間隔
 
@@ -796,16 +798,18 @@ function spawnFireballHitFx(x, y, blastR) {
 // 次に旗を立てられるのは CANNON_FLAG_COOLDOWN 秒後。ふだん（旗の外）は近い相手へ弱い砲弾。
 // 砲弾は「撃った瞬間の狙いの点」へ落ちる（追わない）。動く敵は着くまでに動かれると外れる＝案の弱み。
 const CANNON_SHOT_RANGE        = 150;    // ふだんの砲弾が狙う距離
-const CANNON_SHOT_DAMAGE       = 3.5;    // ふだんの砲弾は弱め（案の弱み：旗の外では掃討が遅い）。v3.105.0（DT-174 手直し）: 5→3.5（連射のマシンガンらしさは残して威力だけ下げる）
-const CANNON_SHOT_INTERVAL     = 0.8;
+// DT-714（12/8 Shooter「連射しすぎなので戦車砲らしく頻度を下げて威力を上げて」）: ふだん・砲撃とも間隔を倍にして一発を重く。
+// ふだんの弾は倍より少し重い 8：撃つたびの反動で外へ押され、撃った後は遅くなるぶん当たる数が減るので（強さの計測で前とほぼ同じになる値）
+const CANNON_SHOT_DAMAGE       = 8;      // ふだんの砲弾は弱め（案の弱み：旗の外では掃討が遅い）。v3.105.0（DT-174 手直し）: 5→3.5。DT-714: 3.5→8
+const CANNON_SHOT_INTERVAL     = 1.6;    // DT-714: 0.8→1.6（威力 3.5→8）
 const CANNON_SHOT_BLAST_R      = 16;
 const CANNON_SHOT_SPEED        = 360;    // ふだんの砲弾は低い弧で速く
 const CANNON_BARRAGE_TIME      = 3.0;    // 旗が立っている秒数
 const CANNON_BARRAGE_RANGE     = 600;    // 竜から旗までがこの距離以内なら撃つ
 // v3.105.0（DT-174 手直し・Shooter「砲弾は弾速ゆっくり目で大きく重い見た目に。連射も抑えめ」）:
 // 0.45秒ごと・威力9 → 0.8秒ごと・威力14（1発を重くして、竜1体の秒間は 20→17.5 と少しだけ下げる）
-const CANNON_BARRAGE_DAMAGE    = 14;
-const CANNON_BARRAGE_INTERVAL  = 0.8;
+const CANNON_BARRAGE_DAMAGE    = 28;     // DT-714: 14→28
+const CANNON_BARRAGE_INTERVAL  = 1.6;     // DT-714: 0.8→1.6（3秒の旗で1体あたり約2発）
 const CANNON_BARRAGE_BLAST_R   = 40;
 const CANNON_BARRAGE_SPREAD    = 22;     // 旗のまわりに散る半径（全部が一点に落ちると爆発の輪が重なって読めない）
 const CANNON_BARRAGE_SPEED     = 250;    // 地面に沿った速さ（600px は 2.4 秒）。v3.105.0: 430→250（ゆっくり重く落ちる）
@@ -813,6 +817,10 @@ const CANNON_ARC_HEIGHT_K      = 0.4;    // 山なりの高さ＝飛ぶ距離 ×
 const CANNON_ARC_HEIGHT_MAX    = 200;
 
 const CANNON_FLAG_COOLDOWN     = 8.0;    // 旗を立ててから次に立てられるまで
+// DT-714（12/8 Shooter「砲弾発射中は移動速度を落として」）: 撃った竜はしばらく望む速さを落とす（重い砲を撃つ間は足が止まる）。
+// 旗の砲撃中は次の1発までずっと落としたまま（撃ち続けている間＝発射中）。反動は攻撃の定義（ATTACK_DEFS.cannonshell.recoilDist）
+const CANNON_FIRE_SLOW_TIME    = 0.8;    // ふだんの1発を撃ってから遅いままの秒数
+const CANNON_FIRE_SLOW_MULT    = 0.45;   // 遅い間の望む速さの倍率
 
 const CANNON_SHELL_MAX         = 900;
 // 進化の形ごとの砲撃の性質（爆発の広さ・散らばり・続く秒数・次の旗まで）。A＝攻城系、B＝連砲系
@@ -839,6 +847,7 @@ function clearCannon() {
   cannon.flagT = 0; cannon.cooldown = 0; cannon.plantedT = 0; cannon.deniedT = 0; cannon.gaugeSpan = 0;
   cannonShells.length = 0;
   cannonBlasts.length = 0;
+  if (boidFireSlowT) boidFireSlowT.fill(0);   // DT-714
   tapPending = null;
   if (inputMode === "TAP_PENDING") inputMode = "NONE";
 }
@@ -882,6 +891,7 @@ function updateCannonAttacks(dt) {
   for (let i = 0; i < N; i++) {
     if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
+    if (boidFireSlowT[i] > 0) boidFireSlowT[i] = Math.max(0, boidFireSlowT[i] - dt);
     boidFireTimer[i] -= dt;
     if (boidFireTimer[i] > 0) continue;
     if (barrage && dist2(px[i], py[i], cannon.x, cannon.y) <= reach2) {
@@ -890,6 +900,7 @@ function updateCannonAttacks(dt) {
       if (!launchCannonShell(px[i], py[i], cannon.x + Math.cos(a) * rr, cannon.y + Math.sin(a) * rr,
                              CANNON_BARRAGE_SPEED, CANNON_BARRAGE_DAMAGE * dmgMult, CANNON_BARRAGE_BLAST_R * form.blast, true)) continue;
       boidFireTimer[i] = CANNON_BARRAGE_INTERVAL * rate;
+      boidFireSlowT[i] = CANNON_BARRAGE_INTERVAL * rate + CANNON_FIRE_SLOW_TIME;   // DT-714: 次の1発まで遅いまま
       applyFireKick(i, Math.atan2(cannon.y - py[i], cannon.x - px[i]));
       continue;
     }
@@ -898,6 +909,7 @@ function updateCannonAttacks(dt) {
     const t = aimTargetPos(tg);
     if (!launchCannonShell(px[i], py[i], t.wx, t.wy, CANNON_SHOT_SPEED, CANNON_SHOT_DAMAGE * dmgMult, CANNON_SHOT_BLAST_R, false)) continue;
     boidFireTimer[i] = CANNON_SHOT_INTERVAL * rate;
+    boidFireSlowT[i] = CANNON_FIRE_SLOW_TIME;   // DT-714
     applyFireKick(i, Math.atan2(t.wy - py[i], t.wx - px[i]));
   }
 }

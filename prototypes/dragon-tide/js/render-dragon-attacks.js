@@ -421,8 +421,15 @@ function drawFireballsPlain() {
   ctx.restore();
 }
 
-const CANNON_BARRAGE_SHELL_R   = 6.5;    // 砲撃の砲弾の見た目の半径（v3.105.0: 3.6→6.5。大きく重い鉄の玉）
-const CANNON_SHOT_SHELL_R      = 2.4;    // ふだんの砲弾の見た目の半径
+const CANNON_BARRAGE_SHELL_R   = 6.5;    // 砲撃の砲弾の太さの目安（影の大きさ。v3.105.0: 3.6→6.5）
+const CANNON_SHOT_SHELL_R      = 2.4;    // ふだんの砲弾の太さの目安（影の大きさ）
+// DT-714（12/8 Shooter「丸い砲弾ではなく戦車砲の砲弾らしく」）: 砲弾は進む向きに細長い弾（平らな底・銅の帯・尖った頭）に、底の曳光の光と尾。
+// 長さ・太さは半径の倍率。頭の長さは弾の長さに対する割合
+const CANNON_SHELL_LEN_K       = 3.0;    // 弾の長さ＝半径 × これ
+const CANNON_SHELL_WIDTH_K     = 0.62;   // 弾の半分の太さ＝半径 × これ（玉の頃より細く）
+const CANNON_SHELL_NOSE_FRAC   = 0.38;   // 尖った頭の長さの割合
+const CANNON_SHELL_BAND_FRAC   = 0.16;   // 底から銅の帯までの割合
+const CANNON_SHELL_TRACER_LEN  = 2.2;    // 曳光の尾の長さ＝弾の長さ × これ
 
 const CANNON_FLAG_RING_R       = 46;     // 旗のまわりの点線の輪
 
@@ -463,32 +470,21 @@ function drawCannon() {
       ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r * 0.35, 0, Math.PI * 2); ctx.fill();
     }
   }
+  // DT-714（Shooter「砲弾が竜より表示優先が低いのはおかしい」）: ここ（竜の下）には地面の影だけを描き、弾は drawCannonShellsAir で竜の上に描く。
+  // 影は弾と同じく進む向きに細長い楕円
+  ctx.fillStyle = "#000";
   for (const s of cannonShells) {
     const u = s.t / s.life;
     const gx = s.x0 + (s.tx - s.x0) * u, gy = s.y0 + (s.ty - s.y0) * u;
     const lift = s.h * 4 * u * (1 - u);
     const rad = s.big ? CANNON_BARRAGE_SHELL_R : CANNON_SHOT_SHELL_R;
-    // 影：高く上がるほど小さく薄く（重い玉が落ちてくる距離感）
+    // 影：高く上がるほど小さく薄く（重い弾が落ちてくる距離感）
     const shadowK = s.big ? 1 - 0.45 * (lift / CANNON_ARC_HEIGHT_MAX) : 1;
-    ctx.globalAlpha = 0.3 * shadowK; ctx.fillStyle = "#000";
-    ctx.beginPath(); ctx.arc(gx, gy, rad * shadowK, 0, Math.PI * 2); ctx.fill();
-    // 金の筋：少し前の位置から今の位置へ（山なりの軌跡が見える）
-    const u0 = Math.max(0, u - (s.big ? 0.05 : 0.08));
-    const bx = s.x0 + (s.tx - s.x0) * u0, by = s.y0 + (s.ty - s.y0) * u0 - s.h * 4 * u0 * (1 - u0);
-    ctx.globalAlpha = s.big ? 0.4 : 0.35; ctx.strokeStyle = s.big ? "#d89a40" : "#ffd870"; ctx.lineWidth = s.big ? rad * 1.2 : rad;
-    ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(gx, gy - lift); ctx.stroke();
-    if (s.big) {
-      // v3.105.0（DT-174 手直し）: 砲撃の砲弾は黒鉄の大玉に金の縁と光り（金の小粒だと軽く見える）
-      ctx.globalAlpha = 1; ctx.fillStyle = "#3a3026";
-      ctx.beginPath(); ctx.arc(gx, gy - lift, rad, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#ffcc50"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = "#c8b080";
-      ctx.beginPath(); ctx.arc(gx - rad * 0.35, gy - lift - rad * 0.35, rad * 0.32, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.globalAlpha = 1; ctx.fillStyle = "#e8d090";
-      ctx.beginPath(); ctx.arc(gx, gy - lift, rad, 0, Math.PI * 2); ctx.fill();
-    }
+    ctx.globalAlpha = 0.3 * shadowK;
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, rad * CANNON_SHELL_LEN_K * 0.5 * shadowK, rad * CANNON_SHELL_WIDTH_K * shadowK,
+                Math.atan2(s.ty - s.y0, s.tx - s.x0), 0, Math.PI * 2);
+    ctx.fill();
   }
   // 立て直しの待ち：群れの重心に、溜まっていく金の弧（満ちたら旗を立てられる）
   // v3.105.0（DT-174 手直し・Shooter指示）: 砲撃中は出さず、終わってから空の弧で出し始める。溜めている間も不透明
@@ -498,6 +494,73 @@ function drawCannon() {
     ctx.globalAlpha = k >= 1 ? 0.85 + 0.15 * Math.sin(cannon.plantedT * 4) : 1;
     ctx.strokeStyle = "#ffd870"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(c.x, c.y, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * DT-714: 飛んでいる砲弾（竜の上に描く）。戦車砲の弾：進む向き（山なりの弧の今の傾き）に細長く、
+ * 平らな底・暗い鋼の胴・銅の帯・尖った頭。底から曳光の赤橙の光と尾を引く
+ */
+function drawCannonShellsAir() {
+  if (cannonShells.length === 0) return;
+  ctx.save();
+  ctx.lineCap = "round";
+  // 曳光の尾（加算で光らせる。弾の後ろの軌跡に沿う）
+  ctx.globalCompositeOperation = "lighter";
+  for (const s of cannonShells) {
+    const u = s.t / s.life;
+    const rad = s.big ? CANNON_BARRAGE_SHELL_R : CANNON_SHOT_SHELL_R;
+    const len = rad * CANNON_SHELL_LEN_K;
+    const u0 = Math.max(0, u - (len * CANNON_SHELL_TRACER_LEN) / Math.max(1, Math.hypot(s.tx - s.x0, s.ty - s.y0)));
+    const ax = s.x0 + (s.tx - s.x0) * u0, ay = s.y0 + (s.ty - s.y0) * u0 - s.h * 4 * u0 * (1 - u0);
+    const gx = s.x0 + (s.tx - s.x0) * u,  gy = s.y0 + (s.ty - s.y0) * u  - s.h * 4 * u * (1 - u);
+    ctx.globalAlpha = 0.35; ctx.strokeStyle = "#ff7a30"; ctx.lineWidth = rad * 1.1;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(gx, gy); ctx.stroke();
+    ctx.globalAlpha = 0.7; ctx.strokeStyle = "#ffd890"; ctx.lineWidth = rad * 0.4;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(gx, gy); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = "source-over";
+  for (const s of cannonShells) {
+    const u = s.t / s.life;
+    const gx = s.x0 + (s.tx - s.x0) * u, gy = s.y0 + (s.ty - s.y0) * u;
+    const lift = s.h * 4 * u * (1 - u);
+    // 画面の上での向き＝地面の進みに、弧の高さの変わり方（上りは上へ・下りは下へ）を足した向き
+    const dirX = s.tx - s.x0, dirY = (s.ty - s.y0) - s.h * 4 * (1 - 2 * u);
+    const ang = Math.atan2(dirY, dirX);
+    const rad = s.big ? CANNON_BARRAGE_SHELL_R : CANNON_SHOT_SHELL_R;
+    const len = rad * CANNON_SHELL_LEN_K, hw = rad * CANNON_SHELL_WIDTH_K;
+    const back = -len * 0.5, tip = len * 0.5, noseStart = tip - len * CANNON_SHELL_NOSE_FRAC;
+    ctx.save();
+    ctx.translate(gx, gy - lift);
+    ctx.rotate(ang);
+    // 底の曳光の玉
+    ctx.globalAlpha = 0.9; ctx.fillStyle = "#ff9a40";
+    ctx.beginPath(); ctx.arc(back, 0, hw * 0.95, 0, Math.PI * 2); ctx.fill();
+    // 胴と尖った頭（1つの形）
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = s.big ? "#4c4a3c" : "#6a6450";
+    ctx.beginPath();
+    ctx.moveTo(back, -hw);
+    ctx.lineTo(noseStart, -hw);
+    ctx.quadraticCurveTo(noseStart + (tip - noseStart) * 0.65, -hw, tip, 0);
+    ctx.quadraticCurveTo(noseStart + (tip - noseStart) * 0.65, hw, noseStart, hw);
+    ctx.lineTo(back, hw);
+    ctx.closePath();
+    ctx.fill();
+    if (s.big) { ctx.strokeStyle = "#1e1c16"; ctx.lineWidth = 1; ctx.stroke(); }
+    // 銅の帯（底寄り）と、頭の黄の帯（榴弾の印）
+    const bandX = back + len * CANNON_SHELL_BAND_FRAC;
+    ctx.fillStyle = "#c87840";
+    ctx.fillRect(bandX, -hw, Math.max(1, len * 0.09), hw * 2);
+    if (s.big) {
+      ctx.fillStyle = "#e8c050";
+      ctx.fillRect(noseStart - len * 0.07, -hw, len * 0.06, hw * 2);
+    }
+    // 上の縁の光（丸い胴に見せる）
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = "#d8d0b0"; ctx.lineWidth = Math.max(0.8, hw * 0.35);
+    ctx.beginPath(); ctx.moveTo(back + len * 0.08, -hw * 0.45); ctx.lineTo(noseStart, -hw * 0.45); ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
 }

@@ -314,7 +314,7 @@ const ATTACK_DEFS = {
   // v3.249.0（案帳 DT-651）惑竜：後ろから撃ち出されて弧を描いて相手へ飛ぶレーザー。影弾と同じく城壁は狙わないが当たる
   hominglaser:    { ja: "追尾レーザー", en: "Homing Laser",    kind: "homing",    recoilDist: 0,  fireStun: 0,
                     targets: { building: TARGET_AIM, mover: TARGET_AIM, wall: TARGET_HIT } },
-  cannonshell:    { ja: "砲弾",       en: "Shell",             kind: "shell",     recoilDist: 4,  fireStun: 0 },   // v3.104.0（DT-174）砲撃竜
+  cannonshell:    { ja: "砲弾",       en: "Shell",             kind: "shell",     recoilDist: 20, fireStun: 0 },   // v3.104.0（DT-174）砲撃竜。DT-714（Shooter「氷竜のように反動の動きを」）: 4→20（氷槍の28だと、外へ押されて射程150から外れ、街を囲む輪の線で傷が4割落ちた）
   wyvernfire:     { ja: "火炎弾",     en: "Fireball",          kind: "fireball",  recoilDist: 6,  fireStun: 0,   attribute: ATTRIBUTE_FIRE },   // v3.98.0（DT-530）
   whaleinhale:    { ja: "吸い込み",   en: "Whale Inhale",      kind: "inhale",    recoilDist: 0,  fireStun: 0 },   // v3.57.0
   wispfire:       { ja: "取り憑き火", en: "Haunting Flame",    kind: "wisp",      recoilDist: 0,  fireStun: 0,   attribute: ATTRIBUTE_FIRE },   // v3.36.0

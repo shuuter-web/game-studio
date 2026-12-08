@@ -118,7 +118,7 @@ function render(now) {
   drawDragonProjectiles();   // v0.6-p2: 自軍の氷弾・ミサイル
   drawBoulders();            // v3.9.11: 亀竜の甲羅弾
   drawFireballs();           // v3.98.0: 飛竜の火炎弾
-  drawCannon();              // v3.104.0: 砲撃竜の旗と砲弾
+  drawCannon();              // v3.104.0: 砲撃竜の旗・砲弾の影・着弾の輪（弾は DT-714 から drawCannonShellsAir で竜の上）
   drawRayBolts();            // v3.150.0: 光線竜の光線弾
   drawHomingLasers();        // v3.249.0（DT-651）: 惑竜の追尾レーザー
   drawMistClouds();          // v3.172.0（DT-290）: 屍竜の紫の霧（建物・地上の敵の上、竜の下）
@@ -160,6 +160,7 @@ function render(now) {
   if (!specialMarksDrawnWithBoids) drawSpecialMarks();   // 案帳 DT-703: drawBoids が描かなかった場面（鬼火・地中・特殊個体がいない）の弔い火の残像
   drawHeatGlow();          // v3.213.0（DT-202）: いきり立つ血の熱（竜の赤い光と湯気）
   drawGiantRocksAir();     // v3.141.0（DT-315）: 岩の巨人が投げて飛んでいる岩（竜の上）
+  drawCannonShellsAir();   // 案帳 DT-714: 砲撃竜の飛んでいる砲弾（竜の上。影と旗は drawCannon で竜の下）
   drawRollBallHpGauge();   // v3.35.0: 塊竜の群れ全体のHPゲージ（玉の下）
   drawHeroFx();            // v3.35.0: 英雄の斬撃・割れた竜・光の筋（竜の上）
   drawDrumRings();         // v3.31.0: 軍鼓の拍の輪
