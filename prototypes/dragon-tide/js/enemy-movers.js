@@ -107,7 +107,7 @@ const MOVER_DEFS = {
   // v3.60.0（案帳 DT-218・Shooter判定「乗っている人と象を別パーツで」「町に逃げるギミックは要らない」）: 戦象。
   // 背の弓兵4人は別の敵（part: "rider"）で、象の背に乗って動き、群れを撃つ。弓兵が残っている間は象の体は固い
   war_elephant: {
-    name: "war_elephant", hp: 900, speed: 34, xp: 420, eggDrop: 3, radius: 30, turnRate: 0.8, showHpBar: true,
+    name: "war_elephant", wreckStyle: "flash", hp: 900, speed: 34, xp: 420, eggDrop: 3, radius: 30, turnRate: 0.8, showHpBar: true,
     color: "#8c9198", glowColor: "#d8c8a0", moveType: "patrol",
     attack: { type: "shockwave", interval: 3.2, radius: 95, damage: 3, push: 70 },
   },
@@ -277,7 +277,7 @@ const MOVER_DEFS = {
   // 剣の巨獣（Shooter「剣を持った巨獣を出しましょう。グラフィックはこの地域専用のものに」）: 鎧を着た大猪が大太刀をくわえている。
   // 動きと斬りは大太刀と同じ（ずっと遅く寄ってきて、止まって届く扇を赤く塗ってから薙ぐ）が、ずっと大きく広く重い。絵は mover_sword_beast.png
   sword_beast: {
-    name: "sword_beast", sword: "beast", elite: true, hp: 2600, speed: 30, xp: 700, eggDrop: 6, radius: 46,
+    name: "sword_beast", wreckStyle: "flash", sword: "beast", elite: true, hp: 2600, speed: 30, xp: 700, eggDrop: 6, radius: 46,
     color: "#4c5a6c", glowColor: "#ffc890", moveType: "patrol", showHpBar: true, steady: true,
     slash: { reach: 210, arc: 1.25, windup: 1.15, recover: 1.4, cool: 2.0, dmg: 12, impact: 340 },
   },
@@ -316,7 +316,7 @@ const MOVER_DEFS = {
   // v0.27 歯ごたえ枠（後半集中・挙動ベース。既存スプライトを glow色で差別化）
   // 衝撃兵: 単体の大型獣。周期的に強ノックバックの踏鳴らしで群れを吹き飛ばす（不屈/母竜で耐える）
   shockman: {
-    name: "shockman", elite: true, showHpBar: true,
+    name: "shockman", wreckStyle: "flash", elite: true, showHpBar: true,
     hp: 700, speed: 30, xp: 200, eggDrop: 3, radius: 30,
     color: "#5a2a2a", glowColor: "#ff5030", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.6, radius: 130, damage: 5, push: 60 },
@@ -546,7 +546,7 @@ const MOVER_DEFS = {
 
   // 1 石器: 長牙のマンモス — 群れの祖。踏鳴らしが桁違いに広く、押し飛ばしも強い
   mammoth_lord: {
-    name: "mammoth_lord", elite: true, showHpBar: true,
+    name: "mammoth_lord", wreckStyle: "flash", elite: true, showHpBar: true,
     hp: 900, speed: 28, xp: 380, eggDrop: 5, radius: 34,
     color: "#8a5a2a", glowColor: "#ffb050", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.2, radius: 175, damage: 7, push: 70 },
@@ -725,7 +725,7 @@ const MOVER_DEFS = {
   },
   // 森番の巨人: 大樹海を歩く大物。重い踏み鳴らしで群れを押し返す
   forest_giant: {
-    name: "forest_giant", elite: true, showHpBar: true,
+    name: "forest_giant", wreckStyle: "flash", elite: true, showHpBar: true,
     hp: 650, speed: 22, xp: 280, eggDrop: 4, radius: 30,
     color: "#2f5a2a", glowColor: "#8fe060", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.8, radius: 140, damage: 4, push: 75 },
@@ -2374,21 +2374,73 @@ const DEATH_FADE       = 1.0;   // 薄れて消えるのにかける時間
 const DEATH_POP_GAP    = 0.16;  // 崩れている間の小爆発の間隔
 const DEATH_PUSH_CAP   = 560;   // 倒れ込みの押しの上限
 
+// 案帳 DT-712（12/8 Shooter「基本はCで、マンモスなど生き物系はAで。レーティングに引っかかるので」）:
+// 最期を持つ敵を半径34以上から**半径26以上の大物全般**へ広げ、倒れ方を2通りにした。
+//   ・燃え尽きる（既定。機械・建造物・石像）… 倒れ込んだあと、ふちから橙に焼ける穴が広がって体が消え、火の粉が上がって灰が少し残る
+//   ・白く光る（def.wreckStyle: "flash"。生き物）… 倒した瞬間に白く光って白い輪が弾け、抑えた暗さの残骸が残る
+// 生き物を焼き尽くして灰にする絵はレーティング（年齢区分）に掛かりやすいので、生き物には焼き尽くしを使わない。
+// どちらが付くかは敵の定義（MOVER_DEFS の wreckStyle）で決める＝新しい敵は定義に書くだけでよい
+const WRECK_MIN_RADIUS   = 26;    // この大きさ以上が最期を持つ（DEATH_MIN_RADIUS は鯨竜の吸い込み・残骸の重さにも使うので分けた）
+const WRECK_FLASH_RING_R = 2.2;   // 白く光る：弾ける白い輪の大きさ（半径の何倍）
+const WRECK_FLASH_RING_LIFE = 0.35;
+const WRECK_FLASH_RING_COLOR = "#fff6d8";
+const WRECK_FLASH_SPARKS = 5;     // 白く光る：弾ける火花（spawnHitParticles を何回呼ぶか）
+const WRECK_BURN_DELAY   = 0.4;   // 燃え尽きる：倒れ込んでから焼け始めるまで
+const WRECK_BURN_TIME    = 2.4;   // 燃え尽きる：焼け始めてから体が消え切るまで
+const WRECK_BURN_SEEDS   = 16;    // 燃え尽きる：焼け穴の数（ふち寄りほど早く焼け始める）
+const WRECK_BURN_SPREAD  = 0.9;   // 焼け穴を置く広さ（絵の幅・高さに対する割合）
+const WRECK_EMBER_GAP    = 0.05;  // 燃え尽きる：火の粉を出す間隔
+const WRECK_ASH_MAX      = 26;    // 燃え尽きる：残る灰の点の数の上限
+const WRECK_ASH_CHANCE   = 0.3;   // 火の粉1つにつき灰が1つ残る確率
+const WRECK_MID_SHAKE    = 1.8;   // 半径26〜33の大物が倒れ込んだときの画面の揺れ（34以上は今までどおり3.4）
+
+/** 燃え尽きる最期の焼け具合（0＝まだ焼けていない 1＝体が消え切った）。白く光る最期は常に0。 */
+function moverBurnProgress(d) {
+  if (!d || d.style !== "burn") return 0;
+  return Math.max(0, Math.min(1, (d.t - DEATH_COLLAPSE - WRECK_BURN_DELAY) / WRECK_BURN_TIME));
+}
+
+/** 残骸の向き（描画と火の粉の位置で同じ式を使う）。 */
+function moverWreckAngle(m) {
+  const d = m.death;
+  const sink = Math.min(1, d.t / DEATH_COLLAPSE);
+  return Math.atan2(m.headingY, m.headingX) + Math.PI / 2 + (m.deathTilt || 0) * sink + (d.fling ? d.fling.angle : 0);
+}
+
 /**
  * 最期の演出を出す相手か。
  * 鉄路の車両は**編成が自前で残骸を引きずる**仕組み（drawRailWrecks）を持つので外す。
  */
 function moverLeavesWreck(def) {
   // v3.77.0（案帳 DT-509）: 岩の巨人は焼け焦げた残骸ではなく、自前の岩の山（crumbleRockGiant）を残す
-  return !!def && (def.radius || 0) >= DEATH_MIN_RADIUS && !isRailVehicle(def) && !def.rockGiant && !def.serpentHead &&
-         !def.skyCarrier;   // v3.87.0: 浮き砦は残骸を残さず、雲海へ沈んでいく（drawSkyCarrierFalls）
+  return !!def && (def.radius || 0) >= WRECK_MIN_RADIUS && !isRailVehicle(def) && !def.rockGiant && !def.serpentHead &&
+         !def.skyCarrier &&   // v3.87.0: 浮き砦は残骸を残さず、雲海へ沈んでいく（drawSkyCarrierFalls）
+         // DT-712: 半径26まで広げたので、親の最期で一緒に畳まれる手足（巨獣の腕）と、花が自分で枯らす女王花の花びらは外す
+         def.part !== "arm" && def.part !== "leg" && !def.queenPetal;
 }
 
 /** 最期を始める。多パーツなら手足も一緒に（親へ垂れながら残骸になる）。 */
 function beginMoverDeath(m) {
   if (m.death) return;
-  m.death = { t: 0, popT: 0, slammed: false, drift: null };
+  m.death = { t: 0, popT: 0, slammed: false, drift: null, style: m.def.wreckStyle === "flash" ? "flash" : "burn" };
   m.deathTilt = fxRandom() * 0.5 - 0.25;   // 崩れるときの傾き（個体差）
+  if (m.death.style === "flash") {
+    // DT-712 A: 倒した瞬間に白い輪が弾ける（絵が白く光るのは描画側。moverDeathLook の flash）
+    shockwaveFxList.push({ x: m.wx, y: m.wy, maxR: (m.def.radius || 20) * WRECK_FLASH_RING_R,
+                           life: WRECK_FLASH_RING_LIFE, color: WRECK_FLASH_RING_COLOR });
+    for (let k = 0; k < WRECK_FLASH_SPARKS; k++) spawnHitParticles(m.wx, m.wy);
+  } else {
+    // DT-712 C: 焼け穴の種。位置は絵の幅・高さに対する割合（-0.5〜0.5）。真ん中ほど遅く焼け始める＝ふちから焼ける
+    const seeds = [];
+    for (let k = 0; k < WRECK_BURN_SEEDS; k++) {
+      const x = (fxRandom() - 0.5) * WRECK_BURN_SPREAD, y = (fxRandom() - 0.5) * WRECK_BURN_SPREAD;
+      const center = 1 - Math.min(1, Math.hypot(x, y) * 2);   // 1=真ん中 0=ふち
+      seeds.push({ x, y, start: center * 0.45 + fxRandom() * 0.15 });
+    }
+    m.death.burnSeeds = seeds;
+    m.death.ash = [];
+    m.death.emberT = 0;
+  }
   const parts = [];
   if (m.legs) for (const p of m.legs) parts.push(p);
   if (m.armL) parts.push(m.armL);
@@ -2430,8 +2482,10 @@ function moverDeathSlam(m) {
     const a = fxRandom() * Math.PI * 2, r = radius * (0.2 + fxRandom() * 0.5);
     spawnCollisionParticles(m.wx + Math.cos(a) * r, m.wy + Math.sin(a) * r);
   }
-  triggerShake(3.4, 0.16);
-  hapticPulse(120);
+  // DT-712: 半径26〜33の中くらいの大物（戦車・攻撃ヘリなど。大都会ではまとめて倒れる）は揺れを小さくし、震えは出さない
+  const big = (m.def.radius || 0) >= DEATH_MIN_RADIUS;
+  triggerShake(big ? 3.4 : WRECK_MID_SHAKE, 0.16);
+  if (big) hapticPulse(120);
 }
 
 function updateMoverDeaths(dt) {
@@ -2459,6 +2513,7 @@ function updateMoverDeaths(dt) {
       d.slammed = true;
       moverDeathSlam(m);
     }
+    if (d.style === "burn" && d.burnSeeds) updateMoverBurn(m, d, dt);
     // v3.47.0: 吹き飛ばされた残骸は減速しながら滑って回る（倒れ込んだ後も止まるまで滑る）
     // 手足は親の吹き飛びにそのまま乗る（崩れた後も親から離れないように）
     const parentFling = d.drift && d.drift.death ? d.drift.death.fling : null;
@@ -2476,6 +2531,27 @@ function updateMoverDeaths(dt) {
     }
     if (d.t >= DEATH_COLLAPSE + DEATH_HOLD + DEATH_FADE) d.done = true;
   }
+}
+
+/** DT-712 C: 焼けている穴のふちから火の粉を上げ、ときどき灰を残す（見た目だけ。fxRandom）。 */
+function updateMoverBurn(m, d, dt) {
+  const burn = moverBurnProgress(d);
+  if (burn <= 0 || burn >= 1) return;
+  d.emberT -= dt;
+  if (d.emberT > 0) return;
+  d.emberT = WRECK_EMBER_GAP;
+  const seed = d.burnSeeds[Math.floor(fxRandom() * d.burnSeeds.length)];
+  if (burn <= seed.start) return;
+  // 穴のふちの1点（割合の座標。描画の焼け穴と同じ広がり方の目安）
+  const r = (burn - seed.start) / (1 - seed.start) * 0.3, a = fxRandom() * Math.PI * 2;
+  const lx = seed.x + Math.cos(a) * r, ly = seed.y + Math.sin(a) * r;
+  if (Math.abs(lx) > 0.5 || Math.abs(ly) > 0.5) return;
+  // 絵の幅・高さ（世界の長さ）は描画が残骸を描いたときに d.artW・d.artH に置く。まだ描いていなければ半径から見積もる
+  const w = d.artW || (m.def.radius || 20) * 2, h = d.artH || w;
+  const ang = moverWreckAngle(m), c = Math.cos(ang), s = Math.sin(ang);
+  const wx = m.wx + lx * w * c - ly * h * s, wy = m.wy + lx * w * s + ly * h * c;
+  _spawnEmber(wx, wy, 0, 1);
+  if (d.ash.length < WRECK_ASH_MAX && fxRandom() < WRECK_ASH_CHANCE) d.ash.push({ x: lx, y: ly });
 }
 
 /** 群れの体当たり判定（移動敵版）。建物用クールダウンを共用して連打を防ぐ。 */

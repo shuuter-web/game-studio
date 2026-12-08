@@ -747,6 +747,25 @@ function drawWreckSprite(key, img, dx, dy, w, h, darken, alpha) {
 }
 
 
+// ---- 案帳 DT-712: 大物の最期の見た目（説明は enemy-movers.js の WRECK_MIN_RADIUS のところ）----
+// 暗さ：黒88%（wreckDarkSpriteFor）をやめ、「色を半分ほど抜いて焦げ茶を45%重ねる」。形と細部が見えたまま、生きている敵とは見分けがつく。
+// 鉄路の車両・岩の山・動く砦の砲台など、自前の残骸は今までどおり wreckDarkSpriteFor（このチケットの外）。
+const WRECK_SOFT_DESAT  = 0.55;       // 色を抜く割合
+const WRECK_SOFT_ALPHA  = 0.45;       // 焦げ茶を重ねる濃さ
+const WRECK_SOFT_COLOR  = "#2b1d14";
+const WRECK_FLASH_TIME  = 0.10;       // 白く光る：絵が白く光っている時間
+const WRECK_FLASH_COLOR = "#fffbe8";
+const WRECK_RIM_COLOR   = "#ff8a2a";  // 燃え尽きる：焼け穴のふちの色
+const WRECK_RIM_PAD     = 4;          // 焼け穴のふちの太さ（焼く絵の画素）
+const WRECK_HOLE_GROW   = 0.3;        // 焼け穴が広がり切ったときの半径（絵の対角に対する割合）
+const WRECK_ASH_COLOR   = "#8f8a82";
+const WRECK_ASH_ALPHA   = 0.22;
+const WRECK_ASH_SIZE    = 0.06;       // 灰の点の大きさ（半径に対する割合）
+const WRECK_TINT_MAX_PX = 384;        // 暗い絵・白い絵・橙の絵を焼く大きさの上限（大きな絵を何枚も持たないため）
+const WRECK_BAKE_PX     = 2.5;        // 部品・ベクターで描く敵の絵を1枚に焼くときの細かさ（世界の長さ1あたりの画素）
+const WRECK_BURN_PX     = 2.5;        // 焼け穴を抜く作業用の絵の細かさ
+const WRECK_BURN_POOL   = 8;          // 同時に焼け穴を抜ける数。超えた分は薄れて消える（大都会で戦車がまとめて倒れても重くしない）
+
 /** 沈み具合(0..1)と不透明度。描画側はこれだけ見る。 */
 function moverDeathLook(d) {
   const fadeStart = DEATH_COLLAPSE + DEATH_HOLD;
@@ -754,14 +773,187 @@ function moverDeathLook(d) {
     sink:   Math.min(1, d.t / DEATH_COLLAPSE),     // 動き（崩れ・畳まれ）
     darken: Math.min(1, d.t / DEATH_DARKEN),       // 色（即座に落ちる）
     alpha:  d.t <= fadeStart ? 1 : Math.max(0, 1 - (d.t - fadeStart) / DEATH_FADE),
+    flash:  d.style === "flash" ? Math.max(0, 1 - d.t / WRECK_FLASH_TIME) : 0,   // DT-712 A：倒した瞬間の白い光
+    burn:   moverBurnProgress(d),                                              // DT-712 C：焼け具合
   };
+}
+
+/**
+ * DT-712: 残骸に使う絵。{ src, x, y, w, h }（x・y・w・h は前が上に回した残骸の座標での置き場所と大きさ）。
+ * 生きている姿と同じ描き方で作る：1枚絵の敵はその絵（今まで通り）、
+ * 胴と頭（マンモス）・胴と足（四つ足）の敵は部品をまっすぐ前の姿で1枚に焼く（図鑑の codexEnemyPartCanvas と同じ作法）、
+ * 時代で絵の変わる敵（戦象など）はその時代の絵を1枚に焼く。絵が読めていなければ null（そのときは焼いておかない）
+ */
+const _wreckArts = new Map();
+function wreckArtFor(m) {
+  const def = m.def;
+  const eraLook = eraLookFor(def.name);   // 戦象・落下兵の飛行船・プリズム運びは時代で絵が変わる（DT-682）
+  const cacheKey = eraLook ? def.name + "_" + eraLook : def.name;
+  const cached = _wreckArts.get(cacheKey);
+  if (cached) return cached;
+  let art = null;
+  const mamArt = MAMMOTH_PART_ART[def.name];
+  const quadArt = QUAD_LEG_ART[def.name];
+  const key = def.wreckSprite ?? def.sprite ?? def.name;   // 案帳 DT-487 手直し: 部品を組み立てる敵は残骸の絵を別に指す
+  const img = enemyImages[key], meta = ENEMY_SPRITE_META[key];
+  if (eraLook) {
+    // 時代の絵を影なしで1枚に焼く（drawEraLookMover は前＝+x の向きで描くので、-90°回して前を上にする）。絵が読めていなければ焼かない
+    const stub = { def, swayPhase: 0 };
+    let drawn = false;
+    const baked = bakeWreckArt(def.radius * 3.2, () => { drawn = drawEraLookMover(stub, -Math.PI / 2, false); });
+    if (drawn) art = baked;
+  } else if (mamArt) {
+    const body = enemyImages[mamArt.body], head = enemyImages[mamArt.head];
+    if (body && head) art = bakeWreckArt(def.radius * 5, () =>
+      drawMammothParts({ def: { radius: def.radius }, wx: 0, wy: 0 }, mamArt, body, head, 0, 1));
+  } else if (quadArt) {
+    const legs = quadLegImages(quadArt);
+    if (legs && img && meta) {
+      const drawW = def.radius * meta.drawScale, drawH = drawW * img.naturalHeight / img.naturalWidth;
+      art = bakeWreckArt(Math.max(drawW, drawH) * 1.3, () =>
+        drawQuadLegParts({ def: { radius: def.radius } }, quadArt, legs, drawW, drawH, meta));
+    }
+  } else if (img && meta) {
+    const w = def.radius * meta.drawScale, sp = w / img.naturalWidth;
+    art = { src: img, x: -img.naturalWidth * sp * meta.px, y: -img.naturalHeight * sp * meta.py, w, h: img.naturalHeight * sp };
+  }
+  if (art) _wreckArts.set(cacheKey, art);
+  return art;
+}
+
+/** size×size（世界の長さ）の枠の真ん中を原点にして draw() で描き、1枚の絵にする。本編の ctx を描いている間だけ差し替える。 */
+function bakeWreckArt(size, draw) {
+  const px = Math.ceil(size * WRECK_BAKE_PX);
+  const c = document.createElement("canvas");
+  c.width = c.height = px;
+  const gameCtx = ctx;
+  ctx = c.getContext("2d");
+  try {
+    ctx.translate(px / 2, px / 2);
+    ctx.scale(WRECK_BAKE_PX, WRECK_BAKE_PX);
+    draw();
+  } finally {
+    ctx = gameCtx;
+  }
+  return { src: c, x: -size / 2, y: -size / 2, w: size, h: size };
+}
+
+/**
+ * 残骸の絵から作る3枚（抑えた暗さ・白く光る・焼け穴のふちの橙）。1つの絵につき1回だけ焼く。
+ * ctx.filter は使わない（iOS Safari が黙って無視する。v2.7.0）。色抜きは saturation の合成で出し、元の形で切り抜く
+ */
+const _wreckTints = new Map();
+function wreckTintsFor(art) {
+  let t = _wreckTints.get(art.src);
+  if (t) return t;
+  const sw = art.src.naturalWidth || art.src.width, sh = art.src.naturalHeight || art.src.height;
+  const k = Math.min(1, WRECK_TINT_MAX_PX / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+  const make = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const solid = (fill, alpha) => {
+    const c = make(), g = c.getContext("2d");
+    g.drawImage(art.src, 0, 0, w, h);
+    g.globalCompositeOperation = "source-atop"; g.globalAlpha = alpha; g.fillStyle = fill; g.fillRect(0, 0, w, h);
+    return c;
+  };
+  const soft = make();
+  {
+    const g = soft.getContext("2d");
+    g.drawImage(art.src, 0, 0, w, h);
+    // saturation の合成は透明な所にも塗るので、あとで元の形（destination-in）で切り抜く
+    g.globalCompositeOperation = "saturation"; g.globalAlpha = WRECK_SOFT_DESAT; g.fillStyle = "#808080"; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "destination-in"; g.globalAlpha = 1; g.drawImage(art.src, 0, 0, w, h);
+    g.globalCompositeOperation = "source-atop"; g.globalAlpha = WRECK_SOFT_ALPHA; g.fillStyle = WRECK_SOFT_COLOR; g.fillRect(0, 0, w, h);
+  }
+  t = { soft, white: solid(WRECK_FLASH_COLOR, 1), glow: solid(WRECK_RIM_COLOR, 1) };
+  _wreckTints.set(art.src, t);
+  return t;
+}
+
+/** 抑えた暗さの残骸を1枚描く（呼ぶ側で translate/rotate 済み）。暗転の0.12秒だけ元の絵と重ね、あとは焼いた1枚を globalAlpha で薄める（v2.7.1 の作法）。 */
+function drawSoftWreck(art, tints, darken, alpha, flash) {
+  if (alpha <= 0) return;
+  if (darken < 1) {
+    ctx.globalAlpha = alpha * (1 - darken);
+    ctx.drawImage(art.src, art.x, art.y, art.w, art.h);
+  }
+  ctx.globalAlpha = alpha * darken;
+  ctx.drawImage(tints.soft, art.x, art.y, art.w, art.h);
+  if (flash > 0) {
+    ctx.globalAlpha = alpha * flash;
+    ctx.drawImage(tints.white, art.x, art.y, art.w, art.h);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---- DT-712 C：焼け穴を抜く作業用の絵（使い回す。前のフレームから誰も使っていない枠は空きに戻す）----
+const _burnPool = [];
+let _burnPoolFrame = 0;
+function burnSlotFor(d, w, h) {
+  if (d._burnSlot && d._burnSlot.owner === d) { d._burnSlot.frame = _burnPoolFrame; return d._burnSlot; }
+  let slot = _burnPool.find((x) => x.frame < _burnPoolFrame - 1);
+  if (!slot) {
+    if (_burnPool.length >= WRECK_BURN_POOL) return null;
+    slot = { body: document.createElement("canvas"), rim: document.createElement("canvas"), owner: null, frame: 0 };
+    _burnPool.push(slot);
+  }
+  slot.owner = d; slot.frame = _burnPoolFrame;
+  for (const c of [slot.body, slot.rim]) { c.width = w; c.height = h; }
+  d._burnSlot = slot;
+  return slot;
+}
+function burnHolesPath(g, seeds, w, h, burn, pad) {
+  const grow = Math.hypot(w, h) * WRECK_HOLE_GROW;
+  g.beginPath();
+  for (const s of seeds) {
+    if (burn <= s.start) continue;
+    const r = (burn - s.start) / (1 - s.start) * grow + pad;
+    const x = (s.x + 0.5) * w, y = (s.y + 0.5) * h;
+    g.moveTo(x + r, y); g.arc(x, y, r, 0, Math.PI * 2);
+  }
+  g.fill();
+}
+/** 燃え尽きる最期の体：抑えた暗さの絵から焼け穴を抜き、穴のふちを橙に光らせる。枠が空いていなければ薄れて消える。 */
+function drawBurningWreck(d, art, tints, look) {
+  const burn = look.burn;
+  if (burn <= 0) { drawSoftWreck(art, tints, look.darken, look.alpha, 0); return; }
+  if (burn >= 1) return;
+  const w = Math.max(8, Math.min(WRECK_TINT_MAX_PX, Math.round(art.w * WRECK_BURN_PX)));
+  const h = Math.max(8, Math.min(WRECK_TINT_MAX_PX, Math.round(art.h * WRECK_BURN_PX)));
+  const slot = burnSlotFor(d, w, h);
+  if (!slot) { drawSoftWreck(art, tints, 1, look.alpha * (1 - burn), 0); return; }
+  const pad = WRECK_RIM_PAD * w / (art.w * WRECK_BURN_PX);
+  const bg = slot.body.getContext("2d");
+  bg.globalCompositeOperation = "source-over"; bg.globalAlpha = 1;
+  bg.clearRect(0, 0, w, h);
+  bg.drawImage(tints.soft, 0, 0, w, h);
+  bg.globalCompositeOperation = "destination-out";
+  burnHolesPath(bg, d.burnSeeds, w, h, burn, 0);
+  // 穴のふち：橙の絵を「少し大きい穴」で切り抜き、穴そのものを抜く＝輪だけ残る
+  const rg = slot.rim.getContext("2d");
+  rg.globalCompositeOperation = "source-over";
+  rg.clearRect(0, 0, w, h);
+  rg.drawImage(tints.glow, 0, 0, w, h);
+  rg.globalCompositeOperation = "destination-in";
+  burnHolesPath(rg, d.burnSeeds, w, h, burn, pad);
+  rg.globalCompositeOperation = "destination-out";
+  burnHolesPath(rg, d.burnSeeds, w, h, burn, 0);
+  ctx.globalAlpha = look.alpha;
+  ctx.drawImage(slot.body, art.x, art.y, art.w, art.h);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.95 * look.alpha;
+  ctx.drawImage(slot.rim, art.x, art.y, art.w, art.h);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
 }
 
 /**
  * ③ 残骸の描画。崩れるほど沈んで暗くなり、そのあと薄れて消える。
  * 手足は専用の描画（drawBehemothLimbs / drawWalkerLegs）が出すので、ここは body だけ。
+ * DT-712: 生き物は白く光ってから抑えた暗さの残骸に、ほかは焼け穴が広がって燃え尽き、灰が残る。
  */
 function drawMoverWrecks() {
+  _burnPoolFrame++;
   const bounds = getViewBoundsWorld(160);
   for (const m of movers) {
     const d = m.death;
@@ -770,29 +962,40 @@ function drawMoverWrecks() {
     if (m.wx < bounds.minX || m.wx > bounds.maxX ||
         m.wy < bounds.minY || m.wy > bounds.maxY) continue;
     const look = moverDeathLook(d);
-    const key  = m.def.wreckSprite ?? m.def.sprite ?? m.def.name;   // 案帳 DT-487 手直し: 部品を組み立てる敵は残骸の絵を別に指す
-    const img  = enemyImages[key];
-    const meta = ENEMY_SPRITE_META[key];
+    const art  = wreckArtFor(m);
     // v2.6.3: 縮小と焦げ跡はやめた（Shooter判定「小さくするのは理由が不明で変」
     // 「焦げ跡は見た目で訳がわからない」）。**大きさも位置も変えず、色だけ落とす**。
     ctx.save();
     ctx.translate(m.wx, m.wy);
-    ctx.rotate(Math.atan2(m.headingY, m.headingX) + Math.PI / 2 + (m.deathTilt || 0) * look.sink + (d.fling ? d.fling.angle : 0));
-    if (img && meta) {
-      const drawW = m.def.radius * meta.drawScale;
-      const sp = drawW / img.naturalWidth;
-      drawWreckSprite(key, img,
-                      -img.naturalWidth * sp * meta.px, -img.naturalHeight * sp * meta.py,
-                      drawW, img.naturalHeight * sp, look.darken, look.alpha);
+    ctx.rotate(moverWreckAngle(m));
+    if (art) {
+      d.artW = art.w; d.artH = art.h;   // 火の粉を穴のふちから上げるための大きさ（updateMoverBurn が読む）
+      const tints = wreckTintsFor(art);
+      if (d.style === "burn") drawBurningWreck(d, art, tints, look);
+      else drawSoftWreck(art, tints, look.darken, look.alpha, look.flash);
+      // 灰（焼けた跡に薄く残って、残骸の消える時刻に合わせて消える）
+      if (d.ash && d.ash.length) {
+        ctx.fillStyle = WRECK_ASH_COLOR;
+        ctx.globalAlpha = WRECK_ASH_ALPHA * look.alpha;
+        const ar = (m.def.radius || 20) * WRECK_ASH_SIZE;
+        ctx.beginPath();
+        for (const a of d.ash) {
+          const x = art.x + (a.x + 0.5) * art.w, y = art.y + (a.y + 0.5) * art.h;
+          ctx.moveTo(x + ar, y); ctx.arc(x, y, ar, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
     } else {
-      ctx.globalAlpha = look.alpha;
-      ctx.fillStyle = "#1a1715";
+      ctx.globalAlpha = look.alpha * (1 - look.burn);
+      ctx.fillStyle = "#3a2c22";
       ctx.beginPath(); ctx.arc(0, 0, m.def.radius, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
     }
     ctx.restore();
 
-    // くすぶる煙（残っている間ずっと）
+    // くすぶる煙（白く光る最期の残骸が残っている間ずっと。燃え尽きる最期は火の粉を上げるので出さない）
+    if (d.style === "burn") continue;
     const t = breathTime * 0.8 + (m.deathTilt || 0) * 7;
     ctx.save();
     ctx.fillStyle = "#6b6258";
@@ -1084,8 +1287,13 @@ function drawWalkerTurrets() {
       const sc = drawW / img.naturalWidth;
       const h  = img.naturalHeight * sc;
       // 回転軸は砲塔の丸い部分の中心（画像の重心は砲身に引っぱられるので使わない）
-      drawWreckSprite("walker_turret", img, -drawW * 0.5, -h * 0.71, drawW, h,
-                      turretDark, turretAlpha);
+      if (dying) {
+        // DT-712: 胴と同じ抑えた暗さにし、胴が燃え尽きるのに合わせて薄れて消える
+        const turretArt = { src: img, x: -drawW * 0.5, y: -h * 0.71, w: drawW, h };
+        drawSoftWreck(turretArt, wreckTintsFor(turretArt), turretDark, turretAlpha * (1 - dLook.burn), dLook.flash);
+      } else {
+        ctx.drawImage(img, -drawW * 0.5, -h * 0.71, drawW, h);
+      }
 
       // --- 溜め: 砲身が灼けて、外から光の輪が砲口へ吸い込まれる ---
       if (chg > 0) {

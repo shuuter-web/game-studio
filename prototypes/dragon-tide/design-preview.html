@@ -36,22 +36,16 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
-<section id="dt712"><h2>大物ユニットのやられ演出：今・暗さを抑えた版・A・B・C（12/8 DT-712 の案。ゲームにはまだ入れていません）</h2><p class="d">Shooter（12/7）「精鋭系だけでなく、大物ユニット全般でやられ演出がほしい。今の黒くなるのはちょっと黒くなりすぎな気がするので抑えるのと、なにか別のいい感じの演出案があれば」。
-下はゲームの敵の絵をそのまま使い、ゲームと同じ時間の進み方（崩れる0.8秒・暗くなる0.12秒・倒れ込みの衝撃波と炎・くすぶる煙）で動かした見本です（ゲームの1.6倍の大きさ）。
-<strong>残骸が残る時間だけ、見本では5秒を2秒に縮めています</strong>（繰り返して見比べやすくするため）。
-「今」は <code>js/render-enemies.js</code> の <code>wreckDarkSpriteFor</code>（絵の上を 88% の濃さの黒 #0b0a09 で塗る）と <code>js/enemy-movers.js</code> の最期の3拍そのままです。
-「抑えた暗さ」と A・C は、どれも黒の代わりに<strong>色を半分ほど抜いて焦げ茶を 45% 重ねる</strong>暗さにしています（形と細部が見えたまま、死んでいるのは分かる濃さ）。</p>
+<section id="dt712"><h2>大物ユニットのやられ演出：決まった2通り（12/8 DT-712。ゲームに入れました）</h2><p class="d">Shooter（12/8）「基本はCで、マンモスなど生き物系はAでお願いします。レーティングに引っかかるので」。
+選ばれなかった通り（今の黒88%・B 割れて崩れる）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。
+下はゲームの敵の絵で、ゲームと同じ時間の進み方（崩れる0.8秒・暗くなる0.12秒・倒れ込みの衝撃波と炎）で動かした見本です（ゲームの1.6倍の大きさ。残骸が残る時間だけ5秒を2秒に縮めています）。
+暗さはどちらも、黒の代わりに<strong>色を半分ほど抜いて焦げ茶を 45% 重ねる</strong>。</p>
 <div class="dt712ctl"><span>敵：</span><span id="dt712units"></span><label><input type="checkbox" id="dt712slow"> ゆっくり（1/3の速さ）</label></div>
 <div class="row" id="dt712row">
-<figure><canvas data-v="now"></canvas><figcaption><strong>今</strong>：0.12秒でほぼ真っ黒（88%）に落ち、体の上を小爆発が走り、0.8秒で倒れ込み（衝撃波・炎・群れを押す）、黒い残骸が5秒残って1秒で消える</figcaption></figure>
-<figure><canvas data-v="soft"></canvas><figcaption><strong>抑えた暗さ</strong>：動きは今のまま、色だけ「色を半分抜いて焦げ茶を45%」にした。残骸の形と色味が見えたまま、生きている敵とは見分けがつく</figcaption></figure>
-<figure><canvas data-v="A"></canvas><figcaption><strong>A 白く光ってから崩れる</strong>：倒した瞬間に絵が白く光り（0.1秒）、白い輪が弾けてから、抑えた暗さの残骸に移る。そのあとは今と同じ（衝撃波・炎・煙・残骸）。暗さを抑えても「倒した」が1コマ目で伝わる</figcaption></figure>
-<figure><canvas data-v="B"></canvas><figcaption><strong>B 割れて崩れる</strong>：白く光ってから、絵がひび割れて7〜8枚のかけらに割れ、外へずれながら回って倒れ込む（衝撃波・土ぼこり）。かけらが瓦礫として残り、薄れて消える。黒くはしない</figcaption></figure>
-<figure><canvas data-v="C"></canvas><figcaption><strong>C 燃え尽きて灰になる</strong>：倒れ込んだあと、ふちから橙に焼けながら崩れて消え、火の粉が上がって灰が少し残る。黒い残骸は残さない（竜の炎で焼き尽くした感じ）</figcaption></figure>
+<figure><canvas data-v="A"></canvas><figcaption><strong>A 白く光ってから崩れる（生き物）</strong>：倒した瞬間に絵が白く光り（0.1秒）、白い輪が弾けてから、抑えた暗さの残骸に移る（衝撃波・炎・煙・残骸5秒）。長牙のマンモス・戦象・剣の巨獣・衝撃兵・森番の巨人</figcaption></figure>
+<figure><canvas data-v="C"></canvas><figcaption><strong>C 燃え尽きて灰になる（ほかの大物：機械・建造物・石像）</strong>：倒れ込んだあと、ふちから橙に焼けながら崩れて消え、火の粉が上がって灰が少し残る。残骸は残さない</figcaption></figure>
 </div>
-<p class="d" style="margin-top:12px"><strong>対象（大物ユニット）の案</strong>：今は半径34以上の敵だけ（長牙のマンモス・剣の巨獣・ウォーロード・黄金の巨像・雷公・殲滅砲兵・多脚戦車・攻城塔・動く砦・岩脚の巨像・巨獣（コア）・装甲列車）がこの最期を持ち、ほとんどが精鋭です。
-これを<strong>半径26以上</strong>に広げ、コロッサス・陸上甲鉄艦・森番の巨人・衝撃兵・衝撃砲・攻撃ヘリ・戦車・蒸気打鉄・重力砲・火吹き車・破城槌・戦象・落下兵の飛行船・プリズム運びにも同じ最期を付けます（今はこれらはその場で消える）。
-自前の最期を持つ岩の巨人（岩の山に崩れる）・浮き砦（雲海へ沈む）・大蛇／蛇神・鉄路の車両（残骸を引きずる）はそのままにします。ボスの倒れ方は DT-713 で作っている最中なので触りません（選んだ演出をボスにもそろえるかは DT-713 のあとで決めてください）。</p>
+<p class="d" style="margin-top:12px"><strong>対象</strong>：半径26以上の大物（ボス・岩の巨人・浮き砦・大蛇／蛇神・鉄路の車両・巨獣の腕・女王花の花びらは除く）。</p>
 <script>
 (() => {
   "use strict";
@@ -60,10 +54,8 @@ code{font-size:12px}
   const SAMPLE_HOLD = 2.0;          // ゲームは5秒。見本は繰り返して見比べやすいよう縮める
   const ALIVE_TIME = 1.2;           // 倒す前に動いて見せる時間
   const SHOCKWAVE_TIME = 0.5, FIRE_TIME = 2.4;
-  const NOW_DARK = { alpha: 0.88, color: "#0b0a09" };                     // 今の wreckDarkSpriteFor
   const SOFT_DARK = { desat: 0.55, alpha: 0.45, color: "#2b1d14" };       // 抑えた暗さ
   const FLASH_TIME = 0.10;          // A・B：白く光る時間
-  const SHARD_COUNT = 8;            // B：かけらの数
   const BURN_START = 0.4, BURN_TIME = 2.4;   // C：焼け始め（倒れてから）・焼け切るまで
   const VIEW_SCALE = 1.6, CW = 250, CH = 250;
   // 敵（内部の名前・画面の名前・半径・絵の寸法）。今の最期がある3体と、広げると付く3体
@@ -105,7 +97,7 @@ code{font-size:12px}
       g.globalCompositeOperation = "destination-in"; g.globalAlpha = 1; g.drawImage(base, 0, 0);
       g.globalCompositeOperation = "source-atop"; g.globalAlpha = SOFT_DARK.alpha; g.fillStyle = SOFT_DARK.color; g.fillRect(0, 0, w, h);
     }
-    const b = { w, h, ax: w * u.px, ay: h * u.py, base, soft, now: tint(NOW_DARK.color, NOW_DARK.alpha),
+    const b = { w, h, ax: w * u.px, ay: h * u.py, base, soft, 
                 white: tint("#fffbe8", 1), glow: tint("#ff8a2a", 1) };
     baked.set(u.key, b);
     return b;
@@ -128,7 +120,7 @@ code{font-size:12px}
     p.rnd = makeRandom(p.seed);
     p.parts = []; p.fires = []; p.rings = []; p.popT = 0; p.slammed = false; p.flashRing = false;
     p.tilt = (p.rnd() - 0.5) * 0.5;
-    p.shards = null; p.burn = null; p.ash = [];
+    p.burn = null; p.ash = [];
   }
   panels.forEach(resetPanel);
 
@@ -146,18 +138,6 @@ code{font-size:12px}
     p.shake = 0.16;
   }
 
-  // B：中心から放射状のひびで割ったかけら（扇形の多角形）
-  function makeShards(p, b) {
-    const R = Math.hypot(b.w, b.h);
-    const angles = [];
-    for (let i = 0; i < SHARD_COUNT; i++) angles.push((i + 0.25 + p.rnd() * 0.5) / SHARD_COUNT * Math.PI * 2);
-    const cx = (p.rnd() - 0.5) * b.w * 0.15, cy = (p.rnd() - 0.5) * b.h * 0.15;
-    return angles.map((a0, i) => {
-      const a1 = angles[(i + 1) % SHARD_COUNT] + (i === SHARD_COUNT - 1 ? Math.PI * 2 : 0);
-      const mid = (a0 + a1) / 2;
-      return { cx, cy, a0, a1, R, dir: mid, dist: 6 + p.rnd() * 10, spin: (p.rnd() - 0.5) * 0.3, sink: 0.2 + p.rnd() * 0.3 };
-    });
-  }
   // C：焼け穴の種（ふち寄りほど早く焼け始める）。穴が広がって絵を食い、穴のふちが橙に光る
   const BURN_SEEDS = 16, BURN_RIM = 4;
   function makeBurn(p, b) {
@@ -199,52 +179,29 @@ code{font-size:12px}
       const fadeStart = DEATH_COLLAPSE + SAMPLE_HOLD;
       const alpha = t <= fadeStart ? 1 : Math.max(0, 1 - (t - fadeStart) / DEATH_FADE);
       const sink = Math.min(1, t / DEATH_COLLAPSE);
-      // ① 崩れる間の小爆発（B はかけらが割れるので出さない）
-      if (t < DEATH_COLLAPSE && p.v !== "B") {
+      // ① 崩れる間の小爆発
+      if (t < DEATH_COLLAPSE) {
         p.popT -= dt;
         if (p.popT <= 0) { p.popT = DEATH_POP_GAP; const a = p.rnd() * Math.PI * 2, r = p.rnd() * unit.r * 0.9 * VIEW_SCALE; for (let k = 0; k < 4; k++) spark(p, Math.cos(a) * r, Math.sin(a) * r, "#ffb060", 60, 0.3, 0); }
       }
       // ② 倒れ込み
-      if (t >= DEATH_COLLAPSE && !p.slammed) { p.slammed = true; slam(p, b, p.v === "B"); }
-      // A・B：白い光と輪
-      if ((p.v === "A" || p.v === "B") && !p.flashRing) {
+      if (t >= DEATH_COLLAPSE && !p.slammed) { p.slammed = true; slam(p, b, false); }
+      // A：白い光と輪
+      if (p.v === "A" && !p.flashRing) {
         p.flashRing = true;
         p.rings.push({ t: 0, maxR: unit.r * 2.2 * VIEW_SCALE, color: "#fff6d8", width: 5, life: 0.35 });
         for (let k = 0; k < 18; k++) spark(p, 0, 0, "#fff2c0", 160, 0.4, 0);
       }
-      const flash = (p.v === "A" || p.v === "B") ? Math.max(0, 1 - t / FLASH_TIME) : 0;
+      const flash = p.v === "A" ? Math.max(0, 1 - t / FLASH_TIME) : 0;
 
       g.save();
       g.rotate(p.tilt * sink);
-      if (p.v === "now" || p.v === "soft" || p.v === "A") {
-        const dark = p.v === "now" ? b.now : b.soft;
+      if (p.v === "A") {
+        const dark = b.soft;
         const darken = Math.min(1, t / DEATH_DARKEN);
         g.globalAlpha = alpha * (1 - darken); g.drawImage(b.base, -b.ax, -b.ay);
         g.globalAlpha = alpha * darken; g.drawImage(dark, -b.ax, -b.ay);
         if (flash > 0) { g.globalAlpha = flash; g.drawImage(b.white, -b.ax, -b.ay); }
-      } else if (p.v === "B") {
-        if (!p.shards) p.shards = makeShards(p, b);
-        const open = t < FLASH_TIME ? 0 : Math.min(1, (t - FLASH_TIME) / (DEATH_COLLAPSE - FLASH_TIME));
-        const ease = 1 - (1 - open) * (1 - open);
-        for (const s of p.shards) {
-          g.save();
-          g.translate(Math.cos(s.dir) * s.dist * ease, Math.sin(s.dir) * s.dist * ease);
-          g.rotate(s.spin * ease);
-          g.beginPath(); g.moveTo(s.cx, s.cy);
-          g.lineTo(s.cx + Math.cos(s.a0) * s.R, s.cy + Math.sin(s.a0) * s.R);
-          g.lineTo(s.cx + Math.cos(s.a1) * s.R, s.cy + Math.sin(s.a1) * s.R);
-          g.closePath(); g.clip();
-          const darken = Math.min(1, t / 0.4) * (0.6 + s.sink);
-          g.globalAlpha = alpha * (1 - Math.min(1, darken)); g.drawImage(b.base, -b.ax, -b.ay);
-          g.globalAlpha = alpha * Math.min(1, darken); g.drawImage(b.soft, -b.ax, -b.ay);
-          if (flash > 0) { g.globalAlpha = flash; g.drawImage(b.white, -b.ax, -b.ay); }
-          g.restore();
-        }
-        // ひびの線（割れた直後だけ光る）
-        if (open > 0 && open < 1) {
-          g.globalAlpha = (1 - open) * 0.9; g.strokeStyle = "#ffe8b0"; g.lineWidth = 1.5;
-          for (const s of p.shards) { g.beginPath(); g.moveTo(s.cx, s.cy); g.lineTo(s.cx + Math.cos(s.a0) * b.w * 0.45, s.cy + Math.sin(s.a0) * b.h * 0.45); g.stroke(); }
-        }
       } else if (p.v === "C") {
         if (!p.burn) p.burn = makeBurn(p, b);
         const B = p.burn;
@@ -289,8 +246,8 @@ code{font-size:12px}
         for (const a of p.ash) { g.globalAlpha = 0.22 * alpha; g.beginPath(); g.arc(a.x, a.y, 3, 0, Math.PI * 2); g.fill(); }
         g.globalAlpha = 1;
       }
-      // くすぶる煙（今・抑えた暗さ・A。B は土ぼこり、C は火の粉なので出さない）
-      if (p.v !== "B" && p.v !== "C") {
+      // くすぶる煙（A だけ。C は火の粉なので出さない）
+      if (p.v === "A") {
         const st = clock * 0.8 + p.tilt * 7;
         g.fillStyle = "#6b6258";
         for (let k = 0; k < 3; k++) {
@@ -348,7 +305,7 @@ code{font-size:12px}
   const holder = document.getElementById("dt712units");
   for (const u of UNITS) {
     const btn = document.createElement("button");
-    btn.textContent = u.name + (u.now ? "" : "（広げると付く）");
+    btn.textContent = u.name;
     btn.onclick = () => { unit = u; clock = 0; panels.forEach(resetPanel); holder.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === btn)); };
     if (u === unit) btn.classList.add("on");
     holder.appendChild(btn);
