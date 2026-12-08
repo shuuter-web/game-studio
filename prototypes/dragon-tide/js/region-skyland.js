@@ -375,6 +375,13 @@ const SKY_KEEP_DRAW_FRAC   = 0.86;
 // 判定で「建物の体力が半分を切っても止めなくてよい」と決まったので、補充は砦が落ちるまで続く
 const SKY_DECK_REFILL_EVERY = 8;      // 補充の間隔（秒）
 
+// 案帳 DT-715（Shooter「ある浮砦にはうじゃうじゃ乗ってる」）: 浮き砦のうち1隻（どれかは乱数）を「凧の砦」にする。
+// 甲板の両舷に雷凧の兵を並べ、凧を船の外の雲海の上へ揚げる（砦が動くと雷の糸の列ごと動く）。
+// そのぶん甲板のふつうの敵を同じ数だけ減らす（甲板に載る数は変えない＝砦1隻の手強さをほぼ据え置く）。凧の兵は補充しない
+const KITE_FORT_COUNT    = 10;    // 凧の砦に載る雷凧の兵（両舷に半分ずつ）
+const KITE_FORT_RAIL_IN  = 14;    // 兵が立つ位置（甲板の舷の縁からこれだけ内側）
+const KITE_FORT_ENDS_IN  = 40;    // 舳先・艫の端からこれだけ内側までに並べる
+
 // 建物の四隅の砲塔。遠くは舷側の砲（着弾弾）、近くは砲塔（直進の弾）と役割を分ける。判定で「個別に壊せなくてよい」＝建物の一部
 const SKY_TURRET_RANGE    = 450;      // 群れ（いちばん近い竜）がこれより近いときだけ撃つ
 const SKY_TURRET_INTERVAL = 2.5;      // 1基が撃つ間隔（秒）。4基はずらして撃つ
@@ -399,9 +406,10 @@ function skyDeckUnitKinds(stageIndex) {
 }
 
 /** 甲板の敵を作る（甲板の上に散らして置く） */
-function attachSkyDeckUnits(carrier, stageIndex) {
+function attachSkyDeckUnits(carrier, stageIndex, kiteFort = false) {
   const kinds = skyDeckUnitKinds(stageIndex);
-  const n = Math.min(SKY_DECK_UNITS_MAX, SKY_DECK_UNITS_BASE + Math.floor(stageIndex / 3)) * SKY_DECK_UNITS_MULT;
+  const full = Math.min(SKY_DECK_UNITS_MAX, SKY_DECK_UNITS_BASE + Math.floor(stageIndex / 3)) * SKY_DECK_UNITS_MULT;
+  const n = kiteFort ? Math.max(0, full - KITE_FORT_COUNT) : full;   // 案帳 DT-715: 凧の砦はふつうの敵を凧の兵の数だけ減らす
   const units = [];
   for (let k = 0; k < n; k++) {
     const def = MOVER_DEFS[kinds[Math.floor(random() * kinds.length)]];
@@ -412,7 +420,27 @@ function attachSkyDeckUnits(carrier, stageIndex) {
   carrier._deckKinds = kinds;      // v3.159.0（DT-588）: 補充も最初に載せたのと同じ種類から
   carrier._deckFull = n;           // 補充はこの数まで
   carrier._refillTimer = SKY_DECK_REFILL_EVERY;
-  return units;
+  return kiteFort ? [...units, ...attachSkyDeckKites(carrier)] : units;
+}
+
+/** 案帳 DT-715: 凧の砦の両舷に雷凧の兵を並べる（補充の数には入れない＝_deckUnits に入れない） */
+function attachSkyDeckKites(carrier) {
+  const out = [], def = MOVER_DEFS.kite_soldier;
+  const perSide = Math.ceil(KITE_FORT_COUNT / 2), span = SKY_DECK_HALF_LEN - KITE_FORT_ENDS_IN;
+  for (let k = 0; k < KITE_FORT_COUNT; k++) {
+    const side = k % 2 === 0 ? 1 : -1, slot = Math.floor(k / 2);
+    const lx = -span + (slot + 0.5) / perSide * span * 2, ly = side * (SKY_DECK_HALF_W - KITE_FORT_RAIL_IN);
+    const u = makeSkyDeckUnit(carrier, def, lx, ly);
+    u._deck.kiteSide = side * Math.PI / 2;   // 凧は船の向きに対して真横（舷の外）へ揚げる
+    skyDeckKiteAim(u);
+    out.push(u);
+  }
+  return out;
+}
+/** 甲板の雷凧の兵の凧の向き（砦の向き＋真横） */
+function skyDeckKiteAim(u) {
+  const c = u._deck.carrier;
+  u.kiteAng = Math.atan2(c.headingY, c.headingX) + u._deck.kiteSide;
 }
 
 /** 甲板の敵1体（甲板の上の座標 lx, ly に置く） */
@@ -534,12 +562,13 @@ function makeSkyCarriers(stageIndex) {
   const cap = skyIslands[skyCapitalIsland];
   if (!cap) return out;
   const base = random() * Math.PI * 2, dir = random() < 0.5 ? 1 : -1;
+  const kiteFortIdx = Math.floor(random() * (SKY_CARRIER_ORBIT_COUNT + SKY_CARRIER_DRIFT_COUNT));   // 案帳 DT-715: 凧の砦にする1隻
   const make = (x, y, hx, hy) => {
     const c = makeMover(def, () => ({ x, y }));
     c.wx = x; c.wy = y; c.headingX = hx; c.headingY = hy;
     c.maxHp = c.hp = def.hp; c.xpValue = def.xp;
+    out.push(c, ...attachSkyDeckUnits(c, stageIndex, skyCarriers.length === kiteFortIdx));
     skyCarriers.push(c);
-    out.push(c, ...attachSkyDeckUnits(c, stageIndex));
     return c;
   };
   for (let k = 0; k < SKY_CARRIER_ORBIT_COUNT; k++) {
@@ -745,6 +774,7 @@ function kitePos(m) {
 }
 function updateKiteSoldier(m, dt) {
   if (m.kiteAng === undefined) m.kiteAng = random() * Math.PI * 2;   // デバッグで湧かせたとき
+  if (m._deck) skyDeckKiteAim(m);   // 案帳 DT-715: 凧の砦の兵は砦が向きを変えると凧の向きも変わる
   if (!m.kt) m.kt = { phase: "idle", t: KITE_IDLE * random(), hit: new Set() };
   const k = m.kt, kp = kitePos(m);
   m.headingX = Math.cos(m.kiteAng); m.headingY = Math.sin(m.kiteAng);

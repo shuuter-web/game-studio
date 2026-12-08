@@ -215,7 +215,7 @@ function generateMovers(stageIndex, boss, tierForCount = 0) {
   }
   // v3.61.0: 雷凧の兵（案帳 DT-250）は町の位置が決まってから置く（この時点では町の一覧がまだ前のステージのまま）
   // v3.89.0（DT-250 手直し）: 浮き城の空だけに出す（どの文明でも）。ほかの地域には出さない
-  kitePlacePending = worldShape === SHAPE_SKYLAND ? KITE_SKY_MAX : 0;
+  kitePlacePending = worldShape === SHAPE_SKYLAND;   // 案帳 DT-715: 置き方（凧の島・1人の島・凧の砦）は placeSkyKiteSoldiers / makeSkyCarriers
   // v3.60.0: 戦象（案帳 DT-218）を古代・中世に。背に弓兵4人（別の敵）
   for (let k = 0; k < (worldShape === SHAPE_SWORD ? 0 : WAR_ELEPHANT_BY_STAGE[stageIndex] || 0); k++) {   // v3.122.0: 剣の道の国には来ない（背の弓兵が撃つ）
     const el = makeMover(MOVER_DEFS.war_elephant, randPoint);
@@ -269,7 +269,6 @@ const WAR_ELEPHANT_BY_STAGE = [0, 1, 1];   // ステージごとの頭数（古�
 // v3.89.0（案帳 DT-250 手直し・Shooter「雑においても面白みがないので、浮島ステージの専用敵にして、たくさん配置して」）:
 // 浮き城の空の専用の敵にした（どの文明でも出る。ほかの地域には出ない）。兵は島の縁に立ち、凧を島の外の雲海の上へ揚げる。
 // 島ごとに何人も並べるので、島のまわりを雷の糸が囲う見え方になる（凧のあいだを縫って島に入る遊びになる）
-const KITE_SKY_MAX       = 26;    // 1つのワールドに置く上限
 
 // ---- v3.63.0: 落下兵の飛行船（案帳 DT-229）----
 const AIRSHIP_BY_STAGE     = [0, 0, 0, 0, 1, 1, 1];   // 産業・電気・大戦

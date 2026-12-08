@@ -631,60 +631,59 @@ function placeElephantRider(r) {
   r.headingX = el.headingX; r.headingY = el.headingY;
 }
 
-const KITE_SKY_PER_TOWN  = 2;     // 町の島1つに立つ人数
-const KITE_SKY_PER_CAPITAL = 3;   // 天空城の島
-const KITE_SKY_PER_DECOR = 1;     // 町の無い小島（上限の残りだけ）
+// 案帳 DT-715（Shooter「単発でいてもあまり面白みがないので、ある島にはうじゃうじゃいる、ある浮砦にはうじゃうじゃ乗ってる、みたいに変化を」）:
+// 町の島に2人ずつ均して置くのをやめ、偏らせる。数個の「凧の島」の縁にぐるりと何人も並べ（島のまわりを雷の糸が囲う）、
+// ほかに1人だけの島を少し、残りの島には置かない。浮き砦のうち1隻は甲板に雷凧の兵を大勢載せる（KITE_FORT_* は region-skyland.js）
+const KITE_SKY_SWARM_ISLANDS  = 3;     // 凧の島の数（町の島から選ぶ）
+const KITE_SKY_SWARM_MIN      = 6;     // 凧の島1つに立つ人数（この幅で乱数）
+const KITE_SKY_SWARM_MAX      = 8;
+const KITE_SKY_SWARM_BOUND_MAX = 520;  // これより大きい島は凧の島にしない（縁が長いと並びがまばらになり、群れて見えない）
+const KITE_SKY_SWARM_START_CLEAR_MULT = 2;   // 凧の島は始まりの場所から START_MOVER_CLEAR のこの倍より遠い島だけ（出だしに雷の輪へ突っ込まない）
+const KITE_SKY_LONE_ISLANDS   = 3;     // 1人だけ立つ島の数（町の島・小島から）
 const KITE_SKY_EDGE_IN   = 16;    // 兵が立つ位置（島の縁からこれだけ内側）
-const KITE_TOWN_OFFSET = 150;   // 町の中心から兵までの距離
+const KITE_SKY_RING_JITTER = 0.3; // 島の縁に並べるときの角度のずれ（rad）
+const KITE_WORLD_EDGE    = 60;    // 地図の縁からこれだけ内側にだけ立てる
 
-let kitePlacePending = 0;
+let kitePlacePending = false;
 
-/** 町の一覧ができてから、町の外側に兵を置く（始まりの場所の近くと首都は避ける） */
+/** 町の一覧ができてから兵を置く（浮き城の空だけ。始まりの場所の近くは避ける） */
 function placeKiteSoldiers() {
-  if (kitePlacePending <= 0 || townStats.size === 0) return;
-  const clear2 = START_MOVER_CLEAR * START_MOVER_CLEAR;
-  if (worldShape === SHAPE_SKYLAND && skyIslands.length > 0) { placeSkyKiteSoldiers(clear2); return; }
-  const towns = [...townStats.values()].filter(t => !t.surrendered && t.total > 0 && dist2(t.cx, t.cy, START_X, START_Y) > clear2);
-  for (let k = 0; k < kitePlacePending && towns.length > 0; k++) {
-    const t = towns.splice(Math.floor(random() * towns.length), 1)[0];
-    const a = random() * Math.PI * 2;
-    const x = Math.max(60, Math.min(WORLD_W - 60, t.cx + Math.cos(a) * KITE_TOWN_OFFSET));
-    const y = Math.max(60, Math.min(WORLD_H - 60, t.cy + Math.sin(a) * KITE_TOWN_OFFSET));
-    const m = makeMover(MOVER_DEFS.kite_soldier, () => ({ x, y }));
-    m.wx = x; m.wy = y; m.maxHp = m.hp = MOVER_DEFS.kite_soldier.hp; m.xpValue = MOVER_DEFS.kite_soldier.xp;
-    m.kiteAng = a;   // 町の外へ向けて揚げる
-    movers.push(m);
-  }
-  kitePlacePending = 0;
+  if (!kitePlacePending || townStats.size === 0) return;
+  kitePlacePending = false;
+  if (worldShape !== SHAPE_SKYLAND || skyIslands.length === 0) return;
+  placeSkyKiteSoldiers(START_MOVER_CLEAR * START_MOVER_CLEAR);
 }
-/** 浮き城の空：島の縁に兵を立て、凧を外向き（雲海の上）へ揚げる。町の島 → 天空城 → 小島の順に、上限まで */
+/** 並びを混ぜる（ゲームの乱数 random() で。置き場所はゲームの状態なので） */
+function kiteShuffle(list) {
+  for (let k = list.length - 1; k > 0; k--) { const j = Math.floor(random() * (k + 1)); [list[k], list[j]] = [list[j], list[k]]; }
+  return list;
+}
+/** 浮き城の空：凧の島には縁にぐるりと何人も、1人の島には1人。兵は島の縁に立ち、凧を外向き（雲海の上）へ揚げる */
 function placeSkyKiteSoldiers(clear2) {
-  const byKind = kind => skyIslands.filter(isl => isl.kind === kind && dist2(isl.cx, isl.cy, START_X, START_Y) > clear2);
-  const decor = byKind("decor");
-  for (let k = decor.length - 1; k > 0; k--) { const j = Math.floor(random() * (k + 1)); [decor[k], decor[j]] = [decor[j], decor[k]]; }
-  const plan = [];
-  for (const isl of byKind("town")) plan.push([isl, KITE_SKY_PER_TOWN]);
-  for (const isl of byKind("capital")) plan.push([isl, KITE_SKY_PER_CAPITAL]);
-  for (const isl of decor) plan.push([isl, KITE_SKY_PER_DECOR]);
+  const far = isl => dist2(isl.cx, isl.cy, START_X, START_Y) > clear2;
+  const towns = kiteShuffle(skyIslands.filter(isl => isl.kind === "town" && far(isl)));
+  const swarmClear2 = clear2 * KITE_SKY_SWARM_START_CLEAR_MULT * KITE_SKY_SWARM_START_CLEAR_MULT;
+  const swarm = towns.filter(isl => isl.bound <= KITE_SKY_SWARM_BOUND_MAX && dist2(isl.cx, isl.cy, START_X, START_Y) > swarmClear2)
+    .slice(0, KITE_SKY_SWARM_ISLANDS);
+  const rest = kiteShuffle([...towns.filter(isl => !swarm.includes(isl)), ...skyIslands.filter(isl => isl.kind === "decor" && far(isl))]);
+  const plan = swarm.map(isl => [isl, KITE_SKY_SWARM_MIN + Math.floor(random() * (KITE_SKY_SWARM_MAX - KITE_SKY_SWARM_MIN + 1))]);
+  for (const isl of rest.slice(0, KITE_SKY_LONE_ISLANDS)) plan.push([isl, 1]);
   const edge = { x: 0, y: 0, nx: 0, ny: 0 };
-  let placed = 0;
   for (const [isl, count] of plan) {
     const a0 = random() * Math.PI * 2;
-    for (let j = 0; j < count && placed < kitePlacePending; j++) {
+    for (let j = 0; j < count; j++) {
       // 島の外の遠い点を島の縁へ押し戻すと、その向きの縁の上の点と外向きの法線が取れる
-      const a = a0 + j * Math.PI * 2 / count + randRange(-0.3, 0.3);
-      const far = isl.bound + 200;
-      if (!skyClampToIsland(isl, isl.cx + Math.cos(a) * far, isl.cy + Math.sin(a) * far, edge)) continue;
+      const a = a0 + j * Math.PI * 2 / count + randRange(-KITE_SKY_RING_JITTER, KITE_SKY_RING_JITTER);
+      const reach = isl.bound + 200;
+      if (!skyClampToIsland(isl, isl.cx + Math.cos(a) * reach, isl.cy + Math.sin(a) * reach, edge)) continue;
       const x = edge.x - edge.nx * KITE_SKY_EDGE_IN, y = edge.y - edge.ny * KITE_SKY_EDGE_IN;
-      if (x < 60 || y < 60 || x > WORLD_W - 60 || y > WORLD_H - 60) continue;
+      if (x < KITE_WORLD_EDGE || y < KITE_WORLD_EDGE || x > WORLD_W - KITE_WORLD_EDGE || y > WORLD_H - KITE_WORLD_EDGE) continue;
       const m = makeMover(MOVER_DEFS.kite_soldier, () => ({ x, y }));
       m.wx = x; m.wy = y; m.maxHp = m.hp = MOVER_DEFS.kite_soldier.hp; m.xpValue = MOVER_DEFS.kite_soldier.xp;
       m.kiteAng = Math.atan2(edge.ny, edge.nx);   // 凧は島の外の雲海の上へ
-      movers.push(m); placed++;
+      movers.push(m);
     }
-    if (placed >= kitePlacePending) break;
   }
-  kitePlacePending = 0;
 }
 
 function placeScytheFollower(f) {
