@@ -224,37 +224,33 @@ function rollBallOnBuildingFall(s) {
 }
 
 // =====================================================================
-// v3.29.0: 土竜（もぐら・案帳 DT-046）— 描いている間は地中、指を離すと線に沿って地割れ
+// v3.29.0: 土竜（もぐら・案帳 DT-046）— 描いている間は地中（異次元）、指を離すと出た所の真下から地面が突き上がる
 // =====================================================================
-// 指で線を描いている間、群れは地中を進む（土の盛り上がりだけが見え、撃たれない・狙われない・攻撃もしない）。
-// 指を離した瞬間、その一筆で描いた線の全長に沿って地割れが走り、上の建物と敵を崩す（線が長いほど1か所は弱い）。
-// 地中にいられる時間（息）には上限があり、尽きると線の途中でも地上に出て割れる。地上では体当たりだけ（弱い）。
-const MOLE_BREATH_MAX      = 4.0;    // 地中にいられる秒数
-const MOLE_BREATH_REGEN    = 0.8;    // 地上で息が戻る速さ（秒/秒）
-const MOLE_MIN_BREATH      = 1.0;    // これだけ息が戻っていないと潜れない
-const MOLE_STROKE_STEP     = 14;     // 描いた線を記録する間隔（px）
-const MOLE_ERUPT_STEP      = 28;     // 地割れを起こす点の間隔（px）
-const MOLE_ERUPT_WIDTH     = 46;     // 地割れの幅（半径）
-const MOLE_ERUPT_BASE      = 10;     // 1点あたりの威力＝これ＋竜1体ごとの上乗せ×竜の数（線が短いとき）
-const MOLE_ERUPT_PER       = 2.5;
-const MOLE_REF_LEN         = 600;    // 線がこの長さを超えると、超えた分だけ1点あたりの威力が下がる
-// v3.135.0（案帳 DT-046 手直し・Shooter「地割れを連打できて強すぎる。地面が隆起するエフェクトが次々出てくる（線をなぞってくる）
-// 感じにして手応えを出しつつ、連打を抑制」）: 線の長さに関係なく0.5秒で走らせていたのをやめ、決まった速さで線をなぞらせる。
-// 地割れが走り終わって MOLE_REBURROW_COOL 秒たつまでは潜り直せない（短く描いて離すをくり返す連打を止める）
-const MOLE_RUN_SPEED       = 650;    // 地割れが線をなぞる速さ（px/秒）
-const MOLE_RUN_MIN         = 0.35;   // 短い線でも走るのにこれだけかかる（連打の間隔の下限）
-const MOLE_REBURROW_COOL   = 0.6;    // 走り終わってから潜り直せるまで
-const MOLE_HEAVE_LIFE      = 0.7;    // 地面が盛り上がって崩れるまでの秒数（見た目）
-const MOLE_CRACK_LIFE      = 1.8;    // 地割れの跡が見えている秒数
+// 指で線を描いている間、群れは地中（異次元）を進む（影だけが見え、撃たれない・狙われない・攻撃もしない）。
+// 案帳 DT-716（12/8 Shooter「なぞったところを攻撃する能力と、潜って出たところを攻撃する能力が噛み合っていないので、
+// なぞったところを攻撃する能力はカットして特殊個体に回す。通常攻撃能力が減る代わりに潜る能力の時間制限はなくす」）:
+//   - 描いた線に沿って地面が割れる地割れは、特殊個体「地走り」へ移した（dragon-specials.js）
+//   - 地中にいられる時間（息）の上限をやめた。描いている間はずっと潜っていられる
+//   - 指を離すと、群れが地上に出た所の真下から地面が突き上がる（群れの広がりを覆う1つの円）。地上では体当たりだけ
+const MOLE_EMERGE_R        = 60;     // 突き上げの半径＝これ＋群れの広がり（重心からの距離の二乗平均の平方根）
+const MOLE_EMERGE_BASE     = 8;      // 突き上げの威力＝これ＋竜1体ごとの上乗せ×竜の数
+const MOLE_EMERGE_PER      = 1;
+// v3.135.0（案帳 DT-046 手直し・Shooter「連打を抑制」）の名残: 地上に出てから MOLE_REBURROW_COOL 秒は潜り直せない
+// （短く描いて離すをくり返して突き上げを連打できないように）。間隔の強化（effFireIntervalMult）で縮む
+const MOLE_REBURROW_COOL   = 1.2;
+const MOLE_EMERGE_HEAVES   = 8;      // 突き上げで盛り上がる地面の数（見た目。群れの竜から等間隔に選ぶ）
+const MOLE_HEAVE_LIFE      = 0.7;    // 地面が盛り上がって崩れるまでの秒数（見た目。地走りの地割れも使う）
+const MOLE_EMERGE_RING_COLOR = "#d8b070";   // 突き上げで広がる輪（見た目）
 
-// cool＝潜り直せるまでの残り（地割れが走っている間は走り終わり＋MOLE_REBURROW_COOL）。heaves＝盛り上がる地面（見た目）
-const mole = { under: false, breath: MOLE_BREATH_MAX, stroke: [], queue: [], cracks: [], heaves: [], needLift: false, cool: 0, coolMax: 0 };
+// cool＝潜り直せるまでの残り。heaves＝盛り上がる地面（見た目。地走りの地割れも積む）
+const mole = { under: false, heaves: [], cool: 0, coolMax: 0 };
 
 function moleUnderground() { return mole.under && !!sp().burrow; }
 /** 竜種の特別な状態（塊竜の玉・土竜の地中）を初期化する。竜種が変わったとき・ステージの頭に呼ぶ */
 function resetSpeciesMechanics() {
   rollBall = null;
   resetMole();
+  resetRift();   // 案帳 DT-716: 地走りの地割れも前のステージから持ち越さない
   magnetShards = []; shatterDebris = []; magnetPrevC = null; magnetFlockV.x = 0; magnetFlockV.y = 0;   // v3.31.0
   wisp = null; wispHaunts.length = 0;   // v3.36.0
   flailBall = null; flailPrevC = null;  // v3.40.0
@@ -262,86 +258,56 @@ function resetSpeciesMechanics() {
   twinTick = 0;
 }
 function resetMole() {
-  mole.under = false; mole.breath = MOLE_BREATH_MAX; mole.stroke.length = 0;
-  mole.queue.length = 0; mole.cracks.length = 0; mole.heaves.length = 0; mole.needLift = false; mole.cool = 0; mole.coolMax = 0;
-}
-/** 描いた線を記録する（inputStart / inputMove から） */
-function moleRecordStroke(wx, wy, start) {
-  if (!sp().burrow) return;
-  if (start) { mole.stroke.length = 0; mole.needLift = false; }
-  const last = mole.stroke[mole.stroke.length - 1];
-  if (!last || dist2(last.x, last.y, wx, wy) >= MOLE_STROKE_STEP * MOLE_STROKE_STEP) mole.stroke.push({ x: wx, y: wy });
+  mole.under = false; mole.heaves.length = 0; mole.cool = 0; mole.coolMax = 0;
 }
 /** 土竜の毎フレーム（攻撃の kind "erupt"） */
 function updateMoleAttacks(dt) {
-  const breathMax = MOLE_BREATH_MAX * effWeaponRangeMult("erupt");
-  if (!isDrawing) mole.needLift = false;
   if (mole.cool > 0) mole.cool = Math.max(0, mole.cool - dt);
   if (!mole.under) {
-    mole.breath = Math.min(breathMax, mole.breath + MOLE_BREATH_REGEN / effFireIntervalMult("erupt") * dt);
-    if (isDrawing && !mole.needLift && mole.cool <= 0 && mole.breath >= MOLE_MIN_BREATH && mole.stroke.length > 0) {
+    if (isDrawing && mole.cool <= 0) {
       mole.under = true;
       moleDust(1);
     }
-  } else {
-    mole.breath -= dt;
-    if (!isDrawing || mole.breath <= 0) {
-      if (isDrawing) mole.needLift = true;   // 息切れで出たときは、指を離すまで潜り直さない
-      moleErupt();
-    }
+  } else if (!isDrawing) {
+    moleEmerge();
   }
-  // 地割れを線の始めから順に起こす
-  for (let k = mole.queue.length - 1; k >= 0; k--) {
-    const q = mole.queue[k];
-    q.t -= dt;
-    if (q.t > 0) continue;
-    hitInRadius(q.x, q.y, q.w, { blast: q.dmg }, attackTargets());
-    if (fxRandom() < 0.5) spawnCollisionParticles(q.x, q.y);
-    mole.heaves.push({ x: q.x, y: q.y, w: q.w, t: 0, seed: (Math.round(q.x) * 7 + Math.round(q.y) * 13) & 1023 });
-    triggerShake(0.9, 0.06);
-    mole.queue.splice(k, 1);
-  }
+}
+/** 盛り上がる地面の見た目を進める（土竜の突き上げ・地走りの地割れのどちらも。竜種によらず毎フレーム） */
+function updateGroundHeaves(dt) {
   for (let k = mole.heaves.length - 1; k >= 0; k--) {
     mole.heaves[k].t += dt;
     if (mole.heaves[k].t >= MOLE_HEAVE_LIFE) mole.heaves.splice(k, 1);
   }
-  for (let k = mole.cracks.length - 1; k >= 0; k--) {
-    mole.cracks[k].life -= dt;
-    mole.cracks[k].age = (mole.cracks[k].age || 0) + dt;
-    if (mole.cracks[k].life <= 0) mole.cracks.splice(k, 1);
-  }
 }
-/** 地上に出て、描いた線に沿って地割れを起こす */
-function moleErupt() {
+function pushGroundHeave(x, y, w) {
+  mole.heaves.push({ x, y, w, t: 0, seed: (Math.round(x) * 7 + Math.round(y) * 13) & 1023 });
+}
+/** 地上に出て、群れが出た所の真下から地面を突き上げる */
+function moleEmerge() {
   mole.under = false;
   moleDust(1.6);
-  const s = mole.stroke;
-  if (s.length === 0) return;
-  // 線を等間隔の点に並べ直す
-  const pts = [{ x: s[0].x, y: s[0].y }];
-  let carry = 0, len = 0;
-  for (let k = 1; k < s.length; k++) {
-    const ax = s[k - 1].x, ay = s[k - 1].y, seg = Math.hypot(s[k].x - ax, s[k].y - ay);
-    len += seg;
-    let d = MOLE_ERUPT_STEP - carry;
-    while (d <= seg) {
-      const t = d / seg;
-      pts.push({ x: ax + (s[k].x - ax) * t, y: ay + (s[k].y - ay) * t });
-      d += MOLE_ERUPT_STEP;
-    }
-    carry = seg - (d - MOLE_ERUPT_STEP);
+  const c = calcFriendlyCentroid();
+  let n = 0, spread2 = 0;
+  for (let i = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i]) continue;
+    spread2 += dist2(px[i], py[i], c.x, c.y);
+    n++;
   }
-  const n = countAliveBoids();
-  const dmg = (MOLE_ERUPT_BASE + MOLE_ERUPT_PER * n) * effWeaponDmgMult("erupt") * Math.min(1, MOLE_REF_LEN / Math.max(1, len));
-  const w = MOLE_ERUPT_WIDTH * Math.sqrt(effWeaponRangeMult("erupt"));
-  // 決まった速さで線をなぞる（長い線ほど走り切るのに時間がかかる）
-  const run = Math.max(MOLE_RUN_MIN, len / MOLE_RUN_SPEED);
-  pts.forEach((p, k) => mole.queue.push({ x: p.x, y: p.y, w, dmg, t: (k / Math.max(1, pts.length - 1)) * run }));
-  mole.cracks.push({ pts, life: MOLE_CRACK_LIFE + run, w, run, age: 0 });
-  mole.cool = mole.coolMax = run + MOLE_REBURROW_COOL;
+  mole.cool = mole.coolMax = MOLE_REBURROW_COOL * effFireIntervalMult("erupt");
+  if (n === 0) return;
+  const spread = Math.sqrt(spread2 / n);
+  const r = (MOLE_EMERGE_R + spread) * Math.sqrt(effWeaponRangeMult("erupt"));
+  const dmg = (MOLE_EMERGE_BASE + MOLE_EMERGE_PER * countAliveBoids()) * effWeaponDmgMult("erupt");
+  hitInRadius(c.x, c.y, r, { blast: dmg }, attackTargets());
+  // 見た目：群れの竜から等間隔に選んだ所で地面が盛り上がり、群れを囲む輪が広がる
+  const every = Math.max(1, Math.floor(n / MOLE_EMERGE_HEAVES));
+  for (let i = 0, k = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i]) continue;
+    if (k++ % every === 0) pushGroundHeave(px[i], py[i], MOLE_EMERGE_R * 0.8);
+  }
+  fallFx.push({ kind: "ring", x: c.x, y: c.y, r, t: 0, life: 0.45, color: MOLE_EMERGE_RING_COLOR });
   triggerShake(1.4, 0.2);
   hapticPulse(60);
-  mole.stroke.length = 0;
 }
 /** 潜る・出るときの土煙（見た目だけ） */
 function moleDust(scale) {

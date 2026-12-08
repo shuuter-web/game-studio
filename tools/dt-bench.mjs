@@ -15,6 +15,8 @@
 //       loop  … 街のまわりを囲む輪を描き、回り続ける（輪は一定時間ごとに描き直す）
 //       sweep … 群れから街の中心を突き抜ける直線を一定間隔で引く（薙ぐ。往復になる）
 //       dart  … 群れから街の中心まで引いて真ん中で離す（離した所を狙う特殊個体の使い方）
+//       hold  … sweep と同じ線を引いて、指を HOLD_S 秒置いたまま（描いている間）にしてから離す（DT-716。
+//               ほかの3つは線を一瞬で引いて離すので、土竜の「描いている間は地中」が一度も起きなかった。既定の表には入れない。--patterns hold で使う）
 //   - 決まった時間（既定 60 秒）に建物へ入った傷を測る。建物は本来のHPで、削りきった一撃の余りは捨てて数え、
 //     倒れた建物は 10 秒後にその場で建て直す（街が尽きない）。--raw で余りも数える
 // 特殊個体は、その能力の当たり（ゲームが specialHitActive / bySpecial を立てている間の傷）だけを分けて数える。
@@ -56,6 +58,9 @@ const SWEEP_OVERSHOOT_PX = 260;
 const SWEEP_EVERY_S = 3;
 // 街の真ん中で離す線の間隔。狙い火が満タンになる 4 秒に合わせる
 const DART_EVERY_S = 4;
+// hold：指を置いている秒数と、次の線までの間隔
+const HOLD_S = 2.5;
+const HOLD_EVERY_S = 4;
 // 倒れた建物を建て直すまでの秒数
 const REBUILD_S = Number(argValue("rebuild", "10"));
 const STROKE_STEP_PX = 24;
@@ -142,7 +147,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
       return { town: best.key, buildings: keep.size, spread: Math.round(spread), alive: countAliveBoids() };
     }, { species, special, dir, FLOCK, TOWN_MIN_BUILDINGS, TOWN_MAX_BUILDINGS, BRANCH, setupExpr });
 
-    const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, STROKE_STEP_PX, REBUILD_S }) => {
+    const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S }) => {
       const B = window.__bench;
       if (B.strokeT === undefined) { B.strokeT = 0; B.total = 0; B.capped = 0; B.special = 0; B.kills = 0; B.aliveSum = 0; B.steps = 0; }
       const stroke = (pts) => {
@@ -153,7 +158,8 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
         const s0 = worldToScreen(pts[0].x, pts[0].y);
         beginDraw(s0.x, s0.y, now);
         for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
-        inputEnd();
+        if (pattern === "hold") B.releaseT = HOLD_S;   // 離すのは HOLD_S 秒後（下の歩のループ）
+        else inputEnd();
       };
       const drawNext = () => {
         const c = calcFriendlyCentroid();
@@ -175,7 +181,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
           const dx = B.cx - c.x, dy = B.cy - c.y, d = Math.hypot(dx, dy) || 1;
           const len = d + B.spread + SWEEP_OVERSHOOT_PX, n = Math.max(2, Math.ceil(len / STROKE_STEP_PX));
           for (let k = 0; k <= n; k++) pts.push({ x: c.x + dx / d * len * k / n, y: c.y + dy / d * len * k / n });
-          B.strokeT = SWEEP_EVERY_S;
+          B.strokeT = pattern === "hold" ? HOLD_EVERY_S : SWEEP_EVERY_S;
         }
         stroke(pts);
       };
@@ -183,6 +189,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
       for (let s = 0; s < steps; s++) {
         B.strokeT -= STEP_MS / 1000;
         if (B.strokeT <= 0) drawNext();
+        if (B.releaseT > 0) { B.releaseT -= STEP_MS / 1000; if (B.releaseT <= 0) { cam.x = B.cx; cam.y = B.cy; inputEnd(); } }
         window.__dtStep(STEP_MS);
         debugClearEnemies();
         projActive.fill(0);
@@ -212,7 +219,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
         if (measuring) { B.total += dealt; B.capped += capped; B.special += special; B.kills += kills; B.aliveSum += countAliveBoids(); B.steps++; }
       }
       return { total: B.total, capped: B.capped, special: B.special, kills: B.kills, alive: B.steps ? B.aliveSum / B.steps : 0, state: gameState };
-    }, { seconds, measuring, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, STROKE_STEP_PX, REBUILD_S });
+    }, { seconds, measuring, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S });
 
     await run(WARMUP_S, false);
     // 長い evaluate は止まって見えるので 10 秒ずつ回す

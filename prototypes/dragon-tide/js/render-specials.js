@@ -306,6 +306,21 @@ function drawBarrier() {
   ctx.restore();
 }
 
+/** 案帳 DT-716: 地走りの割り直し待ちの輪（結界線と同じ形。満ちたら次に指を離すと割れる） */
+function drawRiftReady() {
+  const cd = riftCooldown();
+  const col = SPECIAL_DEFS[SPECIAL_RIFT].color;
+  ctx.save();
+  for (let i = 0; i < N; i++) {
+    if (boidSpecial[i] !== SPECIAL_RIFT || boidDead[i] || boidDowned[i]) continue;
+    const k = boidSpecialTimer[i] / cd;
+    ctx.globalAlpha = k >= 1 ? 0.55 + 0.3 * Math.sin(breathTime * 4 + i) : 0.4;
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px[i], py[i], 12 * boidBodyScale(i), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** 溜めの輪（竜のまわり）・指の下の照準・飛んでいる火の玉 */
 function drawAimDragons() {
   let maxK = -1;

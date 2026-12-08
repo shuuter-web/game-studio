@@ -52,6 +52,7 @@ const INITIAL_SPECIALS = [SPECIAL_RAINBOW, SPECIAL_BEACON, SPECIAL_HEAVY, SPECIA
                           SPECIAL_BROADSIDE, // v3.142.0（案帳 DT-351）: 右舷砲も最初から
                           SPECIAL_SPIRIT,    // 案帳 DT-673: 弔い火も最初から
                           SPECIAL_BARRIER,
+                          SPECIAL_RIFT,      // 案帳 DT-716: 地走り（土竜の地割れを移した）も最初から
                           SPECIAL_CHAIN];    // v3.130.0（案帳 DT-550）: 鉄鎖を特殊個体に戻した。最初から使える
                           // v3.95.0: 虹弓も最初から（v3.119.0: 賽振りは強化カードへ移したので外した）
                            // v3.31.0 / v3.64.0: 狙い火（v3.40.0: 鉄鎖は竜種になったので外した。v3.46.2: 結び竜は不採用）

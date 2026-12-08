@@ -152,6 +152,7 @@ function render(now) {
   drawSkybow();       // v3.95.0: 虹弓の矢の筋と弓
   drawBroadside();    // v3.142.0（DT-351）: 右舷砲の扇とブレス
   drawBarrier();      // v3.96.0: 結界線の壁
+  drawRiftReady();    // 案帳 DT-716: 地走りの割り直し待ちの輪
   drawRecallDragons(); // v3.72.0: 還る槍の光の尾・地面の割れ
   drawChainBalls();   // v3.31.0: 鉄鎖の鎖と鉄球
   drawMagnetShards(); // v3.31.0: 念竜の破片

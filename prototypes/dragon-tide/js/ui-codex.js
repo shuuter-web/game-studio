@@ -542,6 +542,7 @@ function codexSpecialFireRates(kind) {
     case SPECIAL_SPIRIT:  return [every(SPIRIT_BURN_INTERVAL, SPIRIT_DAMAGE, "霊炎（育つ前・円の中の相手それぞれに）"),
                                   every(SPIRIT_BURN_INTERVAL, SPIRIT_DAMAGE * (1 + SPIRIT_GROW_DMG), `霊炎（ダウン中の竜が${SPIRIT_FULL_DOWNED}体で育ちきったとき）`)];   // 案帳 DT-673
     case SPECIAL_BUNDLE:  return [once(COLLISION_DAMAGE * BUNDLE_RAM_MULT, "体当たり（束ねた群れの1体）")];
+    case SPECIAL_RIFT:    return [every(RIFT_COOLDOWN, RIFT_DAMAGE, "地割れ（線の上の相手それぞれに・離すたびに割ったとき）")];   // 案帳 DT-716
     case SPECIAL_HUSH: case SPECIAL_SHELL: case SPECIAL_SCATTER: case SPECIAL_BARRIER: case SPECIAL_DICE:
       return [once(COLLISION_DAMAGE, "体当たり")];
   }
@@ -1713,9 +1714,9 @@ function codexDragonMainAttackRaw(def) {
     case "roll":   // v3.29.0
       return { power: { label: label + "（秒間）", direct: ROLL_CRUSH_DPS_BASE, perSec: true },
                stat: `玉の下を通った相手を押し潰す（竜1体ごとに秒間+${ROLL_CRUSH_DPS_PER}） ／ 壊すほど玉が大きく（最大で半径${1 + ROLL_GROW_MAX}倍）、速く、曲がりにくくなる ／ 縮むのは一番大きかったときの${Math.round((1 - ROLL_SHRINK_FLOOR) * 100)}%まで` };
-    case "erupt":  // v3.29.0
-      return { power: { label: label + "（1か所）", blast: MOLE_ERUPT_BASE },
-               stat: `描いている間は地中（撃たれない・最大${MOLE_BREATH_MAX}秒） ／ 指を離すと線に沿って幅${MOLE_ERUPT_WIDTH * 2}pxが割れる（竜1体ごとに+${MOLE_ERUPT_PER}） ／ 線が${MOLE_REF_LEN}pxより長いと1か所は弱くなる ／ 地割れは線をなぞって走り、走り終わって${MOLE_REBURROW_COOL}秒は潜れない` };
+    case "erupt":  // v3.29.0。案帳 DT-716: 地割れは特殊個体「地走り」へ移し、潜る時間の上限をなくした
+      return { power: { label: label + "（竜が1体のとき）", blast: MOLE_EMERGE_BASE + MOLE_EMERGE_PER },
+               stat: `描いている間は地中（撃たれない・狙われない・時間の制限なし） ／ 指を離すと、群れが出た所の真下から地面が突き上がる（半径 ${MOLE_EMERGE_R}px＋群れの広がり・竜1体ごとに+${MOLE_EMERGE_PER}） ／ 出てから${MOLE_REBURROW_COOL}秒は潜れない ／ 地上では体当たり` };
     case "magnet":  // v3.31.0
       return { power: { label: label + "（回る破片1つ）", direct: MAG_ORBIT_DMG },
                stat: `${MAG_GRAB_R}px以内で壊れた建物の絵が破片になって周りを回る（最大${MAG_SHARDS_MAX}個） ／ 急に曲がると外へ飛び、速さに応じて最大${MAG_THROW_DMG * 2}で当たる` };
@@ -1876,7 +1877,7 @@ function codexFlockCountHtml() {
       `<div class="cx-name">竜の数で1体ぶん（または群れの技）の強さが変わる竜種</div>` +
       `<ul class="cx-bullets">` +
         kindLine("roll", `玉の半径 ${ROLL_RADIUS_BASE}px＋${ROLL_RADIUS_PER_SQRT}×${sq}（壊すほどさらに大きく） ／ 押し潰しの秒間威力 ${ROLL_CRUSH_DPS_BASE}＋${ROLL_CRUSH_DPS_PER}×竜の数`) +
-        kindLine("erupt", `地割れ1か所の威力 ${MOLE_ERUPT_BASE}＋${MOLE_ERUPT_PER}×竜の数（線が${MOLE_REF_LEN}pxより長いと薄まる）`) +
+        kindLine("erupt", `突き上げの威力 ${MOLE_EMERGE_BASE}＋${MOLE_EMERGE_PER}×竜の数 ／ 半径 ${MOLE_EMERGE_R}px＋群れの広がり`) +
         kindLine("magnet", `破片が回る輪の半径 ${MAG_RING_BASE}px＋${MAG_RING_PER}×${sq}（群れが広がっていればそれより大きく）`) +
         kindLine("flail", `鎖の長さ ${CHAIN_LENGTH}px＋${FLAIL_LEN_PER}×${sq} ／ 鉄球の半径 ${CHAIN_BALL_R}px＋${FLAIL_R_PER}×${sq}（最大${FLAIL_R_MAX}px） ／ 威力 ×(1＋${FLAIL_DMG_PER}×(${sq}−1))`) +
         kindLine("wisp", `灯の数＝竜の数（ダウン中も数える・最大${WISP_LAMPS_MAX}） ／ 灯1つの秒間威力 ${WISP_BURN_PER}×その灯の竜の数`) +
@@ -2083,6 +2084,7 @@ const CODEX_SPECIAL_TAG = {
   [SPECIAL_BUNDLE]:  "★束ね陣／群れを小さな塊に束ねる。1棟を突き崩す・細い道を抜ける",
   [SPECIAL_DICE]:    "★賽振り／町が陥落するたびにサイコロ。陥落ごとに何が出るかの山ができる",
   [SPECIAL_BARRIER]: "★結界線／描いた線が壁になる。追ってくる敵・撃ってくる町との間に線を引いて守る",
+  [SPECIAL_RIFT]:    "★地走り／描いた線に沿って地面が割れる。町を縦に貫く線を引いて離す",   // 案帳 DT-716
   [SPECIAL_SKYBOW]:  "★虹弓／画面の中の砲台を虹の矢で先に射抜く。町に入る前に砲台を減らす",
   [SPECIAL_BROADSIDE]: "★右舷砲／自分の右側にだけ砲弾を撃つ。町を右手に見ながら横をすれ違う",
   [SPECIAL_SPIRIT]:  "★弔い火／連れた残像が霊炎で焼く。ダウンしている竜が多いほど残像が大きく強く、本体に寄り添う",   // 案帳 DT-673
@@ -2142,6 +2144,10 @@ const CODEX_SPECIAL_DESC = {
     "<b>指を離した瞬間、いま描いた線が" + BARRIER_LIFE + "秒のあいだ水色に光る壁になる</b>。動く敵は壁を越えられず、敵がまっすぐ撃ってくる弾も壁で弾ける（山なりに落ちてくる砲弾は越えてくる）。" +
     "竜は壁を通り抜けられる。張った壁が消えたらすぐ次を張れる（竜のまわりの輪が一周したら張れる）。短いタップでは張らない。" +
     "攻める線と、敵との間に引く守りの線を描き分ける。自分では攻撃しない。",
+  [SPECIAL_RIFT]:   // 案帳 DT-716（土竜の群れの技だった地割れを特殊個体へ移した）
+    "<b>指を離した瞬間、いま描いた線に沿って地面が割れる</b>。地割れは線の始めから決まった速さ（秒速" + RIFT_RUN_SPEED + "px）で走り、" +
+    "通った所の地面が盛り上がって崩れ、上の建物と敵を壊す。線が" + RIFT_REF_LEN + "pxより長いと、長いぶん1か所の威力が薄まる。" +
+    "割ってから" + RIFT_COOLDOWN + "秒たつと次を割れる（短いタップでは割らず、待ちも使わない）。地走りが何体いても地割れは1本で、威力が体数ぶん重なる。",
   [SPECIAL_SPIRIT]:   // 案帳 DT-673
     "<b>青白い残像を" + SPIRIT_IMAGE_DELAYS.length + "つ連れ、" + SPIRIT_BURN_INTERVAL + "秒ごとに本体と残像のまわりの相手を霊炎で焼く</b>（重なっていても1つの相手に1回）。" +
     "<b>ダウンしている竜（特殊個体は除く）が多いほど、残像が大きくなり霊炎も強くなる</b>（" + SPIRIT_FULL_DOWNED + "体で育ちきる。本体の大きさは変わらない）。" +
@@ -2193,6 +2199,8 @@ const CODEX_SPECIAL_STAT = {
     `陥落ごとに1回 ／ 2＝卵${DICE_EGGS_2} ／ 5＝攻撃 ×${DICE_ATTACK_MULT}・${DICE_ATTACK_TIME}秒 ／ 6＝卵${DICE_EGGS_6}・竜晶${DICE_CRYSTALS_6} ／ 攻撃は体当たりだけ ／ HP ×${SPECIAL_DEFS[SPECIAL_DICE].hpMult}`,
   [SPECIAL_BARRIER]: () =>
     `壁が残る ${BARRIER_LIFE}秒 ／ 張り直し 壁が消えたらすぐ ／ ${BARRIER_MIN_STROKE}px より短い線では張らない ／ 攻撃なし ／ HP ×${SPECIAL_DEFS[SPECIAL_BARRIER].hpMult}`,
+  [SPECIAL_RIFT]: () =>   // 案帳 DT-716
+    `地割れ1か所の威力 ${RIFT_DAMAGE}（線が${RIFT_REF_LEN}pxより長いと薄まる） ／ 幅 ${RIFT_WIDTH * 2}px・${RIFT_STEP}pxおき ／ 割り直し ${RIFT_COOLDOWN}秒 ／ ${RIFT_MIN_STROKE}px より短い線では割らない ／ HP ×${SPECIAL_DEFS[SPECIAL_RIFT].hpMult}`,
   [SPECIAL_SPIRIT]: () =>   // 案帳 DT-673
     `${SPIRIT_BURN_INTERVAL}秒ごと ／ 威力 ${SPIRIT_DAMAGE}（育ちきると ×${1 + SPIRIT_GROW_DMG}） ／ 本体の円 半径${SPIRIT_BODY_R}px ／ 残像${SPIRIT_IMAGE_DELAYS.length}つ 半径${SPIRIT_IMAGE_R}px（育ちきると ×${1 + SPIRIT_GROW_SIZE}） ／ ダウン中の竜${SPIRIT_FULL_DOWNED}体で育ちきる ／ HP ×${SPECIAL_DEFS[SPECIAL_SPIRIT].hpMult}`,
   [SPECIAL_BROADSIDE]: () =>

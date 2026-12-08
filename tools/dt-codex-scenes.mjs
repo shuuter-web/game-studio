@@ -54,6 +54,7 @@ const SCENES = {
   broadside: { pattern: "loop", frame: 8 },
   spirit: { pattern: "loop", frame: 1 },
   barrier: { pattern: "dart", frame: 10 },
+  rift: { pattern: "dart", frame: 8 },   // 案帳 DT-716: 地走り
   chain: { pattern: "loop", frame: 2 },
   laser: { pattern: "loop", frame: 1 },
 };

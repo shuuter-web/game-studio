@@ -64,18 +64,19 @@ function drawRollBall() {
   ctx.restore();
 }
 
-// ---- v3.29.0: 土竜（もぐら・案帳 DT-046）— 描いている間は地中、指を離すと線に沿って地割れ（続き。この節の説明は dragon-species.js）----
-const MOLE_COLORS = { mound: "#6a5034", moundLight: "#9a7a50", crack: "#140c06", glow: "#ff9a3a", breath: "#d8b070",
-                      shadow: "rgba(0,0,0,0.62)", shadowSoft: "rgba(0,0,0,0.22)", locked: "rgba(160,150,140,0.7)" };
+// ---- v3.29.0: 土竜（もぐら・案帳 DT-046）— 描いている間は地中（異次元）、指を離すと出た所の真下から突き上げ（続き。この節の説明は dragon-species.js）----
+// 案帳 DT-716: 地割れの跡（drawMoleCracks）は特殊個体「地走り」の地割れ（rift.cracks）を描く。盛り上がる地面は土竜の突き上げと地走りの両方
+const MOLE_COLORS = { mound: "#6a5034", moundLight: "#9a7a50", crack: "#140c06", glow: "#ff9a3a",
+                      locked: "rgba(160,150,140,0.7)" };
 
 /** 地割れの跡（建物の上・竜の下） */
 function drawMoleCracks() {
   drawMoleCoolRing();
-  if (mole.cracks.length === 0 && mole.heaves.length === 0) return;
+  if (rift.cracks.length === 0 && mole.heaves.length === 0) return;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const c of mole.cracks) {
-    const t = Math.min(1, c.life / MOLE_CRACK_LIFE);
+  for (const c of rift.cracks) {
+    const t = Math.min(1, c.life / RIFT_CRACK_LIFE);
     // v3.135.0（DT-046 手直し）: 割れ目は地割れが走った所まで（先頭が線をなぞって伸びていく）
     const shown = c.run ? Math.min(c.pts.length, Math.floor((c.age / c.run) * (c.pts.length - 1)) + 1) : c.pts.length;
     if (shown < 1) continue;
@@ -135,31 +136,63 @@ function drawMoleCoolRing() {
   ctx.beginPath(); ctx.arc(c.x, c.y - 46 / cam.scale, 12 / cam.scale, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - mole.cool / mole.coolMax)); ctx.stroke();
   ctx.restore();
 }
-/** 地中の群れ：竜の代わりに地面の下を進む黒い影と、息の残りの輪を描く
- *  v3.135.0（DT-046 手直し・Shooter「土色の卵みたいな今の形は厳しい。いっそ黒い影に」）: 土の盛り上がりをやめ、
- *  竜の形の黒い影（胴・頭・広げた翼）にした。影のふちはにじませ、地面の下にいる感じを出す */
+// 案帳 DT-716（12/8 Shooter「潜ってる時の影の見た目が虫みたいで気持ち悪い。影は影でいい。異次元に潜る能力だと思うので、その範疇で」）:
+// 竜の形の黒い影（胴・頭・翼・尾。v3.135.0）をやめ、ふちのにじんだただの丸い影にした。異次元の水面のように、
+// 影のまわりに薄い紫の波紋がときどき広がって消える。影の絵は1枚だけ焼いて全部の竜に使い回す（竜は数百いるので、
+// 竜ごとにグラデーションを作らない）。波紋は竜を3組に分け、組ごとに1本のパスでまとめて描く（組ごとに広がる時刻をずらす）
+const MOLE_SHADOW = {
+  radiusX: 13, radiusY: 10,          // 影の大きさ（進む向きに少し長い楕円。ワールド px）
+  alpha: 0.55,                       // 影の真ん中の濃さ
+  bakePx: 64,                        // 焼く絵の一辺（px）
+  ripplePeriod: 1.6,                 // 波紋が1回広がる秒数
+  rippleGroups: 3,                   // 波紋の時刻をずらす組の数
+  rippleFrom: 0.7, rippleTo: 1.6,    // 波紋の半径（影の大きさに対する倍率。ここから広がって消える）
+  rippleColor: "rgba(170,140,255,1)",
+  rippleAlpha: 0.25, rippleWidth: 1.4,
+};
+let moleShadowSprite = null;
+/** ふちのにじんだ丸い影を1枚焼く（真ん中が濃く、外へ向かって消える） */
+function getMoleShadowSprite() {
+  if (moleShadowSprite) return moleShadowSprite;
+  const n = MOLE_SHADOW.bakePx, c = document.createElement("canvas");
+  c.width = c.height = n;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  grad.addColorStop(0, `rgba(6,4,14,${MOLE_SHADOW.alpha})`);
+  grad.addColorStop(0.55, `rgba(6,4,14,${MOLE_SHADOW.alpha * 0.8})`);
+  grad.addColorStop(1, "rgba(6,4,14,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, n, n);
+  moleShadowSprite = c;
+  return c;
+}
+/** 地中の群れ：竜の代わりに、地面の下（異次元）を進むにじんだ影と、ときどき広がる波紋を描く（見た目だけ） */
 function drawMoleMounds() {
-  ctx.save();
+  const img = getMoleShadowSprite();
+  const rx = MOLE_SHADOW.radiusX, ry = MOLE_SHADOW.radiusY;
   for (let i = 0; i < N; i++) {
     if (boidDead[i] || boidDowned[i]) continue;
-    const a = Math.atan2(vy[i], vx[i]);
     ctx.save();
-    ctx.translate(px[i], py[i]); ctx.rotate(a);
-    ctx.fillStyle = MOLE_COLORS.shadowSoft;
-    ctx.beginPath(); ctx.ellipse(-1, 0, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = MOLE_COLORS.shadow;
-    ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.6, 0, 0, Math.PI * 2); ctx.fill();          // 胴
-    ctx.beginPath(); ctx.arc(8.5, 0, 2.8, 0, Math.PI * 2); ctx.fill();                   // 頭
-    ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(-4, -9); ctx.lineTo(-3, 0); ctx.lineTo(-4, 9); ctx.closePath(); ctx.fill();   // 翼
-    ctx.beginPath(); ctx.moveTo(-7, -1.2); ctx.lineTo(-14, 0); ctx.lineTo(-7, 1.2); ctx.closePath(); ctx.fill();               // 尾
+    ctx.translate(px[i], py[i]); ctx.rotate(Math.atan2(vy[i], vx[i]));
+    ctx.drawImage(img, -rx, -ry, rx * 2, ry * 2);
     ctx.restore();
   }
-  const c = calcFriendlyCentroid();
-  const frac = Math.max(0, mole.breath / (MOLE_BREATH_MAX * effWeaponRangeMult("erupt")));
-  ctx.strokeStyle = MOLE_COLORS.breath;
-  ctx.lineWidth = 4 / cam.scale;
-  ctx.globalAlpha = 0.85;
-  ctx.beginPath(); ctx.arc(c.x, c.y - 46 / cam.scale, 12 / cam.scale, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
+  const rr = (rx + ry) / 2;   // 波紋はまるい輪（向きによらない）
+  ctx.save();
+  ctx.strokeStyle = MOLE_SHADOW.rippleColor;
+  ctx.lineWidth = MOLE_SHADOW.rippleWidth;
+  for (let gIdx = 0; gIdx < MOLE_SHADOW.rippleGroups; gIdx++) {
+    const u = ((breathTime / MOLE_SHADOW.ripplePeriod) + gIdx / MOLE_SHADOW.rippleGroups) % 1;
+    const k = MOLE_SHADOW.rippleFrom + (MOLE_SHADOW.rippleTo - MOLE_SHADOW.rippleFrom) * u;
+    ctx.globalAlpha = MOLE_SHADOW.rippleAlpha * Math.sin(Math.PI * u);   // 出てきて、広がりながら消える
+    ctx.beginPath();
+    for (let i = gIdx; i < N; i += MOLE_SHADOW.rippleGroups) {
+      if (boidDead[i] || boidDowned[i]) continue;
+      ctx.moveTo(px[i] + rr * k, py[i]);
+      ctx.arc(px[i], py[i], rr * k, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

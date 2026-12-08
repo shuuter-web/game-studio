@@ -664,6 +664,7 @@ const STRINGS = {
     sp_barrier:        { name: "結界線",     desc: "指を離すと、描いた線が5秒のあいだ光る壁になる特殊個体が加わる。動く敵と敵の弾は越えられず、竜は通れる。壁が消えたらすぐ張り直せる" },
     sp_skybow:         { name: "虹弓",       desc: "5秒ごとに、画面の中のいちばん遠い砲台など（民家は除く）を1つ、虹の矢で射抜く特殊個体が加わる。近くの相手は狙わない" },
     sp_broadside:      { name: "右舷砲",     desc: "自分の右側にだけ、扇の中の相手みんなへ砲弾を撃つ特殊個体が加わる。前や左には撃たない。町を右手に見ながら横をすれ違うと撃ち続ける" },
+    sp_rift:           { name: "地走り",     desc: "指を離すと、描いた線に沿って地面が割れる特殊個体が加わる。地割れは線の始めから走り、上の建物と敵を崩す。線が長いほど1か所は弱い。3秒ごとに割れる" },   // 案帳 DT-716
     sp_spirit:         { name: "弔い火",     desc: "青白い残像を連れて飛び、残像が霊炎で焼く特殊個体が加わる。ダウンしている竜が多いほど残像が大きく強くなり、本体に寄り添う" },   // 案帳 DT-673
     sp_scatter:        { name: "広げ陣",     desc: "群れの広がりをさらに1.4倍に広げる特殊個体が加わる。町を一度に広く薙げるが、撃たれる面も大きくなる" },
     charge_unlock: { name: "一斉突撃", desc: "群れが揃って最高速で飛ぶと突進状態に入る" },
@@ -1072,7 +1073,7 @@ const SPECIES_DESC_EN = {
     tortoise: "Very slow and heavy. Fires big, slow shell shots nonstop that push foes back.",
     thunder:  "Calls lightning on nearby foes, which jumps on to the next foe.",
     ball:     "The flock rolls as one ball, crushing buildings beneath it. Grows bigger and faster with every building it swallows.",
-    mole:     "Travels underground while you draw and can't be shot. Lift your finger and the ground splits along the whole line.",
+    mole:     "Travels underground for as long as you draw and can't be shot. Lift your finger and the ground bursts up beneath the flock.",
     magnet:   "Spins debris from nearby wrecked buildings around itself. Turn sharply to fling the shards far away.",
     twin:     "The flock splits into two rows on either side of your line and burns between them with lightning arcs. Nothing outside the rows is hit.",
     wisp:     "Doesn't fly: lays lanterns along your line and inches forward. Burns around the lanterns; spent lanterns leave blue fire on nearby buildings.",

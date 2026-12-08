@@ -577,6 +577,7 @@ function updateSpecials(dt) {
     else if (kind === SPECIAL_BARRIER) updateBarrierDragon(i, dt);   // v3.96.0（DT-211）
     else if (kind === SPECIAL_BROADSIDE) updateBroadsideDragon(i, dt);   // v3.142.0（DT-351）
     else if (kind === SPECIAL_SPIRIT)  updateSpiritDragon(i, dt);   // 案帳 DT-673: 弔い火
+    else if (kind === SPECIAL_RIFT)    updateRiftDragon(i, dt);   // 案帳 DT-716: 地走り
   }
   updateSkybowAims(dt);   // v3.99.0（DT-184 手直し）: 照準の済んだ虹弓が射る（特殊個体の一撃として、竜ごとの処理と同じ扱い）
   updateBroadsideFx(dt);   // v3.142.0（DT-351）
@@ -593,6 +594,7 @@ function updateSpecials(dt) {
   updateMechaRockets(dt);   // v0.95: 飛んでいるロケットはロケットマンが落ちても進む
   updateAimShots(dt);       // v3.64.0: 狙い火の火の玉
   updateRecallFlights(dt);  // v3.72.0: 還る槍の行き帰り
+  updateRiftFissures(dt);   // 案帳 DT-716: 地走りの地割れ（走り出したら地走りが倒れても最後まで走る）
   specialHitActive = false;
 }
 
@@ -1155,6 +1157,76 @@ function barrierStopMovers() {
 function updateBarrierWalls(dt) {
   for (let k = barrierWalls.length - 1; k >= 0; k--) { barrierWalls[k].t += dt; if (barrierWalls[k].t >= barrierWalls[k].life) barrierWalls.splice(k, 1); }
   for (let k = barrierPops.length - 1; k >= 0; k--) { barrierPops[k].t += dt; if (barrierPops[k].t >= BARRIER_POP_LIFE) barrierPops.splice(k, 1); }
+}
+
+// ---- 案帳 DT-716: 地走り（v3.29.0〜 土竜の群れの技だった「描いた線に沿って地面が割れる」を特殊個体へ移した。数値は dragon-weapons.js）----
+// 地割れの点は線の始めから順に時刻をずらして並べ（rift.queue）、時刻が来た点から当てる＝地割れが線をなぞって走る。
+// 割れ目の跡（rift.cracks）は走った所まで描く（render-dragon-species.js の drawMoleCracks）
+const rift = { queue: [], cracks: [] };
+function resetRift() { rift.queue.length = 0; rift.cracks.length = 0; }
+function riftCooldown() { return RIFT_COOLDOWN * Math.pow(RIFT_RATE_PER_UP, upCount("sp_rift_rate")); }
+function riftDamage() { return RIFT_DAMAGE * (1 + RIFT_DMG_PER_UP * upCount("sp_rift_dmg")) * permaBuff.specialDmg; }
+function updateRiftDragon(i, dt) {
+  boidSpecialTimer[i] = Math.min(riftCooldown(), boidSpecialTimer[i] + dt);
+}
+/** 指を離した：待ちが明けている地走りがいれば、いま描いた一筆に沿って地割れを走らせる（何体いても1本。威力が体数ぶん重なる） */
+function riftOnRelease() {
+  if (gameState !== "playing" || pathLen < 2) return;
+  const cd = riftCooldown();
+  let casters = 0;
+  for (let i = 0; i < N; i++) {
+    if (boidSpecial[i] !== SPECIAL_RIFT || boidDead[i] || boidDowned[i]) continue;
+    if (boidSpecialTimer[i] >= cd) casters++;
+  }
+  if (casters === 0) return;
+  // 線を等間隔の点に並べ直す
+  const first = pathGet(0);
+  const pts = [{ x: first.x, y: first.y }];
+  let carry = 0, len = 0, ax = first.x, ay = first.y;
+  for (let k = 1; k < pathLen; k++) {
+    const p = pathGet(k);
+    const seg = Math.hypot(p.x - ax, p.y - ay);
+    if (seg > 0) {
+      len += seg;
+      let d = RIFT_STEP - carry;
+      while (d <= seg) {
+        const t = d / seg;
+        pts.push({ x: ax + (p.x - ax) * t, y: ay + (p.y - ay) * t });
+        d += RIFT_STEP;
+      }
+      carry = seg - (d - RIFT_STEP);
+    }
+    ax = p.x; ay = p.y;
+  }
+  if (len < RIFT_MIN_STROKE) return;   // タップでは割らない（待ちも使わない）
+  for (let i = 0; i < N; i++) {
+    if (boidSpecial[i] === SPECIAL_RIFT && !boidDead[i] && !boidDowned[i] && boidSpecialTimer[i] >= cd) boidSpecialTimer[i] = 0;
+  }
+  const dmg = riftDamage() * casters * Math.min(1, RIFT_REF_LEN / len);
+  // 決まった速さで線をなぞる（長い線ほど走り切るのに時間がかかる）
+  const run = Math.max(RIFT_RUN_MIN, len / RIFT_RUN_SPEED);
+  pts.forEach((p, k) => rift.queue.push({ x: p.x, y: p.y, w: RIFT_WIDTH, dmg, t: (k / Math.max(1, pts.length - 1)) * run }));
+  rift.cracks.push({ pts, life: RIFT_CRACK_LIFE + run, w: RIFT_WIDTH, run, age: 0 });
+  triggerShake(1.4, 0.2);
+  hapticPulse(60);
+}
+/** 地割れを線の始めから順に起こす（地走りが倒れても、走り出した地割れは最後まで走る） */
+function updateRiftFissures(dt) {
+  for (let k = rift.queue.length - 1; k >= 0; k--) {
+    const q = rift.queue[k];
+    q.t -= dt;
+    if (q.t > 0) continue;
+    hitInRadius(q.x, q.y, q.w, { blast: q.dmg }, attackTargets());
+    if (fxRandom() < 0.5) spawnCollisionParticles(q.x, q.y);
+    pushGroundHeave(q.x, q.y, q.w);
+    triggerShake(0.9, 0.06);
+    rift.queue.splice(k, 1);
+  }
+  for (let k = rift.cracks.length - 1; k >= 0; k--) {
+    rift.cracks[k].life -= dt;
+    rift.cracks[k].age += dt;
+    if (rift.cracks[k].life <= 0) rift.cracks.splice(k, 1);
+  }
 }
 
 const AIM_MIN_CHARGE  = 0.12;   // これ未満の溜めでは撃たない（連打で小さい火の玉をばらまけないように）
