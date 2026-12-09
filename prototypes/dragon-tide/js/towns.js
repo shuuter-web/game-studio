@@ -361,6 +361,8 @@ const CLUSTER_REPAINT_CAP = 150;
  * 誤判定しうる）、軸並行の矩形同士の重なり判定（AABB）に修正している。
  */
 function collectOverlappingCluster(originIdx) {
+  // DT-728: 出発点の建物が名簿に無いときは何もしない（隣の建物の方は下の !n で同じように飛ばしている）
+  if (!settlements[originIdx]) return [];
   const visited = new Set([originIdx]);
   _clusterQueue.length = 0;
   _clusterQueue.push(originIdx);
@@ -497,16 +499,23 @@ function settlementFall(settlementIndex) {
   hapticPulse(80);
 
 
+  // DT-728: ここまでの間に名簿が作り直されることがある（粒の置き場が満杯で経験値がその場で入り、
+  // 竜晶の回のレベルアップから警戒度が上がると、城壁の張り直しで並びが変わる）。
+  // 受け取った番号は古いので、壊した建物そのものから番号を引き直す。
+  // 名簿から外れていたら（張り直しで外れた城壁など）、警戒度の側でレイヤーもミニマップも焼き直し済みなので描き直さない
+  const currentIndex = settlements[settlementIndex] === settlement ? settlementIndex : settlements.indexOf(settlement);
+  const stillListed = currentIndex >= 0;
+
   rebuildBuildingGrid();
   // v0.6-p4: ミニマップの建物ドットキャッシュも更新。
   // DT-718 ②: ふつうは落ちた点だけを塗り直す。ボス（地図では別に描く菱形）と、強い町（格上の街・要塞都市）の輪が消えるときだけ全部を焼き直す
   const strongTownFell = townJustSurrendered && settlement._townIndex !== undefined &&
     minimapStrongRings.some((ring) => ring.townIndex === settlement._townIndex);
   if (settlement.isBoss || strongTownFell) minimapBaseDirty = true;
-  else if (!isMovingBuilding(settlement)) queueMinimapFallenDot(settlementIndex);
+  else if (stillListed && !isMovingBuilding(settlement)) queueMinimapFallenDot(currentIndex);
 
   // 建物レイヤーを部分的に再描画（fallen状態に更新）
-  if (buildingTiledLayer && !isMovingBuilding(settlement)) {   // 動く建物はタイルに描いていない
+  if (buildingTiledLayer && stillListed && !isMovingBuilding(settlement)) {   // 動く建物はタイルに描いていない
     // v0.11.4: 密集した市街地ではクリア矩形が連鎖的に重なり合う（A⊃B⊃C…）ため、
     // 自分と直接重なる相手だけ直しても、3棟以上の巻き込みは取りこぼす。
     // 重なりが連鎖する範囲全体（連結成分）をBFSで集め、
@@ -515,7 +524,7 @@ function settlementFall(settlementIndex) {
     // v0.49: タイル化により、対象は「その棟に掛かる生成済みタイル」だけになる。
     // 未生成のタイルは触らない（後で焼かれるとき fallen 状態で描かれる）。
     // 二段階の順序はタイル内でも保たれる（全棟のクリアを終えてから全棟を描く）。
-    const affected = collectOverlappingCluster(settlementIndex).filter(s => !isMovingBuilding(s));
+    const affected = collectOverlappingCluster(currentIndex).filter(s => !isMovingBuilding(s));
     for (const s of affected) {
       const pad = settlementLayerPadding(s);
       forEachLayerTileOverlapping(buildingTiledLayer, s.wx - pad, s.wy - pad, s.wx + pad, s.wy + pad,
