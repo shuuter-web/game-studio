@@ -52,11 +52,26 @@ function drawMotherBreathFx() {
   ctx.restore();
 }
 
+// DT-730（Shooter「光線竜のように、口の前にマズルフラッシュ的な部分がありそこからブレスの線が伸びる感じに」）:
+// 炎息（火竜のブレス）の口の前に火の玉を置き、ブレスの線はその玉の芯から伸ばす。
+// 光線竜の発射点の光の玉（drawRayBolts の RAY_MUZZLE_*）と同じ作り（淡い外の玉＋明るい芯を加算で重ねる）を炎の色にしたもの。
+// 炎息は撃ち続ける攻撃なので、玉は照らしている間ずっと出し、大きさを breathTime で揺らして火のちらつきにする（乱数を使わない＝ロジックの乱数列に触れない）。
+const BREATH_MUZZLE_R        = 7;     // 口の前の火の玉の外の半径（px・体格倍率1のとき）
+const BREATH_MUZZLE_CORE     = 0.5;   // 芯の半径＝外の半径×これ
+const BREATH_MUZZLE_FLICKER  = 0.18;  // 大きさのちらつきの幅（割合）
+const BREATH_MUZZLE_SPEED    = 23;    // ちらつきの速さ（breathTime に掛ける係数）
+const BREATH_MUZZLE_OUTER_COLOR = "rgba(255, 120, 30, 0.5)";
+const BREATH_MUZZLE_CORE_COLOR  = "rgba(255, 236, 170, 0.95)";
+// 玉の位置は描いている間だけ使う作業用（毎フレーム使い回し。x, y, 半径 の3つずつ）
+const _breathMuzzleBuf = [];
+
 function drawBreathAttacks(now) {
   if (activeBreaths.length === 0) return;
 
   ctx.save();
   ctx.lineCap = "round";
+  _breathMuzzleBuf.length = 0;
+  let lastMuzzleIdx = -1, muzzleX = 0, muzzleY = 0;
 
   for (let k = 0; k < activeBreaths.length; k++) {
     const breath = activeBreaths[k];
@@ -72,10 +87,21 @@ function drawBreathAttacks(now) {
     //   （胴体・翼分離に伴い胴体画像が変わったため再計算。preview_evalで実測確認済み）。
     // 旧ベクター比率（8 / 9.62 ≈ 0.832、口先よりわずかに手前から出す意図）を踏襲し
     // 12.56 * 0.832 ≈ 10.4 → 10 に再計算。
-    const headAngle = Math.atan2(vy[bIdx], vx[bIdx]);
-    const MOUTH_OFFSET = 10;
-    const fromX = px[bIdx] + Math.cos(headAngle) * MOUTH_OFFSET;
-    const fromY = py[bIdx] + Math.sin(headAngle) * MOUTH_OFFSET;
+    // DT-730: 鼻先から火の玉の芯の半径ぶん前へ出した所を玉の中心にし（玉が顔に重ならないように）、ブレスの線はそこから伸ばす。
+    // 1匹が何本も（多重照射）照らすときも玉は1つ（activeBreaths は竜ごとに続けて積まれる）
+    if (bIdx !== lastMuzzleIdx) {
+      lastMuzzleIdx = bIdx;
+      const headAngle = Math.atan2(vy[bIdx], vx[bIdx]);
+      const MOUTH_OFFSET = 10;
+      const bodyScale = boidBodyScale(bIdx);
+      const muzzleR = BREATH_MUZZLE_R * bodyScale * (1 + BREATH_MUZZLE_FLICKER * Math.sin(breathTime * BREATH_MUZZLE_SPEED + bIdx * 1.7));
+      const fwd = (MOUTH_OFFSET + BREATH_MUZZLE_R * BREATH_MUZZLE_CORE) * bodyScale;
+      muzzleX = px[bIdx] + Math.cos(headAngle) * fwd;
+      muzzleY = py[bIdx] + Math.sin(headAngle) * fwd;
+      _breathMuzzleBuf.push(muzzleX, muzzleY, muzzleR);
+    }
+    const fromX = muzzleX;
+    const fromY = muzzleY;
     const toX   = breath.targetWx;
     const toY   = breath.targetWy;
 
@@ -137,6 +163,26 @@ function drawBreathAttacks(now) {
     ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
     ctx.beginPath();
     ctx.arc(toX, toY, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // DT-730: 口の前の火の玉（線の根元の上に加算で重ねる）。数百匹ぶんを外の玉・芯でそれぞれ1回にまとめて塗る（重さを増やさないため）
+  if (_breathMuzzleBuf.length > 0) {
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = BREATH_MUZZLE_OUTER_COLOR;
+    ctx.beginPath();
+    for (let m = 0; m < _breathMuzzleBuf.length; m += 3) {
+      ctx.moveTo(_breathMuzzleBuf[m] + _breathMuzzleBuf[m + 2], _breathMuzzleBuf[m + 1]);
+      ctx.arc(_breathMuzzleBuf[m], _breathMuzzleBuf[m + 1], _breathMuzzleBuf[m + 2], 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.fillStyle = BREATH_MUZZLE_CORE_COLOR;
+    ctx.beginPath();
+    for (let m = 0; m < _breathMuzzleBuf.length; m += 3) {
+      const coreR = _breathMuzzleBuf[m + 2] * BREATH_MUZZLE_CORE;
+      ctx.moveTo(_breathMuzzleBuf[m] + coreR, _breathMuzzleBuf[m + 1]);
+      ctx.arc(_breathMuzzleBuf[m], _breathMuzzleBuf[m + 1], coreR, 0, Math.PI * 2);
+    }
     ctx.fill();
   }
 
