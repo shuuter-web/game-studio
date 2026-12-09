@@ -172,6 +172,7 @@ function tick() {
   updateGfxAuto(dtMs);   // v3.224.0（DT-066）: 重さが続いたら見た目だけの演出を減らす
   updateRunIntroZoom(dt);   // v3.300.0（案帳 DT-692）: ランの始めの寄り（見た目だけ・実時間）
   updateCapitalFallFx(dt);  // 案帳 DT-713: 首都陥落の衝撃の輪・見出し・カメラの寄り（見た目だけ・実時間）
+  updateBossHud(dt);        // 案帳 DT-722: 首都の名前の見出し・下の体力バー（見た目だけ・実時間）
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   render(now);

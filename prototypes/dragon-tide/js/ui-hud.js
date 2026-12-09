@@ -210,7 +210,8 @@ function updateHUDBuildings() {
   const needTier = isFinalTier() ? Infinity : townsLeftForNextTier();
   const needTowns = needTier;
   const wardN = sanctuaryShrines.length > 0 ? sanctuaryShrinesAlive() : 0;
-  hudBuildings.textContent = "BOSS " + hpPct + "% | " + smallRemaining + "/" + smallTotal +
+  // 案帳 DT-722: 画面の下に首都の体力バーを出している間は、同じ体力をここに重ねて出さない
+  hudBuildings.textContent = (bossBarShown ? "" : "BOSS " + hpPct + "% | ") + smallRemaining + "/" + smallTotal +
     (wardN > 0 ? " | " + STRINGS.wardHud(wardN) : "");   // v1.4.0: 聖地の結界（v3.43.0: 「街あと」はゲージに置き換えた）
   void needTowns;
   updateTierGauge();

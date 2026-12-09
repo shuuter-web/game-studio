@@ -169,6 +169,10 @@ const STRINGS = {
     "人間はまたいつか、卵に手を伸ばすだろう。そのときは{dragon}もまた、何度でも戻ってくる。",
   // 名前の無い建物（役割も時代兵器も持たないもの）の呼び名
   attackerHouse: "民家", attackerTownBuilding: "町の建物", attackerLargeBuilding: "大型の建物",
+  // 案帳 DT-722: 首都の名前（見出し・体力バー）。並びは shapeNames と同じ。空の地域は国の名前を出す
+  bossTitles: ["", "", "", "", "", "宇宙港", "司令列車", "巨大樹", "高層ビル", "プリズム塔", "王城", "石の大巨人",
+               "天空城", "蛇神の神殿", "剣鬼", "大笠茸", "火薬庫の城", "女王花", "城ヤドカリ", "大きな炉"],
+  bossIntroKicker: "首都",
   attackerCapital: "首都", attackerRailBoss: "司令列車", attackerSwordBoss: "剣鬼", attackerMushBoss: "大笠茸", bombPowderBlast: "💥 誘爆！", attackerQueenFlower: "女王花", attackerCrabBoss: "城ヤドカリ", flowerSwallowed: (n) => `🌺 ${n}匹 飲まれた`, mushBossRain: "胞子の雨", mushBossThread: "菌糸の線", attackerBossNova: "反発衝撃波",
   // v3.16.0: 警戒度ラッシュ（{egg} は storyEgg で竜卵／星卵に置き換える）
   trNames: {
@@ -929,6 +933,9 @@ const STRINGS_EN = {
     `The ${speciesName} flock returned to the sky, holding the {egg}s they had taken back. ` +
     "Someday humans will reach for the eggs again. When they do, {dragon} will return, again and again.",
   attackerHouse: "House", attackerTownBuilding: "Town building", attackerLargeBuilding: "Large building",
+  bossTitles: ["", "", "", "", "", "Spaceport", "Command Train", "Great Tree", "Skyscraper", "Prism Tower", "Royal Castle", "Stone Colossus",
+               "Sky Castle", "Serpent God's Temple", "Sword Demon", "Great Cap", "Powder Keep", "Queen Flower", "Castle Crab", "Great Furnace"],
+  bossIntroKicker: "CAPITAL",
   attackerCapital: "Capital", attackerRailBoss: "Command Train", attackerSwordBoss: "Sword Demon", attackerMushBoss: "Great Cap", bombPowderBlast: "💥 Chain blast!", attackerQueenFlower: "Queen Flower", attackerCrabBoss: "Castle Crab", flowerSwallowed: (n) => `🌺 ${n} swallowed`, mushBossRain: "Spore rain", mushBossThread: "Mycelium thread", attackerBossNova: "Repulse shockwave",
   trNames: {
     haste: "Frenzy", siege: "Great Siege", horde: "Swarming Horde", wind: "Gale", meteor: "Meteor Shower",

@@ -199,6 +199,7 @@ function render(now) {
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
   if (!autoplayHidesUi()) drawTouchRing();
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
+  drawBossIntroBanner();     // 案帳 DT-722: 首都が画面に入ったときの名前の見出し
   drawCapitalFallBanner();   // 案帳 DT-713: 「首都陥落」の見出し（閃光の下）
   drawFlash();
 }
