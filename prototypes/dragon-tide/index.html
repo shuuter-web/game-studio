@@ -1276,6 +1276,11 @@
   #world-map-overlay .cell { cursor: pointer; }
   @keyframes wm-flash { 0% { filter: brightness(1.9) saturate(1.4); } 100% { filter: none; } }
   #world-map-overlay .flash { animation: wm-flash 1.8s ease-out 1; }
+  /* v3.347.0（DT-727 手直し）: この回に呑まれた国が隣の国に溶けて消え、呑んだ国の名前と縁取りがその後に出る（秒は run-world-map.js の LOOK.absorb*。style で渡す） */
+  @keyframes wm-absorb { 0% { opacity: 1; filter: none; } 30% { opacity: 1; filter: brightness(1.5) saturate(1.3); } 100% { opacity: 0; filter: none; } }
+  #world-map-overlay .absorbed { animation: wm-absorb 1.4s ease-in both; }
+  @keyframes wm-appear { 0% { opacity: 0; } 100% { opacity: 1; } }
+  #world-map-overlay .absorb-after { animation: wm-appear 0.5s ease-out both; }
   @keyframes wm-dash { to { stroke-dashoffset: -18; } }
   #world-map-overlay .choosable { animation: wm-dash 1.2s linear infinite; }
   @keyframes wm-flicker { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.45; } }
