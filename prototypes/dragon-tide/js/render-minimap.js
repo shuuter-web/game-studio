@@ -87,6 +87,7 @@ let minimapBaseDirty  = true;
 // （settlements の並び順は地形生成の都合で決まるので、ボスが最後とは限らない）。
 // 全建物走査は基底の焼き直しでしか行わないので、その時にボスの位置を控えておく。
 let minimapBosses = [];
+const minimapStrongRings = [];   // DT-718: 強い町の輪（{ meta, townIndex }）。下絵を焼くときに集める
 
 function rebuildMinimapBase() {
   if (!minimapBaseCanvas) {
@@ -96,8 +97,21 @@ function rebuildMinimapBase() {
     minimapBaseCanvas.height = Math.round(MINIMAP_H * minimapPixelRatio);
     minimapBaseCtx = minimapBaseCanvas.getContext("2d");
   }
-  const minimapCtx = minimapBaseCtx;
-  minimapCtx.setTransform(minimapPixelRatio, 0, 0, minimapPixelRatio, 0, 0);
+  minimapBaseCtx.setTransform(minimapPixelRatio, 0, 0, minimapPixelRatio, 0, 0);
+  const bosses = [];
+  minimapStrongRings.length = 0;
+  paintMinimapBase(minimapBaseCtx, null, bosses);
+  minimapBosses = bosses;
+  minimapBaseDirty = false;
+  minimapFallenQueue.length = 0;   // 全部を焼き直したので、差分で塗る分は要らない
+}
+
+/**
+ * 地図の下絵を描く。dotIndices が null なら全部の建物を描いて、ボスの位置（bosses）と強い町の輪（minimapStrongRings）を集める。
+ * DT-718 ②: dotIndices を渡すと、建物の点はその番号（小さい順＝全部を描くときと同じ重なり順）だけを描く。
+ * 差分で塗るときは、落ちた点のまわりに切り抜き（clip）を掛けてからこれを呼ぶので、切り抜きの中は全部を焼き直したのと同じ絵になる
+ */
+function paintMinimapBase(minimapCtx, dotIndices, bosses) {
   const stageConfig = STAGE_CONFIGS[currentStage];
   minimapCtx.fillStyle = stageBgColor(stageConfig);
   minimapCtx.fillRect(0, 0, MINIMAP_W, MINIMAP_H);
@@ -126,36 +140,38 @@ function rebuildMinimapBase() {
     minimapCtx.restore();
   }
 
-  const bosses = [];
-  for (let s = 0; s < settlements.length; s++) {
-    const settlement = settlements[s];
+  const count = dotIndices ? dotIndices.length : settlements.length;
+  for (let k = 0; k < count; k++) {
+    const settlement = settlements[dotIndices ? dotIndices[k] : k];
     if (isMovingBuilding(settlement)) continue;   // 動く建物は drawMinimap が毎フレーム描く
     const mx = settlement.wx * scaleX;
     const my = settlement.wy * scaleY;
 
     if (settlement.isBoss) {
       // v0.99.5: ここでは描かない。位置を控えて drawMinimap で最前面に描く。
-      bosses.push({ mx, my, fallen: !!settlement.fallen });
+      if (bosses) bosses.push({ mx, my, fallen: !!settlement.fallen });
     } else {
       // 通常建物
       // v0.49: ワールドが広がるとドットが相対的に太くなって町が潰れるため、
       // 基準ワールド（4800×3600 / ミニマップ80×60）との比で縮める。
-      const dotR = MINIMAP_DOT_SCALE *
-        (settlement.size === "large" ? 3 : (settlement.size === "medium" ? 2 : (settlement.size === "tiny" ? 1.0 : 1.5)));
       minimapCtx.fillStyle = settlement.fallen ? MINIMAP_FALLEN_COLOR : MINIMAP_ENEMY_COLOR;
       minimapCtx.beginPath();
-      minimapCtx.arc(mx, my, dotR, 0, Math.PI * 2);
+      minimapCtx.arc(mx, my, minimapDotRadius(settlement), 0, Math.PI * 2);
       minimapCtx.fill();
     }
   }
 
   // 案帳 DT-499: 強い町（格上の街＝破線・要塞都市＝実線）を暗い赤の輪で囲む。陥落した町は外す
+  if (!dotIndices) {
+    for (let s = 0; s < settlements.length; s++) {
+      const meta = settlements[s]._townMeta;
+      if (meta && (meta._advanced || meta._fortified)) minimapStrongRings.push({ meta, townIndex: settlements[s]._townIndex });
+    }
+  }
   minimapCtx.save();
   minimapCtx.strokeStyle = MINIMAP_STRONG_TOWN_COLOR;
-  for (let s = 0; s < settlements.length; s++) {
-    const meta = settlements[s]._townMeta;
-    if (!meta || !(meta._advanced || meta._fortified)) continue;
-    const st = townStats.get(settlements[s]._townIndex);
+  for (const { meta, townIndex } of minimapStrongRings) {
+    const st = townStats.get(townIndex);
     if (st && st.surrendered) continue;
     const r = Math.max(MINIMAP_STRONG_TOWN_MIN_R, (meta.maxExtent ?? meta.townR ?? 200) * scaleX) + 1;
     minimapCtx.lineWidth = meta._fortified ? 2.0 : 1.4;
@@ -165,9 +181,69 @@ function rebuildMinimapBase() {
     minimapCtx.stroke();
   }
   minimapCtx.restore();
+}
 
-  minimapBosses = bosses;
-  minimapBaseDirty = false;
+// 案帳 DT-718 ②: 建物が1棟落ちるたびに地図の下絵を全部（約9,500〜13,500棟）焼き直すと1回15〜17msかかり、
+// 終盤は建物が次々落ちるので最短0.12秒ごとに引っかかっていた。落ちた建物の点のまわりの小さな四角だけを塗り直す。
+// 四角に切り抜きを掛けて、下地・島・浜・線路・四角に掛かる建物の点（番号の順）・強い町の輪を描き直すので、
+// 四角の中は全部を焼き直したのと同じ絵になる（点の縁のにじみも残らない）。見た目だけでゲームの状態には触らない。
+// ボスが落ちたとき・強い町の輪が消えるとき・ステージが変わったときは今までどおり全部を焼き直す（minimapBaseDirty）。
+const minimapFallenQueue = [];   // 落ちた建物の { index, settlement }（次の drawMinimap でまとめて塗る）
+const _minimapNearBuf = [];
+const MINIMAP_FALLEN_QUEUE_MAX = 400;   // これより多く溜まったら差分をやめて全部を焼き直す（溜まり続けないための上限）
+// 点の半径の上限（大きい建物 3 × MINIMAP_DOT_SCALE）を世界の長さにしたもの＝基準ワールド 4800px をミニマップ 80px で描いた比の 3 倍
+const MINIMAP_DOT_MAX_WORLD_R = 3 * 4800 / 80;
+const MINIMAP_PATCH_MARGIN = 1;   // 塗り直す四角を点の外へ広げる幅（ミニマップ px。縁のにじみの分）
+
+function minimapDotRadius(settlement) {
+  return MINIMAP_DOT_SCALE *
+    (settlement.size === "large" ? 3 : (settlement.size === "medium" ? 2 : (settlement.size === "tiny" ? 1.0 : 1.5)));
+}
+
+/** 建物が落ちたときに呼ぶ。下絵を全部焼き直す代わりに、その点だけを次の描画で塗り直す */
+function queueMinimapFallenDot(settlementIndex) {
+  if (minimapBaseDirty || !minimapBaseCanvas) return;   // どうせ全部を焼き直す
+  // 地図を描かずに回している間（ヘッドレスの道具など）に溜まり続けないよう、多すぎたら全部を焼き直す方に切り替える
+  if (minimapFallenQueue.length >= MINIMAP_FALLEN_QUEUE_MAX) { minimapBaseDirty = true; minimapFallenQueue.length = 0; return; }
+  minimapFallenQueue.push({ index: settlementIndex, settlement: settlements[settlementIndex] });
+}
+
+function applyMinimapFallenDots() {
+  if (minimapFallenQueue.length === 0) return;
+  const c = minimapBaseCtx;
+  const ratio = minimapPixelRatio;
+  const scaleX = MINIMAP_W / WORLD_W;
+  const scaleY = MINIMAP_H / WORLD_H;
+  const dotIndexSet = new Set();
+  const rects = [];
+  for (const { index, settlement } of minimapFallenQueue) {
+    if (settlements[index] !== settlement) { minimapBaseDirty = true; minimapFallenQueue.length = 0; return; }   // 並びが変わった（念のため）：全部を焼き直す
+    // 塗り直す四角（画素の境目にそろえる。そろえないと四角の縁が半分だけ塗られてにじむ）
+    const half = minimapDotRadius(settlement) + MINIMAP_PATCH_MARGIN;
+    const mx = settlement.wx * scaleX, my = settlement.wy * scaleY;
+    const x0 = Math.floor((mx - half) * ratio), y0 = Math.floor((my - half) * ratio);
+    const x1 = Math.ceil((mx + half) * ratio), y1 = Math.ceil((my + half) * ratio);
+    rects.push(x0, y0, x1 - x0, y1 - y0);
+    // 四角に掛かりうる建物の点（点の半径の上限＋四角の半分の範囲）
+    const reachWorld = MINIMAP_DOT_MAX_WORLD_R + half / scaleX;
+    buildingGridQueryRadius(settlement.wx, settlement.wy, Math.ceil(reachWorld / BUILDING_GRID_CELL), _minimapNearBuf);
+    for (const j of _minimapNearBuf) {
+      const other = settlements[j];
+      if (!other || isMovingBuilding(other)) continue;
+      const reach = half + minimapDotRadius(other) + 1;
+      if (Math.abs(other.wx * scaleX - mx) < reach && Math.abs(other.wy * scaleY - my) < reach) dotIndexSet.add(j);
+    }
+  }
+  minimapFallenQueue.length = 0;
+  const dotIndices = [...dotIndexSet].sort((a, b) => a - b);
+  c.save();
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.beginPath();
+  for (let i = 0; i < rects.length; i += 4) c.rect(rects[i], rects[i + 1], rects[i + 2], rects[i + 3]);
+  c.clip();
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  paintMinimapBase(c, dotIndices, null);
+  c.restore();
 }
 
 /**
@@ -289,6 +365,9 @@ function drawMinimap() {
       (minimapBaseDirty && nowMs - minimapBaseLastBuilt >= MINIMAP_REBUILD_INTERVAL_MS)) {
     rebuildMinimapBase();
     minimapBaseLastBuilt = nowMs;
+  } else if (!minimapBaseDirty) {
+    applyMinimapFallenDots();   // DT-718 ②: 落ちた建物の点だけ塗り直す
+    if (minimapBaseDirty) { rebuildMinimapBase(); minimapBaseLastBuilt = nowMs; }
   }
   // 基底は表と同じ画素数なので、拡大を外して画素どおりに写す。その後は CSS px の座標で描けるよう比で拡大する
   minimapCtx.setTransform(1, 0, 0, 1, 0, 0);

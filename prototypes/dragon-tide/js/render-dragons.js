@@ -210,6 +210,38 @@ function overflowShadedSprites(sprites) {
   overflowShadeCache.set(sprites, out);
   return out;
 }
+// 案帳 DT-718 ①a: 上限超えの竜は、ふつうの竜の絵（66px×画素比×細かさ）を 0.5〜0.75 倍に縮めて毎回描いていた。
+// 最大350匹を毎フレーム縮めて貼るのが描画の重さの約4分の1（荒地の終盤）だったので、縮めた大きさの絵を先に焼いておいて貼る。
+// 焼く大きさは 2^(1/4) 刻みに丸め（カメラの寄り引きで毎フレーム焼き直さないため）、描くときに縮める分は最大で約2割に収まる。
+// 描く位置・大きさ（-halfLogical〜DRAGON_SPRITE_LOGICAL）は今までどおりで、元の絵の画素数だけが減る。見た目だけで乱数・状態には触らない
+const OVERFLOW_BAKE_STEPS_PER_OCTAVE = 4;    // 焼く大きさの刻み（1オクターブ＝半分の大きさを何段に分けるか）
+const OVERFLOW_BAKE_MIN_RATIO        = 0.9;  // 描く大きさが元の絵のこれ以上なら焼かずに元の絵を使う
+const OVERFLOW_BAKE_CACHE_MAX        = 12;   // 1つの絵の列あたりに覚えておく大きさの数（超えたら古いものから捨てる）
+const overflowScaledCache = new WeakMap();
+function overflowScaledSprites(shaded, drawPx) {
+  const srcPx = shaded[0].width;
+  const ratio = drawPx / srcPx;
+  if (!(ratio > 0) || ratio >= OVERFLOW_BAKE_MIN_RATIO) return shaded;
+  const step = Math.ceil(Math.log2(ratio) * OVERFLOW_BAKE_STEPS_PER_OCTAVE) / OVERFLOW_BAKE_STEPS_PER_OCTAVE;
+  const px = Math.max(1, Math.round(srcPx * Math.pow(2, step)));
+  if (px >= srcPx) return shaded;
+  let bySize = overflowScaledCache.get(shaded);
+  if (!bySize) { bySize = new Map(); overflowScaledCache.set(shaded, bySize); }
+  let out = bySize.get(px);
+  if (out) return out;
+  out = shaded.map(src => {
+    const c = document.createElement("canvas");
+    c.width = px; c.height = px;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(src, 0, 0, src.width, src.height, 0, 0, px, px);
+    return c;
+  });
+  if (bySize.size >= OVERFLOW_BAKE_CACHE_MAX) bySize.delete(bySize.keys().next().value);
+  bySize.set(px, out);
+  return out;
+}
 function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody, sparkle, turretArt = null) {
   if (N < 2) return;
   const count = Math.min(flockOverflow, OVERFLOW_DRAW_MAX);
@@ -240,6 +272,10 @@ function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody,
   const sideW = spread * OVERFLOW_SIDE_MULT;
   const hx = overflowHeadX, hy = overflowHeadY;
   const shaded = overflowShadedSprites(sprites);
+  // DT-718 ①a: 大きさ3段階ごとに、いまの画面の画素で描く大きさに縮めて焼いた絵を引く
+  const view = ctx.getTransform();
+  const viewPxScale = Math.hypot(view.a, view.b);
+  const scaledBySize = OVERFLOW_SIZES.map(size => overflowScaledSprites(shaded, DRAGON_SPRITE_LOGICAL * evoScale * size * viewPxScale));
   const tailPaths = tailBody ? OVERFLOW_SIZES.map(() => new Path2D()) : null;   // 尻尾の無い竜種（円盤）は null
   ctx.save();
   ctx.globalAlpha = OVERFLOW_ALPHA;
@@ -276,7 +312,8 @@ function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody,
     ctx.translate(wx, wy);
     ctx.rotate(angle);
     ctx.scale(sc, sc);
-    ctx.drawImage(shaded[frameIdx], 0, 0, shaded[frameIdx].width, shaded[frameIdx].height, -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
+    const art = scaledBySize[sizeIdx][frameIdx];
+    ctx.drawImage(art, 0, 0, art.width, art.height, -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
     // v3.188.0（DT-609）: 宝石のきらめき。付いていく竜と向きは同じだが、組の番号 k と位置で光る面がずれるので一斉には光らない。
     // 絵に重ねた暗さのぶんきらめきも弱める（遠くの竜が本物より明るく光らないように）
     if (sparkle) {

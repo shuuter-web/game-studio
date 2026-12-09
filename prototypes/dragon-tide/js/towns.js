@@ -498,7 +498,12 @@ function settlementFall(settlementIndex) {
 
 
   rebuildBuildingGrid();
-  minimapBaseDirty = true;  // v0.6-p4: ミニマップの建物ドットキャッシュも更新
+  // v0.6-p4: ミニマップの建物ドットキャッシュも更新。
+  // DT-718 ②: ふつうは落ちた点だけを塗り直す。ボス（地図では別に描く菱形）と、強い町（格上の街・要塞都市）の輪が消えるときだけ全部を焼き直す
+  const strongTownFell = townJustSurrendered && settlement._townIndex !== undefined &&
+    minimapStrongRings.some((ring) => ring.townIndex === settlement._townIndex);
+  if (settlement.isBoss || strongTownFell) minimapBaseDirty = true;
+  else if (!isMovingBuilding(settlement)) queueMinimapFallenDot(settlementIndex);
 
   // 建物レイヤーを部分的に再描画（fallen状態に更新）
   if (buildingTiledLayer && !isMovingBuilding(settlement)) {   // 動く建物はタイルに描いていない
