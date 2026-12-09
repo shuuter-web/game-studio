@@ -229,17 +229,12 @@ const STRINGS = {
   attack: "ここの卵を取り戻す",
   notChoosable: "まだ取り戻しに行けない",
   guide: {
-    start: "最初のステージ（竜の卵を奪った国）を落とした後の地図です。白い点線で囲まれた国から、次に卵を取り戻しに行く国を選んでください。★の少ない国ほど易しく、そのかわりほかの国が併合されてランが短くなります。",
-    pick: "白い点線で囲まれた国から、次に卵を取り戻しに行く国を選んでください。★の少ない国ほど易しく、そのかわりほかの国が併合されてランが短くなります。",
+    start: "最初のステージ（竜の卵を奪った国）を落とした後の地図です。白い点線で囲まれた国から、次に卵を取り戻しに行く国を選んでください。",
+    pick: "白い点線で囲まれた国から、次に卵を取り戻しに行く国を選んでください。",
     locked: "この国の卵はまだ取り戻しに行けません。竜のいる廃墟に接している国（白い点線）から選んでください。",
     selected: "「ここの卵を取り戻す」でステージが始まります。",
   },
   again: "もう一度この世界を",
-  // v3.345.0（案帳 DT-727）: 攻めた国の難しさの段で、残った国がいくつ併合されるか（＝ランの長さ）を、国のカードと案内に出す
-  // unites: 併合される国の数（WORLD_RULES.unitesByStep）、left: 今の国の数
-  choiceEffect: (unites) => unites === 0 ? "ここを攻めても、ほかの国は併合されない（ランが長く続く）"
-    : `ここを攻めると、ほかの国が${unites}つ隣に併合される（ランが${unites}ステージ短くなる）`,
-  nationsLeft: (left) => `残りの国：${left}`,
 };
 
 
@@ -249,14 +244,11 @@ const WORLD_STRINGS_EN = {
   attack: "Take back the eggs here",
   notChoosable: "Out of reach for now",
   guide: {
-    start: "This is the map after the first stage (the nation that stole the dragon eggs). Pick a nation inside a white dotted line to take back its eggs next. Fewer ★ means easier, but other nations get annexed and the run gets shorter.",
-    pick: "Pick a nation inside a white dotted line to take back its eggs next. Fewer ★ means easier, but other nations get annexed and the run gets shorter.",
+    start: "This is the map after the first stage (the nation that stole the dragon eggs). Pick a nation inside a white dotted line to take back its eggs next.",
+    pick: "Pick a nation inside a white dotted line to take back its eggs next.",
     locked: "You can't reach this nation's eggs yet. Pick one that borders a ruin where the dragons are (white dotted line).",
     selected: "Tap \"Take back the eggs here\" to start the stage.",
   },
-  choiceEffect: (unites) => unites === 0 ? "No other nation will be annexed (the run goes on longer)."
-    : `${unites} other nation${unites > 1 ? "s" : ""} will be annexed by a neighbor (the run gets ${unites} stage${unites > 1 ? "s" : ""} shorter).`,
-  nationsLeft: (left) => `Nations left: ${left}`,
   eraLore: {
     continent: [
       "They bury {egg}s in their fields so the harvest never fails.",
@@ -623,7 +615,7 @@ const WORLD_RULES = {
   // 8回目：既定を差2に（8区画では差1だと併合が1ランに約2.4回・5〜6ステージで、前の8区画の版（約1回・7ステージ前後）より縮むため。
   // 差2は約0.8回・6〜8ステージで、前の広がり方に近い）
   // v3.187.0（DT-610 手直し）: 時代の上限の1つずれを直した後（2ステージ目＝時代 II）は、差2で約1.3回・6ステージ42%・7ステージ44%・8ステージ14%
-  // v3.345.0（案帳 DT-727）: 時代の差での併合（mergeEraGap）はやめた。併合は攻めた国の難しさの段で決める（下の unitesByStep）
+  // v3.347.0（案帳 DT-727）: 時代の差での併合（mergeEraGap）はやめた。併合は攻めた国の難しさの段で決める（下の unitesByStep）
   eraAheadOfTurn: 1,        // 1区画の国の時代は「滅ぼした数 +1」を超えない
   // 大きくなった国は首都だけでなく時代（難しさ）も上がる（11/22 4回目の手直し）：
   // 国土が増えた回は 時代 +1。上限も区画1つにつき +1（最大 +2）だけ先へ行ける
@@ -634,7 +626,7 @@ const WORLD_RULES = {
   eggEra: 1,
   minChangeSources: 3,      // 8回目：変わる元の地域を、8区画のうち少なくともこの数は引く（変わる地域が出ない世界を減らす）
   vertexJitter: 7,          // 8回目：ひな形の頂点をシードで揺らす幅
-  // v3.345.0（案帳 DT-727・12/9 Shooter「選択可能な地域ごとに難易度差を」「最低難易度を選び続けたら4ステージ、高難易度なら最大8ステージ」）:
+  // v3.347.0（案帳 DT-727・12/9 Shooter「選択可能な地域ごとに難易度差を」「最低難易度を選び続けたら4ステージ、高難易度なら最大8ステージ」）:
   // 2ステージ目からは、選べる国の難しさ（時代＝★）を「何ステージ目か ＋ 段」にそろえる。段は弱い国から 0（最低）・1・2（最高）。
   // 選べる国が2つなら 0 と 2、3つ以上なら弱い国が 0・強い国が 2・残りが 1（どのステージでも最低の★が必ず1つある）
   choiceStepMax: 2,
@@ -675,6 +667,9 @@ const LOOK = {
   wobblePerLength: 0.14,    // 8回目：短い辺は揺れを小さく（地峡などの短い海岸が乱れないように）
   labelSize: 10.5, titleSize: 13,
   coastFractalLevels: 2, coastRoughness: 0.32,   // 9回目：海岸の細かな入り組み（揺れた折れ線の各区間をさらに2回割る）
+  // v3.347.0（DT-727 手直し）: 呑まれた国が隣に溶ける動き。地図を開いてから消え始めるまでの秒（前の姿を一度見せるため）・2つ目を遅らせる秒・消えるのにかかる秒・
+  // 呑んだ国の名前と白い点線が溶け終わってから出てくるのにかかる秒
+  absorbDelay: 0.9, absorbStagger: 1.3, absorbSeconds: 1.4, absorbAppearSeconds: 0.5,
 };
 
 // ---------------------------------------------------------------
@@ -882,7 +877,7 @@ function createWorld(seed) {
   buildGeometry(seed);
   const state = {
     seed, turn: 1, regions: [], cellOwner: [], burned: new Set(), burnedNames: [], usedRegions: new Set(),
-    history: [], route: [], unclaimed: [], merges: 0, specials: 0, done: false, flashIds: new Set(), eggRegionId: null, eggRegion: null, lastBurnedCell: null,
+    history: [], route: [], unclaimed: [], merges: 0, specials: 0, done: false, flashIds: new Set(), lastMerges: [], eggRegionId: null, eggRegion: null, lastBurnedCell: null,
     ruinTurn: [],
   };
   rollLayout(seed).forEach((entry, cellIndex) => {
@@ -947,6 +942,7 @@ function destroyRegion(regionId) {
   if (!region || !choosableIds().has(regionId)) return;
   const playedTurn = world.turn;
   world.flashIds = new Set();
+  world.lastMerges = [];
   // 廃墟は竜のいる1区画だけ（11/22 4回目の手直し）。
   // 竜のいる区画は、滅ぼした国の区画のうち「前に竜がいた区画の隣」（11/22 5回目の手直し）。
   // 首都の区画はゲームに絡まない便宜上の区画なので、そこへ移すと竜が飛んだように見えるため。
@@ -987,7 +983,7 @@ function unitesForEra(era, stageNumber) {
 }
 
 /**
- * v3.345.0（案帳 DT-727）: stageNumber ステージ目に選べる国の難しさを決める。
+ * v3.347.0（案帳 DT-727）: stageNumber ステージ目に選べる国の難しさを決める。
  * 選べる国を弱い順（時代→国土→区画の番号）に並べ、いちばん弱い国を段 0（★＝何ステージ目か）、いちばん強い国を最高の段、残りを中の段にする。
  * 前の回に高い段だった国は時代が高いまま残るので、たいてい次の回も高い段になる（段がころころ入れ替わらない）。
  * 選べない国も、何ステージ目かの★を下回らないようにだけそろえる（地図で見たときに★が今のステージより低い国を出さない）
@@ -1063,7 +1059,7 @@ function advanceWorldClock(playedTurn, burnedRegion, unites) {
   // 国土が増えた国は 時代 +1（廃墟を取った国も。1回に +1 まで）
   grewThisTurn.forEach((id) => raiseEra(regionById(id)));
 
-  // 併合：v3.345.0（案帳 DT-727）から、時代の差ではなく、攻めた国の難しさの段で決めた数（unites）だけ必ず起きる。
+  // 併合：v3.347.0（案帳 DT-727）から、時代の差ではなく、攻めた国の難しさの段で決めた数（unites）だけ必ず起きる。
   // 呑むのは強い国（時代が高い→国土が広い）、呑まれるのはその隣の弱い国。時代の差のいちばん大きい組から。
   // この回に生まれたばかりの特殊な地域は、地図に一度も出ないまま消えないよう、なるべく呑む側にも呑まれる側にもしない（ほかに組が無ければ使う）。
   // 隣どうしの組が無いとき（廃墟を挟んで離れているなど）は、離れた国どうしでも呑む（ランの長さを必ず決まった数にするため）
@@ -1084,6 +1080,8 @@ function advanceWorldClock(playedTurn, burnedRegion, unites) {
     }
     const [big, small] = orderPairs(pairs)[0];
     const bigEraBeforeMerge = big.era;
+    // v3.347.0（案帳 DT-727 手直し）: 呑まれる前の姿を覚えておき、次に地図を開いたときに隣へ溶けていく動きで見せる（国が減る＝ランが短くなるのを見せる）
+    world.lastMerges.push({ region: small.region, era: small.era, cells: small.cells.slice(), capitalCell: small.capitalCell, intoId: big.id });
     small.cells.forEach((c) => { world.cellOwner[c] = big.id; });
     big.absorbedRealms += 1 + small.absorbedRealms;
     big.cells = big.cells.concat(small.cells);
@@ -1507,14 +1505,20 @@ function renderMap() {
   });
 
   // 選べる地域：白い点線で縁取り、ほんのり明るく
+  // この回に国を呑んだ国は、名前と白い点線を溶け終わってから出す（初めから合わさった形の縁取りと名前が出ていると、溶ける前に結果が見えてしまうため）
+  const intoIds = animateChanges ? new Set((world.lastMerges || []).map((m) => m.intoId)) : new Set();
+  const appearStyle = intoIds.size === 0 ? "" : ` class="absorb-after" style="animation-delay:${absorbEndSeconds().toFixed(2)}s;animation-duration:${LOOK.absorbAppearSeconds}s"`;
+  const appearOpen = (regionId) => intoIds.has(regionId) ? `<g${appearStyle}>` : "<g>";
   const outerEdgesOf = (regionId) => EDGES.filter((edge) => edge.cells.filter((c) => world.cellOwner[c] === regionId).length === 1
     || (edge.cells.length === 1 && world.cellOwner[edge.cells[0]] === regionId));
   world.regions.forEach((region) => {
     if (!choosable.has(region.id)) return;
+    svg += appearOpen(region.id);
     region.cells.forEach((c) => { svg += `<path d="${pathOf(CELL_OUTLINES[c], true)}" fill="#fff6dc" fill-opacity="0.16" pointer-events="none"/>`; });
     outerEdgesOf(region.id).forEach((edge) => {
       svg += `<path class="choosable" d="${pathOf(EDGE_LINES.get(edge.key), false)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="5 4" stroke-linecap="round" pointer-events="none"/>`;
     });
+    svg += `</g>`;
   });
   // 選んでいる地域は金の縁取り
   const selected = selectedRegionId !== null ? regionById(selectedRegionId) : null;
@@ -1527,6 +1531,8 @@ function renderMap() {
     svg += `<path d="${pathOf(CELL_OUTLINES[selectedBurnedCell], true)}" fill="none" stroke="#ffd36b" stroke-width="2" pointer-events="none"/>`;
   }
 
+  if (animateChanges) svg += absorbedLayer();
+
   // 街並み・首都・地名
   // 地名は攻められる国にだけ書く（選べない国の名前は地図に出さない。11/22 手直し）
   world.regions.forEach((region) => {
@@ -1535,10 +1541,11 @@ function renderMap() {
     const [lx, ly] = region.cells.length > 1 ? regionCenter(region) : CELL_CENTERS[region.capitalCell];
     const labelY = region.cells.length > 1 && Math.abs(ly - CELL_CENTERS[region.capitalCell][1]) > 20 ? ly : CELL_CENTERS[region.capitalCell][1] - 13;
     const light = region.region === "asteroids";
+    svg += appearOpen(region.id);
     svg += `<text x="${lx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="${LOOK.labelSize}" font-weight="800" letter-spacing="1"
       fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${STRINGS.mapLabels[region.region]}<tspan fill="${light ? "#ffb0a0" : "#b8321f"}" letter-spacing="0"> ★${region.era}</tspan></text>`;
-    // v3.345.0（案帳 DT-727）: 選べる国どうしの難しさを地図だけで見比べられるよう、地名の横に★の数を出す（下に出すと首都の印に重なるため横）
-    svg += `</g>`;
+    // v3.347.0（案帳 DT-727）: 選べる国どうしの難しさを地図だけで見比べられるよう、地名の横に★の数を出す（下に出すと首都の印に重なるため横）
+    svg += `</g></g>`;
   });
 
   svg += flockMarks();
@@ -1546,10 +1553,46 @@ function renderMap() {
   mapElement.innerHTML = svg;
 }
 
+// v3.347.0（案帳 DT-727 手直し・12/9 Shooter「地域が併合されることで、ステージが減っていることを見せれば十分」）:
+// この回に呑まれた国を、呑まれる前の色・街並み・国境・名前で上に重ねて描き、少し待ってから消していく（下の呑んだ国の色が現れる＝隣の国に溶ける）。
+// 2つ呑まれた回は1つずつ順に。決まりの説明は文では出さない（細かく説明するとかえって混乱するため）
+function absorbedLayer() {
+  let out = "";
+  (world.lastMerges || []).forEach((merge, index) => {
+    const delay = LOOK.absorbDelay + index * LOOK.absorbStagger;
+    out += `<g class="absorbed" style="animation-delay:${delay.toFixed(2)}s;animation-duration:${LOOK.absorbSeconds}s" pointer-events="none">`;
+    merge.cells.forEach((c) => {
+      const outline = pathOf(CELL_OUTLINES[c], true);
+      out += `<path d="${outline}" fill="${REGION_COLORS[merge.region]}"/>`;
+      if (merge.region !== "asteroids") out += `<path d="${outline}" fill="url(#hatch)"/>`;
+      out += `<g clip-path="url(#cellClip${c})">${terrainMarks(merge.region, c)}</g>`;
+    });
+    // 呑まれた国の外周（国境の点線）。消えていくことで、隣の国とつながったのが分かる
+    const cellSet = new Set(merge.cells);
+    EDGES.forEach((edge) => {
+      if (edge.cells.filter((c) => cellSet.has(c)).length !== 1) return;
+      out += `<path d="${pathOf(EDGE_LINES.get(edge.key), false)}" fill="none" stroke="${INK}" stroke-width="${edge.cells.length === 1 ? 1.5 : 1.4}" stroke-dasharray="${edge.cells.length === 1 ? "none" : "3 1.6 0.8 1.6"}"/>`;
+    });
+    out += cityMarks(merge, false);
+    const [lx, ly] = CELL_CENTERS[merge.capitalCell];
+    const light = merge.region === "asteroids";
+    out += `<text x="${lx.toFixed(1)}" y="${(ly - 13).toFixed(1)}" text-anchor="middle" font-size="${LOOK.labelSize}" font-weight="800" letter-spacing="1"
+      fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${STRINGS.mapLabels[merge.region]}</text>`;
+    out += `</g>`;
+  });
+  return out;
+}
+
+/** この回の併合の動きが全部終わる秒（呑んだ国の名前と縁取りを出し始める時刻） */
+function absorbEndSeconds() {
+  const count = (world.lastMerges || []).length;
+  return count === 0 ? 0 : LOOK.absorbDelay + (count - 1) * LOOK.absorbStagger + LOOK.absorbSeconds;
+}
+
 // 案内の欄（操作の説明。物語の文のカードとは書体も場所も分ける）
 let guideKey = "start";
 function renderGuide() {
-  guideElement.textContent = world.done ? "" : `${worldUiText("guide")[guideKey]} ${worldUiText("nationsLeft")(world.regions.length)}`;
+  guideElement.textContent = world.done ? "" : worldUiText("guide")[guideKey];
   guideElement.hidden = world.done;
 }
 
@@ -1589,7 +1632,6 @@ function renderCard() {
   cardElement.innerHTML = `<h2>${regionName(region.region)}</h2>
     <div class="era">${STRINGS.eraNames[region.era]}</div>
     ${starsOf(region.era)}
-    ${canAttack && world.turn > 1 ? `<div class="choice-effect">${worldUiText("choiceEffect")(unitesForEra(region.era, world.turn))}</div>` : ""}
     <div class="flavor">${paragraphs}</div>
     <button class="attack" id="attackButton"${canAttack ? "" : " disabled"}>${canAttack ? worldUiText("attack") : worldUiText("notChoosable")}</button>`;
   if (!canAttack) return;

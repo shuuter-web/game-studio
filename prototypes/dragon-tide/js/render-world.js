@@ -30,6 +30,14 @@ function collectFrameMarkedSettlements() {
 function render(now) {
   resetPostFxTiltCtx();   // v3.286.0（DT-674 手直し）: 動く敵の層へ差し替えた ctx が戻っていなければ戻す（落ちたフレームの後始末）
   collectFrameMarkedSettlements();
+  // 案帳 DT-721: 首都陥落の後の一望。見せ場の間に引いた絵を焼いておき、その絵が画面を覆っている間はふだんの絵を描かない
+  prepareCapitalFallOverview();
+  if (capitalOverviewCoversScreen()) {
+    drawCapitalFallOverview();
+    drawCapitalFallBanner();
+    drawFlash();
+    return;
+  }
   const stageConfig = STAGE_CONFIGS[currentStage];
   ctx.fillStyle = stageBgColor(stageConfig);
   ctx.fillRect(0, 0, viewW, viewH);
@@ -199,6 +207,8 @@ function render(now) {
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
   if (!autoplayHidesUi()) drawTouchRing();
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
+  drawBossIntroBanner();     // 案帳 DT-722: 首都が画面に入ったときの名前の見出し
+  drawCapitalFallOverview(); // 案帳 DT-721: 一望の絵（引き始め・画面が出た後に薄れる間は、ふだんの絵の上に重ねる）
   drawCapitalFallBanner();   // 案帳 DT-713: 「首都陥落」の見出し（閃光の下）
   drawFlash();
 }

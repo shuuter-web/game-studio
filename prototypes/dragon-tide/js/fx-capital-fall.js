@@ -56,7 +56,9 @@ let capitalFallSavedView = null;
 function startCapitalFallShow(capital, onDone) {
   const x = capital ? capital.wx : cam.x, y = capital ? capital.wy : cam.y;
   const r = Math.max(CAPITAL_FALL_RADIUS_MIN, capital && capital.radius ? capital.radius : 0);
-  capitalFallShow = { t: 0, x, y, r, chainNext: 0, finalDone: false, startMs: performance.now(), onDone };
+  capitalFallShow = { t: 0, x, y, r, chainNext: 0, finalDone: false, startMs: performance.now(), onDone, overview: null };
+  recordFlockRoutePoint(x, y, true);   // 案帳 DT-721: 道筋の終わりは落とした首都
+  capitalOverviewPlan = planCapitalFallOverview(x, y);   // 引いた絵は見せ場の間に少しずつ焼く（render-capital-overview.js）
   capitalFallRings.length = 0;
   capitalFallBannerT = -1;
   capitalFallViewX = x; capitalFallViewY = y;
@@ -107,7 +109,9 @@ function updateCapitalFallShow(dt) {
     capitalFallBannerT = 0;
     hapticPulse(260);
   }
-  if (s.t >= CAPITAL_FALL_SHOW_S) {
+  // 案帳 DT-721: 陥落の見せ場の後に、大陸を大きく引いて一望する（その間は世界を止める。描くのは render-capital-overview.js）
+  if (s.t >= CAPITAL_FALL_SHOW_S && !s.overview) startCapitalFallOverview(s);
+  if (s.t >= CAPITAL_FALL_SHOW_S + capitalFallOverviewLength(s)) {
     // 見せ場のぶんはステージ・ランの時間に数えない（クリアの時間は首都が落ちた時点のまま。5分以内などの条件をずらさない）
     const showMs = performance.now() - s.startMs;
     stageStartTime += showMs;
@@ -156,6 +160,9 @@ function capitalFallBannerLife() { return CAPITAL_FALL_SHOW_S - CAPITAL_FALL_FIN
 /** タイトルへ戻る・次のステージを始めるときに、途中の見せ場を捨てる */
 function clearCapitalFallShow() {
   capitalFallShow = null;
+  flockRoute.length = 0;   // 案帳 DT-721: 道筋はステージごと
+  flockRouteClock = 0;
+  releaseCapitalFallOverview();
   capitalFallRings.length = 0;
   capitalFallBannerT = -1;
   capitalFallViewW = 0;
@@ -175,4 +182,87 @@ function restoreCapitalFallView() {
   if (!capitalFallSavedView) return;
   cam.x = capitalFallSavedView.x; cam.y = capitalFallSavedView.y; cam.scale = capitalFallSavedView.scale;
   capitalFallSavedView = null;
+}
+
+// -----------------------------------------------------------------
+// 案帳 DT-721（12/9 Shooter「これが見応えあるような背景クオリティにしたいのでひとまず採用します」）: 焼いた大陸を一望させる（ジオラマ化の締め）。
+// 陥落の見せ場（上の3秒）の後に、カメラを大陸の半分ほどが入るまで大きく引いて、群れの通った跡（廃墟）と通った道筋（群れの色の線）を数秒見せてから画面を出す。
+//   0〜1.3秒   大きく引く（ふだんの絵から、先に焼いておいた引いた絵へ重ねて替える）
+//   0.5〜2.3秒 通った道筋を始まりから首都まで群れの色の線で引いていく
+//   〜4.0秒    そのまま見せる（触れば飛ばせる）
+// この間は世界を止める（竜の群れも動かさない・オートプレイも考えない）。止めておけば、見せる長さが変わってもランの進み方
+// （ロジックの乱数・オートプレイの乱数・状態）は変わらない（ヘッドレスの指紋で、見せ場の前後の状態が同じことを確かめた）。
+// 道筋は「playing」の間の群れの重心を、ステージの時間で決まった間隔で記録する（読むだけ・乱数を引かない）。
+// -----------------------------------------------------------------
+const CAPITAL_OVERVIEW_ZOOM_S   = 1.3;    // 引いていく秒数
+const CAPITAL_OVERVIEW_ROUTE_AT = 0.5;    // 道筋を引き始める時刻（引き始めから）
+const CAPITAL_OVERVIEW_ROUTE_S  = 1.8;    // 道筋を引き終えるまでの秒数
+const CAPITAL_OVERVIEW_TOTAL_S  = 4.0;    // 一望の長さ（これが過ぎたらステージクリア・ラン完了の画面）
+const CAPITAL_OVERVIEW_FADE_S   = 0.7;    // 画面が出た後、一望の絵が薄れてふだんの絵に戻るまで
+const FLOCK_ROUTE_SAMPLE_S      = 0.5;    // 道筋を記録する間隔（ステージの時間）
+const FLOCK_ROUTE_MIN_STEP      = 60;     // 前の点からこれより動いていなければ記録しない（ワールド px。止まって回っているときに点を溜めない）
+const FLOCK_ROUTE_MAX_POINTS    = 1600;   // 超えたら1つおきに間引く（長いステージでも持つ量を抑える）
+
+const flockRoute = [];          // { x, y }（ワールド座標）
+let flockRouteClock = 0;
+let capitalOverviewPlan = null; // 一望のカメラと焼く絵の計画（render-capital-overview.js）
+let capitalOverviewFadeT = -1;  // 画面が出た後の薄れていく時間（-1＝薄れていない）
+
+/** 「playing」の間、ゲームループから毎歩呼ぶ（wdt はステージの時間）。群れの重心を道筋に足す */
+function recordFlockRoute(wdt) {
+  flockRouteClock += wdt;
+  if (flockRouteClock < FLOCK_ROUTE_SAMPLE_S && flockRoute.length > 0) return;
+  flockRouteClock = 0;
+  const c = calcFriendlyCentroid();
+  recordFlockRoutePoint(c.x, c.y, false);
+}
+
+function recordFlockRoutePoint(x, y, force) {
+  const last = flockRoute[flockRoute.length - 1];
+  if (last && !force && Math.hypot(x - last.x, y - last.y) < FLOCK_ROUTE_MIN_STEP) return;
+  flockRoute.push({ x, y });
+  if (flockRoute.length > FLOCK_ROUTE_MAX_POINTS) {
+    // 最初と最後は残して1つおきに間引く
+    let w = 1;
+    for (let i = 2; i < flockRoute.length - 1; i += 2) flockRoute[w++] = flockRoute[i];
+    flockRoute[w++] = flockRoute[flockRoute.length - 1];
+    flockRoute.length = w;
+  }
+}
+
+function startCapitalFallOverview(s) {
+  s.overview = { t0: s.t, skipped: false };
+}
+
+/** 一望の長さ（触って飛ばしたら、そこで終わる） */
+function capitalFallOverviewLength(s) {
+  if (s.overview && s.overview.skipped) return s.overview.skipAt - CAPITAL_FALL_SHOW_S;
+  return CAPITAL_OVERVIEW_TOTAL_S;
+}
+
+/** 一望の最中か（世界を止める・オートプレイを考えない） */
+function capitalFallOverviewActive() {
+  return !!(capitalFallShow && capitalFallShow.overview);
+}
+
+/** 一望の始まりからの秒数（一望の最中でなければ -1） */
+function capitalFallOverviewTime() {
+  return capitalFallOverviewActive() ? capitalFallShow.t - capitalFallShow.overview.t0 : -1;
+}
+
+/** 一望の最中に触ったら飛ばす（入力から呼ぶ）。引き終えてから（道筋を見せ始めてから）だけ */
+function skipCapitalFallOverview() {
+  const s = capitalFallShow;
+  if (!s || !s.overview || s.overview.skipped) return;
+  if (s.t - s.overview.t0 < CAPITAL_OVERVIEW_ZOOM_S) return;
+  s.overview.skipped = true;
+  s.overview.skipAt = s.t;
+}
+
+/** 見せ場が終わって画面が出たら、一望の絵を薄れさせる（毎フレーム。実時間） */
+function updateCapitalOverviewFade(dt) {
+  if (capitalFallShow && capitalFallShow.overview) { capitalOverviewFadeT = 0; return; }
+  if (capitalOverviewFadeT < 0) return;
+  capitalOverviewFadeT += dt;
+  if (capitalOverviewFadeT >= CAPITAL_OVERVIEW_FADE_S) { capitalOverviewFadeT = -1; releaseCapitalFallOverview(); }
 }
