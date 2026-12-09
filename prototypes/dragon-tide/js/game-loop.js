@@ -71,6 +71,7 @@ function tick() {
     updateFlowerGarden(wdt);      // v3.147.0（案帳 DT-339）: 茨の蔓・女王花の吸い込み・吐き出し
     updateBombland(wdt);          // v3.146.0（案帳 DT-333）: 爆弾玉・臼砲・誘爆
     updateCamera(wdt, dt);   // v3.178.0（DT-074）: 追従は実時間（今までも歩ごとに一定で、スローモーの影響を受けていなかった）
+    recordFlockRoute(wdt);   // 案帳 DT-721: 群れの通った道筋（一望で見せる。読むだけ）
     // v3.16.0: 猛進のあいだは敵側（建物の射撃・弾・動く敵）だけ時間を速める
     rebuildMoverGrid();           // v3.23.0: 竜の攻撃が近くの敵だけを見るための格子（敵が多い地域だけ）
     updateStageCardEffects(wdt);                  // v3.49.0: 陥落の咆哮・巨竜の踏みつけ
@@ -137,10 +138,13 @@ function tick() {
   } else if (gameState === "capital-fall") {
     // 案帳 DT-713: 首都陥落の見せ場。敵・建物・全滅・レベルアップは止め、竜の群れだけスローモーで動かす。
     // 爆発・火・粒は実時間で進める（世界がほぼ止まっている間も爆発は勢いよく見せる）
-    const wdt = dt * capitalFallWorldScale();
-    simStep(wdt);
-    applyObstaclePushout();
-    updateCamera(wdt, dt);
+    // 案帳 DT-721: 陥落の後の一望の間は世界を止める（群れも動かさない。見せる長さでランの進み方が変わらないように）
+    if (!capitalFallOverviewActive()) {
+      const wdt = dt * capitalFallWorldScale();
+      simStep(wdt);
+      applyObstaclePushout();
+      updateCamera(wdt, dt);
+    }
     updateExplosionFx(dt);
     updateParticles(dt);
     updateAppearEffects(dt);
@@ -167,12 +171,13 @@ function tick() {
 
   if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
   if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
-  if ((autoplayActive || assistMode !== ASSIST_MANUAL) && !reportPaused) updateAutoplay(dt);   // v3.120.0（DT-538）: 実時間で動かす（レベルアップで時間が止まっていても選べるように）
+  if ((autoplayActive || assistMode !== ASSIST_MANUAL) && !reportPaused && !capitalFallOverviewActive()) updateAutoplay(dt);   // DT-721: 一望の間は考えない（世界と一緒に止める）   // v3.120.0（DT-538）: 実時間で動かす（レベルアップで時間が止まっていても選べるように）
 
   updateGfxAuto(dtMs);   // v3.224.0（DT-066）: 重さが続いたら見た目だけの演出を減らす
   updateRunIntroZoom(dt);   // v3.300.0（案帳 DT-692）: ランの始めの寄り（見た目だけ・実時間）
   updateCapitalFallFx(dt);  // 案帳 DT-713: 首都陥落の衝撃の輪・見出し・カメラの寄り（見た目だけ・実時間）
   updateBossHud(dt);        // 案帳 DT-722: 首都の名前の見出し・下の体力バー（見た目だけ・実時間）
+  updateCapitalOverviewFade(dt);   // 案帳 DT-721: 画面が出た後に一望の絵を薄れさせる
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   render(now);
