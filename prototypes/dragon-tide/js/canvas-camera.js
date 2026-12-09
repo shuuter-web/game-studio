@@ -374,10 +374,30 @@ function drawTiledLayer(targetCtx, layer) {
 let viewW = 0, viewH = 0, dpr = 1;
 let bottomUIHeight = 0;
 
+// v3.352.0（案帳 DT-724・Shooter「Steam で出すことは決まっているものとして、横画面・PC の対応を進めて」）:
+// 横長の画面（PC・Steam の 16:9）では body に layout-wide を付けて HUD・三択を横画面の並びにし（index.html の「横画面・PC」の節）、
+// 文字が PC で読める大きさになるよう、HUD と三択を --ui-scale 倍に拡大する（CSS の zoom）。
+// 倍率は「縦 UI_SCALE_BASE_H・横 UI_SCALE_BASE_W の画面で等倍」になる比の小さい方（1280×720 で約1.3倍・1920×1080 で約1.9倍）。
+// 竜と地図の大きさ（カメラ）はスマホのまま変えない（12/9 Shooter「画面外で生まれる敵はスマホ基準の現状のままで良い。PC では一部画面内で敵がいきなり出るのは許容」）
+const UI_WIDE_MIN_WIDTH = 640;   // これより狭い横長（小さい窓）は縦画面の並びのまま
+const UI_SCALE_BASE_H = 560;
+const UI_SCALE_BASE_W = 1000;
+const UI_SCALE_MAX = 2.4;
+let uiScale = 1;
+let layoutWide = false;
+function updateUiLayout() {
+  layoutWide = viewW > viewH && viewW >= UI_WIDE_MIN_WIDTH;
+  uiScale = layoutWide ? Math.min(UI_SCALE_MAX, Math.max(1, Math.min(viewH / UI_SCALE_BASE_H, viewW / UI_SCALE_BASE_W))) : 1;
+  uiScale = Math.round(uiScale * 100) / 100;   // 端数で文字の縁がにじまないよう 0.01 刻み
+  document.body.classList.toggle("layout-wide", layoutWide);
+  document.documentElement.style.setProperty("--ui-scale", String(uiScale));
+}
+
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   viewW = window.innerWidth;
   viewH = window.innerHeight;
+  updateUiLayout();
   // 隊形ボタンを撤廃したため UI 領域は 0 — 画面全体が線描画エリア
   bottomUIHeight = 0;
   canvas.width  = Math.floor(viewW * dpr);

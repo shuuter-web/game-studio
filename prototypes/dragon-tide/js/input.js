@@ -322,13 +322,26 @@ const EMULATED_MOUSE_IGNORE_MS = 1000;
 let lastTouchTs = -Infinity;
 window.addEventListener("touchstart", () => { lastTouchTs = performance.now(); }, { capture: true, passive: true });
 window.addEventListener("touchend",   () => { lastTouchTs = performance.now(); }, { capture: true, passive: true });
+// v3.352.0（案帳 DT-724・PC のマウス操作）: 押したまま HUD・ボタンの上を通っても線が切れないよう、動きと離したのは window で受ける
+// （それまでは canvas の mouseleave で線を終えていたので、右下のボタンや左上の枠の上をなぞると線が途切れ、その上で離すと線が残り続けた）。
+// 窓の外へ出たとき・窓から外れたときだけ終える。右クリックは線を引かず、メニューも出さない
+let mouseDrawing = false;   // canvas の上で左ボタンを押して、まだ離していない
+function mouseEndDraw() {
+  if (!mouseDrawing) return;
+  mouseDrawing = false;
+  inputEnd();
+}
 canvas.addEventListener("mousedown",  (e) => {
   if (performance.now() - lastTouchTs < EMULATED_MOUSE_IGNORE_MS) return;
+  if (e.button !== 0) return;
+  mouseDrawing = true;
   inputStart(e.clientX, e.clientY, performance.now());
 });
-canvas.addEventListener("mousemove",  (e) => { if (isDrawing || inputMode === "TAP_PENDING") inputMove(e.clientX, e.clientY, performance.now()); });
-canvas.addEventListener("mouseup",    () => inputEnd());
-canvas.addEventListener("mouseleave", () => inputEnd());
+window.addEventListener("mousemove",  (e) => { if (mouseDrawing && (isDrawing || inputMode === "TAP_PENDING")) inputMove(e.clientX, e.clientY, performance.now()); });
+window.addEventListener("mouseup",    (e) => { if (e.button === 0) mouseEndDraw(); });
+document.documentElement.addEventListener("mouseleave", mouseEndDraw);
+window.addEventListener("blur", mouseEndDraw);
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
 const AUTO_UI_STORE_KEY = "dragonTide.autoplayUi";   // UI表示のあり／なし（見ている人ごとの好み。消えても困らない）
 

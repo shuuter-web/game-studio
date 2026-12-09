@@ -143,3 +143,34 @@ function renderStageCardIcons() {
     return el;
   }));
 }
+
+// v3.352.0（案帳 DT-724・PC の操作）: キーボードの数字（1〜）で三択のカードを選ぶ。竜の進化の画面は数字で選んで Enter（か Space）で「これにする」。
+// 押して離したときに選ぶ作り（uiRelease・bindCardRelease）をそのまま通すため、カードに押して離したのと同じ合図を送る。
+// 出てすぐは押せない（armed が付くまで）のもマウス・指と同じ
+const CHOICE_KEY_POINTER_ID = 9001;   // 指・マウスと混ざらない合図の番号
+function pressByKey(el) {
+  const r = el.getBoundingClientRect();
+  const init = { bubbles: true, cancelable: true, pointerId: CHOICE_KEY_POINTER_ID, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  el.dispatchEvent(new PointerEvent("pointerdown", init));
+  el.dispatchEvent(new PointerEvent("pointerup", init));
+}
+document.addEventListener("keydown", (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || autoplayPaused) return;
+  const n = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
+  if (perkOfferVisible) {
+    if (n < 0 || !perkOfferEl.classList.contains("armed")) return;
+    const card = perkOfferCardsEl.querySelectorAll(".fo-card")[n];
+    if (card) { e.preventDefault(); pressByKey(card); }
+    return;
+  }
+  if (upgradeCardsVisible && levelupOverlayEl.classList.contains("lv-center")) {
+    if (!levelupOverlayEl.classList.contains("armed")) return;
+    if (n >= 0) {
+      const card = cardListEl.querySelectorAll(".upgrade-card")[n];
+      if (card) { e.preventDefault(); pressByKey(card); }
+    } else if (e.key === "Enter" || e.key === " ") {
+      const go = levelupOverlayEl.querySelector(".tw-go");
+      if (go && !go.disabled) { e.preventDefault(); pressByKey(go); }
+    }
+  }
+});

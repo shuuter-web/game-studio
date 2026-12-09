@@ -32,17 +32,20 @@ let MINIMAP_DOT_SCALE = (MINIMAP_W / WORLD_W) / (80 / 4800);
 // 比は本体と同じ dpr（上限 2）を使う。0 は「まだ合わせていない」の印。
 let minimapPixelRatio = 0;
 
+function minimapTargetPixelRatio() { return Math.min(4, dpr * uiScale); }
 function resizeMinimapForWorld() {
   const scale = Math.min(MINIMAP_MAX_W / WORLD_W, MINIMAP_MAX_H / WORLD_H);
   MINIMAP_W = Math.round(WORLD_W * scale);
   MINIMAP_H = Math.round(WORLD_H * scale);
   MINIMAP_DOT_SCALE = (MINIMAP_W / WORLD_W) / (80 / 4800);
-  minimapPixelRatio = dpr;
+  // v3.352.0（DT-724）: 横画面は HUD ごと uiScale 倍に拡大して出すので、その倍率ぶん細かく描く（拡大でにじまないように）
+  minimapPixelRatio = minimapTargetPixelRatio();
   minimapCanvas.width  = Math.round(MINIMAP_W * minimapPixelRatio);
   minimapCanvas.height = Math.round(MINIMAP_H * minimapPixelRatio);
   minimapCanvas.style.width  = MINIMAP_W + "px";
   minimapCanvas.style.height = MINIMAP_H + "px";
   document.documentElement.style.setProperty("--minimap-h", MINIMAP_H + "px");
+  document.documentElement.style.setProperty("--minimap-w", MINIMAP_W + "px");   // v3.352.0（DT-724）: 上の帯をミニマップの左で止める
   // 基底キャッシュは大きさごと作り直す
   minimapBaseCanvas = null;
   minimapBaseDirty  = true;
@@ -359,7 +362,7 @@ function drawMinimapBoss(c) {
 
 function drawMinimap() {
   // DT-701: 画面の細かさが変わった（初回・別の画面へ窓を移した）ら、表と基底を作り直す
-  if (minimapPixelRatio !== dpr) resizeMinimapForWorld();
+  if (minimapPixelRatio !== minimapTargetPixelRatio()) resizeMinimapForWorld();
   const nowMs = performance.now();
   if (!minimapBaseCanvas ||
       (minimapBaseDirty && nowMs - minimapBaseLastBuilt >= MINIMAP_REBUILD_INTERVAL_MS)) {
