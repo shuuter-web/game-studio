@@ -304,7 +304,7 @@ const ATTACK_DEFS = {
   thunderchain:   { ja: "連なる雷",   en: "Chain Lightning",   kind: "chain",     recoilDist: 0,  fireStun: 0,    attribute: ATTRIBUTE_THUNDER },
   // v3.29.0: 塊竜。群れの玉で下を通った相手を押し潰す（直接）
   rollcrush:      { ja: "押し潰し",   en: "Roll Crush",        kind: "roll",      recoilDist: 0,  fireStun: 0    },
-  // v3.29.0: 土竜。案帳 DT-716 から、指を離すと群れが出た所の真下から地面が突き上がる（爆発）。描いた線に沿う地割れは特殊個体「地走り」へ
+  // v3.29.0: 土竜。案帳 DT-716 から、指を離すと群れが出た所の真下から地面が突き上がる（爆発）。描いた線に沿う地割れは特殊個体「地走り」へ移した（DT-733 で地走りは没）
   erupt:          { ja: "突き上げ",   en: "Upheaval",          kind: "erupt",     recoilDist: 0,  fireStun: 0    },
   // v3.31.0: 念竜。壊した建物の破片を周りに回して削り、急旋回で投げる（直接）
   magnetshards:   { ja: "破片の輪",   en: "Shard Orbit",       kind: "magnet",    recoilDist: 0,  fireStun: 0    },
@@ -514,7 +514,7 @@ const SPECIES_DEFS = {
     move: { maxSpeed: 150, minSpeed: 0, accel: 260, turnRate: 2.4, leaderSpeed: 200, pathEndMode: "stop" },
   },
   // 土竜（もぐら）: 描いている間は地中（burrow。時間の制限なし）。指を離すと群れが出た所の真下から地面が突き上がる
-  // （案帳 DT-716: 描いた線に沿う地割れは特殊個体「地走り」へ移した）
+  // （案帳 DT-716: 描いた線に沿う地割れは特殊個体「地走り」へ移した。DT-733 で地走りは没）
   mole: {
     ja: "土竜", en: "Mole Dragon", icon: "\u26CF\uFE0F", color: "#b08850", element: "mole",
     attack: "erupt", burrow: true,   // 案帳 DT-657: 専用の絵ができたので spriteTint（緋竜の絵の色寄せ）を消した

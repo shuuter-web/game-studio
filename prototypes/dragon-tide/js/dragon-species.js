@@ -229,7 +229,7 @@ function rollBallOnBuildingFall(s) {
 // 指で線を描いている間、群れは地中（異次元）を進む（影だけが見え、撃たれない・狙われない・攻撃もしない）。
 // 案帳 DT-716（12/8 Shooter「なぞったところを攻撃する能力と、潜って出たところを攻撃する能力が噛み合っていないので、
 // なぞったところを攻撃する能力はカットして特殊個体に回す。通常攻撃能力が減る代わりに潜る能力の時間制限はなくす」）:
-//   - 描いた線に沿って地面が割れる地割れは、特殊個体「地走り」へ移した（dragon-specials.js）
+//   - 描いた線に沿って地面が割れる地割れは、特殊個体「地走り」へ移した（案帳 DT-733 で地走りは没にして消した）
 //   - 地中にいられる時間（息）の上限をやめた。描いている間はずっと潜っていられる
 //   - 指を離すと、群れが地上に出た所の真下から地面が突き上がる（群れの広がりを覆う1つの円）。地上では体当たりだけ
 const MOLE_EMERGE_R        = 60;     // 突き上げの半径＝これ＋群れの広がり（重心からの距離の二乗平均の平方根）
@@ -239,10 +239,10 @@ const MOLE_EMERGE_PER      = 1;
 // （短く描いて離すをくり返して突き上げを連打できないように）。間隔の強化（effFireIntervalMult）で縮む
 const MOLE_REBURROW_COOL   = 1.2;
 const MOLE_EMERGE_HEAVES   = 8;      // 突き上げで盛り上がる地面の数（見た目。群れの竜から等間隔に選ぶ）
-const MOLE_HEAVE_LIFE      = 0.7;    // 地面が盛り上がって崩れるまでの秒数（見た目。地走りの地割れも使う）
+const MOLE_HEAVE_LIFE      = 0.7;    // 地面が盛り上がって崩れるまでの秒数（見た目）
 const MOLE_EMERGE_RING_COLOR = "#d8b070";   // 突き上げで広がる輪（見た目）
 
-// cool＝潜り直せるまでの残り。heaves＝盛り上がる地面（見た目。地走りの地割れも積む）
+// cool＝潜り直せるまでの残り。heaves＝盛り上がる地面（見た目）
 const mole = { under: false, heaves: [], cool: 0, coolMax: 0 };
 
 function moleUnderground() { return mole.under && !!sp().burrow; }
@@ -250,7 +250,6 @@ function moleUnderground() { return mole.under && !!sp().burrow; }
 function resetSpeciesMechanics() {
   rollBall = null;
   resetMole();
-  resetRift();   // 案帳 DT-716: 地走りの地割れも前のステージから持ち越さない
   magnetShards = []; shatterDebris = []; magnetPrevC = null; magnetFlockV.x = 0; magnetFlockV.y = 0;   // v3.31.0
   wisp = null; wispHaunts.length = 0;   // v3.36.0
   flailBall = null; flailPrevC = null;  // v3.40.0
@@ -272,7 +271,7 @@ function updateMoleAttacks(dt) {
     moleEmerge();
   }
 }
-/** 盛り上がる地面の見た目を進める（土竜の突き上げ・地走りの地割れのどちらも。竜種によらず毎フレーム） */
+/** 盛り上がる地面の見た目を進める（土竜の突き上げ。竜種によらず毎フレーム） */
 function updateGroundHeaves(dt) {
   for (let k = mole.heaves.length - 1; k >= 0; k--) {
     mole.heaves[k].t += dt;

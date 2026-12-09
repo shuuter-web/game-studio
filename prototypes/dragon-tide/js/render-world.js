@@ -147,7 +147,7 @@ function render(now) {
   drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
   drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
   drawSpecialUnder();        // v0.85: 光剣の光条（竜の下）。弔い火の残像は DT-703 から drawBoids が通常の竜の上に描く
-  drawMoleCracks();   // v3.29.0: 土竜の地割れの跡
+  drawMoleCracks();   // v3.29.0: 土竜の盛り上がる地面
   drawTwinArcs();     // v3.31.0: 双子竜の雷のアーチ
   drawWhaleInhale();  // v3.57.0: 鯨竜の吸い込み
   drawHeroMateFx();   // v3.60.0: 英雄の仲間の盾・魔法陣
@@ -160,7 +160,6 @@ function render(now) {
   drawSkybow();       // v3.95.0: 虹弓の矢の筋と弓
   drawBroadside();    // v3.142.0（DT-351）: 右舷砲の扇とブレス
   drawBarrier();      // v3.96.0: 結界線の壁
-  drawRiftReady();    // 案帳 DT-716: 地走りの割り直し待ちの輪
   drawRecallDragons(); // v3.72.0: 還る槍の光の尾・地面の割れ
   drawChainBalls();   // v3.31.0: 鉄鎖の鎖と鉄球
   drawMagnetShards(); // v3.31.0: 念竜の破片

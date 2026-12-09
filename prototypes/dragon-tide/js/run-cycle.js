@@ -655,7 +655,7 @@ let stageArtifactsGiven = 0;   // このステージで、決まった時のア�
 // advanceToNextStage（次ステージへ）と setupStageForResume（続きから）で共用。
 function loadStageWorld(stageIdx) {
   flungMovers.length = 0;    // v3.44.1
-  resetSpeciesMechanics();   // v3.29.0: 塊竜の玉・土竜の地中・地走りの地割れ（DT-716）を前のステージから持ち越さない
+  resetSpeciesMechanics();   // v3.29.0: 塊竜の玉・土竜の地中を前のステージから持ち越さない
   for (let i = 0; i < MAX_PROJECTILES; i++) projActive[i] = 0;
   for (let i = 0; i < MAX_PARTICLES; i++)   partActive[i] = 0;
   for (let e = 0; e < MAX_EGGS; e++)        eggActive[e] = 0;

@@ -240,7 +240,6 @@ const CODEX_SPECIAL_POWERS = {
   [SPECIAL_BROADSIDE]: () => [{ label: "右舷のブレス", shot: BROADSIDE_DAMAGE }],
   [SPECIAL_SPIRIT]:  () => [{ label: "霊炎（育つ前・1つの相手に）", shot: SPIRIT_DAMAGE }],   // 案帳 DT-673
   [SPECIAL_BARRIER]: () => [{ label: "体当たり", direct: COLLISION_DAMAGE }],
-  [SPECIAL_RIFT]:    () => [{ label: "地割れ（1か所・線が" + RIFT_REF_LEN + "px以下）", blast: RIFT_DAMAGE, note: `幅${RIFT_WIDTH * 2}` }],   // 案帳 DT-716
   [SPECIAL_DICE]:    () => [{ label: "体当たり", direct: COLLISION_DAMAGE }],
 };
 

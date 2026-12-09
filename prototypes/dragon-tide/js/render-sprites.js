@@ -127,7 +127,6 @@ const DRAGON_ELEMENT_COLORS = {
   skybow:   { body: "rgba(216, 168, 255, 1.0)", wing: "rgba(170, 130, 240, 1.0)", rim: "rgba(100, 70, 150, 0.0)" },   // v3.95.0
   broadside: { body: "rgba(111, 176, 232, 1.0)", wing: "rgba(70, 130, 200, 1.0)", rim: "rgba(30, 60, 110, 0.0)" },   // v3.142.0
   spirit:   { body: "rgba(143, 208, 255, 1.0)", wing: "rgba(90, 160, 240, 1.0)",  rim: "rgba(40, 80, 140, 0.0)" },    // 案帳 DT-673: 弔い火（霊竜の絵）
-  rift:     { body: "rgba(208, 122, 64, 1.0)",  wing: "rgba(170, 96, 50, 1.0)",   rim: "rgba(90, 50, 25, 0.0)" },     // 案帳 DT-716: 地走り（仮の絵は土竜の絵）
   scatter:  { body: "rgba(168, 216, 112, 1.0)", wing: "rgba(128, 180, 80, 1.0)",  rim: "rgba(60, 100, 30, 0.0)" },    // v3.94.0
   link:     { body: "rgba(255, 232, 96, 1.0)",  wing: "rgba(220, 196, 64, 1.0)",  rim: "rgba(120, 100, 30, 0.0)" },   // v3.46.0
   heal:     { body: "rgba(150, 240, 170, 1.0)", wing: "rgba(90, 190, 120, 1.0)",  rim: "rgba(40, 110, 60, 0.0)" },
@@ -2256,7 +2255,6 @@ const DRAGON_PARTS_ALIAS = {
   // v3.261.0（DT-661・662・664）: 鉄鎖竜・鯨竜・光線竜は専用の絵ができたので外した
   // DT-663: 砲撃竜は専用の絵（真鍮の鎧の胴＋回る砲塔）ができたので外した
   link: "swallow",  // v3.46.0
-  rift: "mole",     // 案帳 DT-716: 地走り。専用の絵ができるまで土竜の絵を赤茶に（SPECIAL_DEFS の spriteTint）
 };
 /** 属性 element を描くのに使うパーツ定義のキー（無ければ null）。 */
 function dragonPartsKey(element) {

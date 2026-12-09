@@ -1589,7 +1589,7 @@ function updateWeaponAttacks(dt) {
   soulHitScale = 1;   // DT-673: 竜ごとのループの最後の竜が魂でも、この後の特殊個体・飛んでいる弾の当たりに倍率を残さない
 
   updateBombFuses(dt);   // 投下済みの爆弾は竜種が変わっても炸裂させきる
-  updateGroundHeaves(dt);   // 案帳 DT-716: 盛り上がる地面（土竜の突き上げ・地走りの地割れ）は竜種によらず進める
+  updateGroundHeaves(dt);   // 案帳 DT-716: 盛り上がる地面（土竜の突き上げ）は竜種によらず進める
 
   if (!moleUnderground() && !shellOn) updateSpecials(dt);   // v3.92.0: 殻の中では特殊個体も休む。v0.85: 特殊個体（v3.29.0: 土竜が地中の間は群れごと休む）
   updateDragonProjectiles(dt);

@@ -141,8 +141,6 @@ const EVO_SPECIAL_EFFECT_TEXT = {
   sp_bundle_guard:  (n) => `弾から受ける傷 さらに -${Math.round(BUNDLE_SHOT_GUARD_PER_UP * 100 * n)}%（基本 -${Math.round((1 - BUNDLE_SHOT_TAKEN_MULT) * 100)}%）`,
   sp_dice_luck:     (n) => `6の目（大当たり）が出やすい（重み ${1 + DICE_LUCK_PER_UP * n}／ほかの目は1）`,
   sp_dice_big:      (n) => `目の効き目が大きい（卵 +${DICE_BIG_EGGS * n}個・勢い +${DICE_BIG_TIME * n}秒）`,
-  sp_rift_dmg:      (n) => `地割れの威力 +${Math.round(RIFT_DMG_PER_UP * 100 * n)}%（基本 1か所 ${RIFT_DAMAGE}）`,   // 案帳 DT-716
-  sp_rift_rate:     (n) => `割り直しの待ち -${Math.round((1 - Math.pow(RIFT_RATE_PER_UP, n)) * 100)}%（基本 ${RIFT_COOLDOWN}秒）`,
   sp_barrier_life:  (n) => `結界が残る時間 +${BARRIER_LIFE_PER_UP * n}秒（基本 ${BARRIER_LIFE}秒）`,
   sp_barrier_rate:  (n) => `張り直しの待ち -${Math.round((1 - Math.pow(BARRIER_RATE_PER_UP, n)) * 100)}%（基本は壁が消えたらすぐ）`,
   sp_skybow_dmg:    (n) => `虹の矢の威力 +${Math.round(SKYBOW_DMG_PER_UP * 100 * n)}%（基本 ${SKYBOW_DAMAGE}）`,
@@ -275,7 +273,7 @@ SPECIES_EVO_SPEC.ball = {
   B: { name: "疾風玉", tint: "#f0c070", scale: 1.0, eff: { speed: 0.15 },
        next: [["坂道", { speed: 0.10 }], ["勢い", { dmg: 0.20 }]] },
 };
-// 案帳 DT-716: 土竜は潜る時間の上限（息）をやめ、地割れを地走りへ移したので、範囲＝突き上げの広さ・間隔＝潜り直せるまでの待ち。
+// 案帳 DT-716: 土竜は潜る時間の上限（息）をやめ、地割れを地走りへ移した（DT-733 で地走りは没）ので、範囲＝突き上げの広さ・間隔＝潜り直せるまでの待ち。
 // 息のことを言っていた名前を付け直した（長い息→広い突き上げ・早い息継ぎ→早い潜り直し・大地溝→大隆起）
 SPECIES_EVO_SPEC.mole = {
   L: [["深い爪", { dmg: 0.15 }], ["広い突き上げ", { range: 0.15 }], ["深い爪・二", { dmg: 0.15 }], ["早い潜り直し", { rate: 0.18 }]],
@@ -450,10 +448,6 @@ const SPECIAL_EVO_SPEC = {
   dice:    { L: [["幸運の賽", { sp_dice_luck: 1 }], ["大きな賽", { sp_dice_big: 1 }], ["幸運の賽・二", { sp_dice_luck: 1 }], ["大きな賽・二", { sp_dice_big: 1 }]],
              A: { name: "黄金の賽", tint: "#fff0a0", eff: { sp_dice_luck: 2 } },
              B: { name: "重い賽", tint: "#b08020", eff: { sp_dice_big: 2 } } },   // v3.113.0（DT-172）
-  // 案帳 DT-716: 地走り
-  rift:    { L: [["深い地走り", { sp_rift_dmg: 1 }], ["速い地走り", { sp_rift_rate: 1 }], ["深い地走り・二", { sp_rift_dmg: 1 }], ["速い地走り・二", { sp_rift_rate: 1 }]],
-             A: { name: "裂ける大地", tint: "#8a3a18", eff: { sp_rift_dmg: 2 } },
-             B: { name: "走る断層", tint: "#f0a060", eff: { sp_rift_rate: 2 } } },
   barrier: { L: [["長い結界", { sp_barrier_life: 1 }], ["速い結界", { sp_barrier_rate: 1 }], ["長い結界・二", { sp_barrier_life: 1 }], ["速い結界・二", { sp_barrier_rate: 1 }]],
              A: { name: "千年の結界", tint: "#d8f8ff", eff: { sp_barrier_life: 2 } },
              B: { name: "早張りの結界", tint: "#40b0e0", eff: { sp_barrier_rate: 2 } } },   // v3.96.0（DT-211）

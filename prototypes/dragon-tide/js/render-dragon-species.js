@@ -65,39 +65,16 @@ function drawRollBall() {
 }
 
 // ---- v3.29.0: 土竜（もぐら・案帳 DT-046）— 描いている間は地中（異次元）、指を離すと出た所の真下から突き上げ（続き。この節の説明は dragon-species.js）----
-// 案帳 DT-716: 地割れの跡（drawMoleCracks）は特殊個体「地走り」の地割れ（rift.cracks）を描く。盛り上がる地面は土竜の突き上げと地走りの両方
-const MOLE_COLORS = { mound: "#6a5034", moundLight: "#9a7a50", crack: "#140c06", glow: "#ff9a3a",
+// 案帳 DT-733: 地割れの跡は特殊個体「地走り」（DT-716）のものだったので、地走りを没にしたときに消した。残りは土竜の突き上げの盛り上がる地面
+const MOLE_COLORS = { mound: "#6a5034", moundLight: "#9a7a50", glow: "#ff9a3a",
                       locked: "rgba(160,150,140,0.7)" };
 
-/** 地割れの跡（建物の上・竜の下） */
+/** 盛り上がる地面（建物の上・竜の下） */
 function drawMoleCracks() {
   drawMoleCoolRing();
-  if (rift.cracks.length === 0 && mole.heaves.length === 0) return;
+  if (mole.heaves.length === 0) return;
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const c of rift.cracks) {
-    const t = Math.min(1, c.life / RIFT_CRACK_LIFE);
-    // v3.135.0（DT-046 手直し）: 割れ目は地割れが走った所まで（先頭が線をなぞって伸びていく）
-    const shown = c.run ? Math.min(c.pts.length, Math.floor((c.age / c.run) * (c.pts.length - 1)) + 1) : c.pts.length;
-    if (shown < 1) continue;
-    ctx.globalAlpha = Math.min(1, t * 1.5) * 0.5;
-    ctx.strokeStyle = MOLE_COLORS.glow;
-    ctx.lineWidth = c.w * 0.45;
-    ctx.beginPath();
-    for (let k = 0; k < shown; k++) { const p = c.pts[k]; if (k) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
-    ctx.stroke();
-    ctx.globalAlpha = Math.min(1, t * 1.5);
-    ctx.strokeStyle = MOLE_COLORS.crack;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    // 地割れはジグザグに（点の位置から決めるので毎フレーム同じ形）
-    for (let k = 0; k < shown; k++) {
-      const p = c.pts[k];
-      const j = ((Math.round(p.x) * 31 + Math.round(p.y) * 17) % 13) - 6;
-      if (k) ctx.lineTo(p.x + j, p.y - j); else ctx.moveTo(p.x, p.y);
-    }
-    ctx.stroke();
-  }
   // 盛り上がる地面：土の山がぐっと持ち上がり、てっぺんが割れて岩が突き出し、崩れて消える
   for (const h of mole.heaves) {
     const k = h.t / MOLE_HEAVE_LIFE;

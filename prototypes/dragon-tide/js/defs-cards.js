@@ -59,7 +59,6 @@ const CARD_DEFS = [
   { id: "sp_skybow",        icon: "\u{1F3F9}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_SKYBOW, weight: 6 },   // v3.95.0（DT-184）
   { id: "sp_broadside",     icon: "\u26F5", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_BROADSIDE, weight: 6 },   // v3.142.0（DT-351）
   { id: "sp_spirit",        icon: "\u{1F56F}\uFE0F", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_SPIRIT, weight: 6 },   // 案帳 DT-673: 弔い火
-  { id: "sp_rift",          icon: "\u{1F573}\uFE0F", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_RIFT, weight: 6 },   // 案帳 DT-716: 地走り（土竜の地割れを移した）
   // v3.228.0（案帳 DT-635 手直し・Shooter「消して良い」）: 不採用だった「結び竜」（v3.46.2）の定義を消した。番号 13 は空き番のまま使わない
   // v3.1.0: 突進（一斉突撃と5枚）・ブレス角（見渡す顎）・速度（疾風）は竜種の個性に移した
 ];
