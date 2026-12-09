@@ -20,6 +20,10 @@ const GFX_AUTO = {
   stepUpSec:       2,     // 重いのがこの秒数続いたら1段上げる（1→2段）
   numbersAfterSec: 10,    // 2段目のまま重いのがこの秒数続いたら3段目（ダメージ数字を間引く）
   stepDownSec:     6,     // 軽いのがこの秒数続いたら1段下げる
+  // DT-731: 「軽い」を 18ms 未満だけにすると、42〜55fps（18〜24ms）に戻っても段が下がらず、ランの終わりまで間引いたままになった。
+  // そこで段を上げたときの重さ（重いのが続いた間の平均）を段ごとに覚え、今の平均がそれより3割以上軽ければ「軽い」とも数える
+  liftedRatio:     0.7,   // 段を上げたときの平均にこの割合を掛けたより短い＝その段を要らなくするほど軽くなった
+  bounceSec:       15,    // 下げてからこの秒数のうちに同じ段へ戻った＝下げると重くなる場面。その段では3割の判定を使わない（行ったり来たりでぼかしが点いたり消えたりしないように）
   ignoreGapMs:     250,   // これより長い間隔はタブを離れた・止めたなどなので数えない
   lowFixedLevel:   2,     // オプション「画質：低」の段（数字は減らさない）
   maxLevel:        3,
@@ -32,7 +36,13 @@ const GFX_STRIDE = {
 };
 const GFX_MODES = ["auto", "high", "low"];
 let gfxLevel = 0;
-const gfxAuto = { sumMs: 0, frames: 0, sampled: 0, heavyFor: 0, lightFor: 0 };
+const gfxAuto = {
+  sumMs: 0, frames: 0, sampled: 0, heavyFor: 0, lightFor: 0,
+  heavyMs: 0,          // 重いのが続いた間の フレーム間隔×秒 の合計（heavyFor で割ると平均）
+  liftedAvgMs: [],     // [段] その段へ上げたときの重さの平均（ms）。null＝3割の判定を使わない
+  droppedAt: [],       // [段] その段から下げた時刻（実時間の秒の通算）
+  clockSec: 0,         // 数えた実時間の通算（秒）
+};
 
 function gfxMode() {
   const m = profile && profile.options && profile.options.gfx;
@@ -46,6 +56,7 @@ function gfxSetMode(mode) {
 }
 function gfxResetAuto() {
   gfxAuto.sumMs = 0; gfxAuto.frames = 0; gfxAuto.sampled = 0; gfxAuto.heavyFor = 0; gfxAuto.lightFor = 0;
+  gfxAuto.heavyMs = 0; gfxAuto.liftedAvgMs = []; gfxAuto.droppedAt = []; gfxAuto.clockSec = 0;
   const mode = gfxMode();
   gfxLevel = mode === "low" ? GFX_AUTO.lowFixedLevel : 0;
 }
@@ -64,10 +75,23 @@ function updateGfxAuto(dtMs) {
   const avg = gfxAuto.sumMs / gfxAuto.frames;
   const sec = gfxAuto.sumMs / 1000;
   gfxAuto.sumMs = 0; gfxAuto.frames = 0;
-  if (avg > GFX_AUTO.heavyFrameMs) { gfxAuto.heavyFor += sec; gfxAuto.lightFor = 0; }
-  else if (avg < GFX_AUTO.lightFrameMs) { gfxAuto.lightFor += sec; gfxAuto.heavyFor = 0; }
-  else { gfxAuto.heavyFor = 0; gfxAuto.lightFor = 0; }   // 間の重さは今の段のまま
+  gfxAuto.clockSec += sec;
+  const lifted = gfxLevel > 0 ? gfxAuto.liftedAvgMs[gfxLevel] : null;
+  const lighterThanLift = lifted != null && avg < lifted * GFX_AUTO.liftedRatio;
+  if (avg > GFX_AUTO.heavyFrameMs) { gfxAuto.heavyFor += sec; gfxAuto.heavyMs += avg * sec; gfxAuto.lightFor = 0; }
+  else if (avg < GFX_AUTO.lightFrameMs || lighterThanLift) { gfxAuto.lightFor += sec; gfxAuto.heavyFor = 0; gfxAuto.heavyMs = 0; }
+  else { gfxAuto.heavyFor = 0; gfxAuto.heavyMs = 0; gfxAuto.lightFor = 0; }   // 間の重さは今の段のまま
   const upNeed = gfxLevel >= 2 ? GFX_AUTO.numbersAfterSec : GFX_AUTO.stepUpSec;
-  if (gfxLevel < GFX_AUTO.maxLevel && gfxAuto.heavyFor >= upNeed) { gfxLevel++; gfxAuto.heavyFor = 0; }
-  else if (gfxLevel > 0 && gfxAuto.lightFor >= GFX_AUTO.stepDownSec) { gfxLevel--; gfxAuto.lightFor = 0; }
+  if (gfxLevel < GFX_AUTO.maxLevel && gfxAuto.heavyFor >= upNeed) {
+    gfxLevel++;
+    const droppedAt = gfxAuto.droppedAt[gfxLevel];
+    const bounced = droppedAt != null && gfxAuto.clockSec - droppedAt < GFX_AUTO.bounceSec;
+    // 戻ってすぐまた重くなった段は、3割の判定で下げない（18ms 未満の判定だけ残す）
+    gfxAuto.liftedAvgMs[gfxLevel] = bounced || gfxAuto.liftedAvgMs[gfxLevel] === null ? null : gfxAuto.heavyMs / gfxAuto.heavyFor;
+    gfxAuto.heavyFor = 0; gfxAuto.heavyMs = 0;
+  }
+  else if (gfxLevel > 0 && gfxAuto.lightFor >= GFX_AUTO.stepDownSec) {
+    gfxAuto.droppedAt[gfxLevel] = gfxAuto.clockSec;
+    gfxLevel--; gfxAuto.lightFor = 0;
+  }
 }
