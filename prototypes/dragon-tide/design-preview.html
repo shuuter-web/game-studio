@@ -33,9 +33,207 @@ code{font-size:12px}
 #dt640 .bank{color:#ffe08a;font-size:16px;font-weight:bold}#dt640 .sum{border-top:1px solid rgba(255,224,138,.5);padding-top:4px}
 #dt640 .gone{text-decoration:line-through;opacity:.45}
 #dt712 figure{flex:1 1 200px}#dt712 canvas{background:#2c4524;border-radius:6px}.dt712ctl{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px;font-size:14px}.dt712ctl button{background:#1a2a17;color:var(--fg);border:1px solid #4a6a40;border-radius:14px;padding:4px 10px;font-size:13px}.dt712ctl button.on{background:#4a6a40}
+#dt725 figure{flex:1 1 220px}.dt725ctl{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px;font-size:14px}.dt725ctl button{background:#1a2a17;color:var(--fg);border:1px solid #4a6a40;border-radius:14px;padding:4px 10px;font-size:13px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<section id="dt725"><h2>孵りたての竜を「新しく加わった」と分かるようにする：3通り（12/9 DT-725 要修正の案。ゲームにはまだ入れていません）</h2><p class="d">Shooter（12/9）「新しく竜が増えた感じがイマイチしない」「卵から孵りたての竜は数秒白く光るなどあってもいいかも」。
+今は、卵を拾うと<strong>金の輪と火花（0.62秒）</strong>が出るだけで、生まれた竜はふつうの竜と同じ見た目・同じ大きさで群れに混ざります。下はゲームの火竜の絵・卵・金の輪で動かした見本です（ゲームの1.3倍の大きさ。尻尾は省略）。
+群れが卵の上を通ると孵ります。<strong>「竜檻（20個）」</strong>で、竜檻を解放したときのように20個を一度に孵せます。3通りとも、竜檻の卵だけでなく<strong>すべての卵</strong>に付ける案です。</p>
+<div class="dt725ctl"><button id="dt725cage">竜檻（20個）</button><button id="dt725reset">はじめから</button><label><input type="checkbox" id="dt725slow"> ゆっくり（1/3の速さ）</label></div>
+<div class="row" id="dt725row">
+<figure><canvas data-v="now"></canvas><figcaption><strong>今</strong>：金の輪と火花だけ。生まれた竜はすぐ群れに混ざって見分けがつかない</figcaption></figure>
+<figure><canvas data-v="A"></canvas><figcaption><strong>A 白く光る</strong>（Shooter さんの案そのもの）：孵った竜を<strong>2秒</strong>、竜の絵の形に白く光らせ、まわりにぼんやり白い光をまとわせる。ゆっくり2回脈打ちながら薄れる</figcaption></figure>
+<figure><canvas data-v="B"></canvas><figcaption><strong>B 小さく生まれて育つ＋白く光る（おすすめ）</strong>：孵った竜は<strong>半分の大きさの幼い竜</strong>で出て、1.5秒でふつうの大きさへ育つ。そのあいだ A と同じ白い光（2秒）。「孵りたて」が光と形の両方で分かる</figcaption></figure>
+<figure><canvas data-v="C"></canvas><figcaption><strong>C 白い光の尾を引く</strong>：孵った竜が白く光り、後ろに<strong>白い光の尾</strong>（流れ星のような光の筋）を引いて群れへ合流する（2秒）。群れの中を動く光の筋で、どこに入ったかが追える</figcaption></figure>
+</div>
+<p class="d" style="margin-top:12px"><strong>どれも見た目だけ</strong>（当たりの大きさ・強さ・速さは変えない）。上限超えの竜として増えた分・群れの上限で経験値になった卵は、今どおり金の輪だけ。</p>
+<script>
+(() => {
+  "use strict";
+  // ゲームの値（js/render-sprites.js の火竜の寸法、js/fx.js・js/render-fx.js の出現の輪、js/render-dragons.js の卵）をそのまま使う
+  const PART = { bodyPivot: { cx: 62.7, cy: 169.4 }, shoulderL: { x: 16.5, y: 152 }, shoulderR: { x: 108.6, y: 152 },
+                 wingAnchor: { x: 319, y: 63.4 }, bodyDrawH: 27, wingDrawW: 25, bodyH: 320, wingW: 320 };
+  const APPEAR_TIME = 0.62, APPEAR_RING_MAX = 76, EGG_RADIUS = 5, PICKUP = 60;
+  const GLOW_TIME = 2.0;            // A・B・C：白く光る時間
+  const GROW_TIME = 1.5, GROW_FROM = 0.5;   // B：幼い竜の大きさから育つ時間
+  const TRAIL_TIME = 2.0, TRAIL_DOTS = 14;  // C：光の尾
+  const JOIN_TIME = 0.9;            // 卵の位置から群れの中の場所へ寄るまで
+  const VIEW = 1.3, CW = 300, CH = 240, START_FLOCK = 12, MAX_FLOCK = 46, EGG_EVERY = 2.6;
+  const body = new Image(), wing = new Image();
+  body.src = "assets/dragon_fire_gem_body.png"; wing.src = "assets/dragon_fire_gem_wing.png";
+  // 見本の中だけの決まった乱数（見本ページも Math.random を使わない）
+  const makeRandom = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+  // ---- 竜の絵（胴は固定・翼だけ羽ばたく。進む向き＝+x）を何コマか焼く。白く塗った版も焼く ----
+  const FRAMES = 6, SPR = 64;
+  let frames = null;
+  function bakeFrames() {
+    if (frames || !body.complete || !wing.complete || !body.naturalWidth || !wing.naturalWidth) return frames;
+    const dpr = 2, px = SPR * dpr;
+    frames = [];
+    for (let f = 0; f < FRAMES; f++) {
+      const flap = 0.4 + 0.6 * Math.cos((Math.sin(f / FRAMES * Math.PI * 2) * 0.5 + 0.5) * Math.PI * 0.65);
+      const c = document.createElement("canvas"); c.width = c.height = px;
+      const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+      g.translate(px / 2, px / 2); g.scale(dpr, dpr); g.rotate(Math.PI / 2);
+      const bs = PART.bodyDrawH / PART.bodyH, ws = PART.wingDrawW / PART.wingW;
+      const wingAt = (sh, mirror) => {
+        g.save(); g.translate((sh.x - PART.bodyPivot.cx) * bs, (sh.y - PART.bodyPivot.cy) * bs);
+        g.scale((mirror ? -1 : 1) * flap * ws, ws);
+        g.drawImage(wing, -PART.wingAnchor.x, -PART.wingAnchor.y); g.restore();
+      };
+      wingAt(PART.shoulderL, false); wingAt(PART.shoulderR, true);
+      g.save(); g.scale(bs, bs); g.drawImage(body, -PART.bodyPivot.cx, -PART.bodyPivot.cy); g.restore();
+      const w = document.createElement("canvas"); w.width = w.height = px;
+      const wg = w.getContext("2d"); wg.drawImage(c, 0, 0);
+      wg.globalCompositeOperation = "source-atop"; wg.fillStyle = "#fffbec"; wg.fillRect(0, 0, px, px);
+      frames.push({ base: c, white: w });
+    }
+    return frames;
+  }
+
+  // ---- 群れ：先頭は8の字を回り、竜はそれぞれ遅れと横ずれで続く ----
+  const pathAt = (t) => ({ x: CW / 2 / VIEW + Math.sin(t * 0.9) * 54, y: CH / 2 / VIEW + Math.sin(t * 1.8) * 38 });
+  const ground = document.createElement("canvas"); ground.width = CW; ground.height = CH; {
+    const g = ground.getContext("2d"), rnd = makeRandom(7);
+    g.fillStyle = "#2c4524"; g.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 90; i++) { g.fillStyle = rnd() < 0.5 ? "rgba(70,100,50,0.35)" : "rgba(20,35,16,0.35)"; g.beginPath(); g.arc(rnd() * CW, rnd() * CH, 3 + rnd() * 10, 0, Math.PI * 2); g.fill(); }
+  }
+  const panels = [...document.querySelectorAll("#dt725row canvas")].map((cv) => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = CW * dpr; cv.height = CH * dpr; cv.style.width = "100%"; cv.style.maxWidth = CW + "px"; cv.style.aspectRatio = CW + "/" + CH; cv.style.borderRadius = "6px";
+    return { cv, g: cv.getContext("2d"), dpr, v: cv.dataset.v };
+  });
+  // 4枚とも同じ群れ・同じ卵で動かす（違うのは孵った竜の見せ方だけ）
+  let sim;
+  function addDragon(x, y) {
+    const r = sim.rnd;
+    sim.dragons.push({ lag: 0.06 + r() * 0.9, side: (r() - 0.5) * 60, phase: r() * FRAMES,
+                       born: x === null ? -99 : sim.t, fromX: x, fromY: y });
+  }
+  function reset() {
+    sim = { t: 0, rnd: makeRandom(725), dragons: [], eggs: [], rings: [], sparks: [], nextEgg: 1.0 };
+    for (let i = 0; i < START_FLOCK; i++) addDragon(null, null);
+  }
+  function slotOf(d, t) {
+    const a = pathAt(t - d.lag), b = pathAt(t - d.lag + 0.02);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    return { x: a.x - dy / len * d.side, y: a.y + dx / len * d.side, ang: Math.atan2(dy, dx) };
+  }
+  function posOf(d, t) {
+    const s = slotOf(d, t), age = t - d.born;
+    if (age >= JOIN_TIME) return s;
+    const k = Math.max(0, age) / JOIN_TIME, e = 1 - (1 - k) * (1 - k);
+    return { x: d.fromX + (s.x - d.fromX) * e, y: d.fromY + (s.y - d.fromY) * e, ang: s.ang };
+  }
+  function hatch(x, y) {
+    if (sim.dragons.length >= MAX_FLOCK) { reset(); return; }
+    addDragon(x, y);
+    sim.rings.push({ x, y, t: sim.t });
+    for (let k = 0; k < 14; k++) { const a = sim.rnd() * Math.PI * 2, sp = 40 + sim.rnd() * 70; sim.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: sim.t, life: 0.4 + sim.rnd() * 0.3 }); }
+  }
+  function step(dt) {
+    sim.t += dt;
+    if (sim.t >= sim.nextEgg) {   // 群れの少し先の道に卵を置く
+      const p = pathAt(sim.t + 1.2 + sim.rnd() * 0.6);
+      sim.eggs.push({ x: p.x + (sim.rnd() - 0.5) * 30, y: p.y + (sim.rnd() - 0.5) * 30 });
+      sim.nextEgg = sim.t + EGG_EVERY;
+    }
+    for (let e = sim.eggs.length - 1; e >= 0; e--) {
+      const egg = sim.eggs[e];
+      const touched = sim.dragons.some((d) => { const p = posOf(d, sim.t); return (p.x - egg.x) ** 2 + (p.y - egg.y) ** 2 < PICKUP * PICKUP / 4; });
+      if (touched) { sim.eggs.splice(e, 1); hatch(egg.x, egg.y); }
+    }
+    sim.rings = sim.rings.filter((r) => sim.t - r.t < APPEAR_TIME);
+    sim.sparks = sim.sparks.filter((s) => sim.t - s.t < s.life);
+    for (const s of sim.sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.92; s.vy *= 0.92; }
+  }
+  function cage() {   // 竜檻：群れの真下に20個を出し、同じ一瞬に拾われる（撮った今のゲームと同じ）
+    if (sim.dragons.length + 20 > MAX_FLOCK) reset();
+    const c = pathAt(sim.t - 0.4);
+    for (let k = 0; k < 20; k++) { const a = sim.rnd() * Math.PI * 2, r = 10 + sim.rnd() * 40; sim.eggs.push({ x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r }); }
+  }
+
+  function glowAlpha(age) {   // 2秒で消える。2回ゆっくり脈打つ
+    if (age < 0 || age > GLOW_TIME) return 0;
+    const k = age / GLOW_TIME;
+    return Math.pow(1 - k, 0.7) * (0.8 + 0.2 * Math.cos(k * Math.PI * 4));
+  }
+  function draw(p) {
+    const { g, dpr, v } = p, fr = bakeFrames();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.drawImage(ground, 0, 0);
+    g.scale(VIEW, VIEW);
+    for (const egg of sim.eggs) {
+      g.fillStyle = "rgba(255, 200, 40, 0.90)"; g.strokeStyle = "rgba(255, 240, 120, 0.60)"; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(egg.x, egg.y, EGG_RADIUS, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    for (const d of sim.dragons) {
+      const q = posOf(d, sim.t), age = sim.t - d.born;
+      let sc = 1;
+      if (v === "B" && age < GROW_TIME) { const k = age / GROW_TIME; sc = GROW_FROM + (1 - GROW_FROM) * (1 - (1 - k) ** 3); }
+      const glow = v === "now" ? 0 : glowAlpha(age);
+      g.save(); g.translate(q.x, q.y);
+      if (glow > 0) {   // まわりの白い光（絵の外へにじませる。宝石のきらめきと見分けるため）
+        const R = 26 * sc, grd = g.createRadialGradient(0, 0, 0, 0, 0, R);
+        grd.addColorStop(0, "rgba(255,252,236," + (0.4 * glow).toFixed(3) + ")"); grd.addColorStop(1, "rgba(255,252,236,0)");
+        g.fillStyle = grd; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
+      }
+      g.rotate(q.ang); g.scale(sc, sc);
+      if (fr) {
+        const f = fr[Math.floor(d.phase + sim.t * 9) % FRAMES];
+        g.drawImage(f.base, -SPR / 2, -SPR / 2, SPR, SPR);
+        if (glow > 0) { g.globalAlpha = Math.min(1, glow); g.drawImage(f.white, -SPR / 2, -SPR / 2, SPR, SPR); }
+      } else { g.fillStyle = "#e8742a"; g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, -6); g.lineTo(-7, 6); g.fill(); }
+      g.restore();
+    }
+    if (v === "C") {   // C：光の尾（竜の上に重ねる。群れの中でも筋が見えるように）
+      g.save(); g.globalCompositeOperation = "lighter"; g.strokeStyle = "#fffbec"; g.lineCap = "round";
+      for (const d of sim.dragons) {
+        const age = sim.t - d.born; if (age > TRAIL_TIME) continue;
+        const fade = Math.pow(1 - age / TRAIL_TIME, 0.7);
+        let prev = posOf(d, sim.t);
+        for (let k = 1; k <= TRAIL_DOTS; k++) {
+          const tk = sim.t - k * 0.04; if (tk < d.born) break;
+          const q = posOf(d, tk), u = 1 - k / (TRAIL_DOTS + 1);
+          g.globalAlpha = fade * u * 0.85; g.lineWidth = 1 + 5 * u;
+          g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(q.x, q.y); g.stroke();
+          prev = q;
+        }
+      }
+      g.restore();
+    }
+    // 今の出現の輪と火花（4枚とも同じ）
+    g.save(); g.globalCompositeOperation = "lighter";
+    for (const s of sim.sparks) { const k = (sim.t - s.t) / s.life; g.globalAlpha = 1 - k; g.fillStyle = k < 0.3 ? "#ffffff" : "#ffd060"; g.beginPath(); g.arc(s.x, s.y, 2.2 * (1 - k) + 0.5, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    for (const r of sim.rings) {
+      const pr = (sim.t - r.t) / APPEAR_TIME, a = Math.max(0, 1 - pr * pr * pr);
+      g.globalAlpha = a * 0.9; g.strokeStyle = "#ffe060"; g.lineWidth = Math.max(0.5, 3.5 * (1 - pr));
+      g.beginPath(); g.arc(r.x, r.y, Math.max(0.5, APPEAR_RING_MAX * pr), 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = a * 0.65; g.strokeStyle = "#ffffff"; g.lineWidth = Math.max(0.5, 2 * (1 - pr));
+      g.beginPath(); g.arc(r.x, r.y, Math.max(0.5, APPEAR_RING_MAX * 0.75 * pr), 0, Math.PI * 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(6, 6, 74, 18); g.fillStyle = "#ffe8b0"; g.font = "12px monospace"; g.fillText("FLOCK " + sim.dragons.length, 11, 19);
+  }
+  reset();
+  const slow = document.getElementById("dt725slow");
+  document.getElementById("dt725cage").onclick = cage;
+  document.getElementById("dt725reset").onclick = reset;
+  let last = 0;
+  function frame(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    step(dt * (slow.checked ? 1 / 3 : 1));
+    for (const p of panels) draw(p);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</section>
 <section id="dt712"><h2>大物ユニットのやられ演出：決まった2通り（12/8 DT-712。ゲームに入れました）</h2><p class="d">Shooter（12/8）「基本はCで、マンモスなど生き物系はAでお願いします。レーティングに引っかかるので」。
 選ばれなかった通り（今の黒88%・B 割れて崩れる）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。
 下はゲームの敵の絵で、ゲームと同じ時間の進み方（崩れる0.8秒・暗くなる0.12秒・倒れ込みの衝撃波と炎）で動かした見本です（ゲームの1.6倍の大きさ。残骸が残る時間だけ5秒を2秒に縮めています）。
