@@ -15,8 +15,11 @@
 const CAPITAL_OVERVIEW_AREA       = 0.5;    // 画面に入れる大陸の広さ（大陸の面積に対して。画面の縦横比で縦か横が大陸の端に届いたらそこまで）
 const CAPITAL_OVERVIEW_ROUTE_PAD  = 0.12;   // 道筋の外枠に足す余白（枠の幅に対して）
 const CAPITAL_OVERVIEW_MIN_SCALE  = 0.7;    // 道筋を全部入れるために引く下限（大陸の半分の倍率に対して）
-const CAPITAL_OVERVIEW_RES_MUL    = 1.25;   // 焼く細かさ（画面に要る細かさに掛ける。少し細かめに焼いて、ぼやけを抑える）
-const CAPITAL_OVERVIEW_MAX_PX     = 2048;   // 焼く絵の長辺の上限（画素。メモリ：2枚で約 2048×1536×4×2 ≒ 25MB）
+// 焼く細かさは、引き終えた画面の画素とちょうど1対1にする（DT-721 手直し：触るまで止めて見せるので、じっくり見てもぼやけないように）。
+// 引き終えたら絵の画素を画面の画素へそのまま写す（拡大・縮小しない）ので、少し細かめに焼いて縮めるより、くっきりして軽い。
+// スマホ縦（390×844・画素比2・9600×7200 の大陸）で長辺 約2250画素（2枚で約 30MB）。上限に届くのは画素比2の大きな画面だけ
+const CAPITAL_OVERVIEW_MAX_PX     = 3072;   // 焼く絵の長辺の上限（画素。メモリ：2枚で最大 3072×2304×4×2 ≒ 57MB）
+const CAPITAL_OVERVIEW_PIXEL_EPS  = 1e-6;   // 焼いた細かさと画面の細かさが同じとみなす差（画素比の変わる窓の伸び縮みがあれば、ふつうの拡大縮小で描く）
 const CAPITAL_OVERVIEW_CHUNK      = 1200;   // 1フレームに焼く1切れの幅（ワールド px。建物の多い切れでも1フレームが重くなりすぎない幅）
 const CAPITAL_OVERVIEW_CAPITAL_EDGE = 0.18; // 落とした首都を画面の端からこれだけ内側に入れる（画面の半分の幅に対して）
 const CAPITAL_OVERVIEW_COVER_K    = 0.4;    // 引き始めから、ふだんの絵を引いた絵で覆い終えるまで（引く秒数に対して）
@@ -33,6 +36,10 @@ const CAPITAL_OVERVIEW_START_R    = 5;      // 道筋の始まりの輪の半径
 const CAPITAL_OVERVIEW_CAPITAL_R  = [9, 14]; // 落とした首都の赤い二重丸の半径（画面 px）
 const CAPITAL_OVERVIEW_CAPITAL_COLOR = "#ff4a3a";
 const CAPITAL_OVERVIEW_BOID_PX    = 2.4;    // 群れの竜の点の大きさ（画面 px）
+const CAPITAL_OVERVIEW_HINT_PX    = 15;     // 「タップで次へ」の文字の大きさ（画面 px。控えめに）
+const CAPITAL_OVERVIEW_HINT_Y     = 0.9;    // 「タップで次へ」の高さ（画面の縦に対して）
+const CAPITAL_OVERVIEW_HINT_IN_S  = 0.6;    // 引き終えてから「タップで次へ」が出きるまで
+const CAPITAL_OVERVIEW_HINT_PULSE = 2.2;    // 「タップで次へ」がゆっくり明滅する速さ（ラジアン/秒）
 
 let capitalOverviewBake = null;   // { res, w, h, ground, building, chunks, next, done }
 
@@ -64,7 +71,7 @@ function planCapitalFallOverview(capitalX, capitalY) {
   const lengths = [0];
   for (let i = 1; i < flockRoute.length; i++) lengths.push(lengths[i - 1] + Math.hypot(flockRoute[i].x - flockRoute[i - 1].x, flockRoute[i].y - flockRoute[i - 1].y));
   // 焼く細かさ（画面に要る細かさ・長辺の上限）
-  const res = Math.min(dpr * scale * CAPITAL_OVERVIEW_RES_MUL, CAPITAL_OVERVIEW_MAX_PX / Math.max(WORLD_W, WORLD_H));
+  const res = Math.min(dpr * scale, CAPITAL_OVERVIEW_MAX_PX / Math.max(WORLD_W, WORLD_H));
   const chunks = [];
   for (let cy = 0; cy < WORLD_H; cy += CAPITAL_OVERVIEW_CHUNK) {
     for (let cx = 0; cx < WORLD_W; cx += CAPITAL_OVERVIEW_CHUNK) {
@@ -163,19 +170,37 @@ function drawCapitalFallOverview() {
   const k = k0 * k0 * (3 - 2 * k0);
   const from = plan.from;
   const scale = Math.exp(Math.log(from.scale) + (Math.log(plan.scale) - Math.log(from.scale)) * k);
-  const cx = from.x + (plan.x - from.x) * k, cy = from.y + (plan.y - from.y) * k;
+  let cx = from.x + (plan.x - from.x) * k, cy = from.y + (plan.y - from.y) * k;
+  // 引き終えて止まっている間は、焼いた絵の画素を画面の画素へ1対1で、整数の位置に写す（拡大縮小・半画素ずれのぼやけを出さない）。
+  // 竜の点・道筋も同じ位置に合わせるため、真ん中を画素の格子に寄せてから描く
+  const pixelExact = k >= 1 && Math.abs(dpr * scale - b.res) < CAPITAL_OVERVIEW_PIXEL_EPS;
+  let imageX = 0, imageY = 0;
+  if (pixelExact) {
+    imageX = Math.round(dpr * (viewW * 0.5 - scale * cx));
+    imageY = Math.round(dpr * (viewH * 0.5 - scale * cy));
+    cx = (dpr * viewW * 0.5 - imageX) / b.res;
+    cy = (dpr * viewH * 0.5 - imageY) / b.res;
+  }
 
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = alpha;
   ctx.fillStyle = stageBgColor(STAGE_CONFIGS[currentStage]);
   ctx.fillRect(0, 0, viewW, viewH);
+  ctx.imageSmoothingEnabled = true;
+  if (pixelExact) {
+    ctx.setTransform(1, 0, 0, 1, imageX, imageY);
+    ctx.drawImage(b.ground, 0, 0);
+    ctx.drawImage(b.building, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
   ctx.translate(viewW * 0.5, viewH * 0.5);
   ctx.scale(scale, scale);
   ctx.translate(-cx, -cy);
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(b.ground, 0, 0, b.w / b.res, b.h / b.res);
-  ctx.drawImage(b.building, 0, 0, b.w / b.res, b.h / b.res);
+  if (!pixelExact) {
+    ctx.drawImage(b.ground, 0, 0, b.w / b.res, b.h / b.res);
+    ctx.drawImage(b.building, 0, 0, b.w / b.res, b.h / b.res);
+  }
 
   // 群れの竜（その場の点）
   const color = sp().color;
@@ -200,6 +225,27 @@ function drawCapitalFallOverview() {
   for (const r of CAPITAL_OVERVIEW_CAPITAL_R) {
     ctx.beginPath(); ctx.arc(capX, capY, r * pulse / scale, 0, Math.PI * 2); ctx.stroke();
   }
+  ctx.restore();
+  drawCapitalOverviewTapHint(alpha, t);
+}
+
+/** 「タップで次へ」（引き終えて触るのを待つ間。画面の下の方に控えめに、ゆっくり明滅させる） */
+function drawCapitalOverviewTapHint(alpha, t) {
+  if (!capitalOverviewWaitsForTap() || autoplayHidesUi()) return;
+  const since = t - CAPITAL_OVERVIEW_ZOOM_S;
+  const appear = Math.min(1, since / CAPITAL_OVERVIEW_HINT_IN_S);
+  const pulse = 0.55 + 0.25 * Math.cos(since * CAPITAL_OVERVIEW_HINT_PULSE);
+  const text = STRINGS.capitalOverviewTapHint;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = alpha * appear * pulse;
+  ctx.font = `${CAPITAL_OVERVIEW_HINT_PX}px sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,0.6)";
+  ctx.strokeText(text, viewW * 0.5, viewH * CAPITAL_OVERVIEW_HINT_Y);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(text, viewW * 0.5, viewH * CAPITAL_OVERVIEW_HINT_Y);
   ctx.restore();
 }
 

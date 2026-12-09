@@ -242,6 +242,7 @@ const STRINGS = {
   fxRebuilt: (n) => `再建 ${n}棟`,
   fxFallen: "陥落",
   capitalFallBanner: "首都陥落",   // 案帳 DT-713: 首都が落ちたときの見出し
+  capitalOverviewTapHint: "タップで次へ",   // 案帳 DT-721 手直し: 一望を引き終えたら、触るまで待つ
   evoShowKicker: (from) => `進化　${from} →`,   // 案帳 DT-723: 竜の進化の見出しの上の小さい行（下に新しい名前を大きく）
   fxJoined: (name) => `${name} 加入`,
   newBest: "自己ベスト更新",
@@ -1001,6 +1002,7 @@ const STRINGS_EN = {
   fxRebuilt: (n) => `${n} rebuilt`,
   fxFallen: "Fallen",
   capitalFallBanner: "CAPITAL FALLEN",
+  capitalOverviewTapHint: "Tap to continue",
   evoShowKicker: (from) => `EVOLVED  ${from} →`,
   fxJoined: (name) => `${name} joined`,
   newBest: "New best",

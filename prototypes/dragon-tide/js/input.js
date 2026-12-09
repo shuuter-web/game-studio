@@ -173,7 +173,7 @@ function inputStart(sx, sy, now) {
   // タイトル/リザルトはDOMオーバーレイが操作を担う。
   // v0.6.1: 3択カード表示中もプレイ継続（カード領域外なら線が引ける）。
   if (gameState !== "playing" && gameState !== "stage-clear") {
-    if (gameState === "capital-fall") skipCapitalFallOverview();   // 案帳 DT-721: 一望は触れば飛ばせる
+    if (gameState === "capital-fall") skipCapitalFallOverview();   // 案帳 DT-721: 一望は触るまで待つ（触ったら次へ）
     inputMode = "NONE";
     return;
   }

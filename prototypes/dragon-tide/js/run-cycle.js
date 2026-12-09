@@ -835,6 +835,7 @@ document.addEventListener("keydown", (e) => {
     if (gameState === "all-clear") returnToTitle();
   } else if (e.key === " " || e.key === "Enter") {
     if (gameState === "title" && !speciesSelecting && !regionPicking) onTitleStart();
+    else if (gameState === "capital-fall" && !autoplayActive) skipCapitalFallOverview();   // 案帳 DT-721 手直し: 一望はキーでも次へ（PC）
   }
 });
 

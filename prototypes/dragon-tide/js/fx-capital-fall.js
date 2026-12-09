@@ -190,7 +190,8 @@ function restoreCapitalFallView() {
 // 陥落の見せ場（上の3秒）の後に、カメラを大陸の半分ほどが入るまで大きく引いて、群れの通った跡（廃墟）と通った道筋（群れの色の線）を数秒見せてから画面を出す。
 //   0〜1.3秒   大きく引く（ふだんの絵から、先に焼いておいた引いた絵へ重ねて替える）
 //   0.5〜2.3秒 通った道筋を始まりから首都まで群れの色の線で引いていく
-//   〜4.0秒    そのまま見せる（触れば飛ばせる）
+//   その後     そのまま見せて、プレイヤーが触るまで待つ（引き終えたら「タップで次へ」を出す。DT-721 手直し・12/9 Shooter「自動で進まずユーザーのタップを待ちましょう」「4秒では全然見れない」）
+//              オートプレイ（デモ・ヘッドレス）は触らないので、決まった秒数（CAPITAL_OVERVIEW_AUTOPLAY_S）で進める
 // この間は世界を止める（竜の群れも動かさない・オートプレイも考えない）。止めておけば、見せる長さが変わってもランの進み方
 // （ロジックの乱数・オートプレイの乱数・状態）は変わらない（ヘッドレスの指紋で、見せ場の前後の状態が同じことを確かめた）。
 // 道筋は「playing」の間の群れの重心を、ステージの時間で決まった間隔で記録する（読むだけ・乱数を引かない）。
@@ -198,7 +199,9 @@ function restoreCapitalFallView() {
 const CAPITAL_OVERVIEW_ZOOM_S   = 1.3;    // 引いていく秒数
 const CAPITAL_OVERVIEW_ROUTE_AT = 0.5;    // 道筋を引き始める時刻（引き始めから）
 const CAPITAL_OVERVIEW_ROUTE_S  = 1.8;    // 道筋を引き終えるまでの秒数
-const CAPITAL_OVERVIEW_TOTAL_S  = 4.0;    // 一望の長さ（これが過ぎたらステージクリア・ラン完了の画面）
+// オートプレイのときの一望の長さ（これが過ぎたらステージクリア・ラン完了の画面）。手で遊ぶときは触るまで待つ。
+// 4.0 のままにしているのは、ヘッドレスの指紋を変えないため（一望の歩の数が変わると、それより後の報告の歩がずれる）
+const CAPITAL_OVERVIEW_AUTOPLAY_S = 4.0;
 const CAPITAL_OVERVIEW_FADE_S   = 0.7;    // 画面が出た後、一望の絵が薄れてふだんの絵に戻るまで
 const FLOCK_ROUTE_SAMPLE_S      = 0.5;    // 道筋を記録する間隔（ステージの時間）
 const FLOCK_ROUTE_MIN_STEP      = 60;     // 前の点からこれより動いていなければ記録しない（ワールド px。止まって回っているときに点を溜めない）
@@ -235,10 +238,17 @@ function startCapitalFallOverview(s) {
   s.overview = { t0: s.t, skipped: false };
 }
 
-/** 一望の長さ（触って飛ばしたら、そこで終わる） */
+/** 一望の長さ（触ったら、そこで終わる。手で遊ぶときは触るまで終わらない＝Infinity。オートプレイは決まった秒数） */
 function capitalFallOverviewLength(s) {
   if (s.overview && s.overview.skipped) return s.overview.skipAt - CAPITAL_FALL_SHOW_S;
-  return CAPITAL_OVERVIEW_TOTAL_S;
+  return autoplayActive ? CAPITAL_OVERVIEW_AUTOPLAY_S : Infinity;
+}
+
+/** 「タップで次へ」を出してよいか（引き終えて触れば進める間。オートプレイは触らないので出さない） */
+function capitalOverviewWaitsForTap() {
+  const s = capitalFallShow;
+  if (autoplayActive || !s || !s.overview || s.overview.skipped) return false;
+  return s.t - s.overview.t0 >= CAPITAL_OVERVIEW_ZOOM_S;
 }
 
 /** 一望の最中か（世界を止める・オートプレイを考えない） */
@@ -251,7 +261,7 @@ function capitalFallOverviewTime() {
   return capitalFallOverviewActive() ? capitalFallShow.t - capitalFallShow.overview.t0 : -1;
 }
 
-/** 一望の最中に触ったら飛ばす（入力から呼ぶ）。引き終えてから（道筋を見せ始めてから）だけ */
+/** 一望の最中に触ったら次へ進む（入力から呼ぶ）。引き終えてから（道筋を見せ始めてから）だけ */
 function skipCapitalFallOverview() {
   const s = capitalFallShow;
   if (!s || !s.overview || s.overview.skipped) return;
