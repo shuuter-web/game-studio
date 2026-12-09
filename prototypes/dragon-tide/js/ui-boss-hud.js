@@ -68,7 +68,7 @@ function bossInView(boss) {
 
 /** 見出しを出してよい場面か（開始の見出し・三択・レベルアップの上には重ねない。出せるようになるまで待つ） */
 function bossIntroCanShow() {
-  return !stageIntroShowing && !perkOfferVisible &&
+  return !stageIntroShowing && !perkOfferVisible && !evoShowActive() &&   // 案帳 DT-723: 進化の見出しと同じ場所なので、見せ場の間は待つ
     !stageOverlayEl.classList.contains("visible") && !levelupOverlayEl.classList.contains("visible");
 }
 

@@ -905,6 +905,7 @@ function spFormName(key) {
 /** 進化カードを取った。ステージ中のその場で効かせる（変身は群れ全体）。 */
 function applyEvoNode(node, oldMaxHp) {
   let flashTint = null;
+  let evoShowStart = null;   // 案帳 DT-723: 竜の進化（分岐・型）で見せ場を挟むときの控え
   if (node.fuse) {             // v3.10.0: 特殊個体の合成
     doFusion(node.fuse);
     flashTint = node.color;
@@ -912,7 +913,11 @@ function applyEvoNode(node, oldMaxHp) {
     runFormLv = Math.min(FORM_LV_MAX, runFormLv + 1);
   } else if (node.tier) {
     const br = speciesBranch(node.sid);
+    // 案帳 DT-723: 進化の見せ場で、輪がまだ通っていない竜を前の姿で描くために、選ぶ前の分岐と名前を控える
+    const oldBranch = { ...br }, fromName = currentFormName();
     if (node.tier === 10) br.t10 = node.opt; else br.t20 = node.opt;
+    // 見せ場を挟むのはステージの最中だけ（竜の巣の店では群れが見えていないので、今までどおり）
+    if (gameState === "playing" && node.sid === flockSpecies) evoShowStart = { sid: node.sid, oldBranch, fromName };
     runFormLv = 1;
     recordEvoSeen(`d:${node.sid}.${node.opt}`, node);
     flashTint = node.color;
@@ -940,7 +945,11 @@ function applyEvoNode(node, oldMaxHp) {
   if (ratio !== 1) for (let i = 0; i < N; i++) {
     if (!boidDead[i] && !boidDowned[i] && boidSpecial[i] === SPECIAL_NONE) boidHp[i] = Math.min(newMax, boidHp[i] * ratio);
   }
-  if (flashTint) {
+  if (flashTint && evoShowStart) {
+    // 案帳 DT-723: 竜の進化は約1.4秒の見せ場（塗り替えの波）で見せる。出現の光・画面の光・見出しは見せ場の中で出す（fx-evo-show.js）。
+    // 強さ（能力・HP の引き上げ）は上で今までどおりこの瞬間に効いている。遅らせるのは姿の切り替えの見た目だけ
+    startEvoShow(evoShowStart.sid, evoShowStart.oldBranch, flashTint, evoShowStart.fromName, currentFormName());
+  } else if (flashTint) {
     let fx = 0;
     for (let i = 0; i < N && fx < 14; i++) {
       if (boidDead[i] || boidDowned[i]) continue;

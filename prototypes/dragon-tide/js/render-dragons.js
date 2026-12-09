@@ -416,6 +416,7 @@ function drawBoids() {
   const evoVis        = flockEvoVisual();
   // 案帳 DT-658 手直し: 竜種の見た目だけの大きさ（artScale。当たり判定には効かない）も、進化の大きさと同じく群れの竜の絵に掛ける（特殊個体は自分の絵の大きさのまま）
   const speciesArtScale = sp().artScale || 1;
+  const evoBounce     = evoShowBounceScale();   // 案帳 DT-723
   const evoScale      = (evoVis ? evoVis.scale : 1) * speciesArtScale;
   // v3.195.0（DT-620）: 鯨竜のように大きく描く竜種は細かく焼いた絵を使う
   // v3.309.0（DT-694）: ふつうの竜もいまのカメラの倍率に合わせて細かく焼く（寄っているときに引き伸ばさない）。
@@ -494,7 +495,8 @@ function drawBoids() {
   // ヒットストップ中は vx/vy が凍結されるので尻尾はゆっくりまっすぐに落ち着く。
   const speciesNoTail = !!sp().noTail;   // v0.46: 円盤（UFO）は尻尾を持たない
   // v0.98: 円盤（尾無し）の群れでも、専用絵を持つ特殊個体は尾を引くので履歴を回す
-  for (let i = 0; i < N; i++) {
+  // 案帳 DT-723: 進化の見せ場で2回に分けて描くときは、2回目で尻尾をもう一度寄せない（寄せ方が1フレームに2回進んでしまうため）
+  for (let i = 0; i < N && evoLookPass !== 2; i++) {
     if (speciesNoTail && boidSpecial[i] === SPECIAL_NONE) continue;
     if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
     // 変更2: ダウン中でフェード完了かつ復帰フェードイン未開始は更新不要
@@ -507,7 +509,7 @@ function drawBoids() {
     }
   }
 
-  if (flockOverflow > 0 && !onBall) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
+  if (flockOverflow > 0 && !onBall && evoLookPassDrawsOverflow()) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
 
   // v3.170.0（案帳 DT-604・Shooter「特殊個体は通常竜種より優先表示」）: 群れが密になると特殊個体が通常の竜の下に埋もれて
   // 見えなくなるので、1周目で通常の竜、2周目で特殊個体を描く（特殊個体が必ず上）。竜は数百〜1000体いるので
@@ -517,7 +519,7 @@ function drawBoids() {
   const satCount = flockWeapon === "satellite" ? effSatCount() : 0;
   satellitesDrawnWithBoids = satCount > 0;
   for (let pass = 0; pass < 2; pass++) {
-  if (pass === 1 && !hasSpecialToDraw) break;
+  if (pass === 1 && (!hasSpecialToDraw || evoLookPass === 1)) break;   // 案帳 DT-723: 前の姿の周では特殊個体を描かない（新しい姿の周で上に描く）
   if (pass === 1) drawSpecialMarks();   // 案帳 DT-703: 弔い火の残像は通常の竜の上、特殊個体の本体の下（足元リングは 12/6 にやめた）
   for (let i = 0; i < N; i++) {
     if ((boidSpecial[i] !== SPECIAL_NONE) !== (pass === 1)) { if (pass === 0) hasSpecialToDraw = true; continue; }
@@ -525,6 +527,7 @@ function drawBoids() {
     if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
     // 変更2: ダウン中でフェードアウト完了（boidFadeTimer=0）かつ復帰フェードイン未開始 → 非表示
     if (boidDowned[i] && boidFadeTimer[i] <= 0 && boidReviveTimer[i] <= 0 && !boidIsSoul(i)) continue;   // DT-673: 迷わぬ魂の魂は描く
+    if (!evoLookPassDraws(i)) continue;   // 案帳 DT-723: 進化の見せ場の描き分け（輪の外は前の姿の周、内は新しい姿の周）
 
     let alpha = boidDrawAlpha(i);
 
@@ -533,7 +536,8 @@ function drawBoids() {
     const wx    = px[i], wy = py[i];
     const angle = Math.atan2(vy[i], vx[i]);
     // 体格（止まらぬ鉄塊の巨体など）。当たり判定と共通の boidBodyScale
-    const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1);   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
+    const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1)   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
+                    * (boidSpecial[i] === SPECIAL_NONE ? evoBounce : 1);   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
     // 案帳 DT-658 手直し: 尻尾も胴と同じ割合で縮める（胴だけ縮めると尻尾が相対的に長くなり、決まったデザインの釣り合いが変わる）
     const tailScale = unitScale * (boidSpecial[i] === SPECIAL_NONE ? speciesArtScale : 1);
 

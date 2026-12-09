@@ -129,6 +129,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   wipeGraceTimer = 0;
   wipeShowTimer  = 0;   // v3.12.2: 全滅の見せ場の途中でステージが変わっても持ち越さない
   clearCapitalFallShow();   // 案帳 DT-713: 首都陥落の見せ場・カメラの寄りも持ち越さない
+  clearEvoShow();   // 案帳 DT-723: 竜の進化の見せ場も持ち越さない
   stageEpitaphEl.textContent = "";   // v3.13.0
   runRerollsLeft = permaBuff.rerolls;   // v3.3.0: 引き直しはステージごとに戻る
 
@@ -765,6 +766,7 @@ function returnToTitle(opts = {}) {
   regionPicking   = false;   // v3.12.1: 地域選択の最中に戻っても HUD を隠したままにしない
   wipeShowTimer   = 0;       // v3.12.2
   clearCapitalFallShow();    // 案帳 DT-713
+  clearEvoShow();   // 案帳 DT-723: 竜の進化の見せ場も持ち越さない
   stageEpitaphEl.textContent = "";   // v3.13.0
   stageOverlayEl.classList.remove("visible");
   document.body.classList.remove("region-picking");

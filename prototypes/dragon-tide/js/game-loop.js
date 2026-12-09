@@ -56,7 +56,8 @@ function tick() {
     const hitStopScale = chargeHitStopTimer > 0 ? CHARGE_HITSTOP_SCALE : 1;
     chargeHitStopTimer = Math.max(0, chargeHitStopTimer - dt);
     chargeHitStopGap   = Math.max(0, chargeHitStopGap - dt);
-    const wdt = dt * timeScale * hitStopScale;
+    updateEvoShow(dt);            // 案帳 DT-723: 竜の進化の見せ場（実時間。レベルアップの画面が開いている間は上の枝で止まっていて進まない）
+    const wdt = dt * timeScale * hitStopScale * evoShowWorldScale();   // 案帳 DT-723: 見せ場の間は 0.3倍のスロー
 
     updateAsteroids(wdt);         // v1.5.0: 岩塊を軌道に沿って動かす（当たり判定より先に位置を確定）
     updateRailBoss(wdt);          // v2.4.0: 司令列車（軌道のボス）を御召線の上で進める
@@ -180,7 +181,9 @@ function tick() {
   updateCapitalOverviewFade(dt);   // 案帳 DT-721: 画面が出た後に一望の絵を薄れさせる
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
+  const evoView = applyEvoShowView();         // 案帳 DT-723: 描く間だけ群れへ少し寄せる（進化の見せ場）
   render(now);
+  if (evoView) restoreEvoShowView();
   if (fallView) restoreCapitalFallView();
   if (introView) restoreRunIntroView();   // 描き終えたらロジックのカメラに戻す（地図・入力・ロジックはふだんの見え方のまま）
   // v3.71.0（案帳 DT-505）: タイトル画面では上部の UI を隠す。切り替わった時だけ class を触る

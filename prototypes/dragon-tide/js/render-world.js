@@ -165,8 +165,9 @@ function render(now) {
   drawChainBalls();   // v3.31.0: 鉄鎖の鎖と鉄球
   drawMagnetShards(); // v3.31.0: 念竜の破片
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
-  drawBoids();
+  drawFlockWithEvoShow();   // 案帳 DT-723: ふだんは drawBoids。進化の見せ場で輪の外に前の姿の竜が残っている間は2回に分けて描く
   if (!specialMarksDrawnWithBoids) drawSpecialMarks();   // 案帳 DT-703: drawBoids が描かなかった場面（鬼火・地中・特殊個体がいない）の弔い火の残像
+  drawEvoShowWorld();      // 案帳 DT-723: 進化の見せ場の溜めの明滅・集まる光の粒・塗り替えの光の輪（竜の上）
   drawHeatGlow();          // v3.213.0（DT-202）: いきり立つ血の熱（竜の赤い光と湯気）
   drawGiantRocksAir();     // v3.141.0（DT-315）: 岩の巨人が投げて飛んでいる岩（竜の上）
   drawCannonShellsAir();   // 案帳 DT-714: 砲撃竜の飛んでいる砲弾（竜の上。影と旗は drawCannon で竜の下）
@@ -208,6 +209,7 @@ function render(now) {
   if (!autoplayHidesUi()) drawTouchRing();
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
   drawBossIntroBanner();     // 案帳 DT-722: 首都が画面に入ったときの名前の見出し
+  drawEvoShowBanner();       // 案帳 DT-723: 「進化　火竜 →」「焔竜」の見出し（首都の名前の見出しと同じ場所。見せ場の間はそちらを出さない）
   drawCapitalFallOverview(); // 案帳 DT-721: 一望の絵（引き始め・画面が出た後に薄れる間は、ふだんの絵の上に重ねる）
   drawCapitalFallBanner();   // 案帳 DT-713: 「首都陥落」の見出し（閃光の下）
   drawFlash();

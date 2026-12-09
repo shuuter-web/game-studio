@@ -62,6 +62,7 @@ function startCapitalFallShow(capital, onDone) {
   capitalFallRings.length = 0;
   capitalFallBannerT = -1;
   capitalFallViewX = x; capitalFallViewY = y;
+  clearEvoShow();   // 案帳 DT-723: 進化の見せ場の途中なら畳む（姿はもう替わっている。スロー・寄り・見出しを陥落の見せ場に重ねない）
   gameState = "capital-fall";
   // 首都を落とした一撃で出た三択・開始の見出しを、見せ場に重ねない（ステージクリアの画面でも同じように畳んでいた）
   dismissLevelUpCards();
