@@ -470,6 +470,7 @@ function takeSpecialLevel(def) {
   invalidateEvo();
   if (def.evo) applyEvoNode(def, oldMaxHp); else applyCardImmediate(def.id);
   countStageLevelUp();   // DT-593
+  noteSpecialPickedForEvoShow();   // 案帳 DT-723 手直し: 加入・分岐・合成の演出を見終えてから竜の進化の画面を出す
   closePerkOffer();
   maybeAdvanceTier(true);
 }

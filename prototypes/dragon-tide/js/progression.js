@@ -447,6 +447,7 @@ function triggerChargeHitStop(i) {
 function maybeShowLevelUp() {
   if (gameState !== "playing" || pendingCards <= 0 || upgradeCardsVisible) return;
   if (perkOfferVisible) return;   // v3.49.0: 強化カードを選んでいる間は待つ
+  if (evoShowHoldsLevelUp()) return;   // 案帳 DT-723 手直し: 進化の見せ場の最中・特殊個体を選んだ直後は待つ（ゲームループが毎歩呼び直す）
   upgradeCardsVisible = true;
   slowmoTimer = 0;   // v3.50.0: レベルアップは時間を止める（tick が止める）
   levelupTitleEl.textContent = STRINGS.levelUp;  // 竜種選択で書き換わったタイトルを戻す

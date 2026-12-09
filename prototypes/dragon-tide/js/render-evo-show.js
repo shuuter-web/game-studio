@@ -10,16 +10,16 @@
 // （描き分けの間だけ今の竜種の分岐を前のものに差し替えるが、描き終えたら必ず戻し、進化の効き目の覚え書き evoStackCache も描く前の値に戻す）。
 const EVO_SHOW_RING_CORE_W   = 9;      // 光の輪の芯の太さ（ワールド px）
 const EVO_SHOW_RING_HALO_W   = 26;     // 光の輪のまわりの分岐の色のにじみの太さ
-const EVO_SHOW_RING_FADE_S   = 0.18;   // 輪が届いた後に消えていく秒数
+const EVO_SHOW_RING_FADE_S   = 0.35;   // 輪が届いた後に消えていく秒数
 const EVO_SHOW_GLOW_R        = 18;     // 溜めの間の竜の明滅の半径（竜の体格に掛ける）
-const EVO_SHOW_GLOW_HZ       = 6;      // 明滅の速さ（1秒の回数）
+const EVO_SHOW_GLOW_HZ       = 3;      // 明滅の速さ（1秒の回数）
 const EVO_SHOW_GLOW_ALPHA    = 0.8;
 const EVO_SHOW_GLOW_PX       = 64;     // 明滅の光の絵の大きさ（画素。分岐の色ごとに1枚焼いておく）
 const EVO_SHOW_MOTE_LEN      = 16;     // 集まる光の粒の尾の長さ
 const EVO_SHOW_BANNER_Y      = 0.34;   // 見出しの高さ（画面の高さに対して。DT-722 の首都の名前の見出しと同じ場所。見せ場の間はそちらを出さない）
-const EVO_SHOW_NAME_PX       = 46;     // 新しい名前の文字の大きさ（狭い画面では幅に合わせて縮める）
-const EVO_SHOW_KICKER_PX     = 16;     // 「進化　火竜 →」の文字の大きさ
-const EVO_SHOW_KICKER_GAP    = 34;     // 名前の中心から上の小さい行までの距離（px）
+const EVO_SHOW_NAME_PX       = 54;     // 新しい名前の文字の大きさ（狭い画面では幅に合わせて縮める）
+const EVO_SHOW_KICKER_PX     = 18;     // 「進化　火竜 →」の文字の大きさ
+const EVO_SHOW_KICKER_GAP    = 40;     // 名前の中心から上の小さい行までの距離（px）
 const EVO_SHOW_BANNER_POP    = 0.6;    // 出た瞬間の大きさの上乗せ（首都陥落の見出しと同じ）
 const EVO_SHOW_SIDE_MARGIN   = 32;
 
@@ -101,7 +101,7 @@ function drawEvoShowWorld() {
     }
   }
   // 溜め：まわりから光の粒が群れの真ん中へ集まる
-  if (s.t < EVO_SHOW_CHARGE_S + 0.05) {
+  if (s.t < EVO_SHOW_CHARGE_S + 0.1) {
     ctx.lineCap = "round";
     for (const m of s.motes) {
       const k = (s.t - m.delay) / EVO_SHOW_MOTE_FLY_S;

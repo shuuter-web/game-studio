@@ -22,6 +22,7 @@ function openNextPerkOffer() {
   const clearArtifact = gameState === "stage-clear" && stageClearPhase === "artifact";   // v3.230.0（DT-645）: ステージクリアの後の三択
   if ((gameState !== "playing" && !clearArtifact) || perkOfferQueue.length === 0) return;
   if (upgradeCardsVisible) return;   // v3.49.0: レベルアップを選んでいる間は待つ（閉じたら開く）
+  if (!clearArtifact && evoShowHoldsPerkOffer()) return;   // 案帳 DT-723 手直し: 竜の進化の見せ場の間は待つ（終わったら updateEvoShow が開く）
   const { townIndex, rare, artifact, kind } = perkOfferQueue.shift();
   // v3.66.0（DT-497・Shooter指示「特殊個体の加入はスローでツリー表示なしのメニューに戻す」）: 特殊個体のレベルアップもこの下の三択で出す
   let picks;
