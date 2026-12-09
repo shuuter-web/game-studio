@@ -218,7 +218,8 @@ const STRINGS = {
   // 12回目（11/24・Shooter「「大地を捨てて」だと地上に広い支配地域があることと矛盾するので、首都を宇宙に移して宇宙から支配していることに」）
   wentToSpace: (toName) => `栄華の頂に達して首都を宇宙へ移し、${toName}となった。いまは空の果てから地上の国土を治めている。`,
   // 国が広がると時代（難しさ）も上がる（11/22 4回目の手直し）
-  bigRealm: "国が広がるにつれて文明も進み、首都はいっそう堅い。そのぶん竜晶も多く眠っている。",
+  // v3.350.0（案帳 DT-727 手直し・12/9 Shooter「竜たちは別に竜晶を求めて国を滅ぼしているわけではない」）: 「竜晶も多く眠っている」の一文をやめた
+  bigRealm: "国が広がるにつれて文明も進み、首都はいっそう堅い。",
   ruinTitle: "廃墟",
   ruinText: (name) => `かつて${name}があった地。いまは崩れた城壁と瓦礫が残るだけだ。`,
   eggRuinText: (name) => `竜の卵を奪った${name}の跡。竜の怒りは、ここから始まった。`,
@@ -666,6 +667,10 @@ const LOOK = {
   coastWobble: 12, innerWobble: 4, coastSteps: 16, innerSteps: 7,
   wobblePerLength: 0.14,    // 8回目：短い辺は揺れを小さく（地峡などの短い海岸が乱れないように）
   labelSize: 10.5, titleSize: 13,
+  // v3.350.0（DT-727 手直し）: 地名の重なりを避ける置き方（placeMapLabels）。半角の幅（全角1字に対する比）・字間・地名どうしのすき間・
+  // ずらす候補（[横に地名の幅の半分の何個ぶん, 縦に1行の何行ぶん]。先の候補ほど元の場所に近い）
+  labelNarrowRatio: 0.6, labelLetterSpacing: 1, labelGap: 2,
+  labelNudges: [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -2], [0, 2], [-1, -2], [1, -2], [-1, 2], [1, 2], [0, -3], [0, 3]],
   coastFractalLevels: 2, coastRoughness: 0.32,   // 9回目：海岸の細かな入り組み（揺れた折れ線の各区間をさらに2回割る）
   // v3.347.0（DT-727 手直し）: 呑まれた国が隣に溶ける動き。地図を開いてから消え始めるまでの秒（前の姿を一度見せるため）・2つ目を遅らせる秒・消えるのにかかる秒・
   // 呑んだ国の名前と白い点線が溶け終わってから出てくるのにかかる秒
@@ -877,7 +882,7 @@ function createWorld(seed) {
   buildGeometry(seed);
   const state = {
     seed, turn: 1, regions: [], cellOwner: [], burned: new Set(), burnedNames: [], usedRegions: new Set(),
-    history: [], route: [], unclaimed: [], merges: 0, specials: 0, done: false, flashIds: new Set(), lastMerges: [], eggRegionId: null, eggRegion: null, lastBurnedCell: null,
+    history: [], route: [], merges: 0, specials: 0, done: false, flashIds: new Set(), lastMerges: [], eggRegionId: null, eggRegion: null, lastBurnedCell: null,
     ruinTurn: [],
   };
   rollLayout(seed).forEach((entry, cellIndex) => {
@@ -903,11 +908,15 @@ function neighborRegionIds(region) {
   return ids;
 }
 
-// ② 選べるのは焼け跡に接する地域だけ。2つ未満なら全部から。最初は卵を奪った文明だけ
+// ② 選べるのは竜のいる廃墟（いちばん新しく滅ぼした国の廃墟）に接する地域だけ。2つ未満なら全部から。最初は卵を奪った文明だけ
+// v3.350.0（DT-727 手直し）: 滅ぼした国は全部の区画が廃墟のまま残るようになったので、前に滅ぼした国の廃墟に接しているだけでは選べない
+// （竜が去った古い廃墟の隣まで選べると、竜のいる所から離れた国を攻めることになるため）
 function choosableIds() {
   if (world.done) return new Set();
   if (world.turn === 1 && world.eggRegionId !== null) return new Set([world.eggRegionId]);
-  const touching = world.regions.filter((r) => r.cells.some((c) => [...CELL_NEIGHBORS[c]].some((n) => world.burned.has(n))));
+  const latestRuinTurn = world.turn - 1;
+  const isLatestRuin = (cell) => world.burned.has(cell) && world.ruinTurn[cell] === latestRuinTurn;
+  const touching = world.regions.filter((r) => r.cells.some((c) => [...CELL_NEIGHBORS[c]].some(isLatestRuin)));
   if (touching.length < WORLD_RULES.minChoices) return new Set(world.regions.map((r) => r.id));
   return new Set(touching.map((r) => r.id));
 }
@@ -943,16 +952,18 @@ function destroyRegion(regionId) {
   const playedTurn = world.turn;
   world.flashIds = new Set();
   world.lastMerges = [];
-  // 廃墟は竜のいる1区画だけ（11/22 4回目の手直し）。
   // 竜のいる区画は、滅ぼした国の区画のうち「前に竜がいた区画の隣」（11/22 5回目の手直し）。
   // 首都の区画はゲームに絡まない便宜上の区画なので、そこへ移すと竜が飛んだように見えるため。
-  // 前の廃墟と、滅ぼした国のほかの区画は、この回の世界の時計で生き残った国が併合する
+  // v3.350.0（案帳 DT-727 手直し・12/9 Shooter「最後に統一の大きな国になるのはおかしい」「せめて滅んだ国はそのままにしておいて」）:
+  // 滅ぼした国は、全部の区画が廃墟のまま残る（前は竜のいる1区画だけを廃墟にし、ほかの区画と前の廃墟は生き残った国が取っていた。
+  // 最低の難しさを選び続けると、最後は生き残った国が地図をほぼ1色に塗る大きな国になっていた）
   const ruinCell = dragonLandingCell(region);
-  world.unclaimed = [...world.burned].concat(region.cells.filter((c) => c !== ruinCell));
-  region.cells.forEach((c) => { world.cellOwner[c] = null; });
-  world.burned = new Set([ruinCell]);
-  world.burnedNames[ruinCell] = region.region;
-  world.ruinTurn[ruinCell] = playedTurn;
+  region.cells.forEach((c) => {
+    world.cellOwner[c] = null;
+    world.burned.add(c);
+    world.burnedNames[c] = region.region;
+    world.ruinTurn[c] = playedTurn;
+  });
   if (regionId === world.eggRegionId) world.eggRegion = region.region;
   world.lastBurnedCell = ruinCell;
   // v3.223.0（DT-642 手直し）: 竜がたどった道。廃墟の区画は後で別の国が併合し、また廃墟になることがある（同じ区画を2度通る）ので、
@@ -963,9 +974,6 @@ function destroyRegion(regionId) {
   selectedRegionId = null;
   selectedBurnedCell = null;
   if (world.regions.length === 0) {
-    // 最後の国まで滅ぼしたら、残りの地も全部廃墟のまま
-    world.unclaimed.forEach((c) => { world.burned.add(c); if (!world.burnedNames[c]) world.burnedNames[c] = region.region; });
-    world.unclaimed = [];
     world.done = true;
     return;
   }
@@ -1013,8 +1021,6 @@ function advanceWorldClock(playedTurn, burnedRegion, unites) {
     eraCap + Math.min(WORLD_RULES.eraLeadMax, (r.cells.length - 1) * WORLD_RULES.eraLeadPerCell));
   // 上限は下げる向きには使わない（前の回に先へ行った国を引き戻さない）
   const raiseEra = (r) => { r.era = Math.max(r.era, Math.min(capOf(r), r.era + 1)); };
-  // この回に国土が増えた国（あとで 時代 +1）
-  const grewThisTurn = new Set();
   const after = burnedRegion;
   // 強い順（時代が高い→国土が広い→区画の番号が小さい）。同じ強さの取り合いを運でなく決まった順で決める
   const stronger = (a, b) => (b.era - a.era) || (b.cells.length - a.cells.length) || (a.id - b.id);
@@ -1035,29 +1041,7 @@ function advanceWorldClock(playedTurn, burnedRegion, unites) {
     r.story.push({ kind: rule.space ? "space" : "grewInto", after, to });
   });
 
-  // 滅びた地の併合（11/22 4回目の手直し）：竜が去った前の廃墟と、滅ぼした国の首都以外の区画は、
-  // 接している生き残った国のうち強い国が取る。間に別の空き区画しか無い区画は、隣が取られてから取る
-  let pending = world.unclaimed.slice().sort((a, b) => a - b);
-  world.unclaimed = [];
-  while (pending.length > 0) {
-    const claimable = pending.filter((c) => [...CELL_NEIGHBORS[c]].some((n) => world.cellOwner[n] !== null));
-    if (claimable.length === 0) break;
-    claimable.forEach((cell) => {
-      const takers = [...new Set([...CELL_NEIGHBORS[cell]].map((n) => world.cellOwner[n]).filter((o) => o !== null))]
-        .map(regionById).sort(stronger);
-      const taker = takers[0];
-      world.cellOwner[cell] = taker.id;
-      taker.cells.push(cell);
-      world.flashIds.add(taker.id);
-      grewThisTurn.add(taker.id);
-      taker.story.push({ kind: "resettled", after });
-    });
-    pending = pending.filter((c) => world.cellOwner[c] === null);
-  }
-  // どの国にも接していない地は廃墟のまま（地図がつながっているので起きない想定）
-  pending.forEach((c) => world.burned.add(c));
-  // 国土が増えた国は 時代 +1（廃墟を取った国も。1回に +1 まで）
-  grewThisTurn.forEach((id) => raiseEra(regionById(id)));
+  // 滅びた地の併合（11/22 4回目の手直し）は v3.350.0（DT-727 手直し）でやめた。滅ぼした国は廃墟のまま残り、生き残った国は廃墟を取らない
 
   // 併合：v3.347.0（案帳 DT-727）から、時代の差ではなく、攻めた国の難しさの段で決めた数（unites）だけ必ず起きる。
   // 呑むのは強い国（時代が高い→国土が広い）、呑まれるのはその隣の弱い国。時代の差のいちばん大きい組から。
@@ -1501,6 +1485,9 @@ function renderMap() {
       svg += `<path d="${d}" fill="none" stroke="#ffb347" stroke-width="1.2" pointer-events="none"/>`;
     } else if (burnedCount === 0) {
       svg += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="0.9" stroke-dasharray="3 1.6 0.8 1.6" pointer-events="none"/>`;
+    } else if (world.ruinTurn[edge.cells[0]] !== world.ruinTurn[edge.cells[1]]) {
+      // v3.350.0（DT-727 手直し）: 滅ぼした国は廃墟のまま残るので、隣り合う別々の国の廃墟の間には、煤けた国境を残す（どこまでが1つの国だったかが分かるように）
+      svg += `<path d="${d}" fill="none" stroke="#c9a27a" stroke-opacity="0.55" stroke-width="0.9" stroke-dasharray="3 1.6 0.8 1.6" pointer-events="none"/>`;
     }
   });
 
@@ -1535,11 +1522,11 @@ function renderMap() {
 
   // 街並み・首都・地名
   // 地名は攻められる国にだけ書く（選べない国の名前は地図に出さない。11/22 手直し）
+  const labelSpots = placeMapLabels(world.regions.filter((region) => choosable.has(region.id)));
   world.regions.forEach((region) => {
     svg += `<g pointer-events="none">${cityMarks(region, choosable.has(region.id))}`;
     if (!choosable.has(region.id)) { svg += `</g>`; return; }
-    const [lx, ly] = region.cells.length > 1 ? regionCenter(region) : CELL_CENTERS[region.capitalCell];
-    const labelY = region.cells.length > 1 && Math.abs(ly - CELL_CENTERS[region.capitalCell][1]) > 20 ? ly : CELL_CENTERS[region.capitalCell][1] - 13;
+    const [lx, labelY] = labelSpots.get(region.id);
     const light = region.region === "asteroids";
     svg += appearOpen(region.id);
     svg += `<text x="${lx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="${LOOK.labelSize}" font-weight="800" letter-spacing="1"
@@ -1551,6 +1538,51 @@ function renderMap() {
   svg += flockMarks();
   svg += decorationLayer();
   mapElement.innerHTML = svg;
+}
+
+// v3.350.0（案帳 DT-727 手直し・12/9 Shooter「マップの地域名と難易度が重なって読めないことがあったので重ならないように」）:
+// 地名（と横の★）の置き場を、ほかの地名・表題の巻物・地図の枠と重ならないように決める。
+// まず元の場所（広い国は国の真ん中、1区画の国は首都の少し上）に置き、重なるときは上下・左右へずらした候補から、重ならない中で元の場所に近いものを選ぶ。
+// 文字の幅は描く前に測れない（地図は描かずに回す道具でも使う）ので、全角1字＝文字の大きさ、半角＝その約0.6で見積もる
+function estimateLabelWidth(text) {
+  let width = 0;
+  for (const ch of text) width += (ch.charCodeAt(0) > 0xff ? LOOK.labelSize : LOOK.labelSize * LOOK.labelNarrowRatio) + LOOK.labelLetterSpacing;
+  return width;
+}
+function placeMapLabels(regions) {
+  const size = LOOK.labelSize;
+  const boxOf = (x, baseline, width) => ({ left: x - width / 2, right: x + width / 2, top: baseline - size * 0.9, bottom: baseline + size * 0.25 });
+  const overlapArea = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left) + LOOK.labelGap)
+    * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) + LOOK.labelGap);
+  // 表題の巻物（decorationLayer）と枠の内側
+  const placed = [{ left: 119, right: 241, top: 0, bottom: 21 }];
+  const inner = { left: 16, right: MAP_W - 16, top: 16, bottom: MAP_H - 16 };
+  const spots = new Map();
+  // 大きい国（名前を動かす余地が広い）より、1区画の国の名前を先に元の場所へ置く
+  const ordered = regions.slice().sort((a, b) => (a.cells.length - b.cells.length) || (a.id - b.id));
+  ordered.forEach((region) => {
+    const [cx, cy] = region.cells.length > 1 ? regionCenter(region) : CELL_CENTERS[region.capitalCell];
+    const capitalY = CELL_CENTERS[region.capitalCell][1];
+    const baseY = region.cells.length > 1 && Math.abs(cy - capitalY) > 20 ? cy : capitalY - 13;
+    const width = estimateLabelWidth(`${STRINGS.mapLabels[region.region]} ★${region.era}`);
+    const step = size + LOOK.labelGap;
+    let best = null;
+    LOOK.labelNudges.forEach(([dxSteps, dySteps], order) => {
+      let x = cx + dxSteps * width * 0.5;
+      let y = baseY + dySteps * step;
+      // 枠の外にはみ出さないよう内側へ寄せる
+      x = Math.max(inner.left + width / 2, Math.min(inner.right - width / 2, x));
+      y = Math.max(inner.top + size * 0.9, Math.min(inner.bottom - size * 0.25, y));
+      const box = boxOf(x, y, width);
+      const overlap = placed.reduce((sum, other) => sum + overlapArea(box, other), 0);
+      // 重ならない候補があればいちばん先の（元の場所に近い）もの。どれも重なるなら重なりのいちばん小さいもの
+      const score = overlap * 1000 + order;
+      if (!best || score < best.score) best = { score, x, y, box };
+    });
+    placed.push(best.box);
+    spots.set(region.id, [best.x, best.y]);
+  });
+  return spots;
 }
 
 // v3.347.0（案帳 DT-727 手直し・12/9 Shooter「地域が併合されることで、ステージが減っていることを見せれば十分」）:
