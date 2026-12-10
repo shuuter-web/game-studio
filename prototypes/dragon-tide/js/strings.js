@@ -45,6 +45,8 @@ const STRINGS = {
   hudRoar: (name, pct, sec) => `📢 ${name} 攻撃+${pct}%　${sec}秒`,
   hudHeat: (name, sec, pct) => `♨ ${name} ${sec}秒 攻撃+${pct}%`,   // v3.213.0（DT-202）
   hudRage: (name, sec) => `😡 ${name} 攻撃の速さ×1.5・傷半分　${sec}秒`,   // v3.101.0（DT-201）
+  hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,   // 案帳 DT-720: 潮のたまり具合
+  hudSpringTideReady: (name) => `🌕 ${name} ◎ 次に描いた線で押し流す`,
   rageRoarText: "逆鱗！",
   diceFaceText: ["", "1 おまけ", "2 卵！", "3 ひと息！", "4 一斉崩し！", "5 勢い！", "6 大当たり！"],   // v3.113.0（DT-172）／v3.117.0: 1は外れ→おまけ
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
@@ -561,6 +563,7 @@ const STRINGS = {
   perkOfferTitleRare: "竜玉施設から竜玉を取り戻した",   // v3.49.0
   perkOfferTitleShard: "LEVEL UP",   // DT-502 手直し（Shooter「『レベルアップ』も以前のアルファベットで。全てのレベルアップ画面で同様」）
   ebbReadyText: "退き潮 ◎",   // v3.140.0（DT-417）: 次の退き潮が使えるようになった知らせ
+  springTideReadyText: "大潮 ◎",   // 案帳 DT-720: 潮が満ちた知らせ
   perkCardArtifact: "アーティファクト",   // v3.124.0（案帳 DT-539）: 旧レア・旧激レア
   perkCardStageOnly: "ステージ限定",   // 案帳 DT-511
   joinNth: (n) => `${n}体目`,   // DT-689 手直し: 加入カードの右上。同じ種類の何体目として加わるか（回数の上限「2/3」の代わり）
@@ -599,6 +602,7 @@ const STRINGS = {
     f_scatter:   { name: "広げ陣",        desc: "群れの広がりをさらに1.4倍に広げる。町を一度に広く薙げるが、撃たれる面も大きくなる（2枚で 広がり1.55倍・受ける傷 -12%）。束ね陣を持っていると出ない" },
     // v3.140.0（案帳 DT-417 退き竜）
     f_heat:      { name: "いきり立つ血",  desc: "群れの攻撃が何かに当たり続けている間、熱が溜まる。当て続けた1秒ごとに群れの攻撃 +4%（15秒で上限 +60%）。2秒どれにも当たらないと冷めて0に戻る（2枚目：上限 +100%・冷めるまで3秒）" },   // 案帳 DT-202
+    f_tide:      { name: "大潮",          desc: "竜の数×速さで潮がたまり（止まっている間はたまらない。30体が全速なら約30秒）、たまるほど群れが波打つ。満ちたら次に描いた線の上を、群れが線と直角の横一列の帯になって2.5倍の速さで押し流す（最長1200px）。帯の下の小集落・素の街の建物と弱い敵は一撃で崩れ、格上の街・要塞都市の建物と硬い敵は体力の4割、首都は1割2分を削る。押し流している間は竜は傷を受けず、敵の弾は帯に当たると消える" },   // 案帳 DT-720
     f_ebb:       { name: "退き潮",        desc: "画面をたたくと、群れが来た道を2倍の速さで引き返す（最大1.5秒）。引き返している間は弾が当たらない。次に使えるまで20秒（2枚で12秒）" },
     f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが回復する（1枚目 35%・2枚目で全快）" },
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
@@ -836,6 +840,8 @@ const STRINGS_EN = {
   hudRoar: (name, pct, sec) => `📢 ${name} ATK +${pct}%　${sec}s`,
   hudHeat: (name, sec, pct) => `♨ ${name} ${sec}s ATK +${pct}%`,
   hudRage: (name, sec) => `😡 ${name} attack speed ×1.5 · half damage taken　${sec}s`,
+  hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,
+  hudSpringTideReady: (name) => `🌕 ${name} ◎ your next line sweeps`,
   rageRoarText: "Wrath!",
   diceFaceText: ["", "1 Bonus", "2 Eggs!", "3 Breather!", "4 Collapse!", "5 Momentum!", "6 Jackpot!"],
   diceFaceDesc: [
@@ -1045,6 +1051,7 @@ const STRINGS_EN = {
   perkOfferTitle: "Dragon orb recovered",
   perkOfferTitleRare: "Recovered a dragon orb from an orb facility",
   ebbReadyText: "Ebb ◎",
+  springTideReadyText: "Spring Tide ◎",
   perkCardArtifact: "Artifact",
   perkCardStageOnly: "This stage only",
   joinNth: (n) => `#${n}`,

@@ -267,6 +267,7 @@ function clearStageCards(keepCards = false) {
   aimShots.length = 0;      // v3.64.0
   recallFlights.clear(); recallFx.length = 0;   // v3.72.0
   resetEbb();   // v3.140.0（DT-417）
+  resetSpringTide();   // 案帳 DT-720
   hushMarks.length = 0; debuffPops.length = 0; shellOn = false; shellReleasedFor = 0; shellAnim = 0;   // v3.92.0
   flockSpreadNow = 1; bundleAlive = false; scatterAlive = false;   // v3.94.0
   broadsideFx.length = 0;   // v3.142.0
@@ -365,6 +366,7 @@ function updateStageCardEffects(dt) {
   updateRoarHud();
   updateHeat(dt); updateHeatHud();   // v3.213.0（DT-202）: いきり立つ血
   updateRage(dt); updateRageHud();   // v3.101.0（DT-201）
+  updateSpringTideHud();   // 案帳 DT-720: 大潮の潮のゲージ
   refillFlockFromOverflow();   // v3.67.0: 本物の竜が減ったら、上限超えの分から戻す
   updateLance(dt);             // v3.125.0（DT-548）
   updateParentCall(dt);        // v3.129.0（DT-546）: 親竜の呼び声
@@ -391,6 +393,7 @@ function pickPerkCards(rare, artifact = false) {
     if (d.id === "f_bundle" && upCount("f_scatter") > 0) return false;
     if (d.id === "f_scatter" && upCount("f_bundle") > 0) return false;
     if (d.id === "f_ebb" && !ebbSpeciesOk()) return false;
+    if (d.id === "f_tide" && !springTideSpeciesOk()) return false;   // 案帳 DT-720: 群れの形が別の仕組みの竜種（鬼火・塊竜）には出さない
     if (d.id === "f_soul" && !soulSpeciesOk()) return false;   // DT-673: 魂が飛べない竜種（塊竜・鬼火）には出さない   // v3.140.0（DT-417）: たたく操作を別のことに使っている竜種・群れの形が違う竜種には出さない
     const need = PERK_CARD_NEEDS[d.id];   // v3.49.0: 群れが持っていない攻撃の強化は出さない
     if (need && !(need.special ? catsSp : catsAll).has(need.cat)) return false;

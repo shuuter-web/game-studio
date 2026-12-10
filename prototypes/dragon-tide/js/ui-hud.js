@@ -64,6 +64,26 @@ function updateRageHud() {
   rageFillEl.style.width = (rageState.timer / RAGE_TIME * 100).toFixed(1) + "%";
 }
 
+// 案帳 DT-720: 大潮の潮のゲージ（たまり具合。満ちたら白く光って「次に描いた線で押し流す」）。押し流している間は空のゲージ
+const springTideHudEl   = document.getElementById("hud-tide");
+const springTideTextEl  = document.getElementById("tide-text");
+const springTideFillEl  = document.getElementById("tide-fill");
+let springTideHudShown = false, springTideHudKey = "";
+function updateSpringTideHud() {
+  const on = gameState === "playing" && springTideOwned();
+  if (on !== springTideHudShown) { springTideHudShown = on; springTideHudEl.classList.toggle("on", on); springTideHudKey = ""; }
+  if (!on) return;
+  const full = springTideFull();
+  const pct = Math.floor(springTideFrac() * 100), key = full ? "full" : String(pct);
+  if (key !== springTideHudKey) {   // 文字は数が変わったときだけ書き換える
+    springTideHudKey = key;
+    springTideHudEl.classList.toggle("full", full);
+    const name = perkCardText("f_tide").name;
+    springTideTextEl.textContent = full ? STRINGS.hudSpringTideReady(name) : STRINGS.hudSpringTide(name, pct);
+    springTideFillEl.style.width = (springTideFrac() * 100).toFixed(1) + "%";
+  }
+}
+
 function updateRoarHud() {
   const on = fallRoarTimer > 0 && gameState === "playing";
   if (on !== roarHudShown) { roarHudShown = on; roarHudEl.classList.toggle("on", on); roarHudSec = -1; }

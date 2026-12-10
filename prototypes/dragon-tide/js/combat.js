@@ -372,6 +372,7 @@ function boidCanAttack(i) {
  */
 function hitBoid(i, hit, nx, ny) {
   if (ebbTime > 0 && !hit.direct) return;   // v3.140.0（DT-417）: 退き潮で引き返している間は弾・爆発が当たらない（直接の攻撃は当たる）
+  if (springTideRunning) return;   // 案帳 DT-720: 大潮で押し流している間は何も当たらない（押されもしない）
   let dmg = hitDamage(hit, DRAGON_DAMAGE_RESIST);
   // v3.94.0（DT-203）: 束ねた群れは遠くからの弾（shot の分）が当たりにくい＝傷を減らす
   if (hit.shot && bundleAlive) dmg -= hitDamage({ shot: hit.shot }, DRAGON_DAMAGE_RESIST) * (1 - bundleShotTakenMult());

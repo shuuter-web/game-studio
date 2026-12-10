@@ -97,7 +97,95 @@ function drawEbb() {
   ctx.restore();
 }
 
-const BROADSIDE_SHELL_RADIUS = 5.5;    // 砲弾の大きさ（引いた画面でも玉に見える大きさ）
+// ---- 案帳 DT-720: 大潮の見た目（どれも見た目だけ。ゲームの状態は読むだけで、乱数も引かない）----
+// たまっている間：竜の描く大きさが、群れの前から後ろへ流れる波（野球場のウェーブ）のように膨らんでは戻る。
+//   竜の位置は動かさない（Shooter「竜が実際に揺れちゃうとゲームプレイに多大な影響がありそう」。見た目だけ横に揺らす案も考えたが、
+//   描く位置と当たる位置がずれると、弾をよけたつもりで当たる・当たったつもりで外れるが起きるので、位置は正しいまま大きさで見せる）。
+//   潮がたまるほど波が大きく、満ちたら波の頭の竜が白く光る（泡立ち）。
+// 押し流している間：帯の上を左右へウェーブが走り、帯の前の縁に白い泡、潮の道の残りに青白い帯、通った跡に焦げ跡の帯。
+const SPRING_TIDE_WAVE_MAX = 0.35;       // たまりきる直前の波の頭の膨らみ（描く大きさの +35%）
+const SPRING_TIDE_WAVE_FULL = 0.55;      // 満ちたときの膨らみ
+const SPRING_TIDE_WAVE_RUN = 0.5;        // 押し流している間、帯の上を走るウェーブの膨らみ
+const SPRING_TIDE_WAVE_LENGTH = 110;     // 波の間隔（px）
+const SPRING_TIDE_WAVE_SPEED = 0.9;      // 1秒に通る波の数（たまっている間）
+const SPRING_TIDE_WAVE_RUN_SPEED = 2.2;  // 押し流している間
+const SPRING_TIDE_WAVE_SHARP = 4;        // 波の頭の細さ（大きいほど、膨らむ竜が一列の筋になる＝ウェーブに見える）
+let springTideWaveMode = 0;              // 0＝波なし 1＝たまっている 2＝押し流している（drawBoids の頭で決める）
+let springTideWaveAmp = 0;
+let springTideWaveGlow = 0;              // 波の頭の白い光の強さ（満ちたとき・押し流している間）
+let springTideWaveHx = 1, springTideWaveHy = 0, springTideWaveCx = 0, springTideWaveCy = 0;
+let springTideCrest = 0;                 // いま描いている竜の波の頭の近さ（0〜1。springTideWaveScale が書く）
+/** drawBoids の頭で1回：このフレームの波の向き・中心・大きさ */
+function springTideWavePrepare() {
+  springTideWaveMode = 0; springTideCrest = 0;
+  if (!springTideOwned() || (gameState !== "playing" && !springTideRunning)) return;
+  if (springTideRunning) {
+    springTideWaveMode = 2; springTideWaveAmp = SPRING_TIDE_WAVE_RUN; springTideWaveGlow = 0.6;
+    return;
+  }
+  const frac = springTideFrac();
+  if (frac <= 0) return;
+  springTideWaveMode = 1;
+  springTideWaveAmp = springTideFull() ? SPRING_TIDE_WAVE_FULL : SPRING_TIDE_WAVE_MAX * frac;
+  springTideWaveGlow = springTideFull() ? 0.75 : 0;
+  springTideWaveHx = Math.cos(flockMetrics.heading); springTideWaveHy = Math.sin(flockMetrics.heading);
+  springTideWaveCx = flockMetrics.cx; springTideWaveCy = flockMetrics.cy;
+}
+/** 竜 i の描く大きさの倍率（1＝ふだん）。波の頭の近さを springTideCrest に残す */
+function springTideWaveScale(i, wx, wy) {
+  springTideCrest = 0;
+  if (springTideWaveMode === 0 || boidDowned[i] || boidDead[i]) return 1;
+  let phase;
+  if (springTideWaveMode === 2) {
+    if (!springTideMember[i]) return 1;
+    phase = springTideLat[i] / SPRING_TIDE_WAVE_LENGTH - breathTime * SPRING_TIDE_WAVE_RUN_SPEED;   // 帯の端から端へ
+  } else {
+    const along = (wx - springTideWaveCx) * springTideWaveHx + (wy - springTideWaveCy) * springTideWaveHy;   // 前ほど大きい
+    phase = along / SPRING_TIDE_WAVE_LENGTH + breathTime * SPRING_TIDE_WAVE_SPEED;   // 時間とともに波の頭が後ろへ流れる
+  }
+  const s = Math.sin(phase * Math.PI * 2);
+  if (s <= 0) return 1;
+  springTideCrest = Math.pow(s, SPRING_TIDE_WAVE_SHARP);
+  return 1 + springTideWaveAmp * springTideCrest;
+}
+
+/** 潮の道の残り（青白い帯）・焦げ跡の帯・帯の前の縁の泡（竜の下に敷く） */
+function drawSpringTide() {
+  if (springTideScars.length === 0 && !springTideRunning) return;
+  ctx.save();
+  ctx.lineCap = "butt";
+  for (const s of springTideScars) {   // 焦げ跡の帯（後から消える）
+    ctx.globalAlpha = 0.32 * Math.min(1, s.t / (SPRING_TIDE_SCAR_LIFE * 0.4));
+    ctx.strokeStyle = "#1a120c";
+    ctx.lineWidth = SPRING_TIDE_SCAR_STEP + 4;
+    ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+  }
+  if (springTideRunning) {
+    const h = springTideHead, w = springTideWidth;
+    // 潮の道の残り：線の下に青白い太い帯
+    ctx.globalAlpha = 0.11 + 0.04 * Math.sin(breathTime * 8);
+    ctx.strokeStyle = "#9ad8ff";
+    ctx.lineWidth = w;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(h.x, h.y);
+    for (let k = 0; k < springTideRoadLen; k++) if (springTideRoadCum[k] > springTideArc) ctx.lineTo(springTideRoad[k * 2], springTideRoad[k * 2 + 1]);
+    ctx.stroke();
+    // 帯の前の縁の白い泡
+    const nx = -h.ty * w / 2, ny = h.tx * w / 2, fx = h.tx * SPRING_TIDE_HIT_DEPTH * 0.6, fy = h.ty * SPRING_TIDE_HIT_DEPTH * 0.6;
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 7;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(h.x - nx + fx, h.y - ny + fy); ctx.lineTo(h.x + nx + fx, h.y + ny + fy); ctx.stroke();
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 18;
+    ctx.beginPath(); ctx.moveTo(h.x - nx + fx, h.y - ny + fy); ctx.lineTo(h.x + nx + fx, h.y + ny + fy); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const BROADSIDE_SHELL_RADIUS = 5.5;   // 砲弾の大きさ（引いた画面でも玉に見える大きさ）
 
 /** 右舷の扇（撃てる範囲を薄く。溜まっていると少し濃い）と、撃った砲弾（相手へ飛んで当たったところで小さく破裂） */
 function drawBroadside() {

@@ -117,6 +117,8 @@ const PERK_CARD_DEFS = [
   { id: "f_scatter",   icon: "\u{1F33E}", max: 2, artifact: true },
   // v3.140.0（案帳 DT-417 退き竜・Shooter「アーティファクトにして名前もそれらしく」）: たたくと、群れが来た道を2倍の速さで戻る
   { id: "f_ebb",       icon: "\u{1F30A}", max: 2, artifact: true },
+  // 案帳 DT-720: 竜の数×速さで潮がたまり、満ちたら次に描いた線の上を群れが横一列の帯になって押し流す（大潮）
+  { id: "f_tide",      icon: "\u{1F315}", max: 1, artifact: true },
   // v3.213.0（案帳 DT-202・もと特殊個体「熱り竜」。Shooter「アーティファクト向き」「いきりはひらがなに」）: 当て続けた秒数で群れの攻撃が上がる
   { id: "f_heat",      icon: "\u2668\uFE0F", max: 2, artifact: true },
   // 案帳 DT-673（もと特殊個体の案B「迷わぬ魂」。Shooter「効果としてはアーティファクトに向いている」）:

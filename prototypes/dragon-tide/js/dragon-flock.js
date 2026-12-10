@@ -935,6 +935,7 @@ function applyDamageToBoid(boidIndex, damage, hit) {
   if (moleUnderground()) return;   // v3.29.0: 土竜は地中の間は撃たれない
   if (debugInvincible) return;   // v0.44: デバッグ「竜を無敵」中は落ちない（敵の観察用）
   if (wipeGraceTimer > 0) return; // v3.0.0: 全滅で戻された直後の無敵
+  if (springTideRunning) return;  // 案帳 DT-720: 大潮で押し流している間は竜は傷を受けない
   // v0.6: 「竜鱗共鳴」カードで被ダメージ軽減
   // v0.89: 突進中の軽減（強化で手に入れたときだけ）。溜めに比例する。
   const dealt = damage * effDmgTakenMult() * (1 - chargeDamageReductionFor(boidIndex))
@@ -1027,6 +1028,7 @@ function simStep(dt) {
   _simSpeedMult = effSpeedMult();
   hopClock += dt * _simSpeedMult;
   if (stepEbb(dt)) tapPendingHoldCheck();   // v3.140.0（DT-417）: 退き潮で引き返している間は操縦点を来た道の上に置く（押さえたら線を描き始めるのは変えない）
+  else if (stepSpringTide(dt)) tapPendingHoldCheck();   // 案帳 DT-720: 大潮で押し流している間は操縦点を潮の道の上に置く
   else updateLeader(dt);
   // v3.29.0: 塊竜は群れの物理の代わりに玉を転がし、竜を表面に貼り付ける
   if (sp().wisp) {   // v3.36.0: 鬼火は群れの物理の代わりに灯を並べる
@@ -1386,6 +1388,7 @@ function simStep(dt) {
     else if (ny > WORLD_H - 10) { ny = WORLD_H - 10; vy[i] = -Math.abs(vy[i]) * 0.5; boidKickY[i] = 0; }
     px[i] = nx; py[i] = ny;
   }
+  applySpringTideBand(dt);   // 案帳 DT-720: 大潮の帯（群れの物理の後に、帯に並んだ竜を持ち場へ寄せる）
 
   // v0.86: 群れの計測。ここで呼ぶのは、位置と速度が確定した直後であり、
   // simStep は playing 以外（title / クリア演出）でも毎フレーム通るため。

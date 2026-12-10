@@ -669,7 +669,7 @@ function ebbCooldownTotal() { return EBB_COOLDOWN_BY_COUNT[Math.min(upCount("f_e
 /** たたく操作を旗に使う砲撃竜と、群れの形が別の仕組みの竜種（鬼火・塊竜）では使えない */
 function ebbSpeciesOk() { return flockWeapon !== "shell" && !sp().wisp && !sp().rollBall; }
 function ebbReady() {
-  return gameState === "playing" && upCount("f_ebb") > 0 && ebbSpeciesOk() && ebbTime <= 0 && ebbCooldown <= 0 &&
+  return gameState === "playing" && upCount("f_ebb") > 0 && ebbSpeciesOk() && ebbTime <= 0 && ebbCooldown <= 0 && !springTideRunning &&   // DT-720: 大潮で押し流している間は引き返さない
     ebbTrailLen >= 2 && !moleUnderground();
 }
 function resetEbb() { ebbTrailLen = 0; ebbTime = 0; ebbCooldown = 0; ebbGhosts.length = 0; }
@@ -736,6 +736,239 @@ function stepEbb(dt) {
     if (mv().controlScheme === "vector" && vectorBearing !== null && moved > 0) vectorBearing = Math.atan2(dy, dx);
   }
   return true;
+}
+
+// ---- 案帳 DT-720: 大潮（アーティファクト。Shooter「いわゆる必殺技ゲージと必殺技」「一旦アーティファクトの効果として標準の動きで作ってみて」）----
+// 群れの竜の数×速さ（最高速に対する割合）で「潮」がたまり、満ちたら次に描いた線の上を、群れが線と直角の横一列の帯になって
+// ふだんの SPRING_TIDE_SPEED_MULT 倍の速さで押し流す。帯の下を通った建物・敵に1回ずつ「潮の一撃」。押し流している間は竜は傷を受けず、敵の弾は帯に当たると消える。
+// 「標準の動き」＝案の段階2（横一列の帯）。竜種ごとの形（段階3：槍・波紋・渦）はまだ作らず、どの竜種も帯で押し流す。
+// たまっている間のうねりは見た目だけ（render-specials.js の springTideWaveScale）。Shooter「竜が実際に揺れちゃうとゲームプレイに多大な影響がありそう」
+// 「サイズが拡大縮小してwaveみたいに（野球場のウェーブ）」を受け、竜の位置は動かさず、描く大きさだけを前から後ろへ波打たせる。
+// 押し流しは群れの物理を通さず、帯の上の持ち場へ竜を寄せる（退き潮と同じく、舵で並べると帯が崩れて押し流しに見えないため）。乱数は使わない。
+const SPRING_TIDE_FULL = 900;              // 満ちる量（竜の数×速さの割合×秒。30体が全速なら30秒、10体なら90秒）
+const SPRING_TIDE_SPEED_MULT = 2.5;        // 押し流す速さ（操縦点のふだんの速さに対する倍率）
+const SPRING_TIDE_ROAD_MAX = 1200;         // 押し流す長さの上限（px）。線がもっと長ければ、その先はふだんの線に戻る
+const SPRING_TIDE_ROAD_MIN = 160;          // これより短い線では出さない（ちょっと触っただけで潮を使い切らないため）
+const SPRING_TIDE_WIDTH_PER_DRAGON = 14;   // 帯の幅（竜1体あたり px）
+const SPRING_TIDE_WIDTH_MIN = 200;
+const SPRING_TIDE_WIDTH_MAX = 600;
+const SPRING_TIDE_FOLLOW_RATE = 14;        // 竜を帯の持ち場へ寄せる速さ（1/秒。約0.3秒で並ぶ。曲がると外側の竜が遅れてしなる）
+const SPRING_TIDE_HIT_DEPTH = 36;          // 帯の厚み（進む向きの前後 px）。この中に入った建物・敵・弾に当たる
+const SPRING_TIDE_STRONG_FRAC = 0.4;       // 格上の街・要塞都市の建物と城壁・硬い敵へ入る傷（最大体力に対する割合）。小集落・素の街の建物は一撃で崩れる
+const SPRING_TIDE_BOSS_FRAC = 0.12;        // 首都へ入る傷（最大体力に対する割合）
+const SPRING_TIDE_MOVER_ONE_SHOT_HP = 150; // 敵の定義の体力がこれ以下なら一撃で倒す
+const SPRING_TIDE_SCAR_STEP = 18;          // 焦げ跡の帯を残す間隔（px。見た目だけ）
+const SPRING_TIDE_SCAR_LIFE = 8;           // 焦げ跡が消えるまでの秒数
+const SPRING_TIDE_SCAR_MAX = 140;
+const SPRING_TIDE_ROAD_POINTS = 241;       // 引いた線の点の数の上限（input.js の PATH_MAX）＋1。input.js はこのファイルより後に読むので数で持つ
+
+let springTideCharge = 0;                  // たまった潮（0〜SPRING_TIDE_FULL）
+let springTideRunning = false;             // 押し流している
+let springTideArc = 0;                     // 潮の道の上をどこまで進んだか（px）
+let springTideRoadTotal = 0;
+let springTideRoadLen = 0;
+let springTideRoadStartIdx = 0;            // 潮の道の始まりが、引いた線（pathBuf）の何番目の点か（終わったあとふだんの線に戻すため）
+let springTideWidth = SPRING_TIDE_WIDTH_MIN;
+let springTideScarWait = 0;
+const springTideRoad = new Float32Array(SPRING_TIDE_ROAD_POINTS * 2);
+const springTideRoadCum = new Float32Array(SPRING_TIDE_ROAD_POINTS);
+const springTideLat = new Float32Array(MAX_BOIDS);      // 竜ごとの帯の上の持ち場（中心から横へ px）
+const springTideMember = new Uint8Array(MAX_BOIDS);     // 押し流しの初めに帯へ並んだ竜（途中で孵った竜・ダウンから戻った竜はふだんどおり付いてくる）
+const springTideHitBuildings = new Set();
+const springTideHitMovers = new Set();
+const springTideHead = { x: 0, y: 0, tx: 1, ty: 0 };    // 帯の中心と進む向き
+const springTideScars = [];                // {x1, y1, x2, y2, t} 焦げ跡の帯（見た目だけ）
+const _springTideBuf = [];
+const _springTideOrder = [];
+
+/** 群れの形が別の仕組みの竜種（鬼火・塊竜）では使えない（退き潮と同じ扱い） */
+function springTideSpeciesOk() { return !sp().wisp && !sp().rollBall; }
+function springTideOwned() { return upCount("f_tide") > 0 && springTideSpeciesOk(); }
+function springTideFrac() { return Math.min(1, springTideCharge / SPRING_TIDE_FULL); }
+function springTideFull() { return springTideCharge >= SPRING_TIDE_FULL; }
+function resetSpringTide() {
+  springTideCharge = 0; springTideRunning = false;
+  springTideHitBuildings.clear(); springTideHitMovers.clear(); springTideScars.length = 0;
+}
+/** 潮の道の上の位置と進む向き（arc は潮の道の始まりからの長さ） */
+function springTideRoadAt(arc, out) {
+  const n = springTideRoadLen;
+  let k = 1;
+  while (k < n - 1 && springTideRoadCum[k] < arc) k++;
+  const ax = springTideRoad[(k - 1) * 2], ay = springTideRoad[(k - 1) * 2 + 1];
+  const bx = springTideRoad[k * 2], by = springTideRoad[k * 2 + 1];
+  const seg = springTideRoadCum[k] - springTideRoadCum[k - 1];
+  const t = seg > 0.0001 ? Math.max(0, Math.min(1, (arc - springTideRoadCum[k - 1]) / seg)) : 0;
+  const d = Math.hypot(bx - ax, by - ay) || 1;
+  out.x = ax + (bx - ax) * t; out.y = ay + (by - ay) * t;
+  out.tx = (bx - ax) / d; out.ty = (by - ay) / d;
+  return out;
+}
+
+/** 線を引き終えたとき（input.js の inputEnd）。潮が満ちていれば、いま引いた線を潮の道にして押し流しを始める */
+function springTideOnStrokeEnd() {
+  if (gameState !== "playing" || !springTideOwned() || !springTideFull() || springTideRunning || ebbTime > 0 || moleUnderground()) return;
+  if (pathLen < 2) return;
+  // 潮の道は、群れの重心にいちばん近い線の点から先（群れは指より遅れているので、群れが通り過ぎた所は押し流さない）
+  const c = calcFriendlyCentroid();
+  let startIdx = 0, best = Infinity;
+  for (let k = 0; k < pathLen; k++) {
+    const p = pathGet(k);
+    const d2 = (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y);
+    if (d2 < best) { best = d2; startIdx = k; }
+  }
+  if (startIdx >= pathLen - 1) startIdx = Math.max(0, pathLen - 2);
+  let len = 0, total = 0;
+  for (let k = startIdx; k < pathLen && len < SPRING_TIDE_ROAD_POINTS; k++) {
+    const p = pathGet(k);
+    if (len > 0) {
+      const lx = springTideRoad[(len - 1) * 2], ly = springTideRoad[(len - 1) * 2 + 1];
+      const step = Math.hypot(p.x - lx, p.y - ly);
+      if (total + step > SPRING_TIDE_ROAD_MAX) {   // 上限の長さで切る（最後の点は区間の途中に置く）
+        const t = (SPRING_TIDE_ROAD_MAX - total) / step;
+        springTideRoad[len * 2] = lx + (p.x - lx) * t; springTideRoad[len * 2 + 1] = ly + (p.y - ly) * t;
+        total = SPRING_TIDE_ROAD_MAX; springTideRoadCum[len] = total; len++;
+        break;
+      }
+      total += step;
+    }
+    springTideRoad[len * 2] = p.x; springTideRoad[len * 2 + 1] = p.y;
+    springTideRoadCum[len] = total;
+    len++;
+  }
+  if (len < 2 || total < SPRING_TIDE_ROAD_MIN) return;   // 短すぎる線：潮は満ちたまま次の線を待つ
+  springTideRoadLen = len; springTideRoadTotal = total; springTideRoadStartIdx = startIdx;
+  startSpringTide();
+}
+function startSpringTide() {
+  springTideRoadAt(0, springTideHead);
+  const nx = -springTideHead.ty, ny = springTideHead.tx;   // 帯の横の向き（進む向きと直角）
+  const c = calcFriendlyCentroid();
+  // 帯の持ち場は、いまの群れの横の並びの順に割り当てる（並び替わって竜どうしが交差しないため）
+  _springTideOrder.length = 0;
+  springTideMember.fill(0);
+  for (let i = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i]) continue;
+    _springTideOrder.push(i);
+    springTideLat[i] = (px[i] - c.x) * nx + (py[i] - c.y) * ny;
+  }
+  _springTideOrder.sort((a, b) => springTideLat[a] - springTideLat[b] || a - b);
+  const n = _springTideOrder.length;
+  springTideWidth = Math.max(SPRING_TIDE_WIDTH_MIN, Math.min(SPRING_TIDE_WIDTH_MAX, n * SPRING_TIDE_WIDTH_PER_DRAGON));
+  for (let r = 0; r < n; r++) {
+    const i = _springTideOrder[r];
+    springTideMember[i] = 1;
+    springTideLat[i] = n > 1 ? (r / (n - 1) - 0.5) * springTideWidth : 0;
+  }
+  springTideCharge = 0;
+  springTideRunning = true;
+  springTideArc = 0;
+  springTideScarWait = 0;
+  springTideHitBuildings.clear(); springTideHitMovers.clear();
+  pushWorldText(springTideHead.x, springTideHead.y - 36, STRINGS.perkCards.f_tide.name, "#e8f6ff");
+  triggerFlash("rgba(170,220,255,0.26)", 0.18);
+  triggerShake(4, 0.25);
+  hapticPulse(60);
+}
+
+/** 潮をためる・押し流しを1歩進める（simStep の頭）。押し流している間は true を返し、その歩は操縦点のふだんの動きを止める */
+function stepSpringTide(dt) {
+  for (let k = springTideScars.length - 1; k >= 0; k--) { springTideScars[k].t -= dt; if (springTideScars[k].t <= 0) springTideScars.splice(k, 1); }
+  if (!springTideRunning) {
+    if (gameState === "playing" && springTideOwned() && !springTideFull() && ebbTime <= 0) {
+      // 竜の数×速さ（最高速に対する割合）。止まっている間は増えない。
+      // 突進の chargeSpeedFrac は突進が解禁されるまで 0 に戻されるので、同じ割り算をここでする
+      const maxSp = (mv().maxSpeed || 1) * (_simSpeedMult || 1);
+      const speedFrac = Math.min(1, flockMetrics.speed / maxSp);
+      springTideCharge = Math.min(SPRING_TIDE_FULL, springTideCharge + flockMetrics.count * speedFrac * dt);
+      if (springTideFull()) {
+        const c = calcFriendlyCentroid();
+        pushWorldText(c.x, c.y - 28, STRINGS.springTideReadyText, "#bfe6ff");
+        sfxChime();
+      }
+    }
+    return false;
+  }
+  const prevArc = springTideArc;
+  springTideArc = Math.min(springTideRoadTotal, springTideArc + mv().leaderSpeed * _simSpeedMult * SPRING_TIDE_SPEED_MULT * dt);
+  springTideRoadAt(springTideArc, springTideHead);
+  leader.x = springTideHead.x; leader.y = springTideHead.y; leader.vx = 0; leader.vy = 0;
+  springTideScarWait -= springTideArc - prevArc;
+  if (springTideScarWait <= 0) {
+    springTideScarWait = SPRING_TIDE_SCAR_STEP;
+    const h = springTideWidth / 2, nx = -springTideHead.ty * h, ny = springTideHead.tx * h;
+    if (springTideScars.length >= SPRING_TIDE_SCAR_MAX) springTideScars.shift();
+    springTideScars.push({ x1: springTideHead.x - nx, y1: springTideHead.y - ny, x2: springTideHead.x + nx, y2: springTideHead.y + ny, t: SPRING_TIDE_SCAR_LIFE });
+  }
+  return true;
+}
+function endSpringTide() {
+  springTideRunning = false;
+  // 線が潮の道より長ければ、その先はふだんの線に戻る（操縦点を潮の道の終わりに置き、ふだんの追い方に任せる）
+  if (pathLen > 1) {
+    const total = pathBuildCum();
+    const startArc = _pathCum[Math.min(springTideRoadStartIdx, pathLen - 1)];
+    leaderArc = Math.min(total, startArc + springTideRoadTotal);
+    let k = Math.min(springTideRoadStartIdx, pathLen - 1);
+    while (k < pathLen - 1 && _pathCum[k] < leaderArc) k++;
+    leaderPathConsumeIdx = k;
+  }
+  // 矢印で操る竜種は止まれないので、押し流した向きをそのまま進路にする
+  if (mv().controlScheme === "vector") {
+    const a = Math.atan2(springTideHead.ty, springTideHead.tx);
+    if (vectorAiming) vectorAimAngle = a; else vectorBearing = a;
+  }
+}
+
+/** 押し流している間、帯に並んだ竜を持ち場へ寄せ、帯の下の建物・敵・弾に当てる（simStep の群れの物理の後） */
+function applySpringTideBand(dt) {
+  if (!springTideRunning) return;
+  const hx = springTideHead.x, hy = springTideHead.y, tx = springTideHead.tx, ty = springTideHead.ty;
+  const nx = -ty, ny = tx;
+  const spd = mv().leaderSpeed * _simSpeedMult * SPRING_TIDE_SPEED_MULT;
+  const k = Math.min(1, dt * SPRING_TIDE_FOLLOW_RATE);
+  for (let i = 0; i < N; i++) {
+    if (!springTideMember[i] || boidDead[i] || boidDowned[i]) continue;
+    const gx = hx + nx * springTideLat[i], gy = hy + ny * springTideLat[i];
+    px[i] = Math.max(10, Math.min(WORLD_W - 10, px[i] + (gx - px[i]) * k));
+    py[i] = Math.max(10, Math.min(WORLD_H - 10, py[i] + (gy - py[i]) * k));
+    vx[i] = tx * spd; vy[i] = ty * spd;
+    boidKickX[i] = 0; boidKickY[i] = 0;
+  }
+  const half = springTideWidth / 2;
+  // 建物：帯の下に入ったら1回だけ潮の一撃
+  buildingGridQueryRadius(hx, hy, Math.max(1, Math.ceil((half + SPRING_TIDE_HIT_DEPTH) / BUILDING_GRID_CELL)), _springTideBuf);
+  for (const sIdx of _springTideBuf) {
+    if (springTideHitBuildings.has(sIdx)) continue;
+    const st = settlements[sIdx];
+    if (!st || st.fallen) continue;
+    const rx = st.wx - hx, ry = st.wy - hy, r = st.radius || 0;
+    if (Math.abs(rx * tx + ry * ty) > SPRING_TIDE_HIT_DEPTH + r || Math.abs(rx * nx + ry * ny) > half + r) continue;
+    springTideHitBuildings.add(sIdx);
+    const strong = st._isWall || st._fixedTier != null || (st._tierOffset || 0) > 0;
+    const frac = (st.isBoss || st._isCapital) ? SPRING_TIDE_BOSS_FRAC : strong ? SPRING_TIDE_STRONG_FRAC : 1;
+    damageBuilding(sIdx, (st.maxHp || st.hp) * frac + (frac >= 1 ? 1 : 0));
+    spawnHitParticles(st.wx, st.wy);
+  }
+  // 敵
+  for (const m of moversNear(hx, hy, half + SPRING_TIDE_HIT_DEPTH)) {
+    if (!m.alive || m.submerged || springTideHitMovers.has(m)) continue;
+    const rx = m.wx - hx, ry = m.wy - hy;
+    if (Math.abs(rx * tx + ry * ty) > SPRING_TIDE_HIT_DEPTH || Math.abs(rx * nx + ry * ny) > half) continue;
+    springTideHitMovers.add(m);
+    const oneShot = (m.def.hp || 0) <= SPRING_TIDE_MOVER_ONE_SHOT_HP;
+    damageMover(m, (m.maxHp || m.hp) * (oneShot ? 1 : SPRING_TIDE_STRONG_FRAC) + (oneShot ? 1 : 0), hx, hy);
+    spawnHitParticles(m.wx, m.wy);
+  }
+  // 敵の弾は帯に当たると消える
+  for (let p = 0; p < MAX_PROJECTILES; p++) {
+    if (!projActive[p]) continue;
+    const rx = projWx[p] - hx, ry = projWy[p] - hy;
+    if (Math.abs(rx * tx + ry * ty) > SPRING_TIDE_HIT_DEPTH || Math.abs(rx * nx + ry * ny) > half) continue;
+    projActive[p] = 0;
+    spawnHitParticles(projWx[p], projWy[p]);
+  }
+  if (springTideArc >= springTideRoadTotal) endSpringTide();   // 終点に着いた：帯を解き、群れはふだんの物理で集まり直す（引き潮）
 }
 
 // ---- v3.142.0: 右舷砲（案帳 DT-351 舷側竜・Shooter「群れが、だと合わない竜種もいるので、シンプルにこいつが右側にだけ強いブレスを撃てるのが良い」）----

@@ -156,6 +156,7 @@ function render(now) {
   drawHushMarks();    // v3.92.0: 口封じで黙った建物の口の印
   drawShell();        // v3.92.0: 籠る殻
   drawEbb();   // v3.140.0（DT-417）: 退き潮の残像と、次に使えるまでの輪
+  drawSpringTide();   // 案帳 DT-720: 大潮の潮の道・帯の前の泡・焦げ跡（竜の下）
   drawSpreadMarks();  // v3.94.0: 束ね陣・広げ陣の印
   drawSkybow();       // v3.95.0: 虹弓の矢の筋と弓
   drawBroadside();    // v3.142.0（DT-351）: 右舷砲の扇とブレス
