@@ -338,6 +338,8 @@ function generateMovers(stageIndex, boss, tierForCount = 0) {
   // v3.102.0（案帳 DT-180）: 大蛇の頭は胴（serpents）と組なので、警戒度で部隊を湧かし直すときも生きている頭を引き継ぐ
   if (tierForCount > 0) { for (const S of serpents) if (S.m.alive) result.push(S.m); }
   else { serpents = []; crawlTimer = CRAWL_FIRST_DELAY; serpentPlacePending = worldShape === SHAPE_SERPENT; poisonGlobs = []; if (boidPoison) boidPoison.fill(0); }
+  // 案帳 DT-739: 盾の街の大盾隊は町の一覧ができてから置く（placeShieldTownGuards）。警戒度で湧かし直すときは置き直さない
+  if (tierForCount === 0) shieldGuardPlacePending = true;
 
   return result;
 }

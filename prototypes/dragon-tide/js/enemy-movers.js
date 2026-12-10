@@ -379,6 +379,18 @@ const MOVER_DEFS = {
     attack: { type: "fan", interval: 1.9, count: 1, damage: 1.6, speed: 78, range: 360 },
   },
 
+  // 案帳 DT-739: 大盾隊。盾の街（町の種類）の正面に横一列の盾の列で並ぶ、鏡の盾兵の大きい版（絵は鏡の盾兵を大きく描く）。
+  // 盾の正面はブレスを防ぎ衝撃を受け流す（hitMover の盾の決まりのまま）。爪牙は盾ごと切り裂き、爆発はふつう。
+  // 町の持ち場（m._shieldHome）から離れすぎない（shieldLineSlot）。地図に置くのは placeShieldTownGuards（map-town-kinds.js）
+  great_shield: {
+    name: "great_shield", sprite: "shieldman", showHpBar: true,
+    hp: 260, speed: 30, xp: 110, eggDrop: 1, radius: 21,
+    shieldLine: true,
+    color: "#b8c6dc", glowColor: "#9fd8ff", moveType: "pingpong",
+    shieldArc: 1.15, shieldBlock: 0.0,
+    attack: { type: "fan", interval: 2.4, count: 1, damage: 1.6, speed: 78, range: 340 },
+  },
+
   // 分裂体: 壊すと2体に分かれる。3世代で 1→2→4 と増えるので、
   // 「早めに潰しきる」か「無視して本命へ行く」かの判断が生まれる。
   splitter: {

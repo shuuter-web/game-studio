@@ -1170,7 +1170,7 @@ function generateStartAreaHouses(existing, config) {
  * v0.77: centerX/centerY/centerAngle を渡すと、その角度を**弧の中心**にする。
  * ＝城壁が町の「表」に立つ。渡さなければ従来どおりランダムな位置から。
  */
-function placeWallArcAlong(points, hp, out, centerX, centerY, centerAngle) {
+function placeWallArcAlong(points, hp, out, centerX, centerY, centerAngle, spanFrac) {
   const n = points.length;
   if (n < 2) return;
   const segLen = [];
@@ -1182,7 +1182,8 @@ function placeWallArcAlong(points, hp, out, centerX, centerY, centerAngle) {
     segLen.push(Math.hypot(b.x - a.x, b.y - a.y)); total += segLen[i];
   }
   if (total < WALL_SEG_SPACING) return;
-  const span  = total * randRange(0.35, 0.5);   // 全部は覆わない（一部だけ）
+  // 全部は覆わない（一部だけ）。案帳 DT-739: 石の街の町壁は spanFrac で長めに囲む
+  const span  = total * (spanFrac ?? randRange(0.35, 0.5));
   let start = random() * total;
   if (centerAngle !== undefined) {
     // 指定角に最も近い頂点を探し、そこを弧の中心に据える
@@ -1217,41 +1218,28 @@ function generateTownWalls(townMetas, stageIndex) {
   const walledCount = Math.max(1, Math.round(townMetas.length * 0.4));   // 一部の町だけ
   for (let w = 0; w < walledCount && w < idxs.length; w++) {
     const meta = townMetas[idxs[w]];
-    let perim = meta.outline;
-    if (!perim) {   // circle町: 外接円をサンプリング
-      perim = [];
-      const R = (meta.maxExtent ?? meta.townR ?? 120) + 14;
-      for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; perim.push({ x: meta.cx + Math.cos(a) * R, y: meta.cy + Math.sin(a) * R }); }
-    }
-    placeWallArcAlong(perim, hp, result, meta.cx, meta.cy, meta.frontAngle);
+    placeWallArcAlong(townWallPerimeter(meta), hp, result, meta.cx, meta.cy, meta.frontAngle);
   }
   return result;
 }
 
-/**
- * v3.175.0（案帳 DT-089）: 竜檻を1マップに1つまで建てる。
- * 首都から遠い格上の街・要塞都市の真ん中の建物を檻にし、まわりをいまの城壁で八角形に囲む。
- * 壁の中に前哨堡2基、壁の外に前哨堡4基、近くの建物に時代兵器2基を足す（どれもいまの建物のまま）。
- * 町・城壁・線路の退けが済んだあとに呼ぶ（檻の城壁が線路の退けで欠けないように）。
- */
-function placeDragonCage(result, boss, stageIndex, config, keepLoose) {
-  // 町が動く・浮く・碁盤の目・固い壁で組む地域には建てない（八角形の城壁が地形と噛み合わない）
-  if (worldShape === SHAPE_ASTEROIDS || worldShape === SHAPE_METRO || worldShape === SHAPE_SKYLAND ||
-      worldShape === SHAPE_BEACH || worldShape === SHAPE_BOMB || worldShape === SHAPE_MUSHROOM) return;
-  const metaMap = buildTownMetaMap(result);
-  const strong = new Set();
-  for (const b of result) {
-    if (b._townIndex === undefined || b.isBoss || b._isWall || b._isCapital) continue;
-    if (b._fixedTier != null || (b._tierOffset || 0) > 0) strong.add(b._townIndex);
-  }
-  const candidates = [];
-  for (const t of strong) { const m = metaMap.get(t); if (m && !m._rock) candidates.push({ t, m }); }
-  if (candidates.length === 0) return;
-  if (random() >= DRAGON_CAGE_CHANCE) return;
-  // 首都から離れた街を選ぶ（首都の守りと重ねない）
-  candidates.sort((x, y) => dist2(y.m.cx, y.m.cy, boss.wx, boss.wy) - dist2(x.m.cx, x.m.cy, boss.wx, boss.wy));
-  const { t: townIndex, m: meta } = candidates[0];
+/** 町壁を並べる輪郭（rect町は長方形の outline、ほかは外接円を36点で）。案帳 DT-739: 石の街の町壁と共用 */
+function townWallPerimeter(meta) {
+  if (meta.outline) return meta.outline;
+  const perim = [];
+  const R = (meta.maxExtent ?? meta.townR ?? 120) + 14;
+  for (let i = 0; i < 36; i++) { const a = (i / 36) * Math.PI * 2; perim.push({ x: meta.cx + Math.cos(a) * R, y: meta.cy + Math.sin(a) * R }); }
+  return perim;
+}
 
+/**
+ * v3.175.0（案帳 DT-089）: 竜檻を建てる。首都から遠い格上の街・要塞都市の真ん中の建物を檻にし、まわりをいまの城壁で八角形に囲む。
+ * 壁の中に前哨堡2基、壁の外に前哨堡4基、近くの建物に時代兵器2基を足す（どれもいまの建物のまま）。
+ * 案帳 DT-739: どの町に建てるか（割合・建てない地域・町の格）は町の種類の表（map-town-kinds.js の TOWN_KIND_DEFS）が決める。
+ * ここは選ばれた町を檻の町に組み替えるだけ。町・城壁・線路の退けが済んだあとに呼ぶ（檻の城壁が線路の退けで欠けないように）。
+ * @returns {boolean} 建てられたら true（檻にする建物が無ければ false）
+ */
+function buildDragonCageTown(result, townIndex, meta, stageIndex, config, keepLoose) {
   // 檻：町の真ん中にいちばん近い大きめの建物を建て替える
   let cage = null, bestD = Infinity;
   for (const b of result) {
@@ -1260,7 +1248,7 @@ function placeDragonCage(result, boss, stageIndex, config, keepLoose) {
     const d = dist2(b.wx, b.wy, meta.cx, meta.cy);
     if (d < bestD) { bestD = d; cage = b; }
   }
-  if (!cage) return;
+  if (!cage) return false;
   const bLarge = config.buildings.large;
   const large = BUILDING_SIZE_PARAMS.large;
   cage.size   = "large";
@@ -1369,6 +1357,7 @@ function placeDragonCage(result, boss, stageIndex, config, keepLoose) {
       near[k].attackRadius = Math.max(near[k].attackRadius, EMPLACEMENT_DEFS[key].range);
     }
   }
+  return true;
 }
 
 // v3.177.0（案帳 DT-605・Shooter「走り出しても、の方で、5秒ではなく3秒に」「撃たない家に替える、で良い」）:
@@ -1964,7 +1953,8 @@ function generateStageLayout(stageIndex) {
   }
 
   mapFingerprintMark("壁", result);   // 案帳 DT-602: 城壁・線路の退けの後
-  placeDragonCage(result, boss, stageIndex, config, keepLoose);   // v3.175.0（案帳 DT-089）
+  // v3.175.0（案帳 DT-089）竜檻 → 案帳 DT-739: 町の種類（竜檻・石の街・盾の街）を1つの表で配る
+  assignTownKinds(result, boss, stageIndex, config, keepLoose);
 
   // v3.68.0（案帳 DT-490）: 道のある地図では、開始地点まわりを田園にする（集落の間を縫う野道・空き地を埋める畑・林）。
   // 家・町・城壁・線路の退けが全部済んでから敷く（野道も畑も家をよけるため）。岩山・湖・森はこのあと畑をよけて置く

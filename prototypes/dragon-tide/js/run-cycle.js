@@ -66,7 +66,7 @@ const CRYSTAL_ALLCLEAR_BONUS = 40;   // 全クリアの追加ボーナス
 
 const CODEX_ENEMY_NAMES = {
   mammoth: "マンモス", mammoth_lord: "長牙のマンモス", lurker: "潜行者", clubmen: "石打ちの衆",
-  colossus: "コロッサス", gilded_colossus: "黄金の巨像", bullchariot: "牡牛戦車", shieldman: "鏡の盾兵",
+  colossus: "コロッサス", gilded_colossus: "黄金の巨像", bullchariot: "牡牛戦車", shieldman: "鏡の盾兵", great_shield: "大盾隊",
   knights: "騎士団", siegetower: "攻城塔", batteringram: "破城槌", splitter: "分裂体",
   splitter_mid: "分裂体（中）", splitter_small: "分裂体（小）",
   ironclad: "陸上甲鉄艦", grenadiers: "擲弾兵隊", grapeshot: "散弾砲車", balloon: "爆撃気球",

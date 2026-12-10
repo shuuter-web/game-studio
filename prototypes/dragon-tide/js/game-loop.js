@@ -125,6 +125,7 @@ function tick() {
     placeRockGiants();            // v3.77.0（案帳 DT-509）: 荒地の岩の巨人を町のそばに置く（町の一覧ができてから1回だけ）
     placeTownFlowers();           // 竜食い花の園（案帳 DT-339 2回目）: 町の中・まわりの花（町の一覧ができてから1回だけ）
     placeCoilSerpents();          // v3.102.0（案帳 DT-180）: 格上の街を大蛇に巻かせる（町の一覧ができてから1回だけ）
+    placeShieldTownGuards();      // 案帳 DT-739: 盾の街の正面に大盾隊（町の一覧ができてから1回だけ）
     updateSerpents(wdt);          // v3.102.0: 大蛇の動き・輪で締める・噛みつき
     updateSwordCapital(wdt);      // v3.122.0（案帳 DT-535）: 斬りの跡・剣の道の国の首都の剣鬼（v3.126.0）
     updateFallFx(wdt);            // v3.36.0: 陥落の演出

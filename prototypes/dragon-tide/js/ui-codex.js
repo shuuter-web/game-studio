@@ -37,6 +37,7 @@ const CODEX_SPECIAL_ERA = {
   caravan:        "全文明 — 町と町を結ぶ道を往復する（道の無い地域には出ない）",
   caravan_guard:  "全文明 — 行商の隊の前後",
   scythe_convoy:  "III 中世 / IV 近世 — 鎌付き戦車3台が前後に連なって追ってくる（強化版）",   // 案帳 DT-239 手直し
+  great_shield:   "全文明 — 盾の街（格上の街・要塞都市の一部）の正面に横一列で並ぶ。町から離れすぎない",   // 案帳 DT-739
   moving_fortress: "警戒度ラッシュ「動く砦」",                                              // 案帳 DT-487 手直し
   fortress_turret: "警戒度ラッシュ「動く砦」の四隅",
   stone_titan:     "警戒度ラッシュ「巨人の行軍」",   // v3.74.0（案帳 DT-484）
@@ -1185,6 +1186,7 @@ function codexBuildingHtml() {
       `</div>`;
   }
 
+  html += codexTownKindsHtml();
   html += `</div><div class="cx-era">普通の建物（弾は文明ごとに変わる）</div><div class="cx-list">`;
   for (const b of CODEX_BUILDING_SIZES) {
     // 数値は文明でばらつくので、代表として最初と最後の文明を並べる
@@ -2713,4 +2715,40 @@ function codexFillShotCanvases() {
     const color = (STAGE_CONFIGS[era] ?? STAGE_CONFIGS[2]).buildings.large.projectileColor;
     slot.replaceWith(codexShotCanvas(key, color, st.size * sc));
   }
+}
+
+// 案帳 DT-739: 町の種類（どの地域にもある町の種類。TOWN_KIND_DEFS の行ごと）。竜檻は「役割を持つ建物」の節にも載る
+const CODEX_TOWN_KIND_DESC = {
+  dragonCage: "卵を積んだ竜檻を八角形の城壁と前哨堡が固める町（くわしくは上の「竜檻」）",
+  get stone() {
+    return `灰色の四角い石造りの建物と、表から長めに囲む町壁。<b>石造りは城壁と同じく壁</b>：ブレス・爪牙の傷 ×${WALL_DAMAGE_RESIST.shot}` +
+           `／衝撃・爆発はふつう。素の街は真ん中の半分だけ石造り（町壁なし）`;
+  },
+  shield: "町の正面に大盾隊が横一列の盾の列で並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
+          "横・後ろへ回り込めば焼ける",
+};
+const CODEX_GRADE_LABELS = { plain: "素の街", advanced: "格上の街", fortress: "要塞都市" };
+function codexTownKindsHtml() {
+  let html = `</div><div class="cx-era">町の種類（どの地域にもある）</div><div class="cx-list">`;
+  for (const key of TOWN_KIND_ORDER) {
+    const def = TOWN_KIND_DEFS[key];
+    const grades = TOWN_GRADES.filter(g => def.grades[g])
+      .map(g => def.perMap ? CODEX_GRADE_LABELS[g] : `${CODEX_GRADE_LABELS[g]}の${Math.round(def.grades[g] * 100)}%`).join("・");
+    const where = def.perMap ? `${grades}に1マップ${def.perMap}つまで（${Math.round(def.mapChance * 100)}%のマップ）` : `${grades}ほど`;
+    const thumb = key === "dragonCage" ? `<img src="${BUILDING_IMAGE_SOURCES.role_dragonCage}" alt="">`
+      : key === "shield" ? `<img src="${ENEMY_IMAGE_SOURCES.shieldman}" alt="">`
+      : `<svg viewBox="0 0 40 40" width="40" height="40"><rect x="6" y="6" width="28" height="28" fill="${STONE_BUILDING_GREY}" stroke="${STONE_BUILDING_EDGE}" stroke-width="3"/>` +
+        `<path d="M6 15.3H34M6 24.6H34M15 6V15.3M25 6V15.3M20 15.3V24.6M30 15.3V24.6M15 24.6V34M25 24.6V34" stroke="rgba(40,42,48,0.5)" stroke-width="1"/></svg>`;
+    html +=
+      `<div class="cx-row">` +
+        `<div class="cx-thumb">${thumb}</div>` +
+        `<div class="cx-body">` +
+          `<div class="cx-name">${def.label}</div>` +
+          `<div class="cx-tags">${where}</div>` +
+          `<div class="cx-atk">${CODEX_TOWN_KIND_DESC[key] ?? ""}</div>` +
+          (key === "shield" ? `<div class="cx-stat">大盾隊 格上の街${SHIELD_TOWN_SQUAD.advanced}人／要塞都市${SHIELD_TOWN_SQUAD.fortress}人・持ち場から${SHIELD_TOWN_LEASH}まで出る</div>` : "") +
+        `</div>` +
+      `</div>`;
+  }
+  return html;
 }

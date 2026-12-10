@@ -131,7 +131,7 @@ let debugPage            = "main";   // "main" | "enemies" | "specials"
 // 敵の表示名（デバッグ専用。ゲーム内の文言ではないので STRINGS には置かない）
 // v3.225.0（案帳 DT-635）: 名札は図鑑（CODEX_ENEMY_NAMES）の名前にそろえる（鏡の盾兵・陸上甲鉄艦）。ずれは node tools/dt-names.mjs の表で見る
 const DEBUG_ENEMY_LABELS = {
-  shieldman: "🛡鏡の盾兵", splitter: "🫧分裂体", splitter_mid: "🫧分裂体(中)", splitter_small: "🫧分裂体(小)",
+  shieldman: "🛡鏡の盾兵", great_shield: "🛡大盾隊", splitter: "🫧分裂体", splitter_mid: "🫧分裂体(中)", splitter_small: "🫧分裂体(小)",
   lurker: "🕳潜行者", flamewagon: "🔥火吹き車", miasma: "☁瘴気塔", teslawagon: "⚡雷撃塔車",
   mammoth: "🦣マンモス", colossus: "🗿コロッサス", knights: "⚔騎士団", ironclad: "🚂陸上甲鉄艦",
   balloon: "🎈爆撃気球", raider: "🏹レイダー", warlord: "💀ウォーロード", shockman: "💢衝撃兵",
@@ -184,7 +184,7 @@ const DEBUG_ENEMY_ORDER = [
   // v0.59: 押してくる敵（石器→最終の順）
   "clubmen", "bullchariot", "batteringram", "grapeshot",
   "steamhammer", "repulsor", "concussion", "gravitygun",
-  "shieldman", "splitter", "lurker", "flamewagon", "miasma", "teslawagon",
+  "shieldman", "great_shield", "splitter", "lurker", "flamewagon", "miasma", "teslawagon",
   "mammoth", "colossus", "knights", "ironclad", "balloon", "raider",
   "warlord", "shockman", "healer", "summoner", "treasure", "behemoth_core",
   "walker_hull", "war_elephant", "scythe_chariot", "scythe_convoy", "moving_fortress", "stone_titan", "rock_giant", "kite_soldier", "longbowmen", "troop_airship",

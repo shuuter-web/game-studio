@@ -205,6 +205,7 @@ function getTintedBuildingSprite(sizeKey, rawColor) {
 /** 建物に使うスプライトのサイズキーを返す（対象外の建物は null）。 */
 function buildingSpriteKeyFor(settlement) {
   if (settlement._isWall || settlement.isBoss) return null;
+  if (settlement._stone) return null;   // 案帳 DT-739: 石の街の石造りの建物は絵を使わず描く（drawStoneBuildingOnCtx）
   // v0.70: 時代兵器は**機能ごとの専用の絵**（どの文明でも同じ）。
   if (settlement._emplacement && buildingImages[settlement._emplacement]) {
     return settlement._emplacement;
@@ -337,6 +338,8 @@ function drawSettlementOnLayer(bctx, settlement) {
     // そのまま 5〜9分の1に縮めると、近くの数画素しか混ぜないので屋根の線や縁がギザギザ・まだらになっていた
     drawImageMip(bctx, tinted, -drawW / 2, -drawH / 2, drawW, drawH);
     bctx.restore();
+  } else if (settlement._stone) {
+    drawStoneBuildingOnCtx(bctx, settlement, color);
   } else {
   switch (settlement.shape) {
     case "circle":      drawCircleOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
@@ -361,7 +364,7 @@ function drawSettlementOnLayer(bctx, settlement) {
 
   // v0.8: 屋根のシェーディング（左上のシーン＋窓明かり）で建物のクオリティを上げる
   // v0.9: スプライト描画時はスプライト自体に陰影があるためスキップ
-  if (!usedSprite && !settlement.fallen && !settlement._isWall && !settlement.isBoss) {
+  if (!usedSprite && !settlement.fallen && !settlement._isWall && !settlement.isBoss && !settlement._stone) {
     const swx = settlement.wx;
     const swy = settlement.wy;
     const sr  = settlement.radius;
@@ -629,6 +632,67 @@ function drawCircleOnCtx(c, wx, wy, r, color) {
   c.arc(wx, wy, r, 0, Math.PI * 2);
   c.fill();
   c.stroke();
+}
+
+// 案帳 DT-739: 石の街の石造りの建物。灰色の四角い石積み（形はどの文明でも同じ・色だけ町の色を薄く重ねて文明に寄せる）。
+// 中くらい・大きい建物は平屋根のまわりに胸壁の凸を並べ、城壁と同じ「壁」の仲間に見せる
+const STONE_BUILDING_GREY       = "#8e939a";
+const STONE_BUILDING_EDGE       = "#43474e";
+const STONE_BUILDING_TINT_ALPHA = 0.2;    // 町の色を重ねる濃さ
+const STONE_BUILDING_HALF       = 0.9;    // 四角の半分の幅（半径に掛ける）
+function drawStoneBuildingOnCtx(c, settlement, color) {
+  const r = settlement.radius, h = r * STONE_BUILDING_HALF;
+  const big = settlement.size === "medium" || settlement.size === "large";
+  c.save();
+  c.translate(settlement.wx, settlement.wy);
+  c.rotate(settlement._faceAngle ?? 0);
+  // 石の地の色＋町の色
+  c.fillStyle = STONE_BUILDING_GREY;
+  c.fillRect(-h, -h, h * 2, h * 2);
+  const alpha = c.globalAlpha;
+  c.globalAlpha = alpha * STONE_BUILDING_TINT_ALPHA;
+  c.fillStyle = color;
+  c.fillRect(-h, -h, h * 2, h * 2);
+  c.globalAlpha = alpha;
+  // 光の当たる左上の縁と、影の右下の縁（厚みのある石の塊に見せる）
+  const bevel = Math.max(1.2, h * 0.16);
+  c.fillStyle = "rgba(255,255,255,0.22)";
+  c.fillRect(-h, -h, h * 2, bevel);
+  c.fillRect(-h, -h, bevel, h * 2);
+  c.fillStyle = "rgba(0,0,0,0.25)";
+  c.fillRect(-h, h - bevel, h * 2, bevel);
+  c.fillRect(h - bevel, -h, bevel, h * 2);
+  // 石積みの目地（3段・段ごとに半分ずらす）
+  c.strokeStyle = "rgba(40,42,48,0.45)";
+  c.lineWidth = Math.max(0.6, h * 0.06);
+  c.beginPath();
+  const rows = 3, row = (h * 2) / rows;
+  for (let k = 1; k < rows; k++) { c.moveTo(-h, -h + row * k); c.lineTo(h, -h + row * k); }
+  for (let k = 0; k < rows; k++) {
+    const y0 = -h + row * k, shift = k % 2 === 0 ? 0 : row * 0.5;
+    for (let x = -h + shift + row; x < h - 0.5; x += row) { c.moveTo(x, y0); c.lineTo(x, y0 + row); }
+  }
+  c.stroke();
+  if (big) {
+    // 平屋根と胸壁の凸
+    const inner = h * 0.58;
+    c.fillStyle = "rgba(255,255,255,0.10)";
+    c.fillRect(-inner, -inner, inner * 2, inner * 2);
+    c.strokeStyle = "rgba(30,32,38,0.55)";
+    c.lineWidth = Math.max(0.8, h * 0.07);
+    c.strokeRect(-inner, -inner, inner * 2, inner * 2);
+    const merlon = h * 0.26;
+    c.fillStyle = STONE_BUILDING_EDGE;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) c.fillRect(sx * h - (sx > 0 ? merlon : 0), sy * h - (sy > 0 ? merlon : 0), merlon, merlon);
+    for (const s of [-1, 1]) {
+      c.fillRect(-merlon / 2, s * h - (s > 0 ? merlon : 0), merlon, merlon);
+      c.fillRect(s * h - (s > 0 ? merlon : 0), -merlon / 2, merlon, merlon);
+    }
+  }
+  c.strokeStyle = STONE_BUILDING_EDGE;
+  c.lineWidth = Math.max(1, h * 0.1);
+  c.strokeRect(-h, -h, h * 2, h * 2);
+  c.restore();
 }
 
 function drawSquareOnCtx(c, wx, wy, r, color) {
