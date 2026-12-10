@@ -139,16 +139,23 @@ function loadRunSave() {
 // v1.0.0: 建物の破壊状況（Shooter指示「途中セーブ時の建物状況を保存したい」）
 // -----------------------------------------------------------------
 // 6000棟を1棟1ビットで持つ（750バイト → base64 で約1KB）。
-// 数えるのは**城壁を除いた settlements の並び順**。城壁は段階ごとに
-// 張り直されて並びが変わるが、それ以外の順序は生成時のまま動かないので、
+// 数えるのは settlements の並び順。生成時のまま動かないので、
 // 同じワールド種で組み直せば添字がそのまま一致する。
+// 案帳 DT-736: 城壁も数える（w: 1 の印）。以前は城壁を警戒度ごとに張り直していて並びが変わるので外していたが、
+// 張り直さなくなったので、壊した城壁も「つづきから」で壊れたまま戻せる。印の無い古いセーブは城壁を外して数える。
+const FALLEN_BITS_WALLS = 1;
+/** このセーブの数え方で、その建物をビット列に入れるか。 */
+function fallenBitsCounts(s, withWalls) {
+  if (!s || s._mushGrown) return false;   // v3.130.0: キノコの里で生えた家は保存しない（作り直した地図には無い）
+  // v1.4.0: 防衛線の長城は古いセーブでも数えていた（張り直さない城壁だったので）
+  return withWalls || !s._isWall || !!s._lineWall;
+}
 function encodeFallenBits() {
   const bytes = [];
   let acc = 0, bit = 0, k = 0;
   for (let i = 0; i < settlements.length; i++) {
     const s = settlements[i];
-    // v1.4.0: 防衛線の長城は段階で張り直さない＝開けた突破口も保存する（他の城壁は張り直すので保存しない）
-    if (!s || (s._isWall && !s._lineWall) || s._mushGrown) continue;   // v3.130.0: キノコの里で生えた家は保存しない（作り直した地図には無い）
+    if (!fallenBitsCounts(s, true)) continue;
     if (s.fallen) acc |= (1 << bit);
     bit++; k++;
     if (bit === 8) { bytes.push(acc); acc = 0; bit = 0; }
@@ -156,7 +163,7 @@ function encodeFallenBits() {
   if (bit > 0) bytes.push(acc);
   let bin = "";
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  try { return { n: k, b: btoa(bin) }; } catch (_) { return null; }
+  try { return { n: k, b: btoa(bin), w: FALLEN_BITS_WALLS }; } catch (_) { return null; }
 }
 
 /** 保存したビット列を今の settlements に当てる。棟数が合わなければ何もしない。 */
@@ -165,17 +172,17 @@ function applyFallenBits(packed) {
   let bin;
   try { bin = atob(packed.b); } catch (_) { return false; }
   // 棟数が違う＝別の大陸。中途半端に当てるより諦めて丸ごと建った状態で始める。
+  const withWalls = packed.w === FALLEN_BITS_WALLS;
   let total = 0;
   for (let i = 0; i < settlements.length; i++) {
-    const s = settlements[i];
-    if (s && (!s._isWall || s._lineWall) && !s._mushGrown) total++;
+    if (fallenBitsCounts(settlements[i], withWalls)) total++;
   }
   if (total !== (packed.n | 0)) return false;
 
   let bit = 0, byteIdx = 0, applied = 0;
   for (let i = 0; i < settlements.length; i++) {
     const s = settlements[i];
-    if (!s || (s._isWall && !s._lineWall) || s._mushGrown) continue;
+    if (!fallenBitsCounts(s, withWalls)) continue;
     const on = (bin.charCodeAt(byteIdx) >> bit) & 1;
     if (on) { s.fallen = true; s.hp = 0; applied++; }
     bit++;

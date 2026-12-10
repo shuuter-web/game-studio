@@ -721,12 +721,11 @@ function setupStageForResume(tier, fallenPacked) {
       if (s._fixedTier != null && !s._plainHouse) continue;   // 案帳 DT-499: 要塞都市の民家は普通の町と一緒に補強
       reinforceSettlementForTier(s, t);
     }
-    rebuildWallsForTier();
+    // 案帳 DT-736: 城壁は警戒度で張り直さなくなったので、作ったときの城壁のまま（ここでも張り直さない）
     recomputeTownRoles();
   }
 
-  // (2) 壊した建物を当てる。**城壁を張り直した後**に当てること
-  //     （張り直しで settlements の並びが変わるため）。
+  // (2) 壊した建物（DT-736 から城壁も）を当てる。
   const applied = applyFallenBits(fallenPacked);
   // 案帳 DT-667: 町の陥落の集計（townStats）は buildContinent の中で「全部建っている」状態で作られている。
   // 壊した建物を当てた後に取り直さないと、陥落していた町がミニマップで赤い目印に戻り、残った建物も撃ってくる

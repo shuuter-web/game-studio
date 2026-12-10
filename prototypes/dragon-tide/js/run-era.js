@@ -45,12 +45,17 @@ function reinforceSettlementForTier(settlement, baseTier) {
     ? shadeBuildingColor(settlement._baseColor, TIER_SHADE_STEP * shadeTier)
     : settlement._baseColor;
 
+  // 案帳 DT-736（B改）: 削った割合は残す。以前は HP を引き直すついでに全快させていて、
+  // 削りかけの建物が警戒度アップの瞬間に目の前で治って見えた（全快に狙いは無かった）。
+  // 最大 HP は新しい段階ぶん上げ、今の HP は同じ割合に合わせる（100 のうち 40 → 130 のうち 52）。
+  // 壊れた建物（hp 0）と建ったばかりの建物は割合 1＝満タンで建つ。
+  const hpRatio = (settlement.maxHp > 0 && settlement.hp > 0) ? Math.min(1, settlement.hp / settlement.maxHp) : 1;
   const sizeParams = BUILDING_SIZE_PARAMS[settlement.size];
   let hp = randInt(sizeParams.hpMin, sizeParams.hpMax);
   if (settlement._landmark) hp = Math.round(hp * 1.3);
   hp = Math.round(hp * boost.hp);
   settlement.maxHp = hp;
-  settlement.hp    = hp;
+  settlement.hp    = hp * hpRatio;   // 丸めない（削った HP はもともと小数。丸めると小さな建物で割合がずれる）
 
   // v1.0.5: 射程も警戒度で伸びる。**同時に撃ってくる棟数は面積で効く**ので、
   // 1.4倍でも「町に入った瞬間に四方から来る」体感になる。
@@ -162,29 +167,16 @@ function rebuildRuinsForTier(baseTier) {
 // 直前の段階上げで完全復活させた街の中心（ワールド表示に使う）。
 let _tierRevivedCenters = [];
 
-/** 城壁を張り直す。時代は固定なので、増えるのは段階に応じた町の部分壁だけ。 */
-function rebuildWallsForTier() {
-  const kept = [];
-  for (let i = 0; i < settlements.length; i++) {
-    // v1.4.0: 防衛線の長城は張り直さない（開けた突破口が段階のたびに塞がると、突破が積み上がらない）
-    if (!settlements[i]._isWall || settlements[i]._lineWall || settlements[i]._bombWall || settlements[i]._cageWall) kept.push(settlements[i]);   // v3.175.0（DT-089）: 竜檻の八角形の城壁も張り直さない   // v3.146.0: 火薬庫の城の城壁も張り直さない（爆発で開けた穴が塞がらない）
-  }
-  const boss = kept.find(s => s.isBoss);
-  if (!boss) { settlements = kept; return; }
-
-  const townMetas = [];
-  for (const s of kept) if (s._townMeta && !s._townMeta._rock) townMetas.push(s._townMeta);   // v1.5.0: 岩塊の町は除く
-
-  // 城壁の量は時代（文明）で決まる。段階では増減させない。
-  const walls = generateWallRing(boss, currentStage)
-    .concat(generateTownWalls(townMetas, currentStage))
-    .concat(citadelWallPlan ? generateCitadelWalls(boss, citadelWallPlan) : []);   // v1.2.0
-  settlements = kept.concat(walls);
-}
+// 案帳 DT-736（B改）: 警戒度アップで城壁を張り直す rebuildWallsForTier は消した。
+// 張り直しは「町の城壁で囲む町のくじ」まで引き直していたので、壊していない城壁が丸ごと消えたり
+// （実測で最初の警戒度アップのたびに11〜14町ぶん）、壊した町のまわりに城壁が建ったりしていた。
+// 城壁の量は時代だけで決まり警戒度では変わらないので、張り直す理由がもう無い。
 
 /**
  * 次の警戒度へ上げる。ワールドも時代も変えない。
- * 生き残った建物が補強され、廃墟の一部が街ごと再建され、守備隊が増える。
+ * 生き残った建物が補強され（削った割合は残す）、動く敵が増えた分だけ画面の外から来る。
+ * 案帳 DT-736（B改）: 目の前で何かが戻る・消える・湧くことを無くした（城壁は張り直さない・
+ * 建物は全快しない・動く敵は湧かし直さない）。
  */
 function advanceTier() {
   const nextTier = clampTier(powerTier + 1);
@@ -203,12 +195,12 @@ function advanceTier() {
   }
 
   sfxAlert();   // v3.176.0（DT-075）: 警戒度アップの低い鐘
-  // (3) 城壁を張り直す（首都は最初から最大なのでボスは触らない）
-  rebuildWallsForTier();
+  // (3) 城壁は張り直さない（案帳 DT-736）。壊した城壁は壊れたまま、壊していない城壁は動かない
   markAllAsteroidsDirty();   // v1.5.0: 補強で色が締まり、廃墟が建ち直るので岩塊の絵も焼き直す
 
-  // (4) 動く敵の部隊を増やす。時代は同じなので顔ぶれは変わらず、部隊数だけ増える
-  movers = generateMovers(currentStage, settlements.find(s => s.isBoss), nextTier);
+  // (4) 動く敵の部隊を増やす。時代は同じなので顔ぶれは変わらず、部隊数だけ増える。
+  //     案帳 DT-736（B改）: 生き残りはそのまま残し、増えた分だけを画面の外から足す（倒した敵は戻らない）
+  addTierReinforcementMovers(currentStage, settlements.find(s => s.isBoss), powerTier, nextTier);
 
   // v0.78: 建て直しで鐘楼・兵舎が復活しうるので、役割の一覧を作り直す
   recomputeTownRoles();
