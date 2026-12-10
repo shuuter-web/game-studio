@@ -656,7 +656,8 @@ function drawBoids() {
     const angle = Math.atan2(vy[i], vx[i]);
     // 体格（止まらぬ鉄塊の巨体など）。当たり判定と共通の boidBodyScale
     const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1)   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
-                    * (boidSpecial[i] === SPECIAL_NONE ? evoBounce : 1);   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
+                    * (boidSpecial[i] === SPECIAL_NONE ? evoBounce : 1)   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
+                    * hatchGrowScale(i);   // 案帳 DT-725 手直し 2: 卵から孵った竜は半分の大きさから1.5秒で育つ（尻尾・光も同じ割合）
     // 案帳 DT-658 手直し: 尻尾も胴と同じ割合で縮める（胴だけ縮めると尻尾が相対的に長くなり、決まったデザインの釣り合いが変わる）
     const tailScale = unitScale * (boidSpecial[i] === SPECIAL_NONE ? speciesArtScale : 1);
 

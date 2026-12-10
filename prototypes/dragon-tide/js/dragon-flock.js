@@ -330,23 +330,38 @@ function spawnEgg(wx, wy, readyIn = 0, fromCage = false) {
 // 12/10 手直し（Shooter「やっぱり白の方が良かった。サンプル通りの白で」「特殊個体が参加する時も同じ感じに」）:
 // 色は見本ページ（12/9 の C）の白に戻し、特殊個体が加わったとき（addRunSpecial）にも同じ光と尾を付ける。
 // 金の輪だけだと生まれた竜がすぐ群れに混ざり、増えたのが数字でしか分からなかったため。
+// 12/10 手直し 2（Shooter「B+C案というのも出来たのでは。卵から孵るとき小さい竜が拡大する演出も」）:
+// 卵から孵った竜だけ、12/9 の見本の B と同じく半分の大きさで出て1.5秒でふつうの大きさへ育つ（光と尾の C はそのまま）。
+// 特殊個体が加わるときは孵るわけではない（★カード・加勢・分身・転じる）ので、育つ演出は付けず光と尾だけ。
 // 見た目だけ（当たり・強さ・速さは変えない）。上限超えの竜として増えた分・経験値になった卵には付けない（絵の竜がいないため）。
 // 状態は描くためだけに持ち、ロジックの乱数も読まない（描かずに回しても同じランになる）
 // -----------------------------------------------------------------
 const HATCH_MARK_TIME      = 2.0;    // 光と尾が消えるまでの秒
 const HATCH_TRAIL_POINTS   = 14;     // 尾に使う過去の位置の数
 const HATCH_TRAIL_STEP     = 0.04;   // 尾の位置を控える間隔（秒）。点の数×これ＝尾の長さ（約0.56秒ぶん）
+const HATCH_GROW_TIME      = 1.5;    // 孵った竜がふつうの大きさへ育つまでの秒（見本の B）
+const HATCH_GROW_FROM      = 0.5;    // 孵った瞬間の大きさ（ふつうの何倍か。見本の B）
 const hatchMarks = [];               // { idx, age, xs, ys, count, acc }（最新の位置が xs[0]）
 const boidHatchAge = new Float32Array(MAX_BOIDS).fill(-1);   // 竜ごとの孵ってからの秒（-1＝印なし）。描画が読む
+const boidHatchGrow = new Uint8Array(MAX_BOIDS);             // 1＝卵から孵った竜（小さく出て育つ）。描画が読む
 let lastEggSpawnedBoid = -1;         // spawnBoidAtEgg が絵の竜を足した枠（上限超えの竜として数えたときは -1）
 
-/** 卵から孵った竜に印を付ける（同じ枠に前の印が残っていれば置き換える） */
-function markHatchedBoid(idx) {
+/** 卵から孵った竜・加わった特殊個体に印を付ける（同じ枠に前の印が残っていれば置き換える）。grow＝小さく出て育つ（卵から孵ったときだけ） */
+function markHatchedBoid(idx, grow) {
   for (let k = hatchMarks.length - 1; k >= 0; k--) if (hatchMarks[k].idx === idx) hatchMarks.splice(k, 1);
   const xs = new Float32Array(HATCH_TRAIL_POINTS), ys = new Float32Array(HATCH_TRAIL_POINTS);
   xs[0] = px[idx]; ys[0] = py[idx];
   hatchMarks.push({ idx, age: 0, xs, ys, count: 1, acc: 0 });
   boidHatchAge[idx] = 0;
+  boidHatchGrow[idx] = grow ? 1 : 0;
+}
+/** 竜を描く大きさの倍率（孵りたてなら半分から1.5秒でふつうへ。勢いよく育ち、終わりはゆっくり） */
+function hatchGrowScale(i) {
+  if (!boidHatchGrow[i]) return 1;
+  const age = boidHatchAge[i];
+  if (age < 0 || age >= HATCH_GROW_TIME) return 1;
+  const k = age / HATCH_GROW_TIME;
+  return HATCH_GROW_FROM + (1 - HATCH_GROW_FROM) * (1 - (1 - k) ** 3);
 }
 /** 毎フレーム：印の時間を進め、尾の位置を控える。倒れた竜・時間切れの印は外す */
 function updateHatchMarks(dt) {
@@ -355,6 +370,7 @@ function updateHatchMarks(dt) {
     m.age += dt;
     if (m.age >= HATCH_MARK_TIME || i >= N || boidDead[i] || boidDowned[i]) {
       boidHatchAge[i] = -1;
+      boidHatchGrow[i] = 0;
       hatchMarks.splice(k, 1);
       continue;
     }
@@ -373,6 +389,7 @@ function updateHatchMarks(dt) {
 function clearHatchMarks() {
   hatchMarks.length = 0;
   boidHatchAge.fill(-1);
+  boidHatchGrow.fill(0);
 }
 
 // v3.129.0（案帳 DT-546 手直し・Shooter「卵がいきなり寄ってくるのは変。Bにしましょう」）:
@@ -419,9 +436,9 @@ function collectNearbyEggs(dt) {
         // 卵回収 = その場で竜+1（群れ上限未満のときのみ）
         // v0.6: 上限到達後の卵は XP+10 に変換する（拾って無駄がない）
         const added = spawnBoidAtEgg(eggWx[e], eggWy[e]);
-        if (added && lastEggSpawnedBoid >= 0) markHatchedBoid(lastEggSpawnedBoid);   // 案帳 DT-725: 孵りたての光と尾
+        if (added && lastEggSpawnedBoid >= 0) markHatchedBoid(lastEggSpawnedBoid, true);   // 案帳 DT-725: 孵りたての光と尾・小さく出て育つ
         if (!added) spawnXpGems(eggWx[e], eggWy[e], EGG_OVERFLOW_XP);
-        else if (upCount("f_egg_twin") > 0 && spawnBoidAtEgg(eggWx[e], eggWy[e]) && lastEggSpawnedBoid >= 0) markHatchedBoid(lastEggSpawnedBoid);   // v3.43.0: 双子の卵
+        else if (upCount("f_egg_twin") > 0 && spawnBoidAtEgg(eggWx[e], eggWy[e]) && lastEggSpawnedBoid >= 0) markHatchedBoid(lastEggSpawnedBoid, true);   // v3.43.0: 双子の卵
         break;
       }
     }
