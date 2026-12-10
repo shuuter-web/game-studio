@@ -574,7 +574,7 @@ function updateAppearEffects(dt) {
     if (!appearFxActive[i]) continue;
     appearFxLife[i] -= dt;
     if (appearFxLife[i] <= 0) appearFxActive[i] = 0;
-  }
+  }  updateHatchMarks(dt);   // 案帳 DT-725: 孵りたての竜の光と尾（出現の輪と同じ場面で進める）
 }
 
 let flashColor = "";

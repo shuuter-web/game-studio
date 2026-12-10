@@ -165,6 +165,7 @@ function render(now) {
   drawMagnetShards(); // v3.31.0: 念竜の破片
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
   drawFlockWithEvoShow();   // 案帳 DT-723: ふだんは drawBoids。進化の見せ場で輪の外に前の姿の竜が残っている間は2回に分けて描く
+  drawHatchTrails();         // 案帳 DT-725: 孵りたての竜の光の尾（竜の上に重ねる）
   if (!specialMarksDrawnWithBoids) drawSpecialMarks();   // 案帳 DT-703: drawBoids が描かなかった場面（鬼火・地中・特殊個体がいない）の弔い火の残像
   drawEvoShowWorld();      // 案帳 DT-723: 進化の見せ場の溜めの明滅・集まる光の粒・塗り替えの光の輪（竜の上）
   drawHeatGlow();          // v3.213.0（DT-202）: いきり立つ血の熱（竜の赤い光と湯気）

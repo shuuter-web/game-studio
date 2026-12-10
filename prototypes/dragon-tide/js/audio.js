@@ -73,6 +73,7 @@ const soundLastAt = {};         // 効果音ごとの最後に鳴らした時刻
 const soundRun = {              // 続けて鳴らす効果音の今の位置（卵の音階・線の駆け上がり）と、曲の状態
   collapseIdx: 0,
   eggIdx: 0, eggAt: -9,
+  cageEggIdx: 0, cageEggAt: -9,   // 案帳 DT-725: 竜檻の卵の上り音階
   drawOn: false, drawIdx: 0, drawDist: 0, drawAt: -9, drawTop: 0,
   breathRate: 0, breathHits: 0,
   duckUntilStep: -1,
@@ -550,6 +551,23 @@ function sfxEgg(wx) {
   const chord = soundChordAtStep(step);
   const n = Math.min(soundRun.eggIdx++, e.maxSteps);
   sfxPlay("egg", e.inst, soundScaleNote(chord, chord.tones[0] + e.octave, n), soundStepTime(step), e.gain, { pan: soundPanAt(wx) });
+}
+// 案帳 DT-725: 竜檻の卵は、ふつうの卵の間引き（拍に1つ）をせずに孵るたびすぐ鳴らし、20個で約0.5秒の速い上り音階にする
+// （前は20個が同じコマで孵り、間引かれて1音しか鳴らなかった）。音色・大きさはふつうの卵と同じ（music.json の sfx.egg）
+const CAGE_EGG_SCALE_STEPS = 19;    // 上る段の数（20音目で止まる）
+const CAGE_EGG_RESET_SEC   = 0.4;   // これだけ途切れたら下から上り直す
+const CAGE_EGG_GAIN_MULT   = 0.8;   // 1音の大きさ（ふつうの卵に対する倍率。短い間に重なるので少し小さく）
+const CAGE_EGG_NOTE_SEC    = 0.3;   // 1音の長さ（短く離す。20音が重なって同時に鳴らせる数の上限を食わないように）
+/** 竜檻の卵：音階を1つ上ってすぐ鳴らす（拍に寄せない・間引かない） */
+function sfxCageEgg(wx) {
+  if (!soundCtx || !soundLive() || !soundVoiceAllowed("egg")) return;
+  const e = soundMusic.sfx.egg;
+  const now = soundCtx.currentTime;
+  if (now - soundRun.cageEggAt > CAGE_EGG_RESET_SEC) soundRun.cageEggIdx = 0;
+  soundRun.cageEggAt = now;
+  const chord = soundChordAtStep(Math.floor(soundStepAt(now)));
+  const n = Math.min(soundRun.cageEggIdx++, CAGE_EGG_SCALE_STEPS);
+  sfxPlay("egg", e.inst, soundScaleNote(chord, chord.tones[0], n), now, e.gain * CAGE_EGG_GAIN_MULT, { pan: soundPanAt(wx), len: CAGE_EGG_NOTE_SEC, release: 0.2 });
 }
 /** 竜の被弾：低いこもった音（すぐ鳴らす。格子に寄せると当たった感じが遅れる） */
 function sfxHit() {

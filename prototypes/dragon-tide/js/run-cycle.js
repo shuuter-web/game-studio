@@ -660,6 +660,7 @@ function loadStageWorld(stageIdx) {
   for (let i = 0; i < MAX_PARTICLES; i++)   partActive[i] = 0;
   for (let e = 0; e < MAX_EGGS; e++)        eggActive[e] = 0;
   for (let i = 0; i < MAX_APPEAR_FX; i++)   appearFxActive[i] = 0;
+  clearHatchMarks();   // 案帳 DT-725
   for (let i = 0; i < MAX_DOWN_FX; i++)     downFxActive[i] = 0;
 
   activeBreaths.length = 0;
@@ -787,6 +788,7 @@ function returnToTitle(opts = {}) {
   for (let i = 0; i < MAX_PROJECTILES; i++)   projActive[i] = 0;
   for (let i = 0; i < MAX_PARTICLES; i++)     partActive[i] = 0;
   for (let i = 0; i < MAX_APPEAR_FX; i++)     appearFxActive[i] = 0;
+  clearHatchMarks();   // 案帳 DT-725
   for (let i = 0; i < MAX_DOWN_FX; i++)       downFxActive[i] = 0;
 
   activeBreaths.length = 0;

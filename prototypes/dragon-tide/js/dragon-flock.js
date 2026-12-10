@@ -306,16 +306,71 @@ function countFlockNow() { return countAliveBoids() + countStandingOverflow(); }
 const MAX_EGGS = 200;
 const eggWx     = new Float32Array(MAX_EGGS);
 const eggWy     = new Float32Array(MAX_EGGS);
+// 案帳 DT-725: 卵が拾えるようになるまでの秒（竜檻の卵だけ順番にずらす。ほかの卵は 0＝すぐ拾える）
+const eggReadyIn = new Float32Array(MAX_EGGS);
+// 案帳 DT-725: 竜檻から出た卵（拾う音を間引かず、速い上り音階で鳴らす）
+const eggFromCage = new Uint8Array(MAX_EGGS);
 
-function spawnEgg(wx, wy) {
+function spawnEgg(wx, wy, readyIn = 0, fromCage = false) {
   for (let i = 0; i < MAX_EGGS; i++) {
     if (eggActive[i]) continue;
     eggActive[i] = 1;
     eggWx[i] = wx;
     eggWy[i] = wy;
+    eggReadyIn[i] = readyIn;
+    eggFromCage[i] = fromCage ? 1 : 0;
     return i;
   }
   return -1;
+}
+
+// -----------------------------------------------------------------
+// 案帳 DT-725（12/10 Shooter「C で」「真っ白ではなくやや黄色」「卵ほど濃い黄色ではなく、うっすら」）:
+// 卵から孵った竜は2秒、竜の絵の形にうっすら黄色く光り、流れ星のような光の尾を引いて群れへ合流する。
+// 金の輪だけだと生まれた竜がすぐ群れに混ざり、増えたのが数字でしか分からなかったため。
+// 見た目だけ（当たり・強さ・速さは変えない）。上限超えの竜として増えた分・経験値になった卵には付けない（絵の竜がいないため）。
+// 状態は描くためだけに持ち、ロジックの乱数も読まない（描かずに回しても同じランになる）
+// -----------------------------------------------------------------
+const HATCH_MARK_TIME      = 2.0;    // 光と尾が消えるまでの秒
+const HATCH_TRAIL_POINTS   = 14;     // 尾に使う過去の位置の数
+const HATCH_TRAIL_STEP     = 0.04;   // 尾の位置を控える間隔（秒）。点の数×これ＝尾の長さ（約0.56秒ぶん）
+const hatchMarks = [];               // { idx, age, xs, ys, count, acc }（最新の位置が xs[0]）
+const boidHatchAge = new Float32Array(MAX_BOIDS).fill(-1);   // 竜ごとの孵ってからの秒（-1＝印なし）。描画が読む
+let lastEggSpawnedBoid = -1;         // spawnBoidAtEgg が絵の竜を足した枠（上限超えの竜として数えたときは -1）
+
+/** 卵から孵った竜に印を付ける（同じ枠に前の印が残っていれば置き換える） */
+function markHatchedBoid(idx) {
+  for (let k = hatchMarks.length - 1; k >= 0; k--) if (hatchMarks[k].idx === idx) hatchMarks.splice(k, 1);
+  const xs = new Float32Array(HATCH_TRAIL_POINTS), ys = new Float32Array(HATCH_TRAIL_POINTS);
+  xs[0] = px[idx]; ys[0] = py[idx];
+  hatchMarks.push({ idx, age: 0, xs, ys, count: 1, acc: 0 });
+  boidHatchAge[idx] = 0;
+}
+/** 毎フレーム：印の時間を進め、尾の位置を控える。倒れた竜・時間切れの印は外す */
+function updateHatchMarks(dt) {
+  for (let k = hatchMarks.length - 1; k >= 0; k--) {
+    const m = hatchMarks[k], i = m.idx;
+    m.age += dt;
+    if (m.age >= HATCH_MARK_TIME || i >= N || boidDead[i] || boidDowned[i]) {
+      boidHatchAge[i] = -1;
+      hatchMarks.splice(k, 1);
+      continue;
+    }
+    boidHatchAge[i] = m.age;
+    m.acc += dt;
+    if (m.acc >= HATCH_TRAIL_STEP) {   // 古い位置を1つずつ後ろへ送り、いまの位置を先頭に置く
+      m.acc %= HATCH_TRAIL_STEP;
+      m.xs.copyWithin(1, 0, HATCH_TRAIL_POINTS - 1);
+      m.ys.copyWithin(1, 0, HATCH_TRAIL_POINTS - 1);
+      m.count = Math.min(HATCH_TRAIL_POINTS, m.count + 1);
+    }
+    m.xs[0] = px[i]; m.ys[0] = py[i];
+  }
+}
+/** ランやステージの始めに印を消す（前の竜の印が同じ枠の新しい竜に残らないように） */
+function clearHatchMarks() {
+  hatchMarks.length = 0;
+  boidHatchAge.fill(-1);
 }
 
 // v3.129.0（案帳 DT-546 手直し・Shooter「卵がいきなり寄ってくるのは変。Bにしましょう」）:
@@ -345,9 +400,10 @@ function updateParentCall(dt) {
   }
 }
 
-function collectNearbyEggs() {
+function collectNearbyEggs(dt) {
   for (let e = 0; e < MAX_EGGS; e++) {
     if (!eggActive[e]) continue;
+    if (eggReadyIn[e] > 0) { eggReadyIn[e] -= dt; continue; }   // 案帳 DT-725: 竜檻の卵は順番が来るまで拾えない
     for (let i = 0; i < N; i++) {
       if (boidDead[i]) continue;
       const dx = eggWx[e] - px[i];
@@ -355,13 +411,15 @@ function collectNearbyEggs() {
       if (dx * dx + dy * dy < 60 * 60) {
         eggActive[e] = 0;
         totalEggCount++;
-        sfxEgg(eggWx[e]);   // v3.204.0（DT-624）: 続けて拾うほど音階を上る（左右は卵の位置）
+        if (eggFromCage[e]) sfxCageEgg(eggWx[e]);   // 案帳 DT-725: 竜檻の卵は間引かず、速い上り音階で1個ずつ鳴らす
+        else sfxEgg(eggWx[e]);   // v3.204.0（DT-624）: 続けて拾うほど音階を上る（左右は卵の位置）
         if (upCount("f_egg_wave") > 0) eggShockwave(eggWx[e], eggWy[e]);   // v3.49.0: 孵化の衝撃
         // 卵回収 = その場で竜+1（群れ上限未満のときのみ）
         // v0.6: 上限到達後の卵は XP+10 に変換する（拾って無駄がない）
         const added = spawnBoidAtEgg(eggWx[e], eggWy[e]);
+        if (added && lastEggSpawnedBoid >= 0) markHatchedBoid(lastEggSpawnedBoid);   // 案帳 DT-725: 孵りたての光と尾
         if (!added) spawnXpGems(eggWx[e], eggWy[e], EGG_OVERFLOW_XP);
-        else if (upCount("f_egg_twin") > 0) spawnBoidAtEgg(eggWx[e], eggWy[e]);   // v3.43.0: 双子の卵
+        else if (upCount("f_egg_twin") > 0 && spawnBoidAtEgg(eggWx[e], eggWy[e]) && lastEggSpawnedBoid >= 0) markHatchedBoid(lastEggSpawnedBoid);   // v3.43.0: 双子の卵
         break;
       }
     }
@@ -375,6 +433,7 @@ function collectNearbyEggs() {
  * @returns {boolean} 追加に成功したら true（上限到達時は false）
  */
 function spawnBoidAtEgg(wx, wy) {
+  lastEggSpawnedBoid = -1;
   // v3.51.0: 竜狩りの銛で本当に減った竜の枠（dead）があれば、そこを使う（群れの上限を食いつぶさないように）
   let idx = -1;
   for (let j = 1; j < N; j++) if (boidDead[j] && boidSpecial[j] === SPECIAL_NONE) { idx = j; break; }
@@ -448,6 +507,7 @@ function spawnBoidAtEgg(wx, wy) {
 
   // v0.6: リザルト用の最大群れ数を更新
   noteRunMaxFlock();
+  lastEggSpawnedBoid = idx;
   return true;
 }
 

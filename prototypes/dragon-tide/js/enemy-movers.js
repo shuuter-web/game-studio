@@ -1013,6 +1013,7 @@ const HEAVY_CANNON_COLOR   = "#ffb070";
 const GRANARY_EGG_COUNT = 4;
 
 const DRAGON_CAGE_EGG_COUNT       = 20;    // 壊すと出る卵（Shooter「20個くらいあっていい」）
+const DRAGON_CAGE_HATCH_STEP     = 0.025; // 案帳 DT-725: 竜檻の卵が1個ずつ拾えるようになる間隔（秒）。20個で約0.5秒＝上り音階の20音と同じ長さ
 
 // 兵舎: 群れがこの距離に入ると兵を出す／出す間隔／1棟あたりの同時上限
 // v3.91.0（案帳 DT-519・Shooter「兵が出てる実感が全然なかった。もうちょっと頻繁に、出る時はまとまった数が出るように」）:

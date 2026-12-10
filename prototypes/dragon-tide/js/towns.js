@@ -470,7 +470,8 @@ function settlementFall(settlementIndex) {
     for (let k = 0; k < DRAGON_CAGE_EGG_COUNT; k++) {
       const angle = (k / DRAGON_CAGE_EGG_COUNT) * Math.PI * 2 + random() * 0.3;
       const r = settlement.radius + 16 + random() * 60;
-      spawnEgg(settlement.wx + Math.cos(angle) * r, settlement.wy + Math.sin(angle) * r);
+      // 案帳 DT-725: 檻のまわりを一周する順に、少しずつ遅らせて拾えるようにする（20匹が同じ一瞬に孵って金の輪の団子になるのを避ける）
+      spawnEgg(settlement.wx + Math.cos(angle) * r, settlement.wy + Math.sin(angle) * r, k * DRAGON_CAGE_HATCH_STEP, true);
     }
     triggerFlash("rgba(255,208,64,0.16)", 0.24);
   }
