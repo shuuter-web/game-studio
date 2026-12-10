@@ -230,6 +230,7 @@ function addRunSpecial(kind, stageOnly = false) {
   // v3.49.0: stageOnly＝強化カード「双つ魂」の分身。runSpecials に入れない＝次のステージの割り当てで消える
   if (!stageOnly) runSpecials.push(kind);
   markSpecial(idx, kind);
+  markHatchedBoid(idx);   // 案帳 DT-725 手直し: 加わったばかりの特殊個体も、孵りたての竜と同じ白い光と尾を2秒
   if (!stageOnly && upCount("f_sp_double") > 0) addRunSpecial(kind, true);   // あとから加わった特殊個体も2倍
   invalidateEvo();     // 特殊個体の突然変異・合成の候補と、竜種の解放の条件が変わる
   evaluateUnlocks();   // v3.3.0: 「特殊個体を3体同時に」

@@ -436,15 +436,16 @@ function soulSprites(frames) {
 // 色は卵（金 rgb(255,200,40)）より淡い黄色。尾は竜の上に重ねる（群れの中に入っても筋でどこへ入ったか追えるように）。
 // 時間・尾の位置は dragon-flock.js の hatchMarks（見た目だけの状態）
 // -----------------------------------------------------------------
-const HATCH_GLOW_COLOR   = "#fff2b4";       // 竜の絵の形に重ねる色（うっすら黄色）
-const HATCH_GLOW_RGB     = "255, 242, 180"; // まわりの光・尾の色（上と同じ色）
+// 12/10 Shooter（手直し）「やっぱり白の方が良かった。サンプル通りの白で」：見本ページ（12/9 の C）の白そのもの
+const HATCH_GLOW_COLOR   = "#fffbec";       // 竜の絵の形に重ねる色・尾の色（見本の白）
+const HATCH_GLOW_RGB     = "255, 252, 236"; // まわりの光の色（見本の白）
 const HATCH_HALO_RADIUS  = 26;              // まわりの光の半径（論理px）
 const HATCH_HALO_ALPHA   = 0.4;             // まわりの光の真ん中の濃さ
 const HATCH_PULSES       = 2;               // 消えるまでにゆっくり脈打つ回数
 const HATCH_TRAIL_ALPHA  = 0.85;            // 尾の根元の濃さ
-const HATCH_TRAIL_WIDTH  = 5;               // 尾の根元の太さ（先は1px）
-const hatchGlowCache = new WeakMap();       // 竜の絵（1コマ）→ 同じ形を淡い黄色で塗りつぶした絵
-/** 竜の絵の形のまま淡い黄色で塗った絵（コマごとに1回だけ焼く） */
+const HATCH_TRAIL_WIDTH  = 6;               // 尾の根元の太さ（先は1px）。見本と同じ
+const hatchGlowCache = new WeakMap();       // 竜の絵（1コマ）→ 同じ形を白で塗りつぶした絵
+/** 竜の絵の形のまま白で塗った絵（コマごとに1回だけ焼く） */
 function hatchGlowSprite(src) {
   let out = hatchGlowCache.get(src);
   if (out) return out;
@@ -483,8 +484,9 @@ function hatchGlowAlpha(age) {
 function drawHatchTrails() {
   if (hatchMarks.length === 0 || wispActive() || moleUnderground()) return;
   ctx.save();
-  // 加算で重ねると明るい場面で白く飛ぶので、ふつうに重ねて淡い黄色のまま見せる（真っ白にしない・12/10 Shooter）
-  ctx.strokeStyle = `rgb(${HATCH_GLOW_RGB})`;
+  // 見本ページ（12/9 の C）と同じく加算で重ね、群れの中でも光の筋として見せる（12/10 Shooter「サンプル通りの白」）
+  ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = HATCH_GLOW_COLOR;
   ctx.lineCap = "round";
   for (const m of hatchMarks) {
     const fade = Math.pow(1 - Math.min(1, m.age / HATCH_MARK_TIME), 0.7);
@@ -811,8 +813,8 @@ function drawBoids() {
       ctx.scale(hopScale, hopScale);
     }
     if (twinMirror && ((i & 1) === 1) === twinMirrorOdd && !spSprites) ctx.scale(1, -1);   // 回した後の y が竜の左右（絵の右＝進む向きの右）
-    // 案帳 DT-725: 孵りたての竜（2秒）。まわりの光を絵の下に敷き、絵の形の淡い黄色を上に重ねる
-    const hatchGlow = spKind === SPECIAL_NONE && !isSoul ? hatchGlowAlpha(boidHatchAge[i]) : 0;
+    // 案帳 DT-725: 孵りたての竜・加わったばかりの特殊個体（2秒）。まわりの光を絵の下に敷き、絵の形の白を上に重ねる
+    const hatchGlow = !isSoul ? hatchGlowAlpha(boidHatchAge[i]) : 0;
     if (hatchGlow > 0) {
       ctx.globalAlpha = alpha * hatchGlow;
       ctx.drawImage(hatchHaloSprite(), -HATCH_HALO_RADIUS, -HATCH_HALO_RADIUS, HATCH_HALO_RADIUS * 2, HATCH_HALO_RADIUS * 2);
@@ -826,7 +828,7 @@ function drawBoids() {
       DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL, // デストサイズ（論理px）
     );
     if (hatchGlow > 0) {
-      ctx.globalAlpha = Math.min(1, hatchGlow) * alpha / 0.85;   // 0.85 はふつうの竜の濃さ（いちばん強いとき絵の形がまるごと淡い黄色になる）
+      ctx.globalAlpha = Math.min(1, hatchGlow) * alpha / 0.85;   // 0.85 はふつうの竜の濃さ（いちばん強いとき絵の形がまるごと白になる）
       ctx.drawImage(hatchGlowSprite(sprite), 0, 0, sprite.width, sprite.height,
         -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
       ctx.globalAlpha = alpha;
