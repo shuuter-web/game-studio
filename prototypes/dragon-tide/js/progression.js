@@ -355,7 +355,7 @@ function spawnXpGems(wx, wy, value) {
       for (let i = 0; i < MAX_GEMS; i++) {
         if (!gemActive[i]) { slot = i; break; }
       }
-      if (slot < 0) { addXp(remaining + denom); return; } // プール枯渇: 残額を直接加算
+      if (slot < 0) { mergeXpIntoNearestGem(wx, wy, remaining + denom); return; } // プール枯渇: 残額を近くの粒へまとめる（DT-734）
       gemActive[slot] = 1;
       gemX[slot]   = wx + (random() - 0.5) * 8;
       gemY[slot]   = wy + (random() - 0.5) * 8;
@@ -367,6 +367,58 @@ function spawnXpGems(wx, wy, value) {
       gemAge[slot] = 0;
     }
   }
+}
+
+/** 点 (wx, wy) から、倒れていないいちばん近い竜までの距離の2乗（竜がいなければ Infinity） */
+function nearestDragonDist2(wx, wy) {
+  let best = Infinity;
+  for (let i = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i]) continue;
+    const dx = px[i] - wx, dy = py[i] - wy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < best) best = d2;
+  }
+  return best;
+}
+
+/**
+ * 案帳 DT-734（Shooter「B に。近くに出た経験値が遠くに吸われないように、竜に近い方の位置を採用」）:
+ * 粒が満杯のとき、黙って経験値を足さず、出た所にいちばん近い粒へ額面を足して大粒にする。
+ * まとめた粒は「今の粒の場所」と「新しく出た場所」のうち竜に近い方へ置く。
+ * なぜ：まとめ先の粒が遠くの取り残しだと、目の前で焼いた分がそこへ飛んで行ったように見えて拾えなくなる。
+ * 竜に近い方へ寄せれば、まとめた後の粒は必ずどちらの元の粒よりも竜から遠くならない（遠くの取り残しは、こちらへ引き寄せられる側になる）。
+ */
+function mergeXpIntoNearestGem(wx, wy, value) {
+  let target = -1, targetD2 = Infinity;
+  for (let g = 0; g < MAX_GEMS; g++) {
+    if (!gemActive[g]) continue;
+    const dx = gemX[g] - wx, dy = gemY[g] - wy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < targetD2) { targetD2 = d2; target = g; }
+  }
+  if (target < 0) { addXp(value); return; }   // 満杯なのに粒が無いことは起きないが、経験値は失わない
+  gemVal[target] += value;
+  if (nearestDragonDist2(wx, wy) < nearestDragonDist2(gemX[target], gemY[target])) {
+    gemX[target] = wx;
+    gemY[target] = wy;
+    // 移した粒は飛び散らせない（その場に置く。飛散の途中なら止める）
+    gemVx[target] = 0;
+    gemVy[target] = 0;
+    gemAge[target] = Math.max(gemAge[target], GEM_SCATTER_DURATION);
+  }
+}
+
+/**
+ * 粒の額面 → 描く大きさの倍率（額面1を1とする）。DT-734 で満杯のときにまとめた大粒（額面25より上）は、額面に合わせて少しずつ大きくする。
+ * 2つの描き方（drawXpGems と render-postfx の光）でそろえるためにここに置く。
+ */
+const GEM_BIG_GROWTH   = 0.35;  // 額面が25の2倍になるごとに、25の大きさに対して足す割合
+const GEM_BIG_MAX_MULT = 2.0;   // 25の大きさに対する上限（まとめても粒より大きな物に見せない）
+function gemSizeMult(value) {
+  if (value < 5)  return 1;
+  if (value < 25) return 1.4;
+  const big = Math.min(GEM_BIG_MAX_MULT, 1 + GEM_BIG_GROWTH * Math.log2(value / 25));
+  return 2 * big;
 }
 
 function clearXpGems() { gemActive.fill(0); }

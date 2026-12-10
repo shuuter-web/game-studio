@@ -218,7 +218,7 @@ function postFxBuildGlowLayer(worldMatrix) {
   // 経験値の粒
   for (let i = 0; i < MAX_GEMS; i++) {
     if (!gemActive[i]) continue;
-    put(spr.xp, gemX[i], gemY[i], G.xpR * (gemVal[i] >= 25 ? 1.5 : 1), G.xpA);
+    put(spr.xp, gemX[i], gemY[i], G.xpR * (gemVal[i] >= 25 ? 1.5 * gemSizeMult(gemVal[i]) / 2 : 1), G.xpA);
   }
   // 卵
   for (let i = 0; i < MAX_EGGS; i++) {

@@ -361,8 +361,8 @@ function drawXpGems() {
   ctx.save();
   for (let g = 0; g < MAX_GEMS; g++) {
     if (!gemActive[g]) continue;
-    // 額面でサイズを変える: 1→2.5px, 5→3.5px, 25→5px
-    const r = gemVal[g] >= 25 ? 5 : (gemVal[g] >= 5 ? 3.5 : 2.5);
+    // 額面でサイズを変える: 1→2.5px, 5→3.5px, 25→5px, それより上（DT-734 満杯でまとめた大粒）は最大 10px
+    const r = 2.5 * gemSizeMult(gemVal[g]);
     const pulse = 0.75 + 0.25 * Math.sin(breathTime * 6 + g * 1.7);
     const wx = gemX[g], wy = gemY[g];
     ctx.globalAlpha = pulse;
