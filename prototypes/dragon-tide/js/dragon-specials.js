@@ -742,17 +742,21 @@ function stepEbb(dt) {
 // 群れの竜の数×速さ（最高速に対する割合）で「潮」がたまり、満ちたら次に描いた線の上を、群れが線と直角の横一列の帯になって
 // ふだんの SPRING_TIDE_SPEED_MULT 倍の速さで押し流す。帯の下を通った建物・敵に1回ずつ「潮の一撃」。押し流している間は竜は傷を受けず、敵の弾は帯に当たると消える。
 // 「標準の動き」＝案の段階2（横一列の帯）。竜種ごとの形（段階3：槍・波紋・渦）はまだ作らず、どの竜種も帯で押し流す。
-// たまっている間のうねりは見た目だけ（render-specials.js の springTideWaveScale）。Shooter「竜が実際に揺れちゃうとゲームプレイに多大な影響がありそう」
-// 「サイズが拡大縮小してwaveみたいに（野球場のウェーブ）」を受け、竜の位置は動かさず、描く大きさだけを前から後ろへ波打たせる。
+// たまっている間の群れのうねり（描く大きさのウェーブ）は手直しで外した（12/10 Shooter「ウェーブの動きはあまり機能していない。なくて良い」）。
+// 手直し（12/10 Shooter「ゲージが溜まりやすすぎる」「出がかりがややせわしない」）：満ちる量を増やし、たまる量は竜の数を SPRING_TIDE_COUNT_CAP で頭打ちにした
+// （大きな群れほど際限なく早く満ちて、すぐ次が出るため）。出がかりは SPRING_TIDE_RAMP_TIME かけてふだんの速さから加速し、帯へもゆっくり並ぶ。
 // 押し流しは群れの物理を通さず、帯の上の持ち場へ竜を寄せる（退き潮と同じく、舵で並べると帯が崩れて押し流しに見えないため）。乱数は使わない。
-const SPRING_TIDE_FULL = 900;              // 満ちる量（竜の数×速さの割合×秒。30体が全速なら30秒、10体なら90秒）
+const SPRING_TIDE_FULL = 1800;             // 満ちる量（竜の数×速さの割合×秒。30体以上が全速なら60秒、10体なら180秒。手直し前は 900 で数の上限なし＝100体なら約9秒）
+const SPRING_TIDE_COUNT_CAP = 30;          // たまる量に数える竜の数の上限
 const SPRING_TIDE_SPEED_MULT = 2.5;        // 押し流す速さ（操縦点のふだんの速さに対する倍率）
 const SPRING_TIDE_ROAD_MAX = 1200;         // 押し流す長さの上限（px）。線がもっと長ければ、その先はふだんの線に戻る
 const SPRING_TIDE_ROAD_MIN = 160;          // これより短い線では出さない（ちょっと触っただけで潮を使い切らないため）
 const SPRING_TIDE_WIDTH_PER_DRAGON = 14;   // 帯の幅（竜1体あたり px）
 const SPRING_TIDE_WIDTH_MIN = 200;
 const SPRING_TIDE_WIDTH_MAX = 600;
-const SPRING_TIDE_FOLLOW_RATE = 14;        // 竜を帯の持ち場へ寄せる速さ（1/秒。約0.3秒で並ぶ。曲がると外側の竜が遅れてしなる）
+const SPRING_TIDE_FOLLOW_RATE = 14;        // 竜を帯の持ち場へ寄せる速さ（1/秒。加速し終えた後。曲がると外側の竜が遅れてしなる）
+const SPRING_TIDE_FOLLOW_RATE_START = 3;   // 出だしの寄せる速さ（1/秒。加速の間にこれから FOLLOW_RATE へ上げる＝群れが帯へゆっくり広がる）
+const SPRING_TIDE_RAMP_TIME = 0.9;         // 出がかりの加速にかける秒数（ふだんの速さ→SPEED_MULT 倍）
 const SPRING_TIDE_HIT_DEPTH = 36;          // 帯の厚み（進む向きの前後 px）。この中に入った建物・敵・弾に当たる
 const SPRING_TIDE_STRONG_FRAC = 0.4;       // 格上の街・要塞都市の建物と城壁・硬い敵へ入る傷（最大体力に対する割合）。小集落・素の街の建物は一撃で崩れる
 const SPRING_TIDE_BOSS_FRAC = 0.12;        // 首都へ入る傷（最大体力に対する割合）
@@ -770,6 +774,7 @@ let springTideRoadLen = 0;
 let springTideRoadStartIdx = 0;            // 潮の道の始まりが、引いた線（pathBuf）の何番目の点か（終わったあとふだんの線に戻すため）
 let springTideWidth = SPRING_TIDE_WIDTH_MIN;
 let springTideScarWait = 0;
+let springTideRunTime = 0;                 // 押し流し始めてからの秒数（出がかりの加速に使う）
 const springTideRoad = new Float32Array(SPRING_TIDE_ROAD_POINTS * 2);
 const springTideRoadCum = new Float32Array(SPRING_TIDE_ROAD_POINTS);
 const springTideLat = new Float32Array(MAX_BOIDS);      // 竜ごとの帯の上の持ち場（中心から横へ px）
@@ -786,6 +791,9 @@ function springTideSpeciesOk() { return !sp().wisp && !sp().rollBall; }
 function springTideOwned() { return upCount("f_tide") > 0 && springTideSpeciesOk(); }
 function springTideFrac() { return Math.min(1, springTideCharge / SPRING_TIDE_FULL); }
 function springTideFull() { return springTideCharge >= SPRING_TIDE_FULL; }
+/** 出がかりの加速の進み（0→1。なめらかに始まってなめらかに上がりきる） */
+function springTideRamp() { const t = Math.min(1, springTideRunTime / SPRING_TIDE_RAMP_TIME); return t * t * (3 - 2 * t); }
+function springTideSpeedMult() { return 1 + (SPRING_TIDE_SPEED_MULT - 1) * springTideRamp(); }
 function resetSpringTide() {
   springTideCharge = 0; springTideRunning = false;
   springTideHitBuildings.clear(); springTideHitMovers.clear(); springTideScars.length = 0;
@@ -863,12 +871,13 @@ function startSpringTide() {
   springTideCharge = 0;
   springTideRunning = true;
   springTideArc = 0;
+  springTideRunTime = 0;
   springTideScarWait = 0;
   springTideHitBuildings.clear(); springTideHitMovers.clear();
   pushWorldText(springTideHead.x, springTideHead.y - 36, STRINGS.perkCards.f_tide.name, "#e8f6ff");
-  triggerFlash("rgba(170,220,255,0.26)", 0.18);
-  triggerShake(4, 0.25);
-  hapticPulse(60);
+  // 手直し（出がかりがせわしない）：画面の揺れをやめ、光も弱く長めに
+  triggerFlash("rgba(170,220,255,0.14)", 0.4);
+  hapticPulse(40);
 }
 
 /** 潮をためる・押し流しを1歩進める（simStep の頭）。押し流している間は true を返し、その歩は操縦点のふだんの動きを止める */
@@ -880,7 +889,7 @@ function stepSpringTide(dt) {
       // 突進の chargeSpeedFrac は突進が解禁されるまで 0 に戻されるので、同じ割り算をここでする
       const maxSp = (mv().maxSpeed || 1) * (_simSpeedMult || 1);
       const speedFrac = Math.min(1, flockMetrics.speed / maxSp);
-      springTideCharge = Math.min(SPRING_TIDE_FULL, springTideCharge + flockMetrics.count * speedFrac * dt);
+      springTideCharge = Math.min(SPRING_TIDE_FULL, springTideCharge + Math.min(SPRING_TIDE_COUNT_CAP, flockMetrics.count) * speedFrac * dt);
       if (springTideFull()) {
         const c = calcFriendlyCentroid();
         pushWorldText(c.x, c.y - 28, STRINGS.springTideReadyText, "#bfe6ff");
@@ -890,7 +899,8 @@ function stepSpringTide(dt) {
     return false;
   }
   const prevArc = springTideArc;
-  springTideArc = Math.min(springTideRoadTotal, springTideArc + mv().leaderSpeed * _simSpeedMult * SPRING_TIDE_SPEED_MULT * dt);
+  springTideRunTime += dt;
+  springTideArc = Math.min(springTideRoadTotal, springTideArc + mv().leaderSpeed * _simSpeedMult * springTideSpeedMult() * dt);
   springTideRoadAt(springTideArc, springTideHead);
   leader.x = springTideHead.x; leader.y = springTideHead.y; leader.vx = 0; leader.vy = 0;
   springTideScarWait -= springTideArc - prevArc;
@@ -925,8 +935,9 @@ function applySpringTideBand(dt) {
   if (!springTideRunning) return;
   const hx = springTideHead.x, hy = springTideHead.y, tx = springTideHead.tx, ty = springTideHead.ty;
   const nx = -ty, ny = tx;
-  const spd = mv().leaderSpeed * _simSpeedMult * SPRING_TIDE_SPEED_MULT;
-  const k = Math.min(1, dt * SPRING_TIDE_FOLLOW_RATE);
+  const spd = mv().leaderSpeed * _simSpeedMult * springTideSpeedMult();
+  const ramp = springTideRamp();
+  const k = Math.min(1, dt * (SPRING_TIDE_FOLLOW_RATE_START + (SPRING_TIDE_FOLLOW_RATE - SPRING_TIDE_FOLLOW_RATE_START) * ramp));
   for (let i = 0; i < N; i++) {
     if (!springTideMember[i] || boidDead[i] || boidDowned[i]) continue;
     const gx = hx + nx * springTideLat[i], gy = hy + ny * springTideLat[i];

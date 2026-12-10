@@ -523,7 +523,6 @@ function drawBoids() {
   specialMarksDrawnWithBoids = false;   // 案帳 DT-703: 下の2周目の前に特殊個体の目印を描いたときだけ立つ（途中で戻る場面は render が描く）
   satellitesDrawnWithBoids = false;   // 案帳 DT-626: 下で竜ごとに蜂を描いたときだけ立てる（途中で戻る場面は drawSatellites がまとめて描く）
   if (wispActive()) { drawWisp(); return; }   // v3.36.0: 鬼火は竜の絵を描かず、灯で描く
-  springTideWavePrepare();   // 案帳 DT-720: 大潮の波（描く大きさだけ）
   // プリレンダスプライトのDPR（createDragonSprites で使ったものと一致させる）
   const spriteDpr     = Math.min(window.devicePixelRatio || 1, 2);
   const spritePx      = Math.ceil(DRAGON_SPRITE_LOGICAL * spriteDpr);
@@ -657,9 +656,7 @@ function drawBoids() {
     const angle = Math.atan2(vy[i], vx[i]);
     // 体格（止まらぬ鉄塊の巨体など）。当たり判定と共通の boidBodyScale
     const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1)   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
-                    * (boidSpecial[i] === SPECIAL_NONE ? evoBounce : 1)   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
-                    * springTideWaveScale(i, wx, wy);   // 案帳 DT-720: 大潮の波（前から後ろへ流れるウェーブ。見た目だけ）
-    const tideGlow = springTideCrest * springTideWaveGlow;   // 満ちた潮の泡立ち（波の頭の竜が白く光る）
+                    * (boidSpecial[i] === SPECIAL_NONE ? evoBounce : 1);   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
     // 案帳 DT-658 手直し: 尻尾も胴と同じ割合で縮める（胴だけ縮めると尻尾が相対的に長くなり、決まったデザインの釣り合いが変わる）
     const tailScale = unitScale * (boidSpecial[i] === SPECIAL_NONE ? speciesArtScale : 1);
 
@@ -818,8 +815,8 @@ function drawBoids() {
     if (twinMirror && ((i & 1) === 1) === twinMirrorOdd && !spSprites) ctx.scale(1, -1);   // 回した後の y が竜の左右（絵の右＝進む向きの右）
     // 案帳 DT-725: 孵りたての竜・加わったばかりの特殊個体（2秒）。まわりの光を絵の下に敷き、絵の形の白を上に重ねる
     const hatchGlow = !isSoul ? hatchGlowAlpha(boidHatchAge[i]) : 0;
-    if (hatchGlow > 0 || tideGlow > 0.02) {
-      ctx.globalAlpha = alpha * Math.max(hatchGlow, tideGlow);
+    if (hatchGlow > 0) {
+      ctx.globalAlpha = alpha * hatchGlow;
       ctx.drawImage(hatchHaloSprite(), -HATCH_HALO_RADIUS, -HATCH_HALO_RADIUS, HATCH_HALO_RADIUS * 2, HATCH_HALO_RADIUS * 2);
       ctx.globalAlpha = alpha;
     }
