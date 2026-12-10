@@ -174,6 +174,7 @@ function tick() {
   if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
   if ((autoplayActive || assistMode !== ASSIST_MANUAL) && !reportPaused && !capitalFallOverviewActive()) updateAutoplay(dt);   // DT-721: 一望の間は考えない（世界と一緒に止める）   // v3.120.0（DT-538）: 実時間で動かす（レベルアップで時間が止まっていても選べるように）
 
+  flushHUDBuildings();   // 案帳 DT-735: このフレームに落ちた・生えた建物の分を、上の帯の残り数に1回だけ反映する
   updateGfxAuto(dtMs);   // v3.224.0（DT-066）: 重さが続いたら見た目だけの演出を減らす
   updateRunIntroZoom(dt);   // v3.300.0（案帳 DT-692）: ランの始めの寄り（見た目だけ・実時間）
   updateCapitalFallFx(dt);  // 案帳 DT-713: 首都陥落の衝撃の輪・見出し・カメラの寄り（見た目だけ・実時間）

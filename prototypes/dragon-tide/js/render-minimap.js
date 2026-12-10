@@ -106,7 +106,7 @@ function rebuildMinimapBase() {
   paintMinimapBase(minimapBaseCtx, null, bosses);
   minimapBosses = bosses;
   minimapBaseDirty = false;
-  minimapFallenQueue.length = 0;   // 全部を焼き直したので、差分で塗る分は要らない
+  minimapDotQueue.length = 0;   // 全部を焼き直したので、差分で塗る分は要らない
 }
 
 /**
@@ -191,7 +191,7 @@ function paintMinimapBase(minimapCtx, dotIndices, bosses) {
 // 四角に切り抜きを掛けて、下地・島・浜・線路・四角に掛かる建物の点（番号の順）・強い町の輪を描き直すので、
 // 四角の中は全部を焼き直したのと同じ絵になる（点の縁のにじみも残らない）。見た目だけでゲームの状態には触らない。
 // ボスが落ちたとき・強い町の輪が消えるとき・ステージが変わったときは今までどおり全部を焼き直す（minimapBaseDirty）。
-const minimapFallenQueue = [];   // 落ちた建物の { index, settlement }（次の drawMinimap でまとめて塗る）
+const minimapDotQueue = [];   // 落ちた・生えた建物の { index, settlement }（次の drawMinimap でまとめて塗る）
 const _minimapNearBuf = [];
 const MINIMAP_FALLEN_QUEUE_MAX = 400;   // これより多く溜まったら差分をやめて全部を焼き直す（溜まり続けないための上限）
 // 点の半径の上限（大きい建物 3 × MINIMAP_DOT_SCALE）を世界の長さにしたもの＝基準ワールド 4800px をミニマップ 80px で描いた比の 3 倍
@@ -203,24 +203,24 @@ function minimapDotRadius(settlement) {
     (settlement.size === "large" ? 3 : (settlement.size === "medium" ? 2 : (settlement.size === "tiny" ? 1.0 : 1.5)));
 }
 
-/** 建物が落ちたときに呼ぶ。下絵を全部焼き直す代わりに、その点だけを次の描画で塗り直す */
-function queueMinimapFallenDot(settlementIndex) {
+/** 建物が落ちた・生えた（DT-735: 増えるキノコの里）ときに呼ぶ。下絵を全部焼き直す代わりに、その点だけを次の描画で塗り直す */
+function queueMinimapDot(settlementIndex) {
   if (minimapBaseDirty || !minimapBaseCanvas) return;   // どうせ全部を焼き直す
   // 地図を描かずに回している間（ヘッドレスの道具など）に溜まり続けないよう、多すぎたら全部を焼き直す方に切り替える
-  if (minimapFallenQueue.length >= MINIMAP_FALLEN_QUEUE_MAX) { minimapBaseDirty = true; minimapFallenQueue.length = 0; return; }
-  minimapFallenQueue.push({ index: settlementIndex, settlement: settlements[settlementIndex] });
+  if (minimapDotQueue.length >= MINIMAP_FALLEN_QUEUE_MAX) { minimapBaseDirty = true; minimapDotQueue.length = 0; return; }
+  minimapDotQueue.push({ index: settlementIndex, settlement: settlements[settlementIndex] });
 }
 
-function applyMinimapFallenDots() {
-  if (minimapFallenQueue.length === 0) return;
+function applyMinimapQueuedDots() {
+  if (minimapDotQueue.length === 0) return;
   const c = minimapBaseCtx;
   const ratio = minimapPixelRatio;
   const scaleX = MINIMAP_W / WORLD_W;
   const scaleY = MINIMAP_H / WORLD_H;
   const dotIndexSet = new Set();
   const rects = [];
-  for (const { index, settlement } of minimapFallenQueue) {
-    if (settlements[index] !== settlement) { minimapBaseDirty = true; minimapFallenQueue.length = 0; return; }   // 並びが変わった（念のため）：全部を焼き直す
+  for (const { index, settlement } of minimapDotQueue) {
+    if (settlements[index] !== settlement) { minimapBaseDirty = true; minimapDotQueue.length = 0; return; }   // 並びが変わった（念のため）：全部を焼き直す
     // 塗り直す四角（画素の境目にそろえる。そろえないと四角の縁が半分だけ塗られてにじむ）
     const half = minimapDotRadius(settlement) + MINIMAP_PATCH_MARGIN;
     const mx = settlement.wx * scaleX, my = settlement.wy * scaleY;
@@ -237,7 +237,7 @@ function applyMinimapFallenDots() {
       if (Math.abs(other.wx * scaleX - mx) < reach && Math.abs(other.wy * scaleY - my) < reach) dotIndexSet.add(j);
     }
   }
-  minimapFallenQueue.length = 0;
+  minimapDotQueue.length = 0;
   const dotIndices = [...dotIndexSet].sort((a, b) => a - b);
   c.save();
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -369,7 +369,7 @@ function drawMinimap() {
     rebuildMinimapBase();
     minimapBaseLastBuilt = nowMs;
   } else if (!minimapBaseDirty) {
-    applyMinimapFallenDots();   // DT-718 ②: 落ちた建物の点だけ塗り直す
+    applyMinimapQueuedDots();   // DT-718 ②: 落ちた建物の点だけ塗り直す
     if (minimapBaseDirty) { rebuildMinimapBase(); minimapBaseLastBuilt = nowMs; }
   }
   // 基底は表と同じ画素数なので、拡大を外して画素どおりに写す。その後は CSS px の座標で描けるよう比で拡大する

@@ -507,13 +507,17 @@ function settlementFall(settlementIndex) {
   const currentIndex = settlements[settlementIndex] === settlement ? settlementIndex : settlements.indexOf(settlement);
   const stillListed = currentIndex >= 0;
 
-  rebuildBuildingGrid();
+  // 案帳 DT-735: 静止した建物の格子は作り直さない。落ちた建物も格子に入れたままにしてある作り（rebuildBuildingGrid の注記）で、
+  // 1棟落ちても中身は変わらないのに、全部の建物（増えるキノコの里は約1.5万棟）をなめ直して1棟ごとに約1.3msかかっていた。
+  // 名簿の並びが変わるところ（ステージ・警戒度・ヴァルハラ）は、そちらで作り直している。
+  // 動く建物の格子は前から落ちるたびに位置を取り直していたので、それだけは続ける（数棟なので軽い）
+  rebuildMovingBuildingGrid();
   // v0.6-p4: ミニマップの建物ドットキャッシュも更新。
   // DT-718 ②: ふつうは落ちた点だけを塗り直す。ボス（地図では別に描く菱形）と、強い町（格上の街・要塞都市）の輪が消えるときだけ全部を焼き直す
   const strongTownFell = townJustSurrendered && settlement._townIndex !== undefined &&
     minimapStrongRings.some((ring) => ring.townIndex === settlement._townIndex);
   if (settlement.isBoss || strongTownFell) minimapBaseDirty = true;
-  else if (stillListed && !isMovingBuilding(settlement)) queueMinimapFallenDot(currentIndex);
+  else if (stillListed && !isMovingBuilding(settlement)) queueMinimapDot(currentIndex);
 
   // 建物レイヤーを部分的に再描画（fallen状態に更新）
   if (buildingTiledLayer && stillListed && !isMovingBuilding(settlement)) {   // 動く建物はタイルに描いていない
@@ -538,7 +542,7 @@ function settlementFall(settlementIndex) {
     }
   }
 
-  updateHUDBuildings();
+  markHUDBuildingsDirty();   // 案帳 DT-735: 残りの建物の数え直し（全部の建物をなめる）は1フレームに1回にまとめる
 
   // v0.52: ランのクリア条件は「ボス（首都）撃破」。時代は問わない（Shooter指示）。
   // 首都は2時代先の建築で建っていて最初から格上なので、

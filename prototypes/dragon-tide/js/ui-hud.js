@@ -185,6 +185,17 @@ function updateHUDAlert() {
                        `<span class="ha-pips">${pips}</span>`;
 }
 
+// 案帳 DT-735: 残りの建物の数え直しは全部の建物（増えるキノコの里は約1.5万棟）をなめて1回約1msかかる。
+// 建物が落ちる・生えるたびに数えると、40棟が一度に落ちたフレームで40回走っていたので、印だけ立てて描く前に1回にまとめる
+let hudBuildingsDirty = false;
+function markHUDBuildingsDirty() { hudBuildingsDirty = true; }
+/** ゲームループが描く前に呼ぶ。印が立っていれば上の帯の残り数を1回だけ数え直す */
+function flushHUDBuildings() {
+  if (!hudBuildingsDirty) return;
+  hudBuildingsDirty = false;
+  updateHUDBuildings();
+}
+
 function updateHUDBuildings() {
   // 変更3: ボスHPをメインで表示し、小集落の残数を括弧で添える。
   // ボスが陥落済みならクリア状態なので "CLEARED" を表示する。
