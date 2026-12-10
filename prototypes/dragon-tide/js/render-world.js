@@ -118,7 +118,6 @@ function render(now) {
   drawFlames(now);           // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の火炎と炉（竜の下）
   drawFallFx();              // v3.36.0: 陥落の輪・煙・逃げる住民・光の粒（竜の下）
   drawCapitalFallFx();       // 案帳 DT-713: 首都陥落の衝撃の輪（竜の下）
-  drawTreasureFlags();       // v3.44.0: 竜の宝のある町の旗（地図には出さない）
   if (forestActive) drawEmbers();   // v3.19.2: 燃える樹冠の火の粉・煙が葉に隠れないよう樹冠の上で描く
   drawWorldTree();           // v3.19.0: 巨大樹の樹冠・灯・心臓
   drawMotherBreathFx();      // v0.24.1: 母竜ブレスの残像（フェードアウト）

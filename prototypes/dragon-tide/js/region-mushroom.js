@@ -80,7 +80,7 @@ let mushFogHouses = [];   // DT-570: 紫のキノコの家（毒霧を出す）
 /** キノコの家として描く建物か（役目のある建物・砲台・要塞・首都の本体はそのままの絵） */
 function isMushroomHouse(s) {
   return worldShape === SHAPE_MUSHROOM && !!s && !s.isBoss && !s._isWall && !s._townRole && !s._landmark &&
-         s._orbFacility === undefined && !s._isDam && !s._emplacement && !s._noFlip && !s._isCapital && !isMovingBuilding(s);
+         !s._isDam && !s._emplacement && !s._noFlip && !s._isCapital && !isMovingBuilding(s);
 }
 function mushVillageKey(s) {
   if (s._townIndex !== undefined && s._townIndex !== null) return s._townIndex;

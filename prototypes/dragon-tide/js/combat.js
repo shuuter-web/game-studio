@@ -314,7 +314,26 @@ function hitDamage(hit, resist, boost) {
   return sum;
 }
 
-// v3.1.0: 攻撃カテゴリの威力（三択「直撃の牙／烈火の喉／爆ぜる心臓」・Shooter指示）。
+// 案帳 DT-717（Shooter指示）: 攻撃カテゴリの得意・苦手は、当たる相手の種類の側に付ける（町ごと・竜種ごとの倍率は作らない）。
+//   城壁 … ブレス（shot）と爪牙（direct）は効きが薄い（×0.3）。衝撃には倍率を付けない
+//          （押せない相手には押す力がそのまま傷になる今の仕組みで、もう壁・建物に強いため）。爆発はふつう
+//   盾持ちの敵（鏡の盾兵・動く砦）の盾の正面 … ブレスは防がれ、衝撃は受け流される（傷も押しも盾の倍率 shieldBlock）。
+//          爪牙は盾ごと切り裂き、爆発はふつう（どちらも ×1）
+const WALL_DAMAGE_RESIST = { direct: 0.3, shot: 0.3 };
+/** 盾持ちの敵の盾の正面から当たったか（正面 ±shieldArc。発生点が分からない当たりは正面にしない） */
+function moverShieldFacing(m, fromX, fromY) {
+  if (m.def.shieldArc === undefined || fromX === undefined) return false;
+  const a = wrapAngle(Math.atan2(fromY - m.wy, fromX - m.wx) - Math.atan2(m.headingY, m.headingX));
+  return Math.abs(a) < m.def.shieldArc;
+}
+/** 盾が弾いた合図（火花）。ここが無いと「効いていない」ことが伝わらない */
+function spawnShieldSpark(m, fromX, fromY) {
+  if (fxRandom() >= 0.5) return;
+  const a = Math.atan2(fromY - m.wy, fromX - m.wx);
+  spawnHitParticles(m.wx + Math.cos(a) * (m.def.radius + 4), m.wy + Math.sin(a) * (m.def.radius + 4));
+}
+
+// v3.1.0: 攻撃カテゴリの威力（三択「鋭い爪牙／烈火の喉／爆ぜる心臓」・Shooter指示。DT-717 で「砕きの角」＝衝撃を足した）。
 // 竜側から移動敵・建物への当たりにだけ掛かる（hitMover / hitBuilding を呼ぶのは竜側だけ）。
 // 竜種の攻撃・特殊個体・突進・体当たりのどれでも、hit の分類どおりに乗る。
 const CATEGORY_DMG_PER_CARD = 0.12;
@@ -354,6 +373,8 @@ const SPECIAL_HIT_BOOST = {
   get blast()  { return DRAGON_HIT_BOOST.blast; },
 };
 function specialImpactMult() { return 1 + SPECIAL_CARD_DMG * upCount("fsp_impact"); }
+/** 案帳 DT-717: 強化カード「砕きの角」が竜側の衝撃（押す力）に掛ける倍率。ほかのカテゴリのカードと同じ伸び */
+function dragonImpactMult() { return 1 + CATEGORY_DMG_PER_CARD * genCount("cat_impact"); }
 
 // 案帳 DT-673: アーティファクト「迷わぬ魂」の魂の当たりの倍率。竜の攻撃のループが boidCanAttack で竜ごとに立て、
 // ループの後（updateWeaponAttacks・updateCollisionAttacks・updateMoverRams の終わり）で 1 に戻す。
@@ -383,9 +404,19 @@ function hitBoid(i, hit, nx, ny) {
 /** 移動敵に当てる。(fromX, fromY) は発生点（盾の向き・押す向き・関節の押し込みに使う）。 */
 function hitMover(m, hit, fromX, fromY, bySpecial = false) {
   const sp = bySpecial || specialHitActive;
-  const dmg = hitDamage(hit, m.def.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST) * soulHitScale;   // DT-673: 魂の当たりは弱い
+  const boost = sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST;
+  let dmg = hitDamage(hit, m.def.damageResist, boost) * soulHitScale;   // DT-673: 魂の当たりは弱い
+  let impact = hit.impact > 0 ? hit.impact * (sp ? specialImpactMult() : 1) * dragonImpactMult() * soulHitScale : 0;
+  // 案帳 DT-717: 盾の正面はブレスと衝撃だけを止める（爪牙・爆発は通る）。v0.42 からは盾が全部の傷を止めていた
+  if (moverShieldFacing(m, fromX, fromY)) {
+    const block = m.def.shieldBlock ?? 0;
+    const shotPart = hit.shot ? hitDamage({ shot: hit.shot }, m.def.damageResist, boost) * soulHitScale : 0;
+    dmg -= shotPart * (1 - block);
+    impact *= block;
+    if (shotPart > 0 || hit.impact > 0) spawnShieldSpark(m, fromX, fromY);
+  }
   if (dmg > 0) { damageMover(m, dmg, fromX, fromY); heatIdle = 0; }   // v3.213.0（DT-202）: いきり立つ血の「当たっている」
-  if (hit.impact > 0) applyImpactToMover(m, fromX, fromY, hit.impact * (sp ? specialImpactMult() : 1) * soulHitScale);
+  if (impact > 0) applyImpactToMover(m, fromX, fromY, impact);
 }
 
 /** 建物に当てる。この一撃で陥落したら衝撃は入れない（押す相手がもう無い）。 */
@@ -393,12 +424,13 @@ function hitBuilding(sIdx, hit, fromX, fromY, bySpecial = false) {
   const st = settlements[sIdx];
   if (!st || st.fallen) return;
   const sp = bySpecial || specialHitActive;
-  const dmg = hitDamage(hit, st.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST) * soulHitScale;   // DT-673: 魂の当たりは弱い
+  // 案帳 DT-717: 城壁はブレス・爪牙の効きが薄い（WALL_DAMAGE_RESIST）
+  const dmg = hitDamage(hit, st._isWall ? WALL_DAMAGE_RESIST : st.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST) * soulHitScale;   // DT-673: 魂の当たりは弱い
   // 案帳 DT-510: 衝撃を含む一撃で壊れた建物は砕け散る（直接の分で先に壊れても同じ一撃なので砕く）
   const prevShatter = impactShatterCtx;
   if (hit.impact > 0) impactShatterCtx = impactShatterFrom(st, hit.impact, fromX, fromY);
   if (dmg > 0) { damageBuilding(sIdx, dmg); heatIdle = 0; }   // v3.213.0（DT-202）: いきり立つ血の「当たっている」
-  if (hit.impact > 0 && !st.fallen && st.hp > 0) applyImpactToBuilding(sIdx, hit.impact * (sp ? specialImpactMult() : 1) * soulHitScale, fromX, fromY);
+  if (hit.impact > 0 && !st.fallen && st.hp > 0) applyImpactToBuilding(sIdx, hit.impact * (sp ? specialImpactMult() : 1) * dragonImpactMult() * soulHitScale, fromX, fromY);
   impactShatterCtx = prevShatter;
 }
 
@@ -519,7 +551,6 @@ function damageBuilding(settlementIdx, damage) {
   if (settlement.isBoss && heroGuarding()) damage *= HERO_GUARD_DMG;   // v3.35.0: 英雄が立っている間の王城
   if (settlement.isBoss && serpentGodGuarding()) damage *= GOD_GUARD_DMG;
   // v3.103.0（案帳 DT-180）: 蛇神が巻いている間の神殿
-  if (settlement._orbFacility === undefined && orbFacilityKindAlive(settlement._townIndex) === "barrier") damage *= ORB_BARRIER_DMG_MULT;   // v3.48.0: 竜玉の結界塔
   settlement.hp -= damage;
   reportDamage(settlement, settlement.wx, settlement.wy, damage);
   if (settlement.hp <= 0 && !settlement.fallen) {
@@ -528,7 +559,5 @@ function damageBuilding(settlementIdx, damage) {
 }
 
 const DICE_ATTACK_MULT  = 1.5;
-
-const ORB_BARRIER_DMG_MULT = 0.5;
 
 const HERO_GUARD_DMG        = 0.5;    // 英雄が立っている間の王城が受ける傷の倍率

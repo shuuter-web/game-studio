@@ -2205,22 +2205,8 @@ function damageMover(m, damage, srcX, srcY) {
     if (fxRandom() < 0.12) spawnHitParticles(m.wx + (fxRandom() - 0.5) * 20, m.wy + (fxRandom() - 0.5) * 20);
     return;
   }
-  // v0.42: 鏡の盾兵 — 正面（進行方向±shieldArc）からの被弾を減衰させる
-  if (m.def.shieldArc !== undefined && srcX !== undefined) {
-    let a = Math.atan2(srcY - m.wy, srcX - m.wx) - Math.atan2(m.headingY, m.headingX);
-    while (a >  Math.PI) a -= Math.PI * 2;
-    while (a < -Math.PI) a += Math.PI * 2;
-    if (Math.abs(a) < m.def.shieldArc) {
-      damage *= m.def.shieldBlock ?? 0;
-      // 弾いた合図（火花）。ここが無いと「効いていない」ことが伝わらない
-      if (fxRandom() < 0.5) {
-        const fx = m.wx + Math.cos(a + Math.atan2(m.headingY, m.headingX)) * (m.def.radius + 4);
-        const fy = m.wy + Math.sin(a + Math.atan2(m.headingY, m.headingX)) * (m.def.radius + 4);
-        spawnHitParticles(fx, fy);
-      }
-      if (damage <= 0) return;
-    }
-  }
+  // v0.42 の鏡の盾兵の盾（正面からの被弾を止める）は、案帳 DT-717 から hitMover で攻撃カテゴリごとに見る
+  // （ブレスと衝撃だけを止め、爪牙・爆発は通す）。damageMover を呼ぶのは hitMover と衝撃の傷だけ
   // v3.60.0: 戦象は背の弓兵が残っている間は固い。鎌付き戦車は鎌の無い側から2倍効く
   if (m.def.name === "war_elephant" && elephantRidersLeft(m)) {
     damage *= WAR_ELEPHANT_ARMOR;

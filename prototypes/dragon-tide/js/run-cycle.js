@@ -141,7 +141,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
 
   buildContinent(0);                       // ワールド生成＋警戒度0＋竜の数を戻す（特殊個体は残る）
   applyValhallaBossRush();                 // v3.274.0（DT-642 6回目）: ヴァルハラのボスラッシュ（ヴァルハラの外では何もしない）
-  pickTreasureTowns();                     // v3.44.0: 竜の宝を置く町
+  updateStageCardTotal();                  // 警戒度の必要数（案帳 DT-717: 竜玉の町を無くし、経験値のレベルアップだけで数える）
   reapplyPermanentCards();                 // v3.65.0: 巨竜化・特殊個体の分身を新しいステージの群れに作り直す
   stageStartTime = performance.now();
   runMaxFlock = Math.max(runMaxFlock, countFlockNow());   // DT-622: 上限超えの竜も数える
@@ -487,8 +487,6 @@ function snapshotRunSave() {
     stageShards, stageCardXp, stageCardLevel, stageXpAtStart,   // v3.56.0: 経験値の強化カードの進み
     stageLevelUps, levelUpCats: levelUpCats.slice(), levelUpsSinceEvo,   // v3.65.0
     stageArtifactsGiven,   // DT-593
-    treasureTowns: [...treasureTowns],              // v3.44.0: まだ取り戻していない竜の宝の町
-    orbFacilityKinds: Object.fromEntries([...orbFacilities].map(([t, f]) => [t, f.kind])),   // v3.48.0
   });
   runSaveLastMs = performance.now();
 }
@@ -590,11 +588,7 @@ function resumeRun() {
   clearStageCards();
   if (save.stageCards && typeof save.stageCards === "object") for (const [k, v] of Object.entries(save.stageCards)) if (PERK_CARD_DEFS.some(d => d.id === k)) stageCards[k] = v | 0;
   for (const cardId of legacyArtifactCards) stageCards[cardId] = Math.max(stageCards[cardId] || 0, 1);   // v3.140.0（DT-578）
-  if (Array.isArray(save.treasureTowns)) {
-    for (const t of save.treasureTowns) treasureTowns.add(t | 0);
-    assignOrbFacilities(save.orbFacilityKinds || {});   // v3.48.0（種類の無い v3.47 までのセーブは町の番号から決める）
-    updateStageCardTotal();
-  } else pickTreasureTowns();   // 宝の無い旧セーブ（v3.43 まで）から再開したら選び直す
+  updateStageCardTotal();   // 案帳 DT-717: 古いセーブの竜玉の町（treasureTowns・orbFacilityKinds）は読まない
   stageShards = save.stageShards | 0;   // v3.49.0
   stageCardXp = +save.stageCardXp || 0; stageCardLevel = save.stageCardLevel | 0; stageXpAtStart = +save.stageXpAtStart || runTotalXp;   // v3.56.0
   stageLevelUps = save.stageLevelUps | 0;   // v3.65.0

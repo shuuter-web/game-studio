@@ -113,7 +113,7 @@ const EVO_SPECIAL_EFFECT_TEXT = {
   sp_deflect_dmg:   (n) => `撃ち返す弾の威力 +${Math.round(50 * n)}%`,
   sp_mecha_count:   (n) => `一度に撃つロケット +${Math.round(2 * n)}発（基本 ${MECHA_SALVO_BASE}発）`,
   sp_mecha_dmg:     (n) => `ロケットの爆発の威力 +${Math.round(30 * n)}%`,
-  sp_wake_dmg:      (n) => `航跡を通った竜の、次の直接攻撃の倍率 +${(0.5 * n).toFixed(1)}（基本 ×${WAKE_HIT_MULT}）`,
+  sp_wake_dmg:      (n) => `航跡を通った竜の、次の爪牙の攻撃の倍率 +${(0.5 * n).toFixed(1)}（基本 ×${WAKE_HIT_MULT}）`,
   sp_wake_life:     (n) => `航跡が消えるまでの時間 +${Math.round(35 * n)}%（長く伸びる）`,
   sp_wedge_dmg:     (n) => `ひびの入った相手が受けるダメージの上乗せ +${Math.round(15 * n)}%（基本 +${Math.round((WEDGE_CRACK_MULT - 1) * 100)}%）`,
   sp_wedge_time:    (n) => `ひびが残る時間 +${Math.round(30 * n)}%・ひびを入れる範囲 +${Math.round(18 * n)}%`,
@@ -506,23 +506,28 @@ const EVO_W_DRAGON_LV = 10, EVO_W_SP_LV = 10, EVO_W_SP_BRANCH = 6;
 
 function speciesKind(speciesId) { return ATTACK_DEFS[SPECIES_DEFS[speciesId].attack].kind; }
 
-// 竜種の攻撃カテゴリ（§3.1 の分類）。特殊個体の突然変異の行き先に使う
-const SPECIES_CATEGORY = {
-  fire: "shot", ice: "shot", shadow: "blast", crimson: "direct", falcon: "direct", swallow: "shot",
-  hornet: "direct", gargoyle: "direct", ufo: "shot", comet: "shot", bomber: "blast", wayward: "shot", frog: "direct",   // v3.249.0: 惑竜はレーザー＝ブレス
-  shark: "direct", tortoise: "shot", thunder: "shot",   // v3.8.0（v3.9.11: 亀竜は甲羅弾＝ブレス）
-  ball: "direct", mole: "blast",   // v3.29.0
-  magnet: "direct", twin: "shot",  // v3.31.0
-  wisp: "direct",                   // v3.36.0
-  flail: "direct",                  // v3.40.0
-  whale: "blast",                   // v3.57.0
-  wyvern: "shot",                   // v3.98.0（DT-530）
-  cannon: "blast",                  // v3.104.0（DT-174）
-  ray: "shot",                      // v3.150.0（DT-581）
-  bone: "shot",                     // v3.172.0（DT-290）: 霧＝ブレス
+// 竜種の得意な攻撃カテゴリ（§3.1 の分類）。[主, 2つ目]。特殊個体の突然変異の行き先と、図鑑・竜種選択・HUD の表示に使う。
+// 案帳 DT-717（Shooter指示）: カテゴリを ブレス（shot）・爪牙（direct。旧「直接」）・衝撃（impact）・爆発（blast）の4つにした。
+// 得意・苦手の倍率は竜種ではなく当たる相手の側（城壁・盾持ちの敵）に付ける（combat.js の WALL_DAMAGE_RESIST・hitMover の盾）。
+// 突進を持つ竜種（緋竜・鮫竜・UFO・ガーゴイル）は衝撃も得意（12/10 Shooter「突進がある竜は衝撃も得意」。突進の一撃は衝撃を持つ）
+const SPECIES_CATEGORIES = {
+  fire: ["shot"], ice: ["shot"], swallow: ["shot"], comet: ["shot"], wayward: ["shot"], thunder: ["shot"],
+  twin: ["shot"], ray: ["shot"], bone: ["shot"], wisp: ["shot"],   // DT-717: 鬼火は直接→ブレス（取り憑き火）
+  ufo: ["shot", "impact"],                          // 突進あり
+  tortoise: ["shot", "impact"], wyvern: ["shot", "impact"],   // 甲羅弾で押す／火炎弾＋体で押す
+  crimson: ["direct", "impact"], shark: ["direct", "impact"],   // 突進あり
+  falcon: ["direct"], hornet: ["direct"], frog: ["direct"], magnet: ["direct"],
+  gargoyle: ["impact"], ball: ["impact"],           // 落下叩きつけ・押し潰し
+  flail: ["impact", "direct"],                      // 鉄球で砕く
+  bomber: ["blast"], cannon: ["blast"], whale: ["blast"], mole: ["blast"],
+  shadow: ["blast", "shot"],                        // 影弾は追って爆ぜる
 };
-const CATEGORY_NAMES = { direct: "直接", shot: "ブレス", blast: "爆発" };
-function flockCategory() { return SPECIES_CATEGORY[flockSpecies] || "shot"; }
+const CATEGORY_NAMES = { direct: "爪牙", shot: "ブレス", impact: "衝撃", blast: "爆発" };
+/** 竜種の得意な攻撃カテゴリ（主が先） */
+function speciesCategories(speciesId) { return SPECIES_CATEGORIES[speciesId] || ["shot"]; }
+function flockCategory() { return speciesCategories(flockSpecies)[0]; }
+/** 特殊個体の突然変異の行き先を引くカテゴリ。衝撃の群れは爪牙と同じ先にする（DT-717・1回目はそれで足りる） */
+function flockCrossCategory() { const c = flockCategory(); return c === "impact" ? "direct" : c; }
 
 // 特殊個体の突然変異：群れの攻撃カテゴリ → 変わる先
 const SPECIAL_CROSS = {
@@ -537,7 +542,7 @@ const SPECIAL_CROSS = {
   heal:    { blast: "frost",   direct: "heavy" },
   frost:   { shot: "heal",     direct: "wedge" },
   chain:   { shot: "drum",     blast: "heavy" },    // v3.31.0
-  drum:    { direct: "wedge",  blast: "mecha" },   // v3.40.0: 鉄鎖は竜種になったので、直接の群れでは穿つ楔へ
+  drum:    { direct: "wedge",  blast: "mecha" },   // v3.40.0: 鉄鎖は竜種になったので、爪牙の群れでは穿つ楔へ
   link:    { direct: "beacon", blast: "frost" },   // v3.46.0
   // 合成個体（laser）は突然変異しない・突然変異の行き先にもならない（v3.10.0）
 };
@@ -846,7 +851,7 @@ function levelUpOptions() {
       continue;
     }
     if (!runSpBranch[key]) special.push(EVO_NODES[`evo.sbr.${key}.A`], EVO_NODES[`evo.sbr.${key}.B`]);
-    const toKey = SPECIAL_CROSS[key]?.[flockCategory()];
+    const toKey = SPECIAL_CROSS[key]?.[flockCrossCategory()];
     if (toKey && EVO_NODES[`evo.scx.${key}.${toKey}`]) special.push(EVO_NODES[`evo.scx.${key}.${toKey}`]);
     for (const r of FUSION_RECIPES) {
       if (r.a !== key && r.b !== key) continue;

@@ -76,7 +76,6 @@ function tick() {
     // v3.16.0: 猛進のあいだは敵側（建物の射撃・弾・動く敵）だけ時間を速める
     rebuildMoverGrid();           // v3.23.0: 竜の攻撃が近くの敵だけを見るための格子（敵が多い地域だけ）
     updateStageCardEffects(wdt);                  // v3.49.0: 陥落の咆哮・巨竜の踏みつけ
-    updateOrbFacilities(wdt * tierRush.haste);   // v3.48.0: 竜玉施設（鐘の拍・大砲）。砲台より先に（鐘が鳴ったフレームに撃つ）
     updateSettlementAttacks(wdt * tierRush.haste);
     updateProjectiles(wdt);
     updateWeaponAttacks(wdt);     // v0.6-p2: 武器ディスパッチ（BEAM/BULLET/MISSILE）

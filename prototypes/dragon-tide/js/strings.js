@@ -583,7 +583,7 @@ const STRINGS = {
   statLevelUps: "このステージのレベルアップ",
   perkCards: {
     // DT-593（v3.162.0）: 通常の強化カードはアーティファクトになり、1回で前の何枚分も効く（NORMAL_TO_ARTIFACT）。説明の数字は1回分
-    fsp_direct: { name: "特殊個体の牙",   desc: "特殊個体の直接攻撃の威力 +120%" },
+    fsp_direct: { name: "特殊個体の牙",   desc: "特殊個体の爪牙の攻撃の威力 +120%" },
     fsp_shot:   { name: "特殊個体の喉",   desc: "特殊個体のブレスの威力 +120%" },
     fsp_impact: { name: "特殊個体の膂力", desc: "特殊個体の衝撃力 +120%" },
     fsp_hp:     { name: "特殊個体の鱗",   desc: "特殊個体のHP +160%" },
@@ -622,9 +622,10 @@ const STRINGS = {
     tide:      { name: "再生の潮", desc: "復帰時間 -39%" },
     magnet:    { name: "吸引域",   desc: "XP吸引範囲 +120%" },   // v3.129.0（DT-546 手直し）: 卵は寄せない（親竜の呼び声へ）
     resonance: { name: "竜鱗共鳴", desc: "被ダメージ -32%" },
-    cat_direct: { name: "直撃の牙",   desc: "直接攻撃（体当たり・爪・刃・舌など）の威力 +48%" },
+    cat_direct: { name: "鋭い爪牙",   desc: "爪牙（体当たり・爪・刃・舌など）の威力 +48%" },   // 案帳 DT-717: 旧「直撃の牙」
     cat_shot:   { name: "烈火の喉",   desc: "ブレス（炎・氷槍・影弾・羽根・光）の威力 +48%" },
     cat_blast:  { name: "爆ぜる心臓", desc: "爆発（爆風・爆撃・ロケット）の威力 +48%" },
+    cat_impact: { name: "砕きの角",   desc: "衝撃（押す力。押せない建物・城壁には傷として入る）の威力 +48%" },   // 案帳 DT-717
     dmg_beam:      { name: "火勢",     desc: "ブレス威力 +15%" },
     dmg_bullet:    { name: "氷威",     desc: "氷弾威力 +15%" },
     dmg_missile:   { name: "影炸",     desc: "ミサイル威力 +15%" },
@@ -657,7 +658,7 @@ const STRINGS = {
     sp_mecha:          { name: "ロケットマン",       desc: "加速するロケットを前方へ連射する特殊個体が加わる" },
     sp_mecha_count:    { name: "多連装填", desc: "ロケットマンの発射数 +2（最大10）" },
     sp_mecha_dmg:      { name: "弾頭強化", desc: "ロケットマンの爆発威力 +30%" },
-    sp_wake:           { name: "煽る風",     desc: "群れの前を飛び航跡を残す。通った竜は次の直接攻撃が強くなる" },
+    sp_wake:           { name: "煽る風",     desc: "群れの前を飛び航跡を残す。通った竜は次の爪牙の攻撃が強くなる" },
     sp_wake_dmg:       { name: "後押し", desc: "航跡の一撃の乗り +0.5 倍" },
     sp_wake_life:      { name: "長い尾",  desc: "航跡が消えるまで +35%" },
     sp_wedge:          { name: "穿つ楔",     desc: "群れの前を飛び、触れた相手にひびを入れる（誰の攻撃も余計に通る）" },
@@ -1152,7 +1153,7 @@ const upgradeCounts = {};      // cardId -> 取得回数
 // 卵の力だけは「持っているか」で効くので、枚数ではなく EGG_POWER_* の値を上げた
 const NORMAL_TO_ARTIFACT = {
   scale: { boost: 3, picks: 2 }, tide: { boost: 3, picks: 2 }, magnet: { boost: 3, picks: 2 }, resonance: { boost: 3, picks: 2 },
-  cat_direct: { boost: 4, picks: 2 }, cat_shot: { boost: 4, picks: 2 }, cat_blast: { boost: 4, picks: 2 },
+  cat_direct: { boost: 4, picks: 2 }, cat_shot: { boost: 4, picks: 2 }, cat_blast: { boost: 4, picks: 2 }, cat_impact: { boost: 4, picks: 2 },
   fsp_direct: { boost: 2, picks: 2 }, fsp_shot: { boost: 2, picks: 2 }, fsp_impact: { boost: 2, picks: 2 },
   fsp_hp: { boost: 2, picks: 2 }, fsp_revive: { boost: 2, picks: 2 },
   fsp_more: { boost: 2, picks: Infinity },   // 連れ合い：1回で種類ごとに2体（枠に空きがあるあいだ何度でも）
@@ -1178,13 +1179,6 @@ let fallRoarTimer = 0;
 let heatIdle = Infinity;
 
 const stageCards = {};              // 強化カードの id → このステージで取った枚数
-// v3.44.0（案帳 DT-128 手直し）: 全部の陥落でカードを出すと1ステージ約50回と多すぎた。
-// ステージの始めに町の約2割（最大10・最低1）へ「竜の宝」を置き、その町を落としたときだけカードを出す。
-// 宝は地図にもミニマップにも出さない（見つけたら嬉しい。印は町の上に立つ旗だけ）。警戒度はふつうに全部の陥落で進む
-// v3.44.2（Shooter指示）: 数は地域で変えず1ステージ10で固定（町が10より少ない地域は全部の町）
-const TREASURE_TOWN_COUNT = 5;      // v3.49.0（案帳 DT-238）: 10→5。低ランクの町から2つ・高ランクの町から3つ
-
-const treasureTowns = new Set();    // まだ取り戻していない宝のある町（町の番号）
 const PERK_OFFER_ARM_MS = 700;      // v3.47.0: 強化カードが出てから押せるようになるまで（ミリ秒）
 
 let perkOfferVisible = false;       // v3.49.0: 出している間はスロー（止めない）。v3.124.0: アーティファクトの三択だけは止める
@@ -1213,7 +1207,7 @@ const JOIN_OFFER_MAX = 3;          // v3.50.1: 特殊個体の加入カードを
 let stageCardXp = 0, stageCardLevel = 0, stageXpAtStart = 0;
 
 let levelUpsSinceEvo = 0;    // 最後に竜が進化してからのレベルアップの回数（ランを通して数える）
-let stageLevelUps = 0;       // このステージで取ったレベルアップ（強化カード・竜玉施設のカードを含む）。警戒度はこれを見る
+let stageLevelUps = 0;       // このステージで取ったレベルアップ。警戒度はこれを見る
 
 // -----------------------------------------------------------------
 // v0.6.1: レベルアップ3択カードUI（非モーダル・スローモー方式）

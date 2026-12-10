@@ -229,11 +229,15 @@ function codexAttackLabel(def) {
 // 図鑑はゲームと同じ関数・定数を呼んで数字を作るので、片方だけ変わってずれることはない。
 // -----------------------------------------------------------------
 const ATTACK_CATEGORIES = {
-  direct: { ja: "直接", color: "#ff9a80", hint: "体が触れて入る" },
+  // 案帳 DT-717: 竜側の「直接」は「爪牙」と呼ぶ（敵の体当たり・踏みつけは「直接」のまま）
+  direct: { ja: "直接", jaDragon: "爪牙", color: "#ff9a80", hint: "体が触れて入る",
+            hintDragon: `爪・牙・体当たり・刃・舌が触れて入る。城壁には ×${WALL_DAMAGE_RESIST.direct}。盾持ちの敵は盾ごと切り裂く` },
   impact: { ja: "衝撃", color: KNOCKBACK_MARK_COLOR,
-            hint: `押す力。押せない相手（建物）には ×${IMPACT_TO_DAMAGE} のダメージで入る` },
+            hint: `押す力。押せない相手（建物）には ×${IMPACT_TO_DAMAGE} のダメージで入る`,
+            hintDragon: `押す力。押せない相手（建物・城壁）には ×${IMPACT_TO_DAMAGE} のダメージで入る。盾持ちの敵の盾の正面には受け流される` },
   blast:  { ja: "爆発", color: "#ffc24d", hint: "点から円く広がる範囲に入る" },
-  shot:   { ja: "射撃", jaDragon: "ブレス", color: "#c9adff", hint: "弾・光線・電撃が当たった相手に入る" },
+  shot:   { ja: "射撃", jaDragon: "ブレス", color: "#c9adff", hint: "弾・光線・電撃が当たった相手に入る",
+            hintDragon: `炎・弾・光線・霧・電撃が当たった相手に入る。城壁には ×${WALL_DAMAGE_RESIST.shot}。盾持ちの敵の盾の正面には防がれる` },
 };
 
 function attackCategoryName(cat, side) {
@@ -287,7 +291,7 @@ function codexPowerLegend(side) {
   for (const cat of ATTACK_CATEGORY_ORDER) {
     const c = ATTACK_CATEGORIES[cat];
     html += `<span class="cx-pw" style="--pw:${c.color}">${attackCategoryName(cat, side)}</span>` +
-            `<span>${c.hint}</span>`;
+            `<span>${side === "dragon" && c.hintDragon ? c.hintDragon : c.hint}</span>`;
   }
   // v3.17.0: 属性の凡例（竜の攻撃にだけ付いている）
   if (side === "dragon") {
@@ -1181,21 +1185,6 @@ function codexBuildingHtml() {
       `</div>`;
   }
 
-  // v3.48.0: 竜玉施設（案帳 DT-238）
-  html += `</div><div class="cx-era">竜玉施設（壊すと町が陥落し、竜玉を取り戻して強化を選ぶ）</div><div class="cx-list">`;
-  for (const key of ORB_FACILITY_KINDS) {
-    const def = ORB_FACILITY_DEFS[key];
-    html +=
-      `<div class="cx-row" style="border-color:${ORB_COLOR}">` +
-        `<div class="cx-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px">${def.icon}</div>` +
-        `<div class="cx-body">` +
-          `<div class="cx-name">${def.label}</div>` +
-          `<div class="cx-tags">どのステージにも竜玉の町が${TREASURE_TOWN_COUNT}つ（種類は町ごと） ／ 町の中心寄り ／ HP ×${ORB_FACILITY_HP_MULT}</div>` +
-          `<div class="cx-atk">${def.desc}。青白く光り、上に竜玉が浮かぶ。地図には出ない。</div>` +
-        `</div>` +
-      `</div>`;
-  }
-
   html += `</div><div class="cx-era">普通の建物（弾は文明ごとに変わる）</div><div class="cx-list">`;
   for (const b of CODEX_BUILDING_SIZES) {
     // 数値は文明でばらつくので、代表として最初と最後の文明を並べる
@@ -1383,13 +1372,13 @@ function codexIntentHtml() {
     table(["時代", "首都のHP", "時代Iの想定の群れで"], capRows));
 
   // 警戒度とアーティファクト（DT-592・DT-593）
-  const total = TREASURE_TOWN_COUNT + STAGE_CARD_EXPECTED;
+  const total = STAGE_CARD_EXPECTED;   // 案帳 DT-717: 竜玉の町を無くし、経験値のレベルアップだけで数える
   const tierRows = [];
   for (let t = 1; t < TIER_ADVANCE_CARD_RATIO.length; t++) {
     tierRows.push([`${TIER_NAMES[t - 1]}→${TIER_NAMES[t]}`, `${Math.round(TIER_ADVANCE_CARD_RATIO[t] * 100)}%`, `${codexTierQuotaExample(t)}回`]);
   }
   html += box("警戒度とアーティファクト（DT-592・DT-593）",
-    `警戒度はこのステージで取ったレベルアップの回数で上がる。必要数＝そのステージで取れる見込み（竜玉の町${TREASURE_TOWN_COUNT}＋経験値で${STAGE_CARD_EXPECTED}＝${total}回。大陸の例）× 割合。` +
+    `警戒度はこのステージで取ったレベルアップの回数で上がる。必要数＝そのステージで経験値から取れる見込み（${total}回）× 割合。` +
     `アーティファクトはステージクリアの結果の次に1回だけ出る（DT-645。警戒度の回数には数えない）。目安：大陸・時代I・オートプレイで動員まで約4分`,
     table(["段", "割合", "必要な回数"], tierRows));
 
@@ -1454,9 +1443,9 @@ function codexTierTableHtml() {
     `</tbody></table>`;
 }
 
-/** v3.84.1: 図鑑に出す「何回で上がるか」の例。updateStageCardTotal と同じ見込み（竜玉の町＋経験値で取れる回数）から tierCardQuota と同じ式で出す */
+/** v3.84.1: 図鑑に出す「何回で上がるか」の例。updateStageCardTotal と同じ見込み（経験値で取れる回数）から tierCardQuota と同じ式で出す */
 function codexTierQuotaExample(tier) {
-  const total = TREASURE_TOWN_COUNT + STAGE_CARD_EXPECTED;
+  const total = STAGE_CARD_EXPECTED;   // 案帳 DT-717: 竜玉の町を無くし、経験値のレベルアップだけで数える
   return Math.max(tier, Math.round(total * TIER_ADVANCE_CARD_RATIO[tier]));
 }
 
@@ -1472,8 +1461,8 @@ function codexMiscHtml() {
         `今の段階は画面上の「警戒度N」、次の段階までは下の目盛り。</div>` +
       `<ul class="cx-bullets">` +
         `<li><b>町の陥落</b>＝その町の建物の${surrender}割が壊れたとき。陥落した町の残りは撃つのをやめる（壊すことはできる）</li>` +
-        `<li><b>上がる条件</b>＝そのステージで取ったレベルアップの回数。経験値が貯まったときの三択（強化カード・特殊個体・竜の進化のどれを選んでも1回）と、竜玉施設のある町（1ステージ${TREASURE_TOWN_COUNT}町）を落としたときの三択を数える</li>` +
-        `<li>そのステージで取れる見込みの回数（竜玉の町${TREASURE_TOWN_COUNT}＋経験値で${STAGE_CARD_EXPECTED}回）の ${steps.join("・")} に届くと段階が上がる（${[1, 2, 3].map(codexTierQuotaExample).join("・")}回）。町の陥落そのものでは上がらない</li>` +
+        `<li><b>上がる条件</b>＝そのステージで取ったレベルアップの回数。経験値が貯まったときの三択（特殊個体・竜の進化のどれを選んでも1回）を数える</li>` +
+        `<li>そのステージで経験値から取れる見込みの回数（${STAGE_CARD_EXPECTED}回）の ${steps.join("・")} に届くと段階が上がる（${[1, 2, 3].map(codexTierQuotaExample).join("・")}回）。町の陥落そのものでは上がらない</li>` +
         `<li>ステージが変わると数え直す</li>` +
       `</ul>` +
     `</div>` +
@@ -1726,7 +1715,7 @@ function codexDragonMainAttackRaw(def) {
       return { power: { label: label + "（秒速250px・竜1体のとき）", direct: CHAIN_DMG },
                stat: `群れ全体で鉄球を引く ／ 鎖 ${CHAIN_LENGTH}px＋竜の数の√×${FLAIL_LEN_PER} ／ 鉄球の半径 ${CHAIN_BALL_R}px＋√×${FLAIL_R_PER} ／ 秒速${CHAIN_MIN_SPEED}px以上で当たる（速いほど強い・最大2.5倍）` };
     case "wisp":    // v3.36.0
-      return { power: { label: label + "（灯1つ・竜1体あたり秒間）", direct: WISP_BURN_PER, perSec: true },
+      return { power: { label: label + "（灯1つ・竜1体あたり秒間）", shot: WISP_BURN_PER, perSec: true },
                stat: `竜1体につき灯1つ（最大${WISP_LAMPS_MAX}）が線の上に${WISP_GAP}pxおきに並び、秒速${WISP_SPEED}pxで線の終わりまで進む ／ 灯のまわり半径${WISP_BURN_R}pxを焼く ／ 消えた灯は${WISP_HAUNT_R}px以内の建物に${WISP_HAUNT_TIME}秒燃える火を残し、壊れると隣へ${WISP_SPREAD}回まで燃え移る` };
     case "arc":     // v3.31.0
       return { power: { label: label + "（秒間・1点）", shot: TWIN_ARC_DPS, perSec: true },
@@ -1821,6 +1810,7 @@ function codexDragonHtml() {
           `<div class="cx-name" style="color:${def.color}">${def.icon} ${def.ja}</div>` +
           `<div class="cx-tags">${codexDragonMoveLabel(def)}</div>` +
           `<div class="cx-atk">${def.desc}</div>` +
+          codexSpeciesCategoryHtml(species) +
           codexPowerHtml(powers, "dragon") +
           `<div class="cx-stat">${main.stat}</div>` +
           codexDragonFireRateHtml(def) +
@@ -1830,6 +1820,14 @@ function codexDragonHtml() {
       `</div>`;
   }
   return html + `</div>` + codexFlockCountHtml();
+}
+
+/** 案帳 DT-717: 竜種の得意な攻撃カテゴリ（主・2つ目）。アイコンは別チケットで描くまで、カテゴリの色の札で出す */
+function codexSpeciesCategoryHtml(species) {
+  const cats = speciesCategories(species);
+  return `<div class="cx-pws"><div class="cx-pwline"><span class="cx-pwname">得意な攻撃</span>` +
+    cats.map((cat, k) => `<span class="cx-pw" style="--pw:${ATTACK_CATEGORIES[cat].color}">${k === 0 ? "主 " : ""}${CATEGORY_NAMES[cat]}</span>`).join("") +
+    `</div></div>`;
 }
 
 /** 攻撃の種類（ATTACK_DEFS の kind）を持つ竜種の名前（図鑑の「竜の数で変わること」用） */
@@ -2110,8 +2108,8 @@ const CODEX_SPECIAL_DESC = {
     "撃っている途中に群れが向きを変えれば、その軌跡に沿って扇かれる。",
   [SPECIAL_WAKE]:
     "<b>自分では攻撃しない。</b>ほかの竜より速く飛んで群れの前に出て、通った道に航跡を残す。" +
-    "航跡に触れた竜は<b>次の直接攻撃1ヒットだけ</b>威力が上がる（当てたらその場で消える）。" +
-    "直接攻撃＝体当たりなので<b>どの竜種でも乗る</b>が、体当たりが主武装の緋竜や止まらぬ鉄塊ほど得をする。" +
+    "航跡に触れた竜は<b>次の爪牙の攻撃1ヒットだけ</b>威力が上がる（当てたらその場で消える）。" +
+    "爪牙の攻撃＝体当たりなので<b>どの竜種でも乗る</b>が、体当たりが主武装の緋竜や止まらぬ鉄塊ほど得をする。" +
     "突進の倍率とは掛け算で重なる。",
   [SPECIAL_WEDGE]:
     "煽る風と同じく群れの前を飛ぶ（装甲のぶん少し鈍い）。体当たりした<b>一帯にまとめてひび</b>を入れ、" +
@@ -2294,11 +2292,11 @@ function codexSpecialSceneHtml(kind) {
 
 
 function codexCardHtml() {
-  // v3.66.0（案帳 DT-497）: レベルアップで出る強化カード（永続）の一覧。v3.124.0（DT-539）: 通常・ステージ限定（竜玉施設）・アーティファクト（まれにアーティファクトだけの三択）
+  // v3.66.0（案帳 DT-497）: レベルアップで出る強化カード（永続）の一覧。v3.124.0（DT-539）: 通常・ステージ限定・アーティファクト（まれにアーティファクトだけの三択）
   let html =
     `<div class="tree-hint">経験値がたまるとレベルアップ。1回ごとに<b>特殊個体</b>（加える・進化・合成）か` +
       `<b>竜の進化</b>（Lv${EVO_LEVELS.join("・")}で必ず。分岐と型）から選ぶ（選べる特殊個体が無いときは竜晶 +${LEVELUP_FALLBACK_CRYSTALS}）。` +
-      `竜玉施設のある町を落としたときも、レベルアップ1回ぶんの三択が出る。強化カードは<b>アーティファクト</b>だけ。アーティファクトの効果はランのあいだずっと残り、同じものは最大回数まで重ねられる。</div>`;
+      `強化カードは<b>アーティファクト</b>だけ。アーティファクトの効果はランのあいだずっと残り、同じものは最大回数まで重ねられる。</div>`;
   const groups = [
     { name: "通常", hint: "強化カードのレベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },
     { name: STRINGS.perkCardArtifact, hint: `強すぎるカード。ステージをクリアするたびに、結果の次にアーティファクトだけの三択が1回出る。どれも1回まで（重ねない）。効果はランのあいだずっと残る。`, pick: (d) => d.artifact },   // v3.230.0（DT-645）

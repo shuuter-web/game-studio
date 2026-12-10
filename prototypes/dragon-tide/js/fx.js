@@ -668,11 +668,6 @@ function onTownFallFx(townIndex, st) {
   for (const a of armed) fallFx.push({ kind: "smoke", x: a.x, y: a.y, t: -FALL_RING_TIME * a.d / r, life: FALL_SMOKE_TIME });
   triggerShake(FALL_SHAKE, 0.08);
   // ③ 警戒度の表示へ飛ぶ光の粒（着く先は画面座標。カメラが動いても HUD に向かう）
-  // v3.44.3: 警戒度は竜玉のカードでだけ進むので、光の粒は竜玉の町のときだけ飛ばす
-  if (treasureTowns.has(townIndex)) for (let k = 0; k < FALL_PARTICLES; k++) {
-    fallFx.push({ kind: "spark", x: st.cx + (fxRandom() - 0.5) * 40, y: st.cy + (fxRandom() - 0.5) * 40,
-                  t: -k * 0.05, life: FALL_PARTICLE_TIME, bend: (fxRandom() - 0.5) * 160 });
-  }
 }
 
 function updateFallFx(dt) {

@@ -94,7 +94,7 @@ const beachSpriteCache = new Map();
 
 /** 柄の無い家（赤茶の屋根の家として描く）。役割・時代兵器・大きい建物は時代の絵のまま（何が撃ってくるか分かるように） */
 function beachPlainHouse(b) {
-  return (b.size === "tiny" || b.size === "small") && !b._emplacement && !b._townRole && !b._landmark && !b._fortified && !b._orbFacility;
+  return (b.size === "tiny" || b.size === "small") && !b._emplacement && !b._townRole && !b._landmark && !b._fortified;
 }
 
 // ---- 描画 ----

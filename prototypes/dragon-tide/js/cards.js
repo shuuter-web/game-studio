@@ -9,7 +9,7 @@
 function perkPicks(def, stacks) { return Math.floor(stacks / (def.boost || 1)); }
 // 群れが持っていない攻撃の強化は出さない（Shooter指示）。カード → 見る攻撃の成分（special＝特殊個体の攻撃だけを見る）
 const PERK_CARD_NEEDS = {
-  cat_direct: { cat: "direct" }, cat_shot: { cat: "shot" }, cat_blast: { cat: "blast" },
+  cat_direct: { cat: "direct" }, cat_shot: { cat: "shot" }, cat_blast: { cat: "blast" }, cat_impact: { cat: "impact" },
   fsp_direct: { cat: "direct", special: true }, fsp_shot: { cat: "shot", special: true }, fsp_impact: { cat: "impact", special: true },
 };
 
@@ -199,11 +199,11 @@ function diceRestoreFlock() {
   const c = calcFriendlyCentroid();
   healFxList.push({ x: c.x, y: c.y, r: 180, t: HEAL_FX_LIFE });
 }
-/** 4の目：その町に焼け残った建物を一斉に崩す（城壁・首都・竜玉施設は残す）。崩れた建物の報酬はふつうどおり */
+/** 4の目：その町に焼け残った建物を一斉に崩す（城壁・首都は残す）。崩れた建物の報酬はふつうどおり */
 function diceCollapseTown(townIndex) {
   const left = [];
   for (const s of settlements) {
-    if (s && !s.fallen && s._townIndex === townIndex && !s._isWall && !s.isBoss && s._orbFacility === undefined) left.push(s);
+    if (s && !s.fallen && s._townIndex === townIndex && !s._isWall && !s.isBoss) left.push(s);
   }
   for (const s of left) {
     const idx = settlements.indexOf(s);   // 崩す途中で配列が作り直されることがあるので1棟ずつ引き直す
@@ -261,8 +261,6 @@ function clearStageCards(keepCards = false) {
   else for (const k of STAGE_ONLY_CARD_IDS) delete stageCards[k];   // 案帳 DT-511: ステージ限定のカードだけは外す
   stageLevelUps = 0;
   stageArtifactsGiven = 0;   // DT-593
-  treasureTowns.clear();
-  orbFacilities.clear();
   stageShards = 0;          // v3.49.0
   stageSpecials.length = 0; // v3.58.0
   freeKites.length = 0;     // v3.61.0: 流れた凧を次のステージへ持ち越さない
@@ -293,10 +291,10 @@ function clearStageCards(keepCards = false) {
   hideStageCardList();
 }
 
-/** v3.49.0: そのステージで取れるカードの見込み（竜玉の町＋かけらで揃う数）。警戒度の必要数に使う */
+/** v3.49.0: そのステージで取れるレベルアップの見込み。警戒度の必要数に使う。
+ *  案帳 DT-717（Shooter「竜玉施設を無くす」）: 竜玉の町の分を外し、経験値のレベルアップだけで数え直した */
 function updateStageCardTotal() {
-  const orb = TREASURE_TOWN_COUNT;
-  stageCardTotal = Math.max(1, Math.min(orb, townStats.size) + STAGE_CARD_EXPECTED);   // v3.56.0: 竜玉の町＋経験値で取れる枚数
+  stageCardTotal = Math.max(1, STAGE_CARD_EXPECTED);
 }
 
 // v3.66.0（案帳 DT-497・Shooter指示「強すぎる強化カードは激レアにして出る頻度を大きく下げる。出るときは激レアの中から三択」）
@@ -341,7 +339,10 @@ function queuePerkOffer(townIndex, rare = false, kind = null) {
 function flockAttackCats(specialOnly) {
   const cats = new Set();
   const add = (pw) => { if (pw) for (const c of ATTACK_CATEGORY_ORDER) if (pw[c]) cats.add(c); };
-  if (!specialOnly) { const m = codexDragonMainAttack(SPECIES_DEFS[flockSpecies]); add(m && m.power); }
+  if (!specialOnly) {
+    const m = codexDragonMainAttack(SPECIES_DEFS[flockSpecies]); add(m && m.power);
+    for (const c of speciesCategories(flockSpecies)) cats.add(c);   // 案帳 DT-717: 竜種の得意なカテゴリ（突進の衝撃など、主攻撃の外にあるもの）
+  }
   for (const k of new Set([...runSpecials, ...stageSpecials])) for (const pw of (CODEX_SPECIAL_POWERS[k] ? CODEX_SPECIAL_POWERS[k]() : [])) add(pw);
   return cats;
 }

@@ -1005,7 +1005,7 @@ function updateDrumBeat(dt, count) {
 // 灯は12個が線の上に一列に並ぶ。指で描いている間、一定の間隔で最後尾の灯が消えて線の先に灯る（尺取り）。
 // 指を離すと列はその場に残る（置き火）。群れの物理（離れる・そろう・寄る、旋回）は使わない（塊竜と同じ考え）。
 // 竜は12個の灯に割り振られ、竜が増えると灯が大きく明るくなるだけで列は伸びない。
-// 攻撃「取り憑き火」：灯のまわりを焼く（直接・火）。灯が先へ移るとき、消えた所の近くの建物に青い火を残す（4秒燃え続ける）。
+// 攻撃「取り憑き火」：灯のまわりを焼く（ブレス・火。案帳 DT-717 で直接→ブレス）。灯が先へ移るとき、消えた所の近くの建物に青い火を残す（4秒燃え続ける）。
 // 取り憑かれた建物が壊れると、近くの建物1つへ燃え移る（1回まで）。
 // v3.36.0 では入れていないもの：跳んでいる間に弾に当たらない（無敵の0.22秒）、横切った敵の足止め、分岐で灯の数が変わること
 // v3.42.0（案帳 DT-083 手直し・Shooter判定「線に沿ってあまり進まない」「ダメージを受ける場所が鬼火の場所と違う」「灯を12個に制限しなくてよい」）:
@@ -1195,10 +1195,10 @@ function updateWispAttacks(dt) {
     const cnt = wisp.cnt[k] || 0;
     if (cnt <= 0) continue;
     const L = wisp.lamps[k];
-    hitInRadius(L.x, L.y, r, { direct: WISP_BURN_PER * cnt * t * dmgMul }, targets);
+    hitInRadius(L.x, L.y, r, { shot: WISP_BURN_PER * cnt * t * dmgMul }, targets);   // 案帳 DT-717: 鬼火は爪牙（旧「直接」）→ブレス
   }
   for (const h of wispHaunts.slice()) {
     const s = settlements[h.sIdx];
-    if (s && !s.fallen) hitBuilding(h.sIdx, { direct: h.dps * t * dmgMul }, s.wx, s.wy);
+    if (s && !s.fallen) hitBuilding(h.sIdx, { shot: h.dps * t * dmgMul }, s.wx, s.wy);   // DT-717: 取り憑いた火もブレス
   }
 }

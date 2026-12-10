@@ -328,7 +328,6 @@ const perkOfferEl      = document.getElementById("perk-offer");
 
 const tierGaugeEl      = document.getElementById("tier-gauge");
 
-const orbFacilities = new Map();     // 町の番号 → { kind, s（施設の建物）, t（鐘・大砲の時計）, ringing, pulse }
 
 // 警戒度のゲージ：次の段階までに要る陥落の数だけ目盛りを並べ、カードを取った陥落で1つずつ埋める
 const TIER_GAUGE_LABEL_MAX_CELLS = 8;   // DT-501: 目盛りがこれ以下のときだけ「次の警戒度まで」を添える

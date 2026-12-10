@@ -514,20 +514,13 @@ function updateSettlementAttacks(dt) {
     if (!inRange) continue;
     settlement._dragonNearFrame = settlementAttackFrame;   // v3.172.0（DT-290）: このフレームは竜を撃つ番（骨の兵へは撃たない）
 
-    // v3.48.0（案帳 DT-238）: 竜玉の鐘楼の町は、鐘が鳴った瞬間だけ町中の砲台が一斉に撃つ（鳴っていない間は撃たない）
-    const orbKind = settlement._orbFacility === undefined ? orbFacilityKindAlive(settlement._townIndex) : null;
-    if (orbKind === "bell") {
-      if (!orbFacilities.get(settlement._townIndex).ringing) continue;
-      settlement.attackTimer = 0;
-    }
     settlement.attackTimer -= dt;
     if (settlement.attackTimer > 0) continue;
     // 通常建物: 発射頻度を大幅に下げる（×4倍の間隔 = たまに飛ぶ「雰囲気」として残す）
     // ボス: projectileInterval をそのまま使う（定数で設定した高頻度を活かす）
     settlement.attackTimer = settlement.isBoss
       ? settlement.projectileInterval
-      : settlement.projectileInterval * 4.0 /
-        (orbKind === "furnace" ? ORB_FURNACE_RATE : 1);   // v3.48.0: 竜玉炉の町は撃つのが速い
+      : settlement.projectileInterval * 4.0;
 
     const targetIdx = findNearestAliveBoid(settlement.wx, settlement.wy);
     if (targetIdx < 0) continue;
@@ -860,8 +853,6 @@ function applyAoeProjectileDamage(wx, wy, aoeR, damage) {
     if (dx * dx + dy * dy < r2) hitBoid(i, hit);
   }
 }
-
-const ORB_FURNACE_RATE     = 1.5;
 
 /**
  * v0.98.6: この弾の最大射程。**更新と描画の両方から引く**。

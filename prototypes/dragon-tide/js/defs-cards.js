@@ -21,10 +21,11 @@ const CARD_DEFS = [
   { id: "tide",      icon: "\u{1F4A7}",       rarity: "common", max: 3 },
   { id: "magnet",    icon: "✨",           rarity: "common", max: 2 },
   { id: "resonance", icon: "\u{1F52E}",       rarity: "rare",   max: 3 },
-  // v3.1.0: 攻撃カテゴリの威力（hit の direct / shot / blast にそのまま掛かる）
-  { id: "cat_direct", icon: "\u{1F43E}", rarity: "common", max: 5 },
+  // v3.1.0: 攻撃カテゴリの威力（hit の direct / shot / blast / impact にそのまま掛かる）
+  { id: "cat_direct", icon: "\u2694\uFE0F", rarity: "common", max: 5 },   // 案帳 DT-717: 爪牙の仮の記号は剣（肉球にしない）
   { id: "cat_shot",   icon: "\u{1F525}", rarity: "common", max: 5 },
   { id: "cat_blast",  icon: "\u{1F4A5}", rarity: "common", max: 5 },
+  { id: "cat_impact", icon: "\u{1F528}", rarity: "common", max: 5 },   // 案帳 DT-717: 衝撃を4つ目のカテゴリにした「砕きの角」
   // v3.2.0: 武器別の強化（威力・射程・連射・貫通・爆風・多重照射）は竜種の進化ツリーへ移した
   // D. 母竜ブレス（v0.22。v0.31: 恒常ツリーでの解禁をやめ、ラン中に引いて手に入れる★カードに変更）
   // motherUnlock がラン内の解禁スイッチ。mother:true の強化2枚はこれを取った後のみプールに乗る。
@@ -67,7 +68,7 @@ const CARD_ORB = { id: "orb", icon: "\u{1F48E}", rarity: "common", max: Infinity
 // v3.43.0: 強化カード（v3.43.0 は町の陥落で選ぶステージ限定の強化だった。今は経験値のレベルアップと竜玉の町の三択で出て、ランのあいだ効く）（案帳 DT-128・Shooter指示）。
 // 群れ全体の通常強化はレベルアップの三択から外してここへ移した（レベルアップは特殊個体の加入・強化と竜の進化が中心になる）。
 // 取った枚数は stageCards に入り、ステージが変わると消える。upCount に足されるので eff* はそのまま効く。
-const GENERAL_CARD_IDS = new Set(["scale", "tide", "magnet", "resonance", "cat_direct", "cat_shot", "cat_blast"]);
+const GENERAL_CARD_IDS = new Set(["scale", "tide", "magnet", "resonance", "cat_direct", "cat_shot", "cat_blast", "cat_impact"]);
 // 案帳 DT-511（Shooter「形見の卵は強すぎるのでステージ限定強化のカテゴリに。大繁殖もカテゴリを移して増える数を50に」）:
 // ほかの強化カードはランのあいだずっと効くが、この2枚はそのステージだけ効く。ステージが変わると外れ、次のステージでまた引ける
 // DT-511 手直し（Shooter「双子の卵・双つ魂・捨て身の賭けもステージ限定にして、竜玉の街で手に入る形に」）:

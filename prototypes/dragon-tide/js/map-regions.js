@@ -1201,7 +1201,7 @@ function buildBeachCrabs(buildings) {
 }
 /** 置けなかったら省いてよいヤドカリか（ふつうの家だけを背負っている。卵持ち・花火要塞・役割・時代兵器・名所などは必ず置く） */
 function beachCrabDroppable(crab) {
-  for (const b of crab.buildings) if (b.isEggBearer || b.isFirework || b._emplacement || b._townRole || b._landmark || b._orbFacility) return false;
+  for (const b of crab.buildings) if (b.isEggBearer || b.isFirework || b._emplacement || b._townRole || b._landmark) return false;
   return true;
 }
 /** ヤドカリを置ける砂浜か（地図の中・海と岩場から離れている） */

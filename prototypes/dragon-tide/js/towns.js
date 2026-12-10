@@ -54,7 +54,6 @@ function recomputeTownRoles() {
     st.surrendered = st.total > 0 && st.fallen / st.total >= TOWN_SURRENDER_RATIO;
   }
   // v3.43.0: 建て直った町は警戒度に数えない（もう一度落としたら、またカードで選ぶ）
-  attachOrbFacilities();   // v3.48.0: 建物が作り直されても、竜玉の町の施設を付け直す
 }
 
 /** その建物の町が陥落していれば true（＝撃たない）。 */
@@ -483,10 +482,8 @@ function settlementFall(settlementIndex) {
     const st = townStats.get(settlement._townIndex);
     if (st && !st.surrendered) {
       st.fallen++;
-      // v3.48.0（案帳 DT-238・Shooter指示）: 竜玉の町は、竜玉施設の陥落＝町の陥落。施設が立っている間は割合では落ちない
-      const orbFac = orbFacilities.get(settlement._townIndex);
-      const orbTown = !!(orbFac && orbFac.s);   // 施設の建物が無い町（付けられなかった）はふつうの割合で落ちる
-      if (orbTown ? settlement._orbFacility !== undefined : st.fallen / st.total >= TOWN_SURRENDER_RATIO) {
+      // 案帳 DT-717: 竜玉施設・竜玉の町を無くしたので、どの町も「建物の7割が倒れたら陥落」
+      if (st.fallen / st.total >= TOWN_SURRENDER_RATIO) {
         st.surrendered = true;
         townJustSurrendered = true;
         sfxTownFall(false);   // v3.176.0（DT-075）
@@ -568,9 +565,7 @@ function settlementFall(settlementIndex) {
       healFlock(TRIUMPH_HEAL_BY_COUNT[Math.min(triumph, TRIUMPH_HEAL_BY_COUNT.length - 1)]);
       pushWorldText(leader.x, leader.y - 58, perkCardText("f_triumph").name, "#9cf0a0");
     }
-    // v3.56.0: ふつうの町の陥落ではカードを出さない（カードは経験値で）。竜玉の町（施設の陥落）のレアは残す
-    // DT-598: ステージ限定のカードをカットしたので、竜玉の町はレベルアップ1回ぶんの三択（特殊個体・竜の進化）を出す。警戒度の数え方は前と同じ（選んだときに1回）
-    if (treasureTowns.delete(settlement._townIndex)) queuePerkOffer(settlement._townIndex, false, "special");
+    // v3.56.0: 町の陥落ではカードを出さない（カードは経験値で）。案帳 DT-717: 竜玉の町の三択も無くした
   }
 }
 
