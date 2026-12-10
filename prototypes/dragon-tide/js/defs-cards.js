@@ -102,7 +102,8 @@ const PERK_CARD_DEFS = [
   { id: "f_triumph",   icon: "\u{1F6A9}", max: 2, artifact: true },  // 町が陥落するたびに群れが回復
   { id: "f_egg_wave",  icon: "\u{1F4A5}", max: 1, artifact: true },  // 卵を拾うと衝撃波
   { id: "f_salute",    icon: "\u{1F386}", max: 2, artifact: true },  // 案帳 DT-400: レベルアップのたびに祝砲
-  { id: "f_dice",      icon: "\u{1F3B2}", max: 2, artifact: true },  // 案帳 DT-172 手直し: 町が陥落するたびにサイコロ（賽振りの効果をカードに）
+  // 案帳 DT-737（Shooter「博打の賽は常に有効に」）: サイコロはカードなしでいつも振るので、もう出さない（retired）。定義は途中セーブの互換のため残す
+  { id: "f_dice",      icon: "\u{1F3B2}", max: 2, artifact: true, retired: true },
   { id: "f_giant",     icon: "\u{1F996}", max: 2, artifact: true },  // 群れの数匹が巨大化
   // v3.101.0（案帳 DT-201・Shooter「効果2だけでいい。発動は10%を切ったら。群れの数がmaxまで回復したら再度有効化」）
   { id: "f_rage",      icon: "\u{1F621}", max: 1, artifact: true },  // 群れが減りきったら咆哮
@@ -127,4 +128,17 @@ const PERK_CARD_DEFS = [
   // v3.58.0（案帳 DT-238・Shooter指示「ステージ中強化カードに、そのステージでだけ加入する特殊個体を」「永続加入とは別枠。加入上限とか」）:
   // 加入カードのある特殊個体ごとに1枚。runSpecials（連れ歩きの枠）には入れず、ステージが変わると消える。上限は STAGE_JOIN_MAX で別に数える
   // v3.65.0（DT-497）: 特殊個体はレベルアップで加わる（永続）ので、ステージ限定の加勢カードは出さない
+];
+
+// 案帳 DT-737（Shooter「サイコロの枠に効果のアイコンが載っている見た目に」「恒常強化要素としてこの中身を強化、追加、入れ替え」）:
+// 博打の賽の6面の中身。面は並び順（1面目〜6面目）で、効き目は id で決まる（cards.js の applyDiceFace）。
+// 恒常強化で面を入れ替える・足す・強くするときは、この表（の写し）を書き換えれば済むように、目の数字ではなく id で引く。
+// weight＝出やすさ。icon＝面の枠に載せる印。color＝枠の色と目の名前の色
+const DICE_FACES = [
+  { id: "bonus",    icon: "\u{1F537}",        color: "#9aa0aa", weight: 1 },   // おまけ：竜晶が少し（次は出ない）
+  { id: "eggs",     icon: "\u{1F95A}",        color: "#ffe08a", weight: 1 },   // 卵
+  { id: "breather", icon: "\u{1F49A}",        color: "#7ad89a", weight: 1 },   // ひと息：群れが全快
+  { id: "collapse", icon: "\u{1F3DA}\uFE0F", color: "#ffe08a", weight: 1 },   // 一斉崩し：焼け残りが崩れる
+  { id: "momentum", icon: "\u{1F525}",        color: "#ff9a40", weight: 1 },   // 勢い：しばらく攻撃×1.5
+  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵と竜晶・金の柱
 ];

@@ -48,17 +48,17 @@ const STRINGS = {
   hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,   // 案帳 DT-720: 潮のたまり具合
   hudSpringTideReady: (name) => `🌕 ${name} ◎ 次に描いた線で押し流す`,
   rageRoarText: "逆鱗！",
-  diceFaceText: ["", "1 おまけ", "2 卵！", "3 ひと息！", "4 一斉崩し！", "5 勢い！", "6 大当たり！"],   // v3.113.0（DT-172）／v3.117.0: 1は外れ→おまけ
+  // 案帳 DT-737: 面に効果の印を載せたので、目の名前から数字を外した。面の id（DICE_FACES）で引く
+  diceFaceText: { bonus: "おまけ", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！" },   // v3.113.0（DT-172）
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
-  diceFaceDesc: [
-    () => "",
-    (n) => `竜晶 +${n}（次は1が出ない）`,
-    (n) => `卵が${n}個飛び出す`,
-    () => "群れの傷が全部治り、倒れた竜も起きる",
-    () => "町の焼け残りが一斉に崩れる",
-    (n) => `${n}秒間 群れの攻撃 ×1.5`,
-    (n) => `卵${n}個と竜晶 +10`,
-  ],
+  diceFaceDesc: {
+    bonus:    (n) => `竜晶 +${n}（次はおまけが出ない）`,
+    eggs:     (n) => `卵が${n}個飛び出す`,
+    breather: () => "群れの傷が全部治り、倒れた竜も起きる",
+    collapse: () => "町の焼け残りが一斉に崩れる",
+    momentum: (n) => `${n}秒間 群れの攻撃 ×1.5`,
+    jackpot:  (n) => `卵${n}個と竜晶 +10`,
+  },
   serpentRingFreed: "蛇神の輪がほどけた",       // v3.103.0（案帳 DT-180）
   serpentGodFled: "蛇神が逃げた！ 神殿が焼ける",   // v3.67.0（DT-497）
   // v3.59.0（案帳 DT-238・Shooter指示）: 竜の進化と特殊個体を別の画面に。「買う・購入」とは言わない
@@ -843,16 +843,15 @@ const STRINGS_EN = {
   hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,
   hudSpringTideReady: (name) => `🌕 ${name} ◎ your next line sweeps`,
   rageRoarText: "Wrath!",
-  diceFaceText: ["", "1 Bonus", "2 Eggs!", "3 Breather!", "4 Collapse!", "5 Momentum!", "6 Jackpot!"],
-  diceFaceDesc: [
-    () => "",
-    (n) => `Crystals +${n} (no 1 next time)`,
-    (n) => `${n} eggs pop out`,
-    () => "The flock fully heals, and downed dragons get back up",
-    () => "Every burning ruin in the towns collapses at once",
-    (n) => `Flock attack ×1.5 for ${n}s`,
-    (n) => `${n} eggs and crystals +10`,
-  ],
+  diceFaceText: { bonus: "Bonus", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!" },
+  diceFaceDesc: {
+    bonus:    (n) => `Crystals +${n} (no Bonus next time)`,
+    eggs:     (n) => `${n} eggs pop out`,
+    breather: () => "The flock fully heals, and downed dragons get back up",
+    collapse: () => "Every burning ruin in the towns collapses at once",
+    momentum: (n) => `Flock attack ×1.5 for ${n}s`,
+    jackpot:  (n) => `${n} eggs and crystals +10`,
+  },
   serpentRingFreed: "The serpent god's coil came loose",
   serpentGodFled: "The serpent god fled! The temple burns",
   shopMood: "The human nations are ash,\nand the dragons flourish as they please",

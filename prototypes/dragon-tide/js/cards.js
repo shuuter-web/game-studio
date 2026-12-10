@@ -121,30 +121,33 @@ const DICE_CRYSTALS_6   = 10;
 
 const DICE_ATTACK_TIME  = 20;
 
-const diceRolls = [];   // {x, y, townIndex, t, face, shown}
-let diceNoOne = false;      // 前の目が1だった（次は1が出ない）
+const diceRolls = [];   // {x, y, townIndex, t, face（DICE_FACES の添字）, shown}
+let diceLastFaceId = null;   // 前に出た面の id（おまけは続けて出ない）
 let diceAttackTimer = 0;
-// v3.119.0（DT-172 手直し）: サイコロはレアの強化カード「博打の賽」（f_dice）の効果。1枚で振る、2枚目で
-// 幸運の賽（6が出やすい）と大きな賽（卵・勢いが増える）を1つずつ足す。賽振りの進化（sp_dice_*）は途中セーブの互換のため数えたまま
-const DICE_CARD_EXTRA_FROM = 2;   // この枚数目から上乗せ
-function diceCardExtra() { return Math.max(0, upCount("f_dice") - DICE_CARD_EXTRA_FROM + 1); }
-function diceLuck() { return upCount("sp_dice_luck") + diceCardExtra(); }
-function diceBig()  { return upCount("sp_dice_big") + diceCardExtra(); }
-function hasDiceCard() { return upCount("f_dice") > 0; }
-/** 陥落した町の上でサイコロを振る（settlementFall の陥落から）。目はここで決め、出るのは転がり終わってから */
+// v3.119.0（DT-172 手直し）: 幸運の賽（6が出やすい）と大きな賽（卵・勢いが増える）は賽振りの進化（sp_dice_*）。途中セーブの互換のため数えたまま
+function diceLuck() { return upCount("sp_dice_luck"); }
+function diceBig()  { return upCount("sp_dice_big"); }
+/** 陥落した町の上でサイコロを振る（settlementFall の陥落から）。目はここで決め、出るのは転がり終わってから。
+ *  案帳 DT-737（Shooter「博打の賽は常に有効に」）: もとはアーティファクト「博打の賽」（f_dice）を持っているときだけ。いまはいつも振る */
 function rollFallDice(townIndex) {
-  if (gameState !== "playing" || !hasDiceCard()) return;
+  if (gameState !== "playing") return;
   const st = townStats.get(townIndex);
   if (!st) return;
-  const weights = [0, diceNoOne ? 0 : 1, 1, 1, 1, 1, 1 + DICE_LUCK_PER_UP * diceLuck()];
+  const weights = DICE_FACES.map(f => diceFaceWeight(f));
   let total = 0;
   for (const w of weights) total += w;
-  let r = random() * total, face = 6;
-  for (let f = 1; f <= 6; f++) { r -= weights[f]; if (r < 0) { face = f; break; } }
-  diceNoOne = face === 1;
+  let r = random() * total, face = DICE_FACES.length - 1;
+  for (let k = 0; k < DICE_FACES.length; k++) { r -= weights[k]; if (r < 0) { face = k; break; } }
+  diceLastFaceId = DICE_FACES[face].id;
   // 陥落の文字（pushWorldText の pin）と同じ所に付く。文字の浮き上がりに合わせるため、文字の残り時間も控える
   const label = worldTextFx.find(fx => fx.pin && fx.x === st.cx && fx.y === st.cy);
   diceRolls.push({ x: st.cx, y: st.cy, townIndex, t: 0, face, shown: false, label: label || null, value: 0 });
+}
+/** 面の出やすさ。おまけ（外れに近い面）は続けて出ない。大当たりは幸運の賽で出やすくなる */
+function diceFaceWeight(f) {
+  if (f.id === "bonus" && diceLastFaceId === "bonus") return 0;
+  if (f.id === "jackpot") return f.weight + DICE_LUCK_PER_UP * diceLuck();
+  return f.weight;
 }
 function updateDiceRolls(dt) {
   if (diceAttackTimer > 0) diceAttackTimer = Math.max(0, diceAttackTimer - dt);
@@ -162,13 +165,13 @@ function updateDiceRolls(dt) {
   }
 }
 function applyDiceFace(d) {
-  switch (d.face) {
-    case 1: d.value = DICE_CRYSTALS_1; awardCrystals(DICE_CRYSTALS_1); break;   // おまけ（次は1が出ない）
-    case 2: d.value = DICE_EGGS_2 + DICE_BIG_EGGS * diceBig(); diceDropEggs(d, d.value); break;
-    case 3: diceRestoreFlock(); break;
-    case 4: diceCollapseTown(d.townIndex); break;
-    case 5: d.value = diceAttackTimer = DICE_ATTACK_TIME + DICE_BIG_TIME * diceBig(); break;
-    case 6:
+  switch (DICE_FACES[d.face].id) {
+    case "bonus": d.value = DICE_CRYSTALS_1; awardCrystals(DICE_CRYSTALS_1); break;   // おまけ（次はおまけが出ない）
+    case "eggs": d.value = DICE_EGGS_2 + DICE_BIG_EGGS * diceBig(); diceDropEggs(d, d.value); break;
+    case "breather": diceRestoreFlock(); break;
+    case "collapse": diceCollapseTown(d.townIndex); break;
+    case "momentum": d.value = diceAttackTimer = DICE_ATTACK_TIME + DICE_BIG_TIME * diceBig(); break;
+    case "jackpot":
       d.value = DICE_EGGS_6 + 2 * DICE_BIG_EGGS * diceBig();
       diceDropEggs(d, d.value);
       awardCrystals(DICE_CRYSTALS_6);
@@ -209,7 +212,7 @@ function diceCollapseTown(townIndex) {
   triggerShake(2.0, 0.1);
 }
 
-function resetDiceForStage() { diceRolls.length = 0; diceAttackTimer = 0; diceNoOne = false; }
+function resetDiceForStage() { diceRolls.length = 0; diceAttackTimer = 0; diceLastFaceId = null; }
 
 // v3.140.0（案帳 DT-578・Shooter「籠る殻、束ね陣、広げ陣は特殊個体をやめてアーティファクトに」）:
 // 3つとも、その特殊個体が生きているかではなく、アーティファクト（f_shell・f_bundle・f_scatter）を持っているかで効く。
@@ -384,6 +387,7 @@ function updateStageCardEffects(dt) {
 function pickPerkCards(rare, artifact = false) {
   const catsAll = flockAttackCats(false), catsSp = flockAttackCats(true);
   const pool = PERK_CARD_DEFS.filter((d) => {
+    if (d.retired) return false;   // 案帳 DT-737: もう出さないカード（博打の賽はいつも効く）
     if (!!d.artifact !== artifact) return false;   // v3.124.0（DT-539）: アーティファクトはアーティファクトだけの三択でしか出ず、その三択にはほかのカードを混ぜない
     if (d.stageOnly && !rare) return false;    // DT-511 手直し: ステージ限定は竜玉の町（施設の陥落）の三択だけ
     if (d.special && runSpecials.length + stageSpecials.length === 0) return false;

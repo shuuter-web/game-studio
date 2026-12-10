@@ -2304,7 +2304,7 @@ function codexCardHtml() {
     { name: STRINGS.perkCardArtifact, hint: `強すぎるカード。ステージをクリアするたびに、結果の次にアーティファクトだけの三択が1回出る。どれも1回まで（重ねない）。効果はランのあいだずっと残る。`, pick: (d) => d.artifact },   // v3.230.0（DT-645）
   ];
   for (const g of groups) {
-    const list = PERK_CARD_DEFS.filter((d) => !d.stageJoin && g.pick(d));
+    const list = PERK_CARD_DEFS.filter((d) => !d.stageJoin && !d.retired && g.pick(d));
     if (list.length === 0) continue;
     html += `<div class="cx-era">${g.name}</div><div class="tree-hint">${g.hint}</div><div class="cx-list">`;
     for (const c of list) {

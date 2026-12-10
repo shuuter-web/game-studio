@@ -398,10 +398,8 @@ const DICE_LABEL_PX     = 20;     // 目の名前の字の大きさ（画面上�
 const DICE_DESC_PX      = 14;     // 説明の字の大きさ
 const DICE_GAP_PX       = 10;     // 陥落の文字とサイコロ・目の名前の間
 
-const DICE_FACE_COLORS  = ["", "#9aa0aa", "#ffe08a", "#7ad89a", "#ffe08a", "#ff9a40", "#ffd040"];   // 目ごとの色（1＝灰・2/4＝卵色・3＝緑・5＝橙・6＝金）
-const DICE_PIPS = [[], [[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]],
-                   [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]]];
-
+// 案帳 DT-737（Shooter「サイコロ部分はサイコロの枠に効果のアイコンが載っている見た目に」）: 面は点の目ではなく、枠（面の色）の中に効果の印（DICE_FACES の icon）
+const DICE_ICON_SCALE   = 0.6;    // 印の大きさ（面の一辺に対して）
 /** サイコロ（転がっている間は目が入れ替わる）・6の金の柱・5の勢いの間の群れの金の炎 */
 function drawDiceRolls() {
   if (diceRolls.length === 0 && diceAttackTimer <= 0) return;
@@ -418,7 +416,7 @@ function drawDiceRolls() {
   for (const d of diceRolls) {
     const rolling = d.t < DICE_ROLL_TIME;
     const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
-    if (!rolling && d.face === 6) {   // 大当たり：金の柱（町の上の地面から立つ）
+    if (!rolling && DICE_FACES[d.face].id === "jackpot") {   // 大当たり：金の柱（町の上の地面から立つ）
       const u = Math.min(1, (d.t - DICE_ROLL_TIME) / 0.3);
       const g = ctx.createLinearGradient(d.x, d.y - 220, d.x, d.y);
       g.addColorStop(0, "rgba(255,220,90,0)"); g.addColorStop(1, "rgba(255,220,90,0.55)");
@@ -440,14 +438,14 @@ function drawDiceOnTextLayer() {
     if (d.sx === undefined) continue;
     const rolling = d.t < DICE_ROLL_TIME;
     const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
-    const face = rolling ? 1 + Math.floor(fxRandom() * 6) : d.face;
-    const col = DICE_FACE_COLORS[face];
+    const face = DICE_FACES[rolling ? Math.floor(fxRandom() * DICE_FACES.length) : d.face];
+    const shownFace = DICE_FACES[d.face];
     // 陥落の文字（寄せた位置＋浮き上がり）の画面の位置
     const fx = d.label;
     const riseT = fx ? 1 - fx.life / (fx.dur ?? WORLD_TEXT_FX_DURATION) : Math.min(1, d.t / WORLD_TEXT_PIN_DURATION);
     const anchorX = fx && fx.sx !== undefined ? fx.sx : d.sx;
     const anchorY = (fx && fx.sy !== undefined ? fx.sy : d.sy) - 26 * riseT * cam.scale;   // 陥落の文字のベースライン
-    const desc = rolling ? "" : STRINGS.diceFaceDesc[d.face](d.value);
+    const desc = rolling ? "" : STRINGS.diceFaceDesc[shownFace.id](d.value);
     // 並べる高さ：サイコロ・目の名前・説明
     const blockH = DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX + 6 + DICE_DESC_PX;
     const below = anchorY + DICE_GAP_PX + blockH <= viewH - 8;
@@ -464,13 +462,21 @@ function drawDiceOnTextLayer() {
     ctx.rotate(rolling ? d.t * 11 : 0);
     const S = DICE_SIZE * (rolling ? 1 : 1 + 0.15 * Math.max(0, 1 - (d.t - DICE_ROLL_TIME) * 4));
     ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6;
-    ctx.fillStyle = d.face === 1 && !rolling ? "#d8dce2" : "#fff8e8"; ctx.strokeStyle = col; ctx.lineWidth = 3;
+    ctx.fillStyle = "#fff8e8"; ctx.strokeStyle = face.color; ctx.lineWidth = 3;
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(-S / 2, -S / 2, S, S, S * 0.18); else ctx.rect(-S / 2, -S / 2, S, S);
     ctx.fill(); ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = face === 1 ? "#c03020" : "#3a2a18";
-    for (const [px0, py0] of DICE_PIPS[face]) { ctx.beginPath(); ctx.arc(px0 * S * 0.27, py0 * S * 0.27, S * (face === 1 ? 0.12 : 0.085), 0, Math.PI * 2); ctx.fill(); }
+    // 枠の内側にもう1本細い線を引いて「サイコロの面の枠」に見せ、その中に効果の印を載せる
+    ctx.lineWidth = 1.5; ctx.globalAlpha *= 0.6;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-S * 0.38, -S * 0.38, S * 0.76, S * 0.76, S * 0.12); else ctx.rect(-S * 0.38, -S * 0.38, S * 0.76, S * 0.76);
+    ctx.stroke();
+    ctx.globalAlpha = 1 - out;
+    ctx.font = `${Math.round(S * DICE_ICON_SCALE)}px sans-serif`;
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#3a2a18";
+    ctx.fillText(face.icon, 0, S * 0.04);
     ctx.restore();
     if (rolling) continue;
     // 目の名前と説明の一行（サイコロの下）
@@ -478,9 +484,9 @@ function drawDiceOnTextLayer() {
     ctx.strokeStyle = "rgba(0,0,0,0.7)";
     ctx.font = `bold ${DICE_LABEL_PX}px monospace`;
     ctx.lineWidth = 4;
-    ctx.strokeText(STRINGS.diceFaceText[d.face], x, y);
-    ctx.fillStyle = DICE_FACE_COLORS[d.face];
-    ctx.fillText(STRINGS.diceFaceText[d.face], x, y);
+    ctx.strokeText(STRINGS.diceFaceText[shownFace.id], x, y);
+    ctx.fillStyle = shownFace.color;
+    ctx.fillText(STRINGS.diceFaceText[shownFace.id], x, y);
     if (desc) {
       y += DICE_DESC_PX + 6;
       ctx.font = `bold ${DICE_DESC_PX}px sans-serif`;
