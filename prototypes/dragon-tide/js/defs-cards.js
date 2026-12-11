@@ -134,12 +134,12 @@ const PERK_CARD_DEFS = [
 // 案帳 DT-737（Shooter「サイコロの枠に効果のアイコンが載っている見た目に」「恒常強化要素としてこの中身を強化、追加、入れ替え」）:
 // 博打の賽の6面の中身。面は並び順（1面目〜6面目）で、効き目は id で決まる（cards.js の applyDiceFace）。
 // 恒常強化で面を入れ替える・足す・強くするときは、この表（の写し）を書き換えれば済むように、目の数字ではなく id で引く。
-// weight＝出やすさ。icon＝面の枠に載せる印。color＝枠の色と目の名前の色
+// weight＝出やすさ。icon＝面の枠に載せる印（"dcoin" は絵文字ではなく Dコインの印を描く・DT-734）。color＝枠の色と目の名前の色
 const DICE_FACES = [
-  { id: "bonus",    icon: "\u{1F537}",        color: "#9aa0aa", weight: 1 },   // おまけ：竜晶が少し（次は出ない）
+  { id: "bonus",    icon: "dcoin",            color: "#9aa0aa", weight: 1 },   // おまけ：Dコインが少し（次は出ない）
   { id: "eggs",     icon: "\u{1F95A}",        color: "#ffe08a", weight: 1 },   // 卵
   { id: "breather", icon: "\u{1F49A}",        color: "#7ad89a", weight: 1 },   // ひと息：群れが全快
   { id: "collapse", icon: "\u{1F3DA}\uFE0F", color: "#ffe08a", weight: 1 },   // 一斉崩し：焼け残りが崩れる
   { id: "momentum", icon: "\u{1F525}",        color: "#ff9a40", weight: 1 },   // 勢い：しばらく攻撃×1.5
-  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵と竜晶・金の柱
+  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵とDコイン・金の柱
 ];

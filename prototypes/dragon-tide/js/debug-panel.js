@@ -371,7 +371,7 @@ const DEBUG_ACTIONS = [
   { label: "⬆ レベルアップ +5",      run: () => debugStageCards(5) },
   { label: "🐉 竜 +10",              run: () => debugAddDragons(10) },
   { label: "💠 XP +500",             run: () => { if (gameState === "playing") addXp(500); } },
-  { label: "🔷 竜晶 +100",           run: () => { profile.crystals += 100; saveProfile(); } },
+  { label: "Dコイン +100",           run: () => { profile.crystals += 100; saveProfile(); } },
   { label: "🗺 全ステージを解放",     run: () => debugUnlockAllContinents() },
   // v3.4.1: 図鑑「進化」タブにツリー全体を出す（表示だけ。進化図鑑の記録は書き換えない）
   { label: "📖 進化ツリーを全部見る", run: () => {
@@ -435,7 +435,7 @@ function debugStatusLine() {
          `${debugShowTownFront ? "【街の向きON】 " : ""}` +
          `${debugShowFlockMetrics ? "【群れ計測ON】 " : ""}${cont}` +
          `state:${gameState} / stage:${stg} / Lv.${lv} / 竜:${flock} / ` +
-         `竜晶:${profile.crystals} / runs:${profile.runsStarted} / clears:${profile.clears} / ` +
+         `Dコイン:${profile.crystals} / runs:${profile.runsStarted} / clears:${profile.clears} / ` +
          `動き:${move} / 反動:${rec} / ` +
          // v0.38: 不具合報告用。この値を ?seed= に渡すと同じランをやり直せる
          `seed:${debugGetSeed()}${fixedSeedParam !== null ? "(固定)" : ""}` +

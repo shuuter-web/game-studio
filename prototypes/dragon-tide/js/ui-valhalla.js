@@ -146,7 +146,7 @@ function renderValhallaSetup() {
   const unlocked = valhallaAiStore(loadProfile()).unlocked;
   const crystals = valhallaSavedCrystals();
   let html = valhallaSubHead(STRINGS.valhallaSetup) + `<div class="tree-hint">${STRINGS.valhallaSetupHint}</div><div class="cx-list">` +
-    `<div class="tree-hint vh-ai-head">${STRINGS.valhallaFieldHead}　🔷 ${crystals}</div>` +
+    `<div class="tree-hint vh-ai-head">${STRINGS.valhallaFieldHead}　${D_COIN_ICON} ${crystals}</div>` +
     `<div class="op-row vh-opt" data-vh-opt="arena"><div class="op-body"><div class="op-name">${STRINGS.valhallaArenaLabel[field.arena]}</div>` +
       `<div class="op-desc">${STRINGS.valhallaArenaNote[field.arena]}</div></div></div>`;
   // v3.274.0（DT-642 6回目）: 選んだ地域をめぐるときは、出る地域を1つずつ入れたり外したりする（1つは残す）
@@ -219,7 +219,7 @@ function renderValhallaAiRows() {
   const crystals = valhallaSavedCrystals();
   const entry = valhalla.active ? valhalla.entry : null;
   const who = entry ? `${SPECIES_DEFS[entry.species].icon} ${speciesName(SPECIES_DEFS[entry.species])}` : "";
-  let html = `<div class="tree-hint vh-ai-head">${STRINGS.valhallaAiHead}　🔷 ${crystals}<br>${entry ? STRINGS.valhallaAiHint(who) : STRINGS.valhallaAiNoFlock}</div>`;
+  let html = `<div class="tree-hint vh-ai-head">${STRINGS.valhallaAiHead}　${D_COIN_ICON} ${crystals}<br>${entry ? STRINGS.valhallaAiHint(who) : STRINGS.valhallaAiNoFlock}</div>`;
   for (const def of VALHALLA_AI_DEFS) {
     const t = STRINGS.valhallaAi[def.key];
     if (!store.unlocked[def.key]) {

@@ -13,7 +13,7 @@ let challengeToastTimer = null;
 /** v3.2.0: 解放の知らせ（チャレンジ達成と同じトーストを使う）。 */
 function showUnlockToast(text) {
   if (!challengeToastEl) return;
-  challengeToastEl.textContent = text;
+  challengeToastEl.innerHTML = text;   // DT-734: Dコインの印（SVG）を文の中に出すため HTML で入れる（文はすべて STRINGS とゲームの名前）
   challengeToastEl.classList.add("show");
   if (challengeToastTimer) clearTimeout(challengeToastTimer);
   challengeToastTimer = setTimeout(() => challengeToastEl.classList.remove("show"), 2800);
@@ -21,7 +21,7 @@ function showUnlockToast(text) {
 
 function showChallengeToast(ch) {
   if (!challengeToastEl) return;
-  challengeToastEl.textContent = STRINGS.challengeDone(ch.name, ch.reward);
+  challengeToastEl.innerHTML = STRINGS.challengeDone(ch.name, ch.reward);
   challengeToastEl.classList.add("show");
   if (challengeToastTimer) clearTimeout(challengeToastTimer);
   challengeToastTimer = setTimeout(() => challengeToastEl.classList.remove("show"), 2800);
@@ -44,7 +44,7 @@ function renderChallenges() {
     const prog = (!done && ch.cur) ? ` (${ch.cur()}/${ch.goal})` : "";
     html +=
       `<div class="ch-row ${done ? "done" : ""}">` +
-        `<div class="ch-badge">${done ? "✓" : "🔷" + ch.reward}</div>` +
+        `<div class="ch-badge">${done ? "✓" : D_COIN_ICON + ch.reward}</div>` +
         `<div><div class="ch-name">${ch.name}${prog}</div>` +
         `<div class="ch-desc">${ch.desc}</div></div>` +
       `</div>`;

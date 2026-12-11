@@ -6,6 +6,25 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
+// 案帳 DT-734（Shooter 12/11「自前のリボンちっちゃめがいい」「ダイヤ型の形を止めようとしているのにデザインに含めてはいけません」
+// 「名称は「Dコイン」に」）: メタ通貨 Dコイン（旧 Dコイン）の印。地面の経験値の粒（青い菱形）と見分けるのが目的なので、
+// 菱形と青を使わず、金の硬貨＋小さな赤いリボン＋真ん中に D の刻印にする。端末の絵文字に頼らず同じ見た目にするため自前で描く。
+// 画面の文（HTML）には SVG（D_COIN_ICON）で、canvas（サイコロの目）には同じ形を drawDCoin（render-fx.js）で描く。
+// 形は 32×32 の座標。円も path で持つのは、SVG と canvas（Path2D）で同じデータをそのまま使うため
+const D_COIN_PARTS = [
+  { d: "M11 2 L14.5 10 L17 10 L13.5 2Z", fill: "#c8323a" },                       // リボンの左の帯（小さめ）
+  { d: "M21 2 L17.5 10 L15 10 L18.5 2Z", fill: "#e05058" },                       // リボンの右の帯
+  { d: "M5 19.5 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0Z", fill: "#a8761a" },        // 硬貨の縁
+  { d: "M6.7 19.5 a9.3 9.3 0 1 0 18.6 0 a9.3 9.3 0 1 0 -18.6 0Z", fill: "#f2c94c" },  // 硬貨の面
+  { d: "M8.4 19.5 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0Z", stroke: "#c99a2a", width: 0.9 },  // 刻みの輪
+  { d: "M12.5 15 V24 H15 A4.5 4.5 0 0 0 15 15 Z", stroke: "#8a5a10", width: 2.2 }, // D の刻印
+  { d: "M9.6 16.2 A7.2 7.2 0 0 1 14 12.6", stroke: "#fff6c8", width: 1.2 },       // 光の当たり
+];
+const D_COIN_ICON = '<svg class="dcoin" viewBox="0 0 32 32" aria-hidden="true" style="width:1.15em;height:1.15em;vertical-align:-0.22em">' +
+  D_COIN_PARTS.map(p => p.fill ? `<path d="${p.d}" fill="${p.fill}"/>` :
+    `<path d="${p.d}" fill="none" stroke="${p.stroke}" stroke-width="${p.width}" stroke-linecap="round" stroke-linejoin="round"/>`).join("") +
+  "</svg>";
+
 // =================================================================
 // v0.6: XP・レベル・3択強化システム（ステージ内完結）
 // 仕様: docs/gdd/dragon-tide-v0.6-spec.md §5
@@ -52,12 +71,12 @@ const STRINGS = {
   diceFaceText: { bonus: "おまけ", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！" },   // v3.113.0（DT-172）
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
   diceFaceDesc: {
-    bonus:    (n) => `竜晶 +${n}（次はおまけが出ない）`,
+    bonus:    (n) => `Dコイン +${n}（次はおまけが出ない）`,
     eggs:     (n) => `卵が${n}個飛び出す`,
     breather: () => "群れの傷が全部治り、倒れた竜も起きる",
     collapse: () => "町の焼け残りが一斉に崩れる",
     momentum: (n) => `${n}秒間 群れの攻撃 ×1.5`,
-    jackpot:  (n) => `卵${n}個と竜晶 +10`,
+    jackpot:  (n) => `卵${n}個とDコイン +10`,
   },
   serpentRingFreed: "蛇神の輪がほどけた",       // v3.103.0（案帳 DT-180）
   serpentGodFled: "蛇神が逃げた！ 神殿が焼ける",   // v3.67.0（DT-497）
@@ -261,20 +280,20 @@ const STRINGS = {
                  : def.tag === "branch" ? "★ 進化 ─ 分岐"
                  : def.tag === "special" ? "特殊個体の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
                  : "竜の進化",
-  evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}🔷`,
+  evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${D_COIN_ICON}`,
   // 竜種の解放の条件（特殊個体の組み合わせ）。竜種選択の鍵と図鑑の解放の一覧に出す
   lockedSpeciesPair: (needText) => `${needText} を連れて地域を滅ぼす`,
-  // v3.237.0（案帳 DT-644）: 竜種の解放の条件と、竜晶で解放する鍵のカード（「買う」は使わない）
+  // v3.237.0（案帳 DT-644）: 竜種の解放の条件と、Dコインで解放する鍵のカード（「買う」は使わない）
   unlockCondAnyRegion: (stars) => stars > 0 ? `難しさ★${stars}以上の地域を滅ぼす` : "地域を滅ぼす",
   unlockCondRegion: (name, stars) => `難しさ★${stars}以上の「${name}」を滅ぼす`,
   unlockCondWith: (need, where) => `${need} を連れて${where}`,
   unlockCondSpecials: (n) => `特殊個体を${n}体同時に連れて`,
   unlockCondNations: (n) => `1ランで地域を${n}つ滅ぼす`,
   unlockCondComplete: (name) => `${name}で完走`,
-  unlockReadyToast: (names) => `🔓 ${names} の解放の条件を満たした（タイトルの「竜晶を使う」か竜を選ぶ画面で、竜晶を使って解放できる）`,   // 案帳 DT-631
-  unlockCostLine: (cost) => `🔷${cost}`,
-  unlockReadyLine: (cost) => `🔷${cost} で解放する`,
-  unlockShortLine: (short) => `竜晶が足りない（あと 🔷${short}）`,
+  unlockReadyToast: (names) => `🔓 ${names} の解放の条件を満たした（タイトルの「Dコインを使う」か竜を選ぶ画面で、Dコインを使って解放できる）`,   // 案帳 DT-631
+  unlockCostLine: (cost) => `${D_COIN_ICON}${cost}`,
+  unlockReadyLine: (cost) => `${D_COIN_ICON}${cost} で解放する`,
+  unlockShortLine: (short) => `Dコインが足りない（あと ${D_COIN_ICON}${short}）`,
   speciesPairNeed: (name, count) => count > 1 ? `${name}×${count}` : name,   // 1体ずつの組み合わせは「煽る風・穿つ楔」
   // v3.52.0: 進化ツリーの選択画面
   treeDragon: "竜の進化", treeSpecials: "特殊個体の進化", treeJoin: "特殊個体の加入", treeOther: "そのほか",
@@ -399,23 +418,23 @@ const STRINGS = {
   },
   backToTitle: "← もどる",
   // 案帳 DT-631（11/29 Shooter「竜昌強化の項目名は「竜昌を使う」に」「「チャレンジ・解放」のうち解放の部分は…カット」）:
-  // 竜晶の画面は強化の木に加えて竜種の解放・ヴァルハラの解放も持つので「使う」。チャレンジの画面からは解放の一覧を外した
-  openTree: (crystals) => `竜晶を使う　🔷${crystals}`,
+  // Dコインの画面は強化の木に加えて竜種の解放・ヴァルハラの解放も持つので「使う」。チャレンジの画面からは解放の一覧を外した
+  openTree: (crystals) => `Dコインを使う　${D_COIN_ICON}${crystals}`,
   openChallenges: (done, total) => `チャレンジ　${done}/${total}`,
-  treeTitle: "竜晶を使う",
+  treeTitle: "Dコインを使う",
   challengeTitle: "チャレンジ",
-  challengeHint: "達成で竜晶を獲得。累計系はランをまたいで進む。",
+  challengeHint: "達成でDコインを獲得。累計系はランをまたいで進む。",
   // 案帳 DT-631（Shooter「「はじめる」と竜昌強化に吹き出しをつけて…吹き出しは出しっぱなしで、項目を一度選ぶと消える」）
   titleBubbleStart: "竜の種類を選んで次のゲームに進みます",
   titleBubbleTree: "ここで新しい要素を解放することができます",
   // 案帳 DT-631（Shooter「竜種のアンロックは、ここでもできるようにします。アンロック可能な竜種のみ表示」「ヴァルハラは竜昌でアンロック」）:
-  // 竜晶を使う画面の上の「解放」の欄
+  // Dコインを使う画面の上の「解放」の欄
   shopUnlockHead: "解放",
   shopSpeciesNote: "条件を満たした竜種だけが並ぶ（ほかの竜種の条件は、竜を選ぶ画面の鍵のカードに出る）",
   shopValhallaName: "ヴァルハラ",
   shopValhallaDesc: "ランを終えた群れが集まる所。残した群れで、残機無限のランを眺めたり自分で操作したりできる。解放するとタイトルに出る。",
-  shopUnlockBuy: (cost) => `🔷 ${cost} で解放`,
-  shopUnlockPoor: (cost, short) => `🔷 ${cost}（あと ${short}）`,
+  shopUnlockBuy: (cost) => `${D_COIN_ICON} ${cost} で解放`,
+  shopUnlockPoor: (cost, short) => `${D_COIN_ICON} ${cost}（あと ${short}）`,
   valhallaUnlockedNow: "⚔ ヴァルハラを解放した（タイトルから入れる）",
   openCodex: "図鑑",
   openOptions: "オプション",
@@ -438,9 +457,9 @@ const STRINGS = {
   // v3.271.0（DT-642 5回目）: 入るとすぐ出るメニュー（このまま眺める／戦場を整える／選んでいる群れ）と一時停止の窓
   valhallaWatch: "▶ このまま眺める",
   valhallaSetup: "⚙ 戦場を整える",
-  valhallaSetupHint: "挑む場所・敵の出方と AI の調整。🔒の項目は竜晶で解放する（解放はどの群れでも使える）。AI の値は群れごとに残る。挑む場所・地域・敵の出方を変えたら、戻るときにランを始め直す。",
-  // v3.274.0（DT-642 6回目）: 出る地域・敵の出方（竜晶で解放）と、URL での共有
-  valhallaFieldHead: "戦場（🔒は竜晶で解放）",
+  valhallaSetupHint: "挑む場所・敵の出方と AI の調整。🔒の項目はDコインで解放する（解放はどの群れでも使える）。AI の値は群れごとに残る。挑む場所・地域・敵の出方を変えたら、戻るときにランを始め直す。",
+  // v3.274.0（DT-642 6回目）: 出る地域・敵の出方（Dコインで解放）と、URL での共有
+  valhallaFieldHead: "戦場（🔒はDコインで解放）",
   valhallaArenaShort: { world: "🌍 世界をめぐる", regions: "🗺 選んだ地域" },
   valhallaEnemyLabel: { normal: "敵の出方：ふつう", boss: "敵の出方：👑 ボスラッシュ", mob: "敵の出方：⚔ 雑魚ラッシュ" },
   valhallaEnemyNote: {
@@ -474,9 +493,9 @@ const STRINGS = {
   valhallaBackToMenu: "⚔ ヴァルハラのメニューへ",
   valhallaMenuBtn: "☰ メニュー",
   valhallaPauseName: (icon, name) => `⚔ ヴァルハラ ${icon} ${name}`,
-  valhallaPauseNote: "竜晶・解放・記録は残りません",
-  // v3.257.0（DT-642 4回目）: AI の性向（項目ごとに竜晶で解放し、オンオフ・スライダーで変える）
-  valhallaAiHead: "AI の調整（竜晶で解放）",
+  valhallaPauseNote: "Dコイン・解放・記録は残りません",
+  // v3.257.0（DT-642 4回目）: AI の性向（項目ごとにDコインで解放し、オンオフ・スライダーで変える）
+  valhallaAiHead: "AI の調整（Dコインで解放）",
   valhallaAiHint: (flock) => `値は選んでいる群れ（${flock}）のもの。群れごとに残り、ヴァルハラで AI が戦うとき（眺める・半オート・オート）だけ効く。ふつうのランは変わらない。`,
   valhallaAiNoFlock: "群れがまだいないので、解放だけできる（値は群れを選んでから変える）。",
   valhallaAi: {
@@ -489,8 +508,8 @@ const STRINGS = {
     hamletSkip:  { name: "小集落を狙わない", desc: "町に属さない小集落は、卵を落とす建物のほかは狙わない。" },
   },
   valhallaAiUnit: { caution: "%", bossFlock: "匹", sweep: "%", tempo: "%" },
-  valhallaAiBuy: (cost) => `🔷 ${cost} で解放`,
-  valhallaAiPoor: (cost, short) => `🔷 ${cost}（あと ${short}）`,
+  valhallaAiBuy: (cost) => `${D_COIN_ICON} ${cost} で解放`,
+  valhallaAiPoor: (cost, short) => `${D_COIN_ICON} ${cost}（あと ${short}）`,
   // v3.226.0（案帳 DT-633）: 言語。初回のタイトルの2つの開始ボタンと、オプションの切り替え
   langStartJa: "日本語ではじめる",
   langStartEn: "Start in English",
@@ -514,7 +533,7 @@ const STRINGS = {
   gfxOptionName: "画質",
   gfxModeName: { auto: "自動", high: "高", low: "低" },
   gfxOptionDesc: "たたくたびに替わる。自動＝重い状態が続くと火の粉・煙・光の粒を減らして画面の上下のぼかしを切り、続けば光のにじみを切り、さらに続いたときだけ小さいダメージ数字を間引く（軽くなれば戻す）／高＝いつも全部描く／低＝火の粉・煙・光の粒をいつも減らし、上下のぼかし・光のにじみを切る（数字は減らさない）。見た目だけが変わり、ゲームの進み方は変わらない。",
-  challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}🔷`,
+  challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}${D_COIN_ICON}`,
   continueRun: (stageNum) => `つづきから　STAGE ${stageNum}/8`,
   heroRepelled: "英雄 撃退",   // v3.35.0
   // v3.41.0（案帳 DT-107・Shooter指示「英雄が吹き出しでセリフを喋るように」）: 場面ごとのセリフ。どれか1つを出す（見た目だけ）
@@ -579,7 +598,7 @@ const STRINGS = {
   stageCardListHead: "取った強化",
   levelUpEvo: "レベルアップ — 竜の進化",       // v3.65.0
   levelUpSpecial: "LEVEL UP",   // DT-502 手直し
-  levelUpFallback: (n) => `LEVEL UP　🔷竜晶 +${n}`,   // DT-593: 選べる特殊個体が無いときのレベルアップ
+  levelUpFallback: (n) => `LEVEL UP　Dコイン +${n}`,   // DT-593: 選べる特殊個体が無いときのレベルアップ
   statLevelUps: "このステージのレベルアップ",
   perkCards: {
     // DT-593（v3.162.0）: 通常の強化カードはアーティファクトになり、1回で前の何枚分も効く（NORMAL_TO_ARTIFACT）。説明の数字は1回分
@@ -607,7 +626,7 @@ const STRINGS = {
     f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが回復する（1枚目 35%・2枚目で全快）" },
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
     f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす（2枚で輪が広がる）" },   // 案帳 DT-400
-    f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝竜晶少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり（2枚で6が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
+    f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝Dコイン少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり（2枚で6が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
     f_sp_double: { name: "双つ魂",        desc: "連れている特殊個体が2倍になる（あとから加わった特殊個体も2倍）" },
     f_giant:     { name: "巨竜化",        desc: "群れの竜5匹が巨大になる（HP 4倍・まわりを踏みつぶす）" },
     f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（特殊個体も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
@@ -673,7 +692,7 @@ const STRINGS = {
     sp_hush:           { name: "口封じ",     desc: "群れの前を飛び、自分が触れた建物と動く敵を3秒のあいだ撃てなくする特殊個体が加わる。自分の攻撃は弱い" },
     sp_shell:          { name: "籠る殻",     desc: "指を離している間、群れ全体を殻で包んで受ける傷を7割減らす特殊個体が加わる。殻の中では誰も攻撃しない" },
     sp_bundle:         { name: "束ね陣",     desc: "群れの広がりを半分に束ねる特殊個体が加わる。体当たりが強くなり、遠くからの弾の傷が減る。広く薙ぐのは苦手" },
-    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る特殊個体が加わる。1＝竜晶少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり。自分の攻撃は弱い" },
+    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る特殊個体が加わる。1＝Dコイン少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり。自分の攻撃は弱い" },
     sp_barrier:        { name: "結界線",     desc: "指を離すと、描いた線が5秒のあいだ光る壁になる特殊個体が加わる。動く敵と敵の弾は越えられず、竜は通れる。壁が消えたらすぐ張り直せる" },
     sp_skybow:         { name: "虹弓",       desc: "5秒ごとに、画面の中のいちばん遠い砲台など（民家は除く）を1つ、虹の矢で射抜く特殊個体が加わる。近くの相手は狙わない" },
     sp_broadside:      { name: "右舷砲",     desc: "自分の右側にだけ、扇の中の相手みんなへ砲弾を撃つ特殊個体が加わる。前や左には撃たない。町を右手に見ながら横をすれ違うと撃ち続ける" },
@@ -713,8 +732,8 @@ const STRINGS_EN = {
   valhallaTakeControl: "✋ Take control",
   valhallaWatch: "▶ Keep watching",
   valhallaSetup: "⚙ Prepare the battlefield",
-  valhallaSetupHint: "Battlefield and AI tuning. AI settings are unlocked with crystals (for every flock); their values are kept per flock. If you change the battlefield, the run restarts when you go back.",
-  valhallaFieldHead: "Battlefield (🔒 unlock with crystals)",
+  valhallaSetupHint: "Battlefield and AI tuning. AI settings are unlocked with D Coins (for every flock); their values are kept per flock. If you change the battlefield, the run restarts when you go back.",
+  valhallaFieldHead: "Battlefield (🔒 unlock with D Coins)",
   valhallaArenaShort: { world: "🌍 Roam the world", regions: "🗺 Chosen regions" },
   valhallaEnemyLabel: { normal: "Enemies: normal", boss: "Enemies: 👑 Boss rush", mob: "Enemies: ⚔ Mob rush" },
   valhallaEnemyNote: {
@@ -748,7 +767,7 @@ const STRINGS_EN = {
   valhallaBackToMenu: "⚔ Valhalla menu",
   valhallaMenuBtn: "☰ Menu",
   valhallaPauseName: (icon, name) => `⚔ Valhalla ${icon} ${name}`,
-  valhallaPauseNote: "Crystals, unlocks and records are not kept",
+  valhallaPauseNote: "D Coins, unlocks and records are not kept",
   autoplayPauseTitle: "⏸ Paused",
   autoplayPauseName: (icon, name) => `👀 Autoplay ${icon} ${name}`,
   autoplayNote: "Nothing is recorded",
@@ -759,7 +778,7 @@ const STRINGS_EN = {
   autoplayResume: "▶ Back to autoplay",
   autoplayStop: "■ Back to title",
   autoplayUi: (on) => `UI: ${on ? "on" : "off"} (tap to switch)`,
-  valhallaAiHead: "AI tuning (unlock with crystals)",
+  valhallaAiHead: "AI tuning (unlock with D Coins)",
   valhallaAiHint: (flock) => `Values belong to the selected flock (${flock}). They are kept per flock and apply only while the AI fights in Valhalla (watch, semi-auto, auto). Normal runs stay the same.`,
   valhallaAiNoFlock: "No flocks yet, so you can only unlock settings (change values after choosing a flock).",
   valhallaAi: {
@@ -772,8 +791,8 @@ const STRINGS_EN = {
     hamletSkip:  { name: "Skip hamlets",       desc: "Ignore stray hamlets unless a building there drops eggs." },
   },
   valhallaAiUnit: { caution: "%", bossFlock: "", sweep: "%", tempo: "%" },
-  valhallaAiBuy: (cost) => `🔷 Unlock for ${cost}`,
-  valhallaAiPoor: (cost, short) => `🔷 ${cost} (${short} more)`,
+  valhallaAiBuy: (cost) => `${D_COIN_ICON} Unlock for ${cost}`,
+  valhallaAiPoor: (cost, short) => `${D_COIN_ICON} ${cost} (${short} more)`,
   chooseDragon: "Choose a dragon",
   autoplayChoose: "Choose a dragon to watch",
   randomDragon: "Random",
@@ -781,19 +800,19 @@ const STRINGS_EN = {
   randomDragonLocked: "Available once 2 or more dragons are unlocked",
   backToTitle: "← Back",
   startRun: "Start",
-  openTree: (crystals) => `Spend crystals　🔷${crystals}`,
+  openTree: (crystals) => `Spend D Coins　${D_COIN_ICON}${crystals}`,
   openChallenges: (done, total) => `Challenges　${done}/${total}`,
-  treeTitle: "Spend crystals",
+  treeTitle: "Spend D Coins",
   challengeTitle: "Challenges",
-  challengeHint: "Earn crystals for each one. Cumulative goals carry over between runs.",
+  challengeHint: "Earn D Coins for each one. Cumulative goals carry over between runs.",
   titleBubbleStart: "Choose a kind of dragon and start your next game",
   titleBubbleTree: "Unlock new things here",
   shopUnlockHead: "Unlocks",
   shopSpeciesNote: "Only dragons whose conditions you have met are listed (the others show their conditions on the locked cards when choosing a dragon)",
   shopValhallaName: "Valhalla",
   shopValhallaDesc: "Where flocks that finished a run gather. Watch or play endless runs with infinite lives using a saved flock. Once unlocked, it appears on the title screen.",
-  shopUnlockBuy: (cost) => `🔷 Unlock for ${cost}`,
-  shopUnlockPoor: (cost, short) => `🔷 ${cost} (${short} more)`,
+  shopUnlockBuy: (cost) => `${D_COIN_ICON} Unlock for ${cost}`,
+  shopUnlockPoor: (cost, short) => `${D_COIN_ICON} ${cost} (${short} more)`,
   valhallaUnlockedNow: "⚔ Valhalla unlocked (enter it from the title screen)",
   speciesUnlockedNow: (name) => `🔓 Unlocked ${name}`,
   openCodex: "Codex",
@@ -846,12 +865,12 @@ const STRINGS_EN = {
   rageRoarText: "Wrath!",
   diceFaceText: { bonus: "Bonus", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!" },
   diceFaceDesc: {
-    bonus:    (n) => `Crystals +${n} (no Bonus next time)`,
+    bonus:    (n) => `D Coins +${n} (no Bonus next time)`,
     eggs:     (n) => `${n} eggs pop out`,
     breather: () => "The flock fully heals, and downed dragons get back up",
     collapse: () => "Every burning ruin in the towns collapses at once",
     momentum: (n) => `Flock attack ×1.5 for ${n}s`,
-    jackpot:  (n) => `${n} eggs and crystals +10`,
+    jackpot:  (n) => `${n} eggs and D Coins +10`,
   },
   serpentRingFreed: "The serpent god's coil came loose",
   serpentGodFled: "The serpent god fled! The temple burns",
@@ -1020,7 +1039,7 @@ const STRINGS_EN = {
                  : def.tag === "branch" ? "★ Evolution ─ branch"
                  : def.tag === "special" ? "Special evolution"
                  : "Dragon evolution",
-  evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}🔷`,
+  evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${D_COIN_ICON}`,
   lockedSpeciesPair: (needText) => `Destroy a region with ${needText} in your flock`,
   unlockCondAnyRegion: (stars) => stars > 0 ? `destroy a region of difficulty ★${stars} or higher` : "destroy a region",
   unlockCondRegion: (name, stars) => `Destroy "${name}" at difficulty ★${stars} or higher`,
@@ -1030,9 +1049,9 @@ const STRINGS_EN = {
   unlockCondComplete: (name) => `Finish a run with the ${name}`,
   unlockCondReachStage: (n) => `Reach stage ${n}`,
   unlockCondWithCost: (cond, cost) => `${cond} (${cost})`,
-  unlockReadyToast: (names) => `🔓 You met the unlock conditions for ${names} (unlock it with crystals from "Spend crystals" on the title screen or the dragon select screen)`,
-  unlockReadyLine: (cost) => `Unlock for 🔷${cost}`,
-  unlockShortLine: (short) => `Not enough crystals (🔷${short} more)`,
+  unlockReadyToast: (names) => `🔓 You met the unlock conditions for ${names} (unlock it with D Coins from "Spend D Coins" on the title screen or the dragon select screen)`,
+  unlockReadyLine: (cost) => `Unlock for ${D_COIN_ICON}${cost}`,
+  unlockShortLine: (short) => `Not enough D Coins (${D_COIN_ICON}${short} more)`,
   treeDragon: "Dragon evolution", treeSpecials: "Special evolution", treeJoin: "Special joins", treeOther: "Other",
   treeMutation: "Mutation", treeFuse: "Fusion",
   treeNow: "Now",
@@ -1045,7 +1064,7 @@ const STRINGS_EN = {
   shapeShortNames: ["Continent", "River", "Citadel", "Wall", "Shrines", "Asteroids", "Railway", "Forest", "Metro", "Plateau", "Kingdom", "Wasteland", "Sky", "Serpent", "Sword Road", "Mushrooms", "Bombs", "Garden", "Beach", "Hills"],
   wardHud: (n) => `Ward ${n}`,
   worldMapLives: (lives) => `Lives ${lives}`,
-  challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}🔷`,
+  challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${D_COIN_ICON}`,
   heroRepelled: "Hero repelled",
   heroFallen: "The hero has fallen",
   perkOfferTitle: "Dragon orb recovered",

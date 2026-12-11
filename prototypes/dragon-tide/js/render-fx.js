@@ -400,6 +400,21 @@ const DICE_GAP_PX       = 10;     // 陥落の文字とサイコロ・目の名�
 
 // 案帳 DT-737（Shooter「サイコロ部分はサイコロの枠に効果のアイコンが載っている見た目に」）: 面は点の目ではなく、枠（面の色）の中に効果の印（DICE_FACES の icon）
 const DICE_ICON_SCALE   = 0.6;    // 印の大きさ（面の一辺に対して）
+/** 案帳 DT-734: Dコインの印（D_COIN_PARTS・strings.js）を canvas に描く。(x, y) が中心、size が一辺。
+ *  形のデータは SVG の印と同じものを Path2D で使う（画面の文の印とサイコロの目を同じ見た目にするため）。Path2D は初めて描くときに作る */
+let dCoinPaths = null;
+function drawDCoin(x, y, size) {
+  if (!dCoinPaths) dCoinPaths = D_COIN_PARTS.map(p => ({ ...p, path: new Path2D(p.d) }));
+  ctx.save();
+  ctx.translate(x - size / 2, y - size / 2);
+  ctx.scale(size / 32, size / 32);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const p of dCoinPaths) {
+    if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(p.path); }
+    else { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.width; ctx.stroke(p.path); }
+  }
+  ctx.restore();
+}
 /** サイコロ（転がっている間は目が入れ替わる）・6の金の柱・5の勢いの間の群れの金の炎 */
 function drawDiceRolls() {
   if (diceRolls.length === 0 && diceAttackTimer <= 0) return;
@@ -473,10 +488,13 @@ function drawDiceOnTextLayer() {
     if (ctx.roundRect) ctx.roundRect(-S * 0.38, -S * 0.38, S * 0.76, S * 0.76, S * 0.12); else ctx.rect(-S * 0.38, -S * 0.38, S * 0.76, S * 0.76);
     ctx.stroke();
     ctx.globalAlpha = 1 - out;
-    ctx.font = `${Math.round(S * DICE_ICON_SCALE)}px sans-serif`;
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#3a2a18";
-    ctx.fillText(face.icon, 0, S * 0.04);
+    if (face.icon === "dcoin") drawDCoin(0, 0, S * DICE_ICON_SCALE * 1.15);   // DT-734: Dコインの印は絵文字ではなく自前で描く
+    else {
+      ctx.font = `${Math.round(S * DICE_ICON_SCALE)}px sans-serif`;
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#3a2a18";
+      ctx.fillText(face.icon, 0, S * 0.04);
+    }
     ctx.restore();
     if (rolling) continue;
     // 目の名前と説明の一行（サイコロの下）

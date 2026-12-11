@@ -110,7 +110,7 @@ function refreshTitleMenu() {
   // v0.20: 恒常強化ツリー（竜晶を持っていなくても開けて、何が伸ばせるか見せる）。DT-631: 「竜晶を使う」（竜種・ヴァルハラの解放もここ）
   const treeBtn = document.createElement("button");
   treeBtn.className = "title-btn title-btn-tree";
-  treeBtn.textContent = STRINGS.openTree(profile.crystals);
+  treeBtn.innerHTML = STRINGS.openTree(profile.crystals);   // DT-734: Dコインの印（SVG）が入るので HTML
   uiTap(treeBtn, (e) => { markTitleBubbleSeen("tree"); openTree(); });
   titleMenuEl.appendChild(treeBtn);
   appendTitleBubble("tree", STRINGS.titleBubbleTree);
