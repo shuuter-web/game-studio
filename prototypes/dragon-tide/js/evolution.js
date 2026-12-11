@@ -525,13 +525,14 @@ const SPECIES_CATEGORIES = {
 };
 const CATEGORY_NAMES = { direct: "爪牙", shot: "ブレス", impact: "衝撃", blast: "爆発" };
 // 案帳 DT-738（12/11 Shooter「基本は A が良い」）: カテゴリのアイコンは A メダル（ChatGPT の依頼票 DT-738 で描いた絵）。
-// 衝撃は「ハンマーが壁を砕く」形に描き直しを頼んでいる（DT-738-2）。届くまでは A の衝撃の絵を仮に使う
+// 衝撃は ChatGPT の A ハンマー（DT-738-2）の鎚が石を打つ形。12/12 に3通りを見本ページに並べ、B（地面が割れて衝撃の波）を仮に入れている
 const CATEGORY_ICON_FILES = {
   shot: "assets/icon_cat_breath.png", direct: "assets/icon_cat_claw.png",
   impact: "assets/icon_cat_impact.png", blast: "assets/icon_cat_blast.png",
 };
-// アイコンの大きさ（CSS px）。竜種選択・図鑑は 40px、HUD は竜種名の横に 16px（DT-738 の見本ページで見比べた大きさ）
-const CATEGORY_ICON_PX = { pick: 40, codex: 40, hud: 16 };
+// アイコンの大きさ（CSS px）。図鑑は 40px、HUD は竜種名の横に 16px（DT-738 の見本ページで見比べた大きさ）。
+// 竜種選択は 20px：カードの左の竜の印（絵文字 19px）より大きくしない（12/12 Shooter「竜選択画面のアイコンはデカすぎ。ドラゴンの絵より大きく書くものではない」）
+const CATEGORY_ICON_PX = { pick: 20, codex: 40, hud: 16 };
 // 2つ持ちの竜種の2つ目は、主の右下に主の半分の大きさで重ねる
 const CATEGORY_ICON_SECOND_RATIO = 0.5;
 /** 竜種の得意な攻撃カテゴリ（主が先） */

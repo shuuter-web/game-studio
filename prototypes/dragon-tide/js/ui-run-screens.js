@@ -214,7 +214,8 @@ function showSpeciesSelect(forAutoplay = false) {
     btn.className = "upgrade-card rarity-star";
     btn.innerHTML =
       `<span class="card-icon">${s.icon}</span>` +
-      `<span><div class="card-name" style="color:${s.color}">${s.icon} ${speciesName(s)}</div>` +
+      // 12/12 案帳 DT-738（Shooter「竜のアイコンもふたつになってる」）: 竜の印は左の card-icon だけに出し、名前の頭には重ねない
+      `<span><div class="card-name" style="color:${s.color}">${speciesName(s)}</div>` +
       `<div class="card-desc">${speciesDesc(ch.species)}</div></span>` +
       // 案帳 DT-738: 得意な攻撃カテゴリ（主・2つ目）のアイコンをカードの右端に出す（DT-717 で文字で出していたもの）
       `<span class="card-cats">${categoryIconsHtml(ch.species, CATEGORY_ICON_PX.pick)}</span>`;
@@ -235,7 +236,7 @@ function showSpeciesSelect(forAutoplay = false) {
     randomBtn.className = "upgrade-card rarity-star";
     randomBtn.innerHTML =
       `<span class="card-icon">🎲</span>` +
-      `<span><div class="card-name">🎲 ${STRINGS.randomDragon}</div>` +
+      `<span><div class="card-name">${STRINGS.randomDragon}</div>` +
       `<div class="card-desc">${STRINGS.randomDragonDesc}</div></span>`;
     // ランの乱数は beginRun で引き直すので、ここで random() を1回使っても後の展開には響かない
     freshTap(randomBtn, (e) => {
