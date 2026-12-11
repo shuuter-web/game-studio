@@ -215,9 +215,9 @@ function showSpeciesSelect(forAutoplay = false) {
     btn.innerHTML =
       `<span class="card-icon">${s.icon}</span>` +
       `<span><div class="card-name" style="color:${s.color}">${s.icon} ${speciesName(s)}</div>` +
-      `<div class="card-desc">${speciesDesc(ch.species)}</div>` +
-      // 案帳 DT-717: 得意な攻撃カテゴリ（主・2つ目）。このゲーム用のアイコンは別チケットで描くまで文字で出す
-      `<div class="card-desc">得意：${speciesCategories(ch.species).map(c => CATEGORY_NAMES[c]).join("・")}</div></span>`;
+      `<div class="card-desc">${speciesDesc(ch.species)}</div></span>` +
+      // 案帳 DT-738: 得意な攻撃カテゴリ（主・2つ目）のアイコンをカードの右端に出す（DT-717 で文字で出していたもの）
+      `<span class="card-cats">${categoryIconsHtml(ch.species, CATEGORY_ICON_PX.pick)}</span>`;
     // v3.38.0: 指を離したときに選ぶ（デバッグメニューと同じ）。押した瞬間に選ぶとスクロールしようとして選んでしまう
     freshTap(btn, (e) => { e.preventDefault(); if (speciesSelectForAutoplay) startAutoplay(ch.species); else beginRun(ch.species); });   // DT-503
     cardListEl.appendChild(btn);

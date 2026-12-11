@@ -1824,10 +1824,25 @@ function codexDragonHtml() {
   return html + `</div>` + codexFlockCountHtml();
 }
 
-/** 案帳 DT-717: 竜種の得意な攻撃カテゴリ（主・2つ目）。アイコンは別チケットで描くまで、カテゴリの色の札で出す */
+/**
+ * 案帳 DT-738: 竜種の得意な攻撃カテゴリのアイコン（竜種選択・図鑑・HUD で同じ形）。
+ * 主を size px で出し、2つ目があれば主の右下に小さく重ねる（DT-717 で決めた見せ方）
+ */
+function categoryIconsHtml(species, size) {
+  const cats = speciesCategories(species);
+  const second = Math.round(size * CATEGORY_ICON_SECOND_RATIO);
+  const names = cats.map(cat => CATEGORY_NAMES[cat]).join("・");
+  return `<span class="cat-icons" style="--cat-size:${size}px" title="${names}">` +
+    `<img src="${CATEGORY_ICON_FILES[cats[0]]}" width="${size}" height="${size}" alt="${CATEGORY_NAMES[cats[0]]}">` +
+    (cats[1] ? `<img class="cat-second" src="${CATEGORY_ICON_FILES[cats[1]]}" width="${second}" height="${second}" alt="${CATEGORY_NAMES[cats[1]]}">` : "") +
+    `</span>`;
+}
+
+/** 案帳 DT-717・DT-738: 竜種の得意な攻撃カテゴリ（主・2つ目）。アイコンと、カテゴリの色の札で名前を添える（図鑑は名前を覚える場所なので文字も残す） */
 function codexSpeciesCategoryHtml(species) {
   const cats = speciesCategories(species);
   return `<div class="cx-pws"><div class="cx-pwline"><span class="cx-pwname">得意な攻撃</span>` +
+    categoryIconsHtml(species, CATEGORY_ICON_PX.codex) +
     cats.map((cat, k) => `<span class="cx-pw" style="--pw:${ATTACK_CATEGORIES[cat].color}">${k === 0 ? "主 " : ""}${CATEGORY_NAMES[cat]}</span>`).join("") +
     `</div></div>`;
 }

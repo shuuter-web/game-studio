@@ -119,6 +119,8 @@ function updateHUDWeapon() {
   // v3.5.0: 今の形態の名前（焔竜・機影竜など）
   const name = typeof currentFormName === "function" ? currentFormName() : s.ja;
   hudWeaponEl.textContent = `${s.icon} ${name}`;
+  // 案帳 DT-738: 竜種名の横に得意な攻撃カテゴリのアイコン（16px）。呼ばれるのは竜種・形態が変わったときだけなので毎回作り直してよい
+  hudWeaponEl.insertAdjacentHTML("beforeend", categoryIconsHtml(flockSpecies, CATEGORY_ICON_PX.hud));
   hudWeaponEl.style.color = s.color;
 }
 
