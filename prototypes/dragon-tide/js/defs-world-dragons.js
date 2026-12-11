@@ -314,7 +314,7 @@ const ATTACK_DEFS = {
   // v3.249.0（案帳 DT-651）惑竜：後ろから撃ち出されて弧を描いて相手へ飛ぶレーザー。影弾と同じく城壁は狙わないが当たる
   hominglaser:    { ja: "追尾レーザー", en: "Homing Laser",    kind: "homing",    recoilDist: 0,  fireStun: 0,
                     targets: { building: TARGET_AIM, mover: TARGET_AIM, wall: TARGET_HIT } },
-  cannonshell:    { ja: "砲弾",       en: "Shell",             kind: "shell",     recoilDist: 20, fireStun: 0 },   // v3.104.0（DT-174）砲撃竜。DT-714（Shooter「氷竜のように反動の動きを」）: 4→20（氷槍の28だと、外へ押されて射程150から外れ、街を囲む輪の線で傷が4割落ちた）
+  cannonshell:    { ja: "砲弾",       en: "Shell",             kind: "shell",     recoilDist: 20, fireStun: 0 },   // v3.104.0（DT-174）砲撃竜。DT-714（Shooter「氷竜のように反動の動きを」）: 4→20（氷槍の28だと、外へ押されて射程150から外れ、街を囲む輪の線で傷が4割落ちた）。DT-714 手直し: 反動は斉射の砲弾だけ（機銃は applyFireKick を呼ばない）
   wyvernfire:     { ja: "火炎弾",     en: "Fireball",          kind: "fireball",  recoilDist: 6,  fireStun: 0,   attribute: ATTRIBUTE_FIRE },   // v3.98.0（DT-530）
   whaleinhale:    { ja: "吸い込み",   en: "Whale Inhale",      kind: "inhale",    recoilDist: 0,  fireStun: 0 },   // v3.57.0
   wispfire:       { ja: "取り憑き火", en: "Haunting Flame",    kind: "wisp",      recoilDist: 0,  fireStun: 0,   attribute: ATTRIBUTE_FIRE },   // v3.36.0
@@ -579,13 +579,13 @@ const SPECIES_DEFS = {
     move: {},
   },
   // ---- v3.104.0: 案帳 DT-174（号令竜 → 呼び名を「砲撃竜」「砲弾」に。Shooter「号令弾は信号弾と勘違いしそう」）----
-  // 線を描かずに1回たたくと旗が立ち、3秒の間、群れ全員が旗へ山なりの砲弾を撃ち込む（射程600・8秒ごと）。
-  // ふだんは近い相手へ弱い砲弾。群れ全員が砲撃竜なので、組む竜種で効き目が変わる問題が無い（案帳で特殊個体から竜種に直した理由）
+  // 線を描かずに1回たたくと旗が立ち、群れ全員が止まって旗へ山なりの砲弾を順に撃ち込む（射程600・5秒ごと。DT-714 手直し）。
+  // ふだんは近い相手へ機銃。群れ全員が砲撃竜なので、組む竜種で効き目が変わる問題が無い（案帳で特殊個体から竜種に直した理由）
   cannon: {
     ja: "砲撃竜", en: "Bombard Dragon", icon: "\u{1F3AF}", color: "#e8c050", element: "cannon",
     attack: "cannonshell",   // DT-663: 専用の絵（真鍮の鎧の胴と回る砲塔）ができたので仮の色寄せ（spriteTint）を外した
     ramDmgMult: 0.5,   // v3.105.0（DT-174 手直し・Shooter「体当たりの威力も弱く」）: 竜種の体当たり（特殊個体には掛けない）
-    desc: "線を描かずにたたくと旗が立ち、群れ全員が旗へ山なりの砲弾を3秒撃ち込む（8秒ごと）。ふだんの弾は弱い。標準の動き",
+    desc: "線を描かずにたたくと旗が立ち、群れ全員が止まって砲身を旗へ向け、順に山なりの砲弾を撃ち込む（5秒ごと）。ふだんは機銃で連発。標準の動き",   // DT-714 手直し
     move: {},
   },
   // ---- v3.150.0: 案帳 DT-581（Shooter が足した案「レーザー竜」）----

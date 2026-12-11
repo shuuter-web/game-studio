@@ -140,7 +140,10 @@ function initBoids() {
   boidChargeHold        = new Float32Array(MAX_BOIDS);
   // v0.6-p2: 射撃タイマー（BULLET/MISSILE共用）
   boidFireTimer         = new Float32Array(MAX_BOIDS);
-  boidFireSlowT         = new Float32Array(MAX_BOIDS);   // DT-714: 砲撃竜の撃った後の足止め
+  boidFireSlowT         = new Float32Array(MAX_BOIDS);   // DT-714: 砲撃竜の斉射の足止め
+  boidVolleyLeft        = new Uint8Array(MAX_BOIDS);     // DT-714 手直し: 砲撃竜の斉射の残りの発数
+  boidGunAim            = new Float32Array(MAX_BOIDS);   // DT-714 手直し: 砲撃竜の機銃を撃った向き（砲塔の絵）
+  boidGunAimT           = new Float32Array(MAX_BOIDS);
   // 尻尾角度履歴リングバッファ（TAIL_SEGS個前までの進行角度）
   boidAngleHistory      = new Float32Array(MAX_BOIDS * TAIL_SEGS);
 
@@ -512,6 +515,8 @@ function spawnBoidAtEgg(wx, wy) {
   boidKickY[idx]            = 0;
   boidCollisionCooldown[idx] = 0;
   boidFireSlowT[idx]        = 0;   // DT-714: 前の竜の足止めを引き継がない
+  boidVolleyLeft[idx]       = 0;   // DT-714 手直し: 前の竜の斉射を引き継がない
+  boidGunAimT[idx]          = 0;
   boidGiant[idx]            = 0;   // v3.49.0: 前に巨竜だった枠を引き継がない
   // 変更2: ダウン/復帰モデル配列の初期化（NaN/未定義防止）
   boidDowned[idx]      = 0;
@@ -615,7 +620,7 @@ function currentFireInterval() {
   // v3.8.0
   if (flockWeapon === "boulder")  return BOULDER_INTERVAL * effFireIntervalMult("boulder");
   if (flockWeapon === "fireball") return fireballInterval();   // v3.98.0
-  if (flockWeapon === "shell")    return CANNON_SHOT_INTERVAL * effFireIntervalMult("shell");   // v3.104.0
+  if (flockWeapon === "shell")    return CANNON_GUN_INTERVAL * effFireIntervalMult("shell");   // v3.104.0
   if (flockWeapon === "ray")      return RAY_INTERVAL * effFireIntervalMult("ray");             // v3.150.0
   if (flockWeapon === "homing")   return LASER_INTERVAL * effFireIntervalMult("homing");        // v3.249.0（DT-651）
   if (flockWeapon === "mist")     return MIST_INTERVAL * effFireIntervalMult("mist");           // v3.172.0（DT-290）
@@ -1087,7 +1092,8 @@ function simStep(dt) {
   // v0.37: 回り込み半径（0=無効）と跳躍サイクル。ループ外で1回だけ解決する。
   let   orbitR   = prof.orbitRadius * spreadK;   // v3.94.0: 回り込みの輪も広がりに合わせる
   const hopPer   = prof.hopPeriod;
-  const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の撃った後の足止め
+  const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の斉射の足止め
+  const cannonHoldMult = cannonSlowOn ? cannonHoldSpeedMult() : 1;   // DT-714 手直し: 進化前は止まる・進化後は低速
 
   // v0.37.1: 弧長トレース中は、竜は操縦点ではなく**線上の隊列スロット**を追う。
   // これで線の形がそのまま群れの軌跡になる（操縦点だけを追うと角の内側を突っ切る）。
@@ -1366,8 +1372,9 @@ function simStep(dt) {
     // v0.37: 跳躍の速度エンベロープは**最後に掛ける**（分離の下限より優先）。
     // ここより前に掛けると着地中も分離の下限速度でずるずる進んで「静止」に見えない。
     if (hopPer > 0) desiredSpeed *= hopSpeedMul;
-    // DT-714: 砲撃竜は撃った後しばらく遅い（下限も含めて落とす＝重い砲を撃つ間は足が止まる）
-    if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= CANNON_FIRE_SLOW_MULT;
+    // DT-714 手直し（12/11 Shooter「全員止まって砲身が目的地を向いてから一斉射撃」）: 砲撃竜は斉射の間（旗を立ててから自分の最後の1発の後まで）止まる。
+    // 下限も含めて落とす。進化後は低速で動ける。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
+    if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= cannonHoldMult;
 
     // 旋回制限: 1ステップで turnRate*dt ラジアンまでしか向きを変えられない
     // （滞空中は turnLimI=0 ＝ 向きが固定される＝弾道飛行）

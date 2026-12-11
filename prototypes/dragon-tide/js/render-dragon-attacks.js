@@ -422,14 +422,19 @@ function drawFireballsPlain() {
 }
 
 const CANNON_BARRAGE_SHELL_R   = 6.5;    // 砲撃の砲弾の太さの目安（影の大きさ。v3.105.0: 3.6→6.5）
-const CANNON_SHOT_SHELL_R      = 2.4;    // ふだんの砲弾の太さの目安（影の大きさ）
-// DT-714（12/8 Shooter「丸い砲弾ではなく戦車砲の砲弾らしく」）: 砲弾は進む向きに細長い弾（平らな底・銅の帯・尖った頭）に、底の曳光の光と尾。
+// DT-714（12/8 Shooter「丸い砲弾ではなく戦車砲の砲弾らしく」）: 砲弾は進む向きに細長い弾（平らな底・銅の帯・尖った頭）。
+// DT-714 手直し（12/11 Shooter「弾の後ろに引かれる線が変です。何を表現しているのかがよくわかりません」）: 曳光の尾の線をやめ、底の小さな光だけ残した
 // 長さ・太さは半径の倍率。頭の長さは弾の長さに対する割合
 const CANNON_SHELL_LEN_K       = 3.0;    // 弾の長さ＝半径 × これ
 const CANNON_SHELL_WIDTH_K     = 0.62;   // 弾の半分の太さ＝半径 × これ（玉の頃より細く）
 const CANNON_SHELL_NOSE_FRAC   = 0.38;   // 尖った頭の長さの割合
 const CANNON_SHELL_BAND_FRAC   = 0.16;   // 底から銅の帯までの割合
-const CANNON_SHELL_TRACER_LEN  = 2.2;    // 曳光の尾の長さ＝弾の長さ × これ
+// DT-714 手直し（Shooter「弾の見た目も変えて」）: 機銃の弾は、砲弾（暗い鋼の細長い弾が山なり）と見分けがつくよう、
+// まっすぐ飛ぶ短い黄白の光の筋（曳光弾）にする。撃つ竜の砲口には小さな火（砲撃は大きな火と煙の輪）
+const CANNON_GUN_STREAK_LEN    = 10;     // 機銃の弾の光の筋の長さ（px）
+const CANNON_GUN_STREAK_W      = 1.6;    // 筋の芯の太さ（px）
+const CANNON_MUZZLE_OFFSET     = 13;     // 体の中心から砲口までのおおよその距離（px）
+const CANNON_TURRET_SETTLE     = 0.35;   // 斉射が終わって砲塔が前へ戻り始めるまでの見た目の間（CANNON_POST_HOLD の中）
 
 const CANNON_FLAG_RING_R       = 46;     // 旗のまわりの点線の輪
 
@@ -477,9 +482,9 @@ function drawCannon() {
     const u = s.t / s.life;
     const gx = s.x0 + (s.tx - s.x0) * u, gy = s.y0 + (s.ty - s.y0) * u;
     const lift = s.h * 4 * u * (1 - u);
-    const rad = s.big ? CANNON_BARRAGE_SHELL_R : CANNON_SHOT_SHELL_R;
+    const rad = CANNON_BARRAGE_SHELL_R;
     // 影：高く上がるほど小さく薄く（重い弾が落ちてくる距離感）
-    const shadowK = s.big ? 1 - 0.45 * (lift / CANNON_ARC_HEIGHT_MAX) : 1;
+    const shadowK = 1 - 0.45 * (lift / CANNON_ARC_HEIGHT_MAX);
     ctx.globalAlpha = 0.3 * shadowK;
     ctx.beginPath();
     ctx.ellipse(gx, gy, rad * CANNON_SHELL_LEN_K * 0.5 * shadowK, rad * CANNON_SHELL_WIDTH_K * shadowK,
@@ -500,27 +505,12 @@ function drawCannon() {
 
 /**
  * DT-714: 飛んでいる砲弾（竜の上に描く）。戦車砲の弾：進む向き（山なりの弧の今の傾き）に細長く、
- * 平らな底・暗い鋼の胴・銅の帯・尖った頭。底から曳光の赤橙の光と尾を引く
+ * 平らな底・暗い鋼の胴・銅の帯・尖った頭。底に小さな赤橙の光（DT-714 手直しで尾の線は外した）。機銃の弾と砲口の火もここで描く
  */
 function drawCannonShellsAir() {
-  if (cannonShells.length === 0) return;
+  if (cannonShells.length === 0 && cannonBullets.length === 0 && cannonMuzzles.length === 0) return;
   ctx.save();
-  ctx.lineCap = "round";
-  // 曳光の尾（加算で光らせる。弾の後ろの軌跡に沿う）
-  ctx.globalCompositeOperation = "lighter";
-  for (const s of cannonShells) {
-    const u = s.t / s.life;
-    const rad = s.big ? CANNON_BARRAGE_SHELL_R : CANNON_SHOT_SHELL_R;
-    const len = rad * CANNON_SHELL_LEN_K;
-    const u0 = Math.max(0, u - (len * CANNON_SHELL_TRACER_LEN) / Math.max(1, Math.hypot(s.tx - s.x0, s.ty - s.y0)));
-    const ax = s.x0 + (s.tx - s.x0) * u0, ay = s.y0 + (s.ty - s.y0) * u0 - s.h * 4 * u0 * (1 - u0);
-    const gx = s.x0 + (s.tx - s.x0) * u,  gy = s.y0 + (s.ty - s.y0) * u  - s.h * 4 * u * (1 - u);
-    ctx.globalAlpha = 0.35; ctx.strokeStyle = "#ff7a30"; ctx.lineWidth = rad * 1.1;
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(gx, gy); ctx.stroke();
-    ctx.globalAlpha = 0.7; ctx.strokeStyle = "#ffd890"; ctx.lineWidth = rad * 0.4;
-    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(gx, gy); ctx.stroke();
-  }
-  ctx.globalCompositeOperation = "source-over";
+  drawCannonBullets();
   for (const s of cannonShells) {
     const u = s.t / s.life;
     const gx = s.x0 + (s.tx - s.x0) * u, gy = s.y0 + (s.ty - s.y0) * u;
@@ -528,18 +518,18 @@ function drawCannonShellsAir() {
     // 画面の上での向き＝地面の進みに、弧の高さの変わり方（上りは上へ・下りは下へ）を足した向き
     const dirX = s.tx - s.x0, dirY = (s.ty - s.y0) - s.h * 4 * (1 - 2 * u);
     const ang = Math.atan2(dirY, dirX);
-    const rad = s.big ? CANNON_BARRAGE_SHELL_R : CANNON_SHOT_SHELL_R;
+    const rad = CANNON_BARRAGE_SHELL_R;
     const len = rad * CANNON_SHELL_LEN_K, hw = rad * CANNON_SHELL_WIDTH_K;
     const back = -len * 0.5, tip = len * 0.5, noseStart = tip - len * CANNON_SHELL_NOSE_FRAC;
     ctx.save();
     ctx.translate(gx, gy - lift);
     ctx.rotate(ang);
-    // 底の曳光の玉
-    ctx.globalAlpha = 0.9; ctx.fillStyle = "#ff9a40";
-    ctx.beginPath(); ctx.arc(back, 0, hw * 0.95, 0, Math.PI * 2); ctx.fill();
+    // 底の小さな光（尾は引かない）
+    ctx.globalAlpha = 0.85; ctx.fillStyle = "#ff9a40";
+    ctx.beginPath(); ctx.arc(back, 0, hw * 0.7, 0, Math.PI * 2); ctx.fill();
     // 胴と尖った頭（1つの形）
     ctx.globalAlpha = 1;
-    ctx.fillStyle = s.big ? "#4c4a3c" : "#6a6450";
+    ctx.fillStyle = "#4c4a3c";
     ctx.beginPath();
     ctx.moveTo(back, -hw);
     ctx.lineTo(noseStart, -hw);
@@ -548,21 +538,77 @@ function drawCannonShellsAir() {
     ctx.lineTo(back, hw);
     ctx.closePath();
     ctx.fill();
-    if (s.big) { ctx.strokeStyle = "#1e1c16"; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.strokeStyle = "#1e1c16"; ctx.lineWidth = 1; ctx.stroke();
     // 銅の帯（底寄り）と、頭の黄の帯（榴弾の印）
     const bandX = back + len * CANNON_SHELL_BAND_FRAC;
     ctx.fillStyle = "#c87840";
     ctx.fillRect(bandX, -hw, Math.max(1, len * 0.09), hw * 2);
-    if (s.big) {
-      ctx.fillStyle = "#e8c050";
-      ctx.fillRect(noseStart - len * 0.07, -hw, len * 0.06, hw * 2);
-    }
+    ctx.fillStyle = "#e8c050";
+    ctx.fillRect(noseStart - len * 0.07, -hw, len * 0.06, hw * 2);
     // 上の縁の光（丸い胴に見せる）
     ctx.globalAlpha = 0.55; ctx.strokeStyle = "#d8d0b0"; ctx.lineWidth = Math.max(0.8, hw * 0.35);
     ctx.beginPath(); ctx.moveTo(back + len * 0.08, -hw * 0.45); ctx.lineTo(noseStart, -hw * 0.45); ctx.stroke();
     ctx.restore();
   }
+  drawCannonMuzzles();
   ctx.restore();
+}
+
+/** 機銃の弾：まっすぐ飛ぶ短い黄白の光の筋（外の橙の光＋白い芯）。全部をまとめて2回の線で描く */
+function drawCannonBullets() {
+  if (cannonBullets.length === 0) return;
+  ctx.lineCap = "round";
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.globalAlpha = pass === 0 ? 0.45 : 1;
+    ctx.strokeStyle = pass === 0 ? "#ffb040" : "#fff6c8";
+    ctx.lineWidth = pass === 0 ? CANNON_GUN_STREAK_W * 2.6 : CANNON_GUN_STREAK_W;
+    ctx.beginPath();
+    for (const s of cannonBullets) {
+      const u = s.t / s.life;
+      const dx = s.tx - s.x0, dy = s.ty - s.y0;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      const x = s.x0 + dx * u, y = s.y0 + dy * u;
+      const k = Math.min(CANNON_GUN_STREAK_LEN, d * u) / d;
+      ctx.moveTo(x - dx * k, y - dy * k);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 砲口の火：撃った竜の砲口に短く出る（機銃は小さな黄の火、砲撃は大きな火と広がる煙の輪） */
+function drawCannonMuzzles() {
+  if (cannonMuzzles.length === 0) return;
+  ctx.globalCompositeOperation = "lighter";
+  for (const m of cannonMuzzles) {
+    const i = m.i;
+    if (boidDead[i]) continue;
+    const f = 1 - m.t / CANNON_MUZZLE_LIFE;
+    const off = CANNON_MUZZLE_OFFSET * boidBodyScale(i) * (m.big ? 1.15 : 1);
+    const mx = px[i] + Math.cos(m.ang) * off, my = py[i] + Math.sin(m.ang) * off;
+    const r = m.big ? 9 : 3.2;
+    ctx.globalAlpha = 0.55 * f; ctx.fillStyle = "#ff9a30";
+    ctx.beginPath(); ctx.arc(mx, my, r * (1.2 + 0.6 * (1 - f)), 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.95 * f; ctx.fillStyle = "#fff2b0";
+    ctx.beginPath(); ctx.arc(mx, my, r * 0.55, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+}
+
+/** 砲塔の向き（竜の体の向きからの角度）。斉射の間は旗へ（はじめの CANNON_AIM_TIME で回る）、機銃を撃った直後は撃った向き、ほかは前。見た目だけ */
+function cannonTurretAim(i, wx, wy, bodyAngle) {
+  const rel = (a) => { let d = a - bodyAngle; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+  if (boidVolleyLeft[i] > 0 || (cannon.flagT > 0 && boidFireSlowT[i] > 0)) {
+    const turn = Math.min(1, cannon.plantedT / CANNON_AIM_TIME);
+    const k = turn * turn * (3 - 2 * turn);
+    // 撃ち終えて動き出す前の間は、残りの足止めの時間で前へ戻す
+    const back = boidVolleyLeft[i] > 0 ? 1 : Math.min(1, boidFireSlowT[i] / CANNON_TURRET_SETTLE);
+    return rel(Math.atan2(cannon.y - wy, cannon.x - wx)) * k * back;
+  }
+  if (boidGunAimT[i] > 0) return rel(boidGunAim[i]);
+  return 0;
 }
 
 // v3.152.0（DT-581 手直し・Shooter「極太レーザーの時みたいな、発射点の丸い部分も欲しい」）: 撃った竜の口元に光の玉を短く出す（見た目だけ）

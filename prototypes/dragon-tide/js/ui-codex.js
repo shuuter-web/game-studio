@@ -1679,10 +1679,10 @@ function codexDragonMainAttackRaw(def) {
                stat: `正面まっすぐ ${TONGUE_RANGE}px ／ ${TONGUE_INTERVAL}秒ごと（跳躍1回に1度）` };
     // v3.8.0
     case "shell":      // v3.104.0（DT-174）
-      return { power: { label: label + "（ふだんの1発）", blast: CANNON_SHOT_DAMAGE },
-               stat: `ふだん：射程 ${CANNON_SHOT_RANGE} ／ ${CANNON_SHOT_INTERVAL}秒ごと ／ 半径${CANNON_SHOT_BLAST_R}pxで爆ぜる ／ ` +
-                     `たたくと旗：${CANNON_BARRAGE_TIME}秒の間、射程${CANNON_BARRAGE_RANGE}の竜が全員で旗へ山なりの砲弾（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px・${CANNON_BARRAGE_INTERVAL}秒ごと） ／ 次の旗まで${CANNON_FLAG_COOLDOWN}秒 ／ ` +
-                     `撃つと反動で${ATTACK_DEFS.cannonshell.recoilDist}px下がり、撃った後${CANNON_FIRE_SLOW_TIME}秒（砲撃中は撃ち続ける間ずっと）速さが${Math.round(CANNON_FIRE_SLOW_MULT * 100)}%に落ちる` };   // DT-714
+      return { power: { label: label + "（機銃の1発）", blast: CANNON_GUN_DAMAGE },
+               stat: `ふだん：機銃 射程 ${CANNON_GUN_RANGE} ／ ${CANNON_GUN_INTERVAL}秒ごとにまっすぐ連発（止まらない・反動なし） ／ ` +
+                     `たたくと旗：射程${CANNON_BARRAGE_RANGE}の竜が全員止まり、${CANNON_AIM_TIME}秒で砲身を旗へ向けてから、端から順に旗へ山なりの砲弾を斉射（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px） ／ ` +
+                     `撃つと反動で${ATTACK_DEFS.cannonshell.recoilDist}px下がる ／ 次の旗まで${CANNON_FLAG_COOLDOWN}秒 ／ 進化すると斉射の間も速さ${Math.round(CANNON_HOLD_MULT_EVOLVED * 100)}%で動ける` };   // DT-714 手直し
     case "mist":       // v3.172.0（DT-290）
       return { power: { label: label + "（霧1つ・刻み1回）", shot: MIST_TICK_DAMAGE },
                stat: `射程 ${MIST_RANGE} ／ ${MIST_INTERVAL}秒ごとに半径${MIST_RADIUS}pxの霧を吐く ／ 霧は${MIST_LIFE}秒残り、${MIST_TICK}秒ごとに中の相手を蝕む（重なると重なった分だけ） ／ ` +
@@ -1746,8 +1746,8 @@ function codexDragonFireRates(def) {
     case "divebomb":  return [every(DIVE_INTERVAL, DIVE_DAMAGE)];
     case "bomb":      return [every(BOMB_INTERVAL, BOMB_DAMAGE)];
     case "tongue":    return [every(TONGUE_INTERVAL, TONGUE_DAMAGE)];
-    case "shell":     return [every(CANNON_SHOT_INTERVAL, CANNON_SHOT_DAMAGE, "ふだん"),
-                              every(CANNON_BARRAGE_INTERVAL, CANNON_BARRAGE_DAMAGE, "砲撃中")];
+    case "shell":     return [every(CANNON_GUN_INTERVAL, CANNON_GUN_DAMAGE, "機銃"),
+                              every(CANNON_FLAG_COOLDOWN, CANNON_BARRAGE_DAMAGE, "斉射（旗ごと）")];
     case "fireball":  return [every(FIREBALL_INTERVAL, FIREBALL_DAMAGE)];
     case "ray":       return [every(RAY_INTERVAL, RAY_DAMAGE)];
     case "homing":    return [every(LASER_INTERVAL, LASER_DAMAGE * LASER_WAYS, `${LASER_WAYS}本`)];   // v3.249.0

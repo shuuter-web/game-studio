@@ -585,10 +585,10 @@ function drawBoids() {
 
   // スプライトがまだ生成されていない場合はフォールバック描画しない（ちらつき防止）
   if (!sprites || sprites.length === 0) return;
-  // DT-663: 砲撃竜の砲塔（いまの段階の絵が砲塔を持つときだけ）。旗を立てて砲撃している間、旗に届く竜は旗へ砲塔を回す。
-  // それ以外は前向き（ふだんの弾は前の扇の中の相手を狙うので）。見た目だけで、ゲームの状態は読むだけ
+  // DT-663: 砲撃竜の砲塔（いまの段階の絵が砲塔を持つときだけ）。DT-714 手直し: 斉射の間は旗へ回し、機銃を撃った直後は撃った向き、
+  // それ以外は前向き（cannonTurretAim）。見た目だけで、ゲームの状態は読むだけ
   const turretArt     = dragonTurretArt(dragonPartsKey(sparkleFlock ? sparkleFlock.look : element), sprites[0].width / DRAGON_SPRITE_LOGICAL);
-  const turretToFlag  = !!turretArt && flockWeapon === "shell" && cannon.flagT > 0;
+  const turretAimOn   = !!turretArt && flockWeapon === "shell";
   // 案帳 DT-659: 双子竜は2列のうち進む向きの右にいる列を鏡写しで描き、小さい翼（絵の右）の側どうしが2列の内側で向き合い、
   // 長い角と大きい翼が外側に来るようにする。列は番号の奇数・偶数で分かれ（dragon-flock.js の twinMode）、ふだんは奇数が右だが、
   // 曲がった後などに2列が入れ替わって飛ぶことがある（約4割）ので、番号ではなくいまの並びで右の列を決める（見た目だけ）
@@ -847,11 +847,10 @@ function drawBoids() {
       }
     }
     if (turretArt && !spSprites) {   // DT-663: 砲塔（胴のきらめきの上）
-      const toFlag = turretToFlag && dist2(wx, wy, cannon.x, cannon.y) <= CANNON_BARRAGE_RANGE * CANNON_BARRAGE_RANGE;
       ctx.globalAlpha = alpha;
       ctx.globalCompositeOperation = "source-over";
       // DT-663 手直し（12/2 Shooter「砲塔が光ってないので車体同様光らせましょう」）: 砲塔にも胴と同じきらめきを、砲塔の絵の面で重ねる
-      drawDragonTurret(ctx, turretArt, toFlag ? Math.atan2(cannon.y - wy, cannon.x - wx) - angle : 0,
+      drawDragonTurret(ctx, turretArt, turretAimOn ? cannonTurretAim(i, wx, wy, angle) : 0,
         sparkle, sparkle ? gemSparkleHeading(angle, wx, wy, i, 0) : 0, sparkle ? alpha * sparkle.gloss : 0);
     }
     ctx.globalAlpha = 1.0;

@@ -793,61 +793,90 @@ function spawnFireballHitFx(x, y, blastR) {
 
 // ---- v3.104.0（案帳 DT-174）: 砲撃竜（旧案名「号令竜」）----
 // 「描く」に「たたく」を足す竜種。線を描かずに画面を1回たたくと、たたいた所に金の旗が立つ。
-// 旗が立っている CANNON_BARRAGE_TIME 秒の間、旗から CANNON_BARRAGE_RANGE 以内の竜は全員、旗へ山なりの砲弾を撃ち込む
-// （着いた所のまわり CANNON_BARRAGE_BLAST_R に爆発）。旗の間も群れは線をなぞり続ける（入力側で線を消さない）。
-// 次に旗を立てられるのは CANNON_FLAG_COOLDOWN 秒後。ふだん（旗の外）は近い相手へ弱い砲弾。
+// 旗から CANNON_BARRAGE_RANGE 以内の竜は全員止まって、旗へ山なりの砲弾を順に撃ち込む（斉射。くわしくは下の DT-714 手直し）
+// （着いた所のまわり CANNON_BARRAGE_BLAST_R に爆発）。線は消さない（入力側）ので、撃ち終えた竜はまた線をなぞる。
+// 次に旗を立てられるのは CANNON_FLAG_COOLDOWN 秒後。ふだん（旗の外）は近い相手へ機銃。
 // 砲弾は「撃った瞬間の狙いの点」へ落ちる（追わない）。動く敵は着くまでに動かれると外れる＝案の弱み。
-const CANNON_SHOT_RANGE        = 150;    // ふだんの砲弾が狙う距離
-// DT-714（12/8 Shooter「連射しすぎなので戦車砲らしく頻度を下げて威力を上げて」）: ふだん・砲撃とも間隔を倍にして一発を重く。
-// ふだんの弾は倍より少し重い 8：撃つたびの反動で外へ押され、撃った後は遅くなるぶん当たる数が減るので（強さの計測で前とほぼ同じになる値）
-const CANNON_SHOT_DAMAGE       = 8;      // ふだんの砲弾は弱め（案の弱み：旗の外では掃討が遅い）。v3.105.0（DT-174 手直し）: 5→3.5。DT-714: 3.5→8
-const CANNON_SHOT_INTERVAL     = 1.6;    // DT-714: 0.8→1.6（威力 3.5→8）
-const CANNON_SHOT_BLAST_R      = 16;
-const CANNON_SHOT_SPEED        = 360;    // ふだんの砲弾は低い弧で速く
-const CANNON_BARRAGE_TIME      = 3.0;    // 旗が立っている秒数
-const CANNON_BARRAGE_RANGE     = 600;    // 竜から旗までがこの距離以内なら撃つ
-// v3.105.0（DT-174 手直し・Shooter「砲弾は弾速ゆっくり目で大きく重い見た目に。連射も抑えめ」）:
-// 0.45秒ごと・威力9 → 0.8秒ごと・威力14（1発を重くして、竜1体の秒間は 20→17.5 と少しだけ下げる）
-const CANNON_BARRAGE_DAMAGE    = 28;     // DT-714: 14→28
-const CANNON_BARRAGE_INTERVAL  = 1.6;     // DT-714: 0.8→1.6（3秒の旗で1体あたり約2発）
+// DT-714 手直し（12/11 Shooter「弱い方の攻撃は主砲ではなく機銃のイメージで。足は止めずに連発。弾道も山なりじゃなく、弾の見た目も変えて」
+// 「動きが遅くなったり反動があるのはタップで撃つ方だけ」）: ふだんの攻撃は機銃。近い相手へまっすぐ速い小さな弾を短い間隔で撃ち続け、足も止めず反動も無い。
+// 弾は「撃った瞬間の狙いの点」へまっすぐ飛び、着いた所の小さな半径に当たる（機銃らしく狙いの点を少しばらつかせる）
+const CANNON_GUN_RANGE         = 150;    // 機銃が狙う距離
+const CANNON_GUN_INTERVAL      = 0.22;   // 撃つ間隔（秒）。前の砲弾 1.6秒ごと・威力8 を、同じくらいの1秒の傷で細かく刻む
+const CANNON_GUN_DAMAGE        = 1.1;    // 1発の威力。止まらず・押されず撃てるぶん当たる数が増えるので、強さの計測（街を囲む輪・薙ぐ線の平均）で前のふだんの砲弾とほぼ同じになる値
+const CANNON_GUN_HIT_R         = 8;      // 着いた所の当たりの半径
+const CANNON_GUN_SPEED         = 640;    // 弾の速さ（まっすぐ・速い）
+const CANNON_GUN_SCATTER       = 7;      // 狙いの点のばらつき（px）。全部が一点に刺さると機銃に見えない
+const CANNON_GUN_AIM_SHOW      = 0.35;   // 撃った後、砲塔が撃った向きを向いたままの秒数（見た目）
+const CANNON_GUN_MAX           = 1600;   // 同時に飛ぶ機銃の弾の上限
+
+// DT-714 手直し（12/11 Shooter「大砲は、全員止まって砲身が目的地を向いてから一斉射撃（同時ではなく短い間隔で順次撃つ）」「リチャージ時間はもっと少なくていい」
+// 「進化したら砲撃中も低速で移動可能に」）: たたくと旗が立ち、旗に届く竜は全員止まって CANNON_AIM_TIME 秒で砲塔を旗へ回し、
+// 群れの端から端へ CANNON_VOLLEY_SPAN 秒かけて1匹ずつ順に重い砲弾を撃つ（斉射）。撃ち終えた竜は CANNON_POST_HOLD 秒で動き出す。
+// 撃つ順は、群れの重心から旗への向きに直角な軸の上の並び（片側から順に撃つ波に見える）。
+// 進化（Lv10 の形を選んだ後）は止まらず、CANNON_HOLD_MULT_EVOLVED の速さで動きながら撃てる。反動は砲撃の砲弾だけ
+const CANNON_BARRAGE_RANGE     = 600;    // 竜から旗までがこの距離以内なら斉射に加わる
+const CANNON_AIM_TIME          = 0.5;    // 止まって砲塔を旗へ回す秒数（ここから斉射が始まる）
+const CANNON_VOLLEY_SPAN       = 0.7;    // 斉射の最初の竜から最後の竜までの秒数（群れが少ないときは下の間隔で詰める）
+const CANNON_VOLLEY_GAP_MAX    = 0.09;   // 隣の順の竜との間隔の上限（数匹の群れでも「順に撃つ」と読める間）
+const CANNON_SALVO_RELOAD      = 0.6;    // 2回以上撃つ形（連砲系）で、斉射が終わってから次の斉射の始まりまで
+const CANNON_POST_HOLD         = 0.35;   // 最後の1発を撃ってから動き出すまで（反動が収まる間）
+const CANNON_FLAG_LINGER       = 1.2;    // 最後の1発から旗が消えるまで（遠い竜の砲弾が落ちきる間）
+const CANNON_HOLD_MULT_BASE    = 0;      // 斉射の間の望む速さの倍率（進化前＝止まる）
+const CANNON_HOLD_MULT_EVOLVED = 0.3;    // 進化後は低速で動ける
+// 前は 3秒の旗で 1.6秒ごとに威力28（1匹 約2発）を 8秒ごと。斉射1回で1発にしたので一発を重く、立て直しを短く
+const CANNON_BARRAGE_DAMAGE    = 40;
 const CANNON_BARRAGE_BLAST_R   = 40;
 const CANNON_BARRAGE_SPREAD    = 22;     // 旗のまわりに散る半径（全部が一点に落ちると爆発の輪が重なって読めない）
 const CANNON_BARRAGE_SPEED     = 250;    // 地面に沿った速さ（600px は 2.4 秒）。v3.105.0: 430→250（ゆっくり重く落ちる）
 const CANNON_ARC_HEIGHT_K      = 0.4;    // 山なりの高さ＝飛ぶ距離 × これ（見た目だけ）。v3.105.0: 遅くした分、高く上げて重さを出す
 const CANNON_ARC_HEIGHT_MAX    = 200;
 
-const CANNON_FLAG_COOLDOWN     = 8.0;    // 旗を立ててから次に立てられるまで
-// DT-714（12/8 Shooter「砲弾発射中は移動速度を落として」）: 撃った竜はしばらく望む速さを落とす（重い砲を撃つ間は足が止まる）。
-// 旗の砲撃中は次の1発までずっと落としたまま（撃ち続けている間＝発射中）。反動は攻撃の定義（ATTACK_DEFS.cannonshell.recoilDist）
-const CANNON_FIRE_SLOW_TIME    = 0.8;    // ふだんの1発を撃ってから遅いままの秒数
-const CANNON_FIRE_SLOW_MULT    = 0.45;   // 遅い間の望む速さの倍率
+const CANNON_FLAG_COOLDOWN     = 5.0;    // 旗を立ててから次に立てられるまで。DT-714 手直し: 8→5（Shooter「リチャージ時間はもっと少なくていい」）
 
 const CANNON_SHELL_MAX         = 900;
-// 進化の形ごとの砲撃の性質（爆発の広さ・散らばり・続く秒数・次の旗まで）。A＝攻城系、B＝連砲系
+// 進化の形ごとの砲撃の性質（爆発の広さ・散らばり・斉射の回数・次の旗まで）。A＝攻城系、B＝連砲系。
+// DT-714 手直し: 「砲撃が続く秒数」は「斉射の回数」（salvos）になった
 const CANNON_FORMS = {
-  base: { blast: 1,   spread: 1,   time: 1,     cooldown: 1 },
-  A:    { blast: 1.3, spread: 1,   time: 1,     cooldown: 1 },
-  A1:   { blast: 1.6, spread: 0.8, time: 1,     cooldown: 1 },
-  A2:   { blast: 1.2, spread: 3.2, time: 1,     cooldown: 1 },
-  B:    { blast: 1,   spread: 1,   time: 4 / 3, cooldown: 0.75 },
-  B1:   { blast: 1,   spread: 1,   time: 4 / 3, cooldown: 0.65 },
-  B2:   { blast: 1,   spread: 1,   time: 5 / 3, cooldown: 0.75 },
+  base: { blast: 1,   spread: 1,   salvos: 1, cooldown: 1 },
+  A:    { blast: 1.3, spread: 1,   salvos: 1, cooldown: 1 },
+  A1:   { blast: 1.6, spread: 0.8, salvos: 1, cooldown: 1 },
+  A2:   { blast: 1.2, spread: 3.2, salvos: 1, cooldown: 1 },
+  B:    { blast: 1,   spread: 1,   salvos: 2, cooldown: 0.75 },
+  B1:   { blast: 1,   spread: 1,   salvos: 2, cooldown: 0.65 },
+  B2:   { blast: 1,   spread: 1,   salvos: 3, cooldown: 0.75 },
 };
 function cannonForm() {
   const br = (runSpeciesBranch && runSpeciesBranch.cannon) || {};
   return CANNON_FORMS[br.t20] || CANNON_FORMS[br.t10] || CANNON_FORMS.base;
 }
+/** 進化した（Lv10 の形を選んだ）砲撃竜は斉射の間も低速で動ける */
+function cannonHoldSpeedMult() {
+  const br = (runSpeciesBranch && runSpeciesBranch.cannon) || {};
+  return br.t10 ? CANNON_HOLD_MULT_EVOLVED : CANNON_HOLD_MULT_BASE;
+}
 // gaugeSpan: 砲撃が終わった時点の残り待ち時間。ゲージは砲撃が終わってから空の状態で出し始める（v3.105.0・Shooter指示）
 const cannon = { flagT: 0, cooldown: 0, x: 0, y: 0, plantedT: 0, deniedT: 0, deniedX: 0, deniedY: 0, gaugeSpan: 0 };
-const cannonShells = [];   // { x0, y0, tx, ty, t, life, h, dmg, r, big }
-const cannonBlasts = [];   // 見た目だけ：着弾の輪 { x, y, r, t, big }
-const CANNON_BLAST_FX_LIFE = 0.3;
-const CANNON_BLAST_FX_MAX  = 240;
+const cannonShells  = [];   // 砲撃の砲弾 { x0, y0, tx, ty, t, life, h, dmg, r, big }
+const cannonBullets = [];   // 機銃の弾 { x0, y0, tx, ty, t, life, dmg }（まっすぐ）
+const cannonBlasts  = [];   // 見た目だけ：着弾の輪 { x, y, r, t, big }
+const cannonMuzzles = [];   // 見た目だけ：砲口の火 { i, ang, t, big }
+const CANNON_BLAST_FX_LIFE  = 0.3;
+const CANNON_BLAST_FX_MAX   = 240;
+const CANNON_MUZZLE_LIFE    = 0.12;
+const CANNON_MUZZLE_MAX     = 300;
+// DT-714 手直し: 斉射の残りの発数（initBoids で確保）。0 でなければ止まって旗へ砲塔を向けている
+let boidVolleyLeft = null;
+// 機銃を撃った向きと、その向きを砲塔が向いている残り秒数（見た目。initBoids で確保）
+let boidGunAim = null, boidGunAimT = null;
 function clearCannon() {
   cannon.flagT = 0; cannon.cooldown = 0; cannon.plantedT = 0; cannon.deniedT = 0; cannon.gaugeSpan = 0;
   cannonShells.length = 0;
+  cannonBullets.length = 0;
   cannonBlasts.length = 0;
+  cannonMuzzles.length = 0;
   if (boidFireSlowT) boidFireSlowT.fill(0);   // DT-714
+  if (boidVolleyLeft) boidVolleyLeft.fill(0);
+  if (boidGunAimT) boidGunAimT.fill(0);
   tapPending = null;
   if (inputMode === "TAP_PENDING") inputMode = "NONE";
 }
@@ -860,19 +889,52 @@ function cannonPlantFlag(wx, wy) {
   }
   const form = cannonForm();
   cannon.x = wx; cannon.y = wy;
-  cannon.flagT = CANNON_BARRAGE_TIME * form.time * Math.sqrt(effWeaponRangeMult("shell"));
   cannon.cooldown = CANNON_FLAG_COOLDOWN * form.cooldown;
   cannon.plantedT = 0;
-  // 一斉に撃つと1拍に揃って塊に見えるので、最初の1発は竜ごとに少しずらす（落ちる位置と同じくゲーム状態なので random()）
-  for (let i = 0; i < N; i++) boidFireTimer[i] = random() * CANNON_BARRAGE_INTERVAL;
+  // 斉射に加わる竜（旗に届く竜）を、重心→旗に直角な軸の上で並べ、片側から順に撃つ時刻を決める
+  const reach = CANNON_BARRAGE_RANGE * effWeaponRangeMult("shell");
+  const reach2 = reach * reach;
+  const c = calcFriendlyCentroid();
+  const toFlag = Math.atan2(wy - c.y, wx - c.x);
+  const ax = -Math.sin(toFlag), ay = Math.cos(toFlag);
+  const order = [];
+  for (let i = 0; i < N; i++) {
+    boidVolleyLeft[i] = 0;
+    if (!boidCanAttack(i) || boidSpecial[i] === SPECIAL_HEAVY) continue;
+    if (dist2(px[i], py[i], wx, wy) > reach2) continue;
+    order.push(i);
+  }
+  order.sort((p, q) => (px[p] * ax + py[p] * ay) - (px[q] * ax + py[q] * ay) || p - q);
+  const n = order.length;
+  const gap = n > 1 ? Math.min(CANNON_VOLLEY_GAP_MAX, CANNON_VOLLEY_SPAN / (n - 1)) : 0;
+  const span = gap * Math.max(0, n - 1);
+  const salvoStep = span + CANNON_SALVO_RELOAD * effFireIntervalMult("shell");
+  for (let k = 0; k < n; k++) {
+    const i = order[k];
+    boidVolleyLeft[i] = form.salvos;
+    boidFireTimer[i] = CANNON_AIM_TIME + gap * k;
+    boidFireSlowT[i] = boidFireTimer[i] + salvoStep * (form.salvos - 1) + CANNON_POST_HOLD;
+  }
+  cannon.salvoStep = salvoStep;
+  cannon.flagT = CANNON_AIM_TIME + span + salvoStep * (form.salvos - 1) + CANNON_FLAG_LINGER;
   hapticPulse(30);
 }
-function launchCannonShell(x0, y0, tx, ty, speed, dmg, r, big) {
+function launchCannonShell(x0, y0, tx, ty, speed, dmg, r) {
   if (cannonShells.length >= CANNON_SHELL_MAX) return false;
   const d = Math.sqrt(dist2(x0, y0, tx, ty));
   cannonShells.push({ x0, y0, tx, ty, t: 0, life: Math.max(0.12, d / speed),
-                      h: big ? Math.min(CANNON_ARC_HEIGHT_MAX, d * CANNON_ARC_HEIGHT_K) : d * 0.12, dmg: dmg * soulHitScale, r, big });   // DT-673: 魂の砲弾は撃った時に弱める
+                      h: Math.min(CANNON_ARC_HEIGHT_MAX, d * CANNON_ARC_HEIGHT_K), dmg: dmg * soulHitScale, r, big: true });   // DT-673: 魂の砲弾は撃った時に弱める
   return true;
+}
+function launchCannonBullet(x0, y0, tx, ty, dmg) {
+  if (cannonBullets.length >= CANNON_GUN_MAX) return false;
+  const d = Math.sqrt(dist2(x0, y0, tx, ty));
+  cannonBullets.push({ x0, y0, tx, ty, t: 0, life: Math.max(0.04, d / CANNON_GUN_SPEED), dmg: dmg * soulHitScale });   // DT-673
+  return true;
+}
+function pushCannonMuzzle(i, ang, big) {
+  if (cannonMuzzles.length >= CANNON_MUZZLE_MAX) cannonMuzzles.shift();
+  cannonMuzzles.push({ i, ang, t: 0, big });
 }
 function updateCannonAttacks(dt) {
   if (cannon.cooldown > 0) cannon.cooldown = Math.max(0, cannon.cooldown - dt);
@@ -881,58 +943,76 @@ function updateCannonAttacks(dt) {
     if (cannon.flagT === 0) cannon.gaugeSpan = cannon.cooldown;   // 砲撃が終わった：ここから溜まるゲージを出す
   }
   cannon.plantedT += dt;
-  const barrage = cannon.flagT > 0;
   const form    = cannonForm();
   const dmgMult = effWeaponDmgMult("shell");
   const rate    = effFireIntervalMult("shell");
-  const range   = CANNON_SHOT_RANGE * effWeaponRangeMult("shell");
+  const range   = CANNON_GUN_RANGE * effWeaponRangeMult("shell");
   const targets = attackTargets();
-  const reach2  = CANNON_BARRAGE_RANGE * CANNON_BARRAGE_RANGE;
   for (let i = 0; i < N; i++) {
-    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
+    if (boidGunAimT[i] > 0) boidGunAimT[i] = Math.max(0, boidGunAimT[i] - dt);
+    if (!boidCanAttack(i)) { boidVolleyLeft[i] = 0; continue; }   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     if (boidFireSlowT[i] > 0) boidFireSlowT[i] = Math.max(0, boidFireSlowT[i] - dt);
     boidFireTimer[i] -= dt;
-    if (boidFireTimer[i] > 0) continue;
-    if (barrage && dist2(px[i], py[i], cannon.x, cannon.y) <= reach2) {
-      // 旗へ。旗のまわりに少し散らして落とす
+    if (boidVolleyLeft[i] > 0) {
+      // 斉射：止まって旗へ砲塔を向け、自分の順が来たら1発
+      if (boidFireTimer[i] > 0) continue;
       const a = random() * Math.PI * 2, rr = Math.sqrt(random()) * CANNON_BARRAGE_SPREAD * form.spread;
-      if (!launchCannonShell(px[i], py[i], cannon.x + Math.cos(a) * rr, cannon.y + Math.sin(a) * rr,
-                             CANNON_BARRAGE_SPEED, CANNON_BARRAGE_DAMAGE * dmgMult, CANNON_BARRAGE_BLAST_R * form.blast, true)) continue;
-      boidFireTimer[i] = CANNON_BARRAGE_INTERVAL * rate;
-      boidFireSlowT[i] = CANNON_BARRAGE_INTERVAL * rate + CANNON_FIRE_SLOW_TIME;   // DT-714: 次の1発まで遅いまま
-      applyFireKick(i, Math.atan2(cannon.y - py[i], cannon.x - px[i]));
+      const ang = Math.atan2(cannon.y - py[i], cannon.x - px[i]);
+      launchCannonShell(px[i], py[i], cannon.x + Math.cos(a) * rr, cannon.y + Math.sin(a) * rr,
+                        CANNON_BARRAGE_SPEED, CANNON_BARRAGE_DAMAGE * dmgMult, CANNON_BARRAGE_BLAST_R * form.blast);
+      boidVolleyLeft[i]--;
+      boidFireTimer[i] = boidVolleyLeft[i] > 0 ? cannon.salvoStep : CANNON_GUN_INTERVAL * rate;
+      applyFireKick(i, ang);   // 反動は砲撃の砲弾だけ（DT-714 手直し）
+      pushCannonMuzzle(i, ang, true);
       continue;
     }
+    if (boidFireTimer[i] > 0) continue;
+    // 機銃：止まらず・反動なしで、近い相手へまっすぐ連発
     const tg = findNearestAimTarget(px[i], py[i], range, targets, i, breathArcHalf());
     if (!tg) continue;   // 空振りしない
     const t = aimTargetPos(tg);
-    if (!launchCannonShell(px[i], py[i], t.wx, t.wy, CANNON_SHOT_SPEED, CANNON_SHOT_DAMAGE * dmgMult, CANNON_SHOT_BLAST_R, false)) continue;
-    boidFireTimer[i] = CANNON_SHOT_INTERVAL * rate;
-    boidFireSlowT[i] = CANNON_FIRE_SLOW_TIME;   // DT-714
-    applyFireKick(i, Math.atan2(t.wy - py[i], t.wx - px[i]));
+    const sa = random() * Math.PI * 2, sr = random() * CANNON_GUN_SCATTER;
+    if (!launchCannonBullet(px[i], py[i], t.wx + Math.cos(sa) * sr, t.wy + Math.sin(sa) * sr, CANNON_GUN_DAMAGE * dmgMult)) continue;
+    boidFireTimer[i] = CANNON_GUN_INTERVAL * rate;
+    const ang = Math.atan2(t.wy - py[i], t.wx - px[i]);
+    boidGunAim[i] = ang; boidGunAimT[i] = CANNON_GUN_AIM_SHOW;
+    pushCannonMuzzle(i, ang, false);
   }
 }
-/** 飛んでいる砲弾。着いたら爆ぜる。竜種が変わっても落ちきらせるので毎フレーム呼ぶ */
+/** 飛んでいる砲弾・機銃の弾。着いたら当てる。竜種が変わっても落ちきらせるので毎フレーム呼ぶ */
 function updateCannonShells(dt) {
   if (cannon.deniedT > 0) cannon.deniedT = Math.max(0, cannon.deniedT - dt);
   let b = 0;
   for (const fx of cannonBlasts) { fx.t += dt; if (fx.t < CANNON_BLAST_FX_LIFE) cannonBlasts[b++] = fx; }
   cannonBlasts.length = b;
-  if (cannonShells.length === 0) return;
+  b = 0;
+  for (const fx of cannonMuzzles) { fx.t += dt; if (fx.t < CANNON_MUZZLE_LIFE) cannonMuzzles[b++] = fx; }
+  cannonMuzzles.length = b;
+  if (cannonShells.length === 0 && cannonBullets.length === 0) return;
   const targets = attackTargets(ATTACK_DEFS.cannonshell);
   let w = 0;
+  for (let n = 0; n < cannonBullets.length; n++) {
+    const s = cannonBullets[n];
+    s.t += dt;
+    if (s.t < s.life) { cannonBullets[w++] = s; continue; }
+    hitInRadius(s.tx, s.ty, CANNON_GUN_HIT_R, { blast: s.dmg }, targets);
+  }
+  cannonBullets.length = w;
+  w = 0;
+  let landed = false;
   for (let n = 0; n < cannonShells.length; n++) {
     const s = cannonShells[n];
     s.t += dt;
     if (s.t < s.life) { cannonShells[w++] = s; continue; }
     hitInRadius(s.tx, s.ty, s.r, { blast: s.dmg }, targets);
+    landed = true;
     // 着弾の印は軽い自前の輪（fallFx の輪は土煙つきで太く、砲撃の数百発に使うと画面が埋まる）
-    if (cannonBlasts.length < CANNON_BLAST_FX_MAX) cannonBlasts.push({ x: s.tx, y: s.ty, r: s.r, t: 0, big: s.big });
-    if (s.big && fxRandom() < 0.3) spawnHitParticles(s.tx, s.ty);
+    if (cannonBlasts.length < CANNON_BLAST_FX_MAX) cannonBlasts.push({ x: s.tx, y: s.ty, r: s.r, t: 0, big: true });
+    if (fxRandom() < 0.3) spawnHitParticles(s.tx, s.ty);
   }
   cannonShells.length = w;
-  if (w > 0 && cannon.flagT > 0) triggerShake(0.25, 0.03);
+  if (landed) triggerShake(0.25, 0.03);
 }
 
 // ---- v3.150.0（案帳 DT-581）: 光線竜 ----
