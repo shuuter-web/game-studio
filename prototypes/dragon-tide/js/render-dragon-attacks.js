@@ -432,7 +432,8 @@ const CANNON_SHELL_BAND_FRAC   = 0.16;   // 底から銅の帯までの割合
 // DT-714 手直し（Shooter「弾の見た目も変えて」）: 機銃の弾は、砲弾（暗い鋼の細長い弾が山なり）と見分けがつくよう、
 // まっすぐ飛ぶ短い黄白の光の筋（曳光弾）にする。撃つ竜の砲口には小さな火（砲撃は大きな火と煙の輪）
 const CANNON_GUN_STREAK_LEN    = 10;     // 機銃の弾の光の筋の長さ（px）
-const CANNON_GUN_STREAK_W      = 1.6;    // 筋の芯の太さ（px）
+const CANNON_GUN_STREAK_W      = 0.8;    // 筋の芯の太さ（px）。DT-714 手直し2: 1.6→0.8（Shooter「機銃の弾はもっと細く」）
+const CANNON_GUN_GLOW_K        = 2.2;    // まわりの淡い光の太さ＝芯 × これ（2.6→2.2。細い筋に見えるように光も絞る）
 const CANNON_MUZZLE_OFFSET     = 13;     // 体の中心から砲口までのおおよその距離（px）
 const CANNON_TURRET_SETTLE     = 0.35;   // 斉射が終わって砲塔が前へ戻り始めるまでの見た目の間（CANNON_POST_HOLD の中）
 
@@ -561,7 +562,7 @@ function drawCannonBullets() {
   for (let pass = 0; pass < 2; pass++) {
     ctx.globalAlpha = pass === 0 ? 0.45 : 1;
     ctx.strokeStyle = pass === 0 ? "#ffb040" : "#fff6c8";
-    ctx.lineWidth = pass === 0 ? CANNON_GUN_STREAK_W * 2.6 : CANNON_GUN_STREAK_W;
+    ctx.lineWidth = pass === 0 ? CANNON_GUN_STREAK_W * CANNON_GUN_GLOW_K : CANNON_GUN_STREAK_W;
     ctx.beginPath();
     for (const s of cannonBullets) {
       const u = s.t / s.life;

@@ -144,6 +144,9 @@ function initBoids() {
   boidVolleyLeft        = new Uint8Array(MAX_BOIDS);     // DT-714 手直し: 砲撃竜の斉射の残りの発数
   boidGunAim            = new Float32Array(MAX_BOIDS);   // DT-714 手直し: 砲撃竜の機銃を撃った向き（砲塔の絵）
   boidGunAimT           = new Float32Array(MAX_BOIDS);
+  boidLineX             = new Float32Array(MAX_BOIDS);   // DT-714 手直し2: 砲撃竜の砲列の持ち場
+  boidLineY             = new Float32Array(MAX_BOIDS);
+  boidLineOn            = new Uint8Array(MAX_BOIDS);
   // 尻尾角度履歴リングバッファ（TAIL_SEGS個前までの進行角度）
   boidAngleHistory      = new Float32Array(MAX_BOIDS * TAIL_SEGS);
 
@@ -517,6 +520,7 @@ function spawnBoidAtEgg(wx, wy) {
   boidFireSlowT[idx]        = 0;   // DT-714: 前の竜の足止めを引き継がない
   boidVolleyLeft[idx]       = 0;   // DT-714 手直し: 前の竜の斉射を引き継がない
   boidGunAimT[idx]          = 0;
+  boidLineOn[idx]           = 0;   // DT-714 手直し2: 前の竜の砲列の持ち場を引き継がない
   boidGiant[idx]            = 0;   // v3.49.0: 前に巨竜だった枠を引き継がない
   // 変更2: ダウン/復帰モデル配列の初期化（NaN/未定義防止）
   boidDowned[idx]      = 0;
@@ -1375,6 +1379,16 @@ function simStep(dt) {
     // DT-714 手直し（12/11 Shooter「全員止まって砲身が目的地を向いてから一斉射撃」）: 砲撃竜は斉射の間（旗を立ててから自分の最後の1発の後まで）止まる。
     // 下限も含めて落とす。進化後は低速で動ける。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
     if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= cannonHoldMult;
+    // DT-714 手直し2（Shooter「少し竜同士で間隔をとって、かっこよく砲列を整えて」）: 砲列の持ち場がある竜は、
+    // 持ち場へは下で位置ごと滑らせ、体は持ち場へ・着いたら旗へ向ける（速さ 0 だと向きが消えるので、わずかな速さで向きだけ保つ）
+    const lined = cannonSlowOn && boidFireSlowT[i] > 0 && boidLineOn[i] === 1;
+    let lineDx = 0, lineDy = 0;
+    if (lined) {
+      lineDx = boidLineX[i] - xi; lineDy = boidLineY[i] - yi;
+      const far = lineDx * lineDx + lineDy * lineDy > CANNON_LINE_FACE_DIST * CANNON_LINE_FACE_DIST;
+      desiredAngle = far ? Math.atan2(lineDy, lineDx) : Math.atan2(cannon.y - yi, cannon.x - xi);
+      desiredSpeed = CANNON_LINE_CREEP;
+    }
 
     // 旋回制限: 1ステップで turnRate*dt ラジアンまでしか向きを変えられない
     // （滞空中は turnLimI=0 ＝ 向きが固定される＝弾道飛行）
@@ -1403,6 +1417,13 @@ function simStep(dt) {
     // v3.16.0: 強風も同じく位置にだけ足す（操舵の速度を汚さない）
     let nx = xi + (nvx + boidKickX[i] + tierRush.windX) * dt;
     let ny = yi + (nvy + boidKickY[i] + tierRush.windY) * dt;
+    if (lined) {   // DT-714 手直し2: 持ち場へ滑る（反動で下がっても戻る）
+      const d = Math.sqrt(lineDx * lineDx + lineDy * lineDy);
+      if (d > 0.01) {
+        const step = Math.min(d, Math.min(CANNON_LINE_GLIDE, d * CANNON_LINE_GAIN) * dt);
+        nx += lineDx / d * step; ny += lineDy / d * step;
+      }
+    }
     const kickDecay = Math.exp(-KICK_DECAY_PER_SEC * dt);
     boidKickX[i] *= kickDecay;
     boidKickY[i] *= kickDecay;
