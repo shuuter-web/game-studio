@@ -1681,7 +1681,7 @@ function codexDragonMainAttackRaw(def) {
     case "shell":      // v3.104.0（DT-174）
       return { power: { label: label + "（機銃の1発）", blast: CANNON_GUN_DAMAGE },
                stat: `ふだん：機銃 射程 ${CANNON_GUN_RANGE} ／ ${CANNON_GUN_INTERVAL}秒ごとにまっすぐ連発（止まらない・反動なし） ／ ` +
-                     `たたくと旗：射程${CANNON_BARRAGE_RANGE}の竜が間隔をあけた砲列に並んで止まり、${CANNON_AIM_TIME}秒で砲身を旗へ向けてから、列の端から順に旗へ山なりの砲弾を斉射（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px） ／ ` +
+                     `たたくと旗：射程${CANNON_BARRAGE_RANGE}の竜が全員止まって少し間隔をとり、${CANNON_AIM_TIME}秒で砲身を旗へ向けてから、端から順に旗へ山なりの砲弾を斉射（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px） ／ ` +
                      `撃つと反動で${ATTACK_DEFS.cannonshell.recoilDist}px下がる ／ 次の旗まで${CANNON_FLAG_COOLDOWN}秒 ／ 進化すると斉射の間も速さ${Math.round(CANNON_HOLD_MULT_EVOLVED * 100)}%で動ける` };   // DT-714 手直し
     case "mist":       // v3.172.0（DT-290）
       return { power: { label: label + "（霧1つ・刻み1回）", shot: MIST_TICK_DAMAGE },

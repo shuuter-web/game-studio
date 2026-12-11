@@ -144,9 +144,6 @@ function initBoids() {
   boidVolleyLeft        = new Uint8Array(MAX_BOIDS);     // DT-714 手直し: 砲撃竜の斉射の残りの発数
   boidGunAim            = new Float32Array(MAX_BOIDS);   // DT-714 手直し: 砲撃竜の機銃を撃った向き（砲塔の絵）
   boidGunAimT           = new Float32Array(MAX_BOIDS);
-  boidLineX             = new Float32Array(MAX_BOIDS);   // DT-714 手直し2: 砲撃竜の砲列の持ち場
-  boidLineY             = new Float32Array(MAX_BOIDS);
-  boidLineOn            = new Uint8Array(MAX_BOIDS);
   // 尻尾角度履歴リングバッファ（TAIL_SEGS個前までの進行角度）
   boidAngleHistory      = new Float32Array(MAX_BOIDS * TAIL_SEGS);
 
@@ -520,7 +517,6 @@ function spawnBoidAtEgg(wx, wy) {
   boidFireSlowT[idx]        = 0;   // DT-714: 前の竜の足止めを引き継がない
   boidVolleyLeft[idx]       = 0;   // DT-714 手直し: 前の竜の斉射を引き継がない
   boidGunAimT[idx]          = 0;
-  boidLineOn[idx]           = 0;   // DT-714 手直し2: 前の竜の砲列の持ち場を引き継がない
   boidGiant[idx]            = 0;   // v3.49.0: 前に巨竜だった枠を引き継がない
   // 変更2: ダウン/復帰モデル配列の初期化（NaN/未定義防止）
   boidDowned[idx]      = 0;
@@ -1098,6 +1094,7 @@ function simStep(dt) {
   const hopPer   = prof.hopPeriod;
   const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の斉射の足止め
   const cannonHoldMult = cannonSlowOn ? cannonHoldSpeedMult() : 1;   // DT-714 手直し: 進化前は止まる・進化後は低速
+  const cannonSpreadOn = cannonSlowOn && cannonHoldMult === 0;   // DT-714 手直し3: 止まる間（進化前）だけ少し間隔をとる
 
   // v0.37.1: 弧長トレース中は、竜は操縦点ではなく**線上の隊列スロット**を追う。
   // これで線の形がそのまま群れの軌跡になる（操縦点だけを追うと角の内側を突っ切る）。
@@ -1176,6 +1173,10 @@ function simStep(dt) {
     const wCohI   = isVan ? 0 : wCoh;
 
     let sepX = 0, sepY = 0;
+    // DT-714 手直し3: 砲撃竜が斉射で止まっている間だけ、少し外まで仲間から離れる（下で位置に足す）
+    const cannonHeld = cannonSpreadOn && boidFireSlowT[i] > 0;
+    const spreadR2 = cannonHeld ? sep2 * CANNON_SPREAD_RADIUS_K * CANNON_SPREAD_RADIUS_K : 0;
+    let spreadX = 0, spreadY = 0;
     let aliX = 0, aliY = 0;
     let cohX = 0, cohY = 0;
     let nAli = 0, nCoh = 0, nSep = 0;
@@ -1202,6 +1203,10 @@ function simStep(dt) {
         sepX += dx * invD;
         sepY += dy * invD;
         nSep++;
+      }
+      if (d2 < spreadR2) {   // 近いほど強く（間隔に届いたら 0）
+        const d = Math.sqrt(d2), w = 1 - d / Math.sqrt(spreadR2);
+        spreadX += dx / d * w; spreadY += dy / d * w;
       }
       if (twinMode && ((i ^ j) & 1)) continue;   // v3.36.0: 双子竜は整列・結合を同じ列の竜どうしだけで（列ごとに群れが1つずつ）
       aliX += vx[j]; aliY += vy[j]; nAli++;
@@ -1379,16 +1384,6 @@ function simStep(dt) {
     // DT-714 手直し（12/11 Shooter「全員止まって砲身が目的地を向いてから一斉射撃」）: 砲撃竜は斉射の間（旗を立ててから自分の最後の1発の後まで）止まる。
     // 下限も含めて落とす。進化後は低速で動ける。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
     if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= cannonHoldMult;
-    // DT-714 手直し2（Shooter「少し竜同士で間隔をとって、かっこよく砲列を整えて」）: 砲列の持ち場がある竜は、
-    // 持ち場へは下で位置ごと滑らせ、体は持ち場へ・着いたら旗へ向ける（速さ 0 だと向きが消えるので、わずかな速さで向きだけ保つ）
-    const lined = cannonSlowOn && boidFireSlowT[i] > 0 && boidLineOn[i] === 1;
-    let lineDx = 0, lineDy = 0;
-    if (lined) {
-      lineDx = boidLineX[i] - xi; lineDy = boidLineY[i] - yi;
-      const far = lineDx * lineDx + lineDy * lineDy > CANNON_LINE_FACE_DIST * CANNON_LINE_FACE_DIST;
-      desiredAngle = far ? Math.atan2(lineDy, lineDx) : Math.atan2(cannon.y - yi, cannon.x - xi);
-      desiredSpeed = CANNON_LINE_CREEP;
-    }
 
     // 旋回制限: 1ステップで turnRate*dt ラジアンまでしか向きを変えられない
     // （滞空中は turnLimI=0 ＝ 向きが固定される＝弾道飛行）
@@ -1417,12 +1412,27 @@ function simStep(dt) {
     // v3.16.0: 強風も同じく位置にだけ足す（操舵の速度を汚さない）
     let nx = xi + (nvx + boidKickX[i] + tierRush.windX) * dt;
     let ny = yi + (nvy + boidKickY[i] + tierRush.windY) * dt;
-    if (lined) {   // DT-714 手直し2: 持ち場へ滑る（反動で下がっても戻る）
-      const d = Math.sqrt(lineDx * lineDx + lineDy * lineDy);
-      if (d > 0.01) {
-        const step = Math.min(d, Math.min(CANNON_LINE_GLIDE, d * CANNON_LINE_GAIN) * dt);
-        nx += lineDx / d * step; ny += lineDy / d * step;
+    if (cannonHeld && (spreadX !== 0 || spreadY !== 0)) {
+      // DT-714 手直し3: 旗へ近づく成分を捨ててから、上限の速さで位置に足す（何匹いても旗より前へ押し出さない）
+      const fdx = cannon.x - xi, fdy = cannon.y - yi;
+      const fd = Math.sqrt(fdx * fdx + fdy * fdy);
+      if (fd > 0.01) {
+        const fwd = (spreadX * fdx + spreadY * fdy) / fd;
+        if (fwd > 0) { spreadX -= fdx / fd * fwd; spreadY -= fdy / fd * fwd; }
       }
+      const m = Math.sqrt(spreadX * spreadX + spreadY * spreadY);
+      if (m > 0.0001) {
+        const v = Math.min(1, m) * CANNON_SPREAD_SPEED * dt;
+        nx += spreadX / m * v; ny += spreadY / m * v;
+      }
+    }
+    if (cannonHeld) {
+      // DT-714 手直し3（Shooter「数が増えると必ず射撃ターゲットより前まで並ぶのが事故」）: 止まっている間は、
+      // 旗の手前 CANNON_HOLD_FLAG_GAP の線より前へ進む分（止まりきるまでの惰性も）を捨てる。はじめから線より前にいた竜はそこから進まない
+      const lineAt = (cannon.x - xi) * cannon.fwdX + (cannon.y - yi) * cannon.fwdY - CANNON_HOLD_FLAG_GAP;   // 線までの残り（負＝越えている）
+      const adv = (nx - xi) * cannon.fwdX + (ny - yi) * cannon.fwdY;
+      const over = adv - Math.max(0, lineAt);
+      if (over > 0) { nx -= cannon.fwdX * over; ny -= cannon.fwdY * over; }
     }
     const kickDecay = Math.exp(-KICK_DECAY_PER_SEC * dt);
     boidKickX[i] *= kickDecay;

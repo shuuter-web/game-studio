@@ -815,7 +815,7 @@ const CANNON_GUN_MAX           = 1600;   // 同時に飛ぶ機銃の弾の上限
 // 撃つ順は、群れの重心から旗への向きに直角な軸の上の並び（片側から順に撃つ波に見える）。
 // 進化（Lv10 の形を選んだ後）は止まらず、CANNON_HOLD_MULT_EVOLVED の速さで動きながら撃てる。反動は砲撃の砲弾だけ
 const CANNON_BARRAGE_RANGE     = 600;    // 竜から旗までがこの距離以内なら斉射に加わる
-const CANNON_AIM_TIME          = 0.9;    // 止まって砲塔を旗へ回す秒数（ここから斉射が始まる）。DT-714 手直し2: 0.5→0.9（砲列に並び直す間）
+const CANNON_AIM_TIME          = 0.5;    // 止まって砲塔を旗へ回す秒数（ここから斉射が始まる）
 const CANNON_VOLLEY_SPAN       = 0.7;    // 斉射の最初の竜から最後の竜までの秒数（群れが少ないときは下の間隔で詰める）
 const CANNON_VOLLEY_GAP_MAX    = 0.09;   // 隣の順の竜との間隔の上限（数匹の群れでも「順に撃つ」と読める間）
 const CANNON_SALVO_RELOAD      = 0.6;    // 2回以上撃つ形（連砲系）で、斉射が終わってから次の斉射の始まりまで
@@ -823,17 +823,13 @@ const CANNON_POST_HOLD         = 0.35;   // 最後の1発を撃ってから動�
 const CANNON_FLAG_LINGER       = 1.2;    // 最後の1発から旗が消えるまで（遠い竜の砲弾が落ちきる間）
 const CANNON_HOLD_MULT_BASE    = 0;      // 斉射の間の望む速さの倍率（進化前＝止まる）
 const CANNON_HOLD_MULT_EVOLVED = 0.3;    // 進化後は低速で動ける
-// DT-714 手直し2（12/11 Shooter「砲撃時は完全にその場に留まるのではなく少し竜同士で間隔をとって欲しい。かっこよく砲列を整えて」）:
-// 旗を立てると、斉射に加わる竜は群れの重心を中心に、旗へ直角な横一列（多ければ数列・列ごとに半間ずらす）の持ち場へ滑って並び、
-// 体を旗へ向けて止まる。撃つ順は列の端から端へ（横に走る斉射の波）。反動で下がっても持ち場へ戻る。
-// 進化後（斉射の間も低速で動ける）は線をなぞり続けるので並ばない
-const CANNON_LINE_GAP_K        = 1.4;    // 横の間隔＝群れの分離の距離 × これ（分離の距離ちょうどだと詰まって見える。少し空ける）
-const CANNON_LINE_RANK_GAP_K   = 1.25;   // 前後の列の間隔＝分離の距離 × これ
-const CANNON_LINE_PER_RANK     = 8;      // 1列の竜の数の上限（これを超えたら後ろに列を足す）
-const CANNON_LINE_GLIDE        = 170;    // 持ち場へ滑る速さの上限（px/秒）
-const CANNON_LINE_GAIN         = 5;      // 持ち場までの距離に比例した速さの係数（/秒。着く手前で落ち着く）
-const CANNON_LINE_FACE_DIST    = 8;      // 持ち場までこの距離より遠いうちは持ち場の向き、近づいたら旗の向きへ体を回す
-const CANNON_LINE_CREEP        = 2;      // 並んでいる間の速さ（px/秒）。0 にすると体の向きが消えるので、向きを保つだけのわずかな速さ
+// DT-714 手直し3（12/12 Shooter「綺麗に並びすぎ。普通に群れが距離をとる範疇くらいで少し距離をとる、ととのえるくらいで良い」
+// 「数が増えると必ず射撃ターゲットより前まで並ぶのが事故」）: 手直し2の砲列（横一列・数列）はやめ、止まっている間だけ
+// 近すぎる仲間から少し離れる（分離の距離のすこし外まで）。並べ直しはしない。押す向きのうち旗へ近づく成分は捨てる
+// （横か後ろへしか動かない＝何匹でも旗より前へは出ない）
+const CANNON_SPREAD_RADIUS_K   = 1.1;    // 止まっている間に保つ間隔＝群れの分離の距離 × これ（ふだんの群れの範囲で少しだけ広げる）
+const CANNON_SPREAD_SPEED      = 45;     // 離れる速さの上限（px/秒。斉射までの 0.5 秒で数px〜十数px＝ととのえる程度）
+const CANNON_HOLD_FLAG_GAP     = 40;     // 止まっている間、旗の手前のこの距離の線（群れの重心→旗の向きで測る）より前へは進まない（止まりきるまでの惰性も含めて）
 // 前は 3秒の旗で 1.6秒ごとに威力28（1匹 約2発）を 8秒ごと。斉射1回で1発にしたので一発を重く、立て直しを短く
 const CANNON_BARRAGE_DAMAGE    = 40;
 const CANNON_BARRAGE_BLAST_R   = 40;
@@ -866,7 +862,7 @@ function cannonHoldSpeedMult() {
   return br.t10 ? CANNON_HOLD_MULT_EVOLVED : CANNON_HOLD_MULT_BASE;
 }
 // gaugeSpan: 砲撃が終わった時点の残り待ち時間。ゲージは砲撃が終わってから空の状態で出し始める（v3.105.0・Shooter指示）
-const cannon = { flagT: 0, cooldown: 0, x: 0, y: 0, plantedT: 0, deniedT: 0, deniedX: 0, deniedY: 0, gaugeSpan: 0 };
+const cannon = { flagT: 0, cooldown: 0, x: 0, y: 0, fwdX: 1, fwdY: 0, plantedT: 0, deniedT: 0, deniedX: 0, deniedY: 0, gaugeSpan: 0 };
 const cannonShells  = [];   // 砲撃の砲弾 { x0, y0, tx, ty, t, life, h, dmg, r, big }
 const cannonBullets = [];   // 機銃の弾 { x0, y0, tx, ty, t, life, dmg }（まっすぐ）
 const cannonBlasts  = [];   // 見た目だけ：着弾の輪 { x, y, r, t, big }
@@ -879,8 +875,6 @@ const CANNON_MUZZLE_MAX     = 300;
 let boidVolleyLeft = null;
 // 機銃を撃った向きと、その向きを砲塔が向いている残り秒数（見た目。initBoids で確保）
 let boidGunAim = null, boidGunAimT = null;
-// DT-714 手直し2: 砲列の持ち場（initBoids で確保）。boidLineOn が 1 で足止め中なら持ち場へ滑って並ぶ
-let boidLineX = null, boidLineY = null, boidLineOn = null;
 function clearCannon() {
   cannon.flagT = 0; cannon.cooldown = 0; cannon.plantedT = 0; cannon.deniedT = 0; cannon.gaugeSpan = 0;
   cannonShells.length = 0;
@@ -890,7 +884,6 @@ function clearCannon() {
   if (boidFireSlowT) boidFireSlowT.fill(0);   // DT-714
   if (boidVolleyLeft) boidVolleyLeft.fill(0);
   if (boidGunAimT) boidGunAimT.fill(0);
-  if (boidLineOn) boidLineOn.fill(0);
   tapPending = null;
   if (inputMode === "TAP_PENDING") inputMode = "NONE";
 }
@@ -905,51 +898,22 @@ function cannonPlantFlag(wx, wy) {
   cannon.x = wx; cannon.y = wy;
   cannon.cooldown = CANNON_FLAG_COOLDOWN * form.cooldown;
   cannon.plantedT = 0;
-  // 斉射に加わる竜（旗に届く竜）を砲列の持ち場に割り当て、列の端から順に撃つ時刻を決める（DT-714 手直し2）
+  // 斉射に加わる竜（旗に届く竜）を、重心→旗に直角な軸の上で並べ、片側から順に撃つ時刻を決める
   const reach = CANNON_BARRAGE_RANGE * effWeaponRangeMult("shell");
   const reach2 = reach * reach;
+  const c = calcFriendlyCentroid();
+  const toFlag = Math.atan2(wy - c.y, wx - c.x);
+  cannon.fwdX = Math.cos(toFlag); cannon.fwdY = Math.sin(toFlag);   // DT-714 手直し3: 止まっている間に越えない線の向き
+  const ax = -Math.sin(toFlag), ay = Math.cos(toFlag);
   const order = [];
-  let cx = 0, cy = 0;
   for (let i = 0; i < N; i++) {
     boidVolleyLeft[i] = 0;
-    boidLineOn[i] = 0;
     if (!boidCanAttack(i) || boidSpecial[i] === SPECIAL_HEAVY) continue;
     if (dist2(px[i], py[i], wx, wy) > reach2) continue;
     order.push(i);
-    cx += px[i]; cy += py[i];
   }
+  order.sort((p, q) => (px[p] * ax + py[p] * ay) - (px[q] * ax + py[q] * ay) || p - q);
   const n = order.length;
-  if (n > 0) { cx /= n; cy /= n; }
-  const toFlag = Math.atan2(wy - cy, wx - cx);
-  const fx = Math.cos(toFlag), fy = Math.sin(toFlag);   // 旗へ（前）
-  const ax = -fy, ay = fx;                              // 横
-  const lateral = new Float32Array(MAX_BOIDS);
-  const lineUp = cannonHoldSpeedMult() === 0;           // 進化前（止まる）だけ並ぶ
-  if (lineUp && n > 0) {
-    const sep = (mv().separationRadius ?? BASE_CFG.separationRadius) * flockSpreadNow;
-    const gapX = sep * CANNON_LINE_GAP_K, gapY = sep * CANNON_LINE_RANK_GAP_K;
-    const ranks = Math.ceil(n / CANNON_LINE_PER_RANK);
-    const perRank = Math.ceil(n / ranks);
-    // 旗に近い竜から前の列へ、列の中は横の並びのまま持ち場を左から順に（動く距離を小さく・すれ違わせない）
-    const byFront = order.slice().sort((p, q) => ((px[q] - cx) * fx + (py[q] - cy) * fy) - ((px[p] - cx) * fx + (py[p] - cy) * fy) || p - q);
-    for (let r = 0; r < ranks; r++) {
-      const rank = byFront.slice(r * perRank, (r + 1) * perRank);
-      rank.sort((p, q) => (px[p] * ax + py[p] * ay) - (px[q] * ax + py[q] * ay) || p - q);
-      const along = ((ranks - 1) * 0.5 - r) * gapY;
-      const shift = (r % 2) * gapX * 0.5;                 // 後ろの列は半間ずらして前の竜の間から撃つ
-      for (let k = 0; k < rank.length; k++) {
-        const i = rank[k];
-        const lat = (k - (rank.length - 1) * 0.5) * gapX + shift;
-        lateral[i] = lat;
-        boidLineX[i] = Math.max(20, Math.min(WORLD_W - 20, cx + ax * lat + fx * along));
-        boidLineY[i] = Math.max(20, Math.min(WORLD_H - 20, cy + ay * lat + fy * along));
-        boidLineOn[i] = 1;
-      }
-    }
-  } else {
-    for (const i of order) lateral[i] = px[i] * ax + py[i] * ay;
-  }
-  order.sort((p, q) => lateral[p] - lateral[q] || p - q);
   const gap = n > 1 ? Math.min(CANNON_VOLLEY_GAP_MAX, CANNON_VOLLEY_SPAN / (n - 1)) : 0;
   const span = gap * Math.max(0, n - 1);
   const salvoStep = span + CANNON_SALVO_RELOAD * effFireIntervalMult("shell");
@@ -994,9 +958,9 @@ function updateCannonAttacks(dt) {
   const targets = attackTargets();
   for (let i = 0; i < N; i++) {
     if (boidGunAimT[i] > 0) boidGunAimT[i] = Math.max(0, boidGunAimT[i] - dt);
-    if (!boidCanAttack(i)) { boidVolleyLeft[i] = 0; boidLineOn[i] = 0; continue; }   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
+    if (!boidCanAttack(i)) { boidVolleyLeft[i] = 0; continue; }   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
-    if (boidFireSlowT[i] > 0) { boidFireSlowT[i] = Math.max(0, boidFireSlowT[i] - dt); if (boidFireSlowT[i] === 0) boidLineOn[i] = 0; }
+    if (boidFireSlowT[i] > 0) boidFireSlowT[i] = Math.max(0, boidFireSlowT[i] - dt);
     boidFireTimer[i] -= dt;
     if (boidVolleyLeft[i] > 0) {
       // 斉射：止まって旗へ砲塔を向け、自分の順が来たら1発
