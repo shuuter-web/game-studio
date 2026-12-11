@@ -32,6 +32,11 @@ const SPORE_LEAD              = 0.5;    // 狙いの先読み（届くまでの�
 // 輪を描いて回る群れには横へ撃っていた（実測：撃った向きと竜の向きの差が30度未満なのは1割だけ）。
 // 0.35 なら狙いのずれは最大で約20度で、竜に向けて撃っているのが見て分かる。玉は遅いので外れた玉は今までどおり群れの通った後ろに落ちる
 const SPORE_LEAD_MAX_FRAC     = 0.35;
+// 案帳 DT-735 手直し（12/11 Shooter「最初の状態と、今の状態の間くらいの予測射撃を」）: 赤のキノコの家の胞子玉だけ、
+// 狙う点を「上限なしの先読み（v3.356.0 より前）」と「0.35倍で抑えた先読み（v3.356.0）」のちょうど中間にする。
+// 抑えた狙いでは玉が竜に当たりやすく、外れても群れのいた所（画面の真ん中）に落ちるので、家の生えるのが見えにくくなったため。
+// 青・黄のキノコの家（外れても家は生えない）は 0.35倍で抑えたまま（0）
+const SPORE_LEAD_RAW_BLEND    = 0.5;
 // v3.131.0（DT-551 手直し「一旦制限なしで」）: 里ごとの同時8個の上限は外した。
 // 残すのは、重くならないための保険の上限だけ（胞子玉1つごとに竜全部と当たりを見るため）。ふつうの遊びでは届かない数
 const SPORE_SAFETY_CAP        = 600;
@@ -292,20 +297,23 @@ function updateMushroom(dt) {
 
 /**
  * 案帳 DT-735: 胞子玉の狙う点。竜 i（距離 d）の今の位置から、進む向きへ「届くまでの時間×lead」だけ先を見込む。
- * 先を見込む距離は d×SPORE_LEAD_MAX_FRAC までに抑える（抑えないと遅い玉は竜より遠い所を狙い、横や逆側へ撃って見える）
+ * 先を見込む距離は d×SPORE_LEAD_MAX_FRAC までに抑える（抑えないと遅い玉は竜より遠い所を狙い、横や逆側へ撃って見える）。
+ * rawBlend（0〜1）は、抑えた狙いから上限なしの狙いへ寄せる割合（DT-735 手直し。赤の家は SPORE_LEAD_RAW_BLEND）
  */
 const _mushAimPoint = { x: 0, y: 0 };
-function mushSporeAimPoint(i, d, speed, lead) {
-  let ox = vx[i] * (d / speed * lead), oy = vy[i] * (d / speed * lead);
+function mushSporeAimPoint(i, d, speed, lead, rawBlend) {
+  const rawX = vx[i] * (d / speed * lead), rawY = vy[i] * (d / speed * lead);
+  let ox = rawX, oy = rawY;
   const len = Math.hypot(ox, oy), max = d * SPORE_LEAD_MAX_FRAC;
   if (len > max) { ox *= max / len; oy *= max / len; }
+  ox += (rawX - ox) * rawBlend; oy += (rawY - oy) * rawBlend;
   _mushAimPoint.x = px[i] + ox; _mushAimPoint.y = py[i] + oy;
   return _mushAimPoint;
 }
 
 /** s が竜 i（距離 d）へ胞子玉を撃つ。parent＝外れて落ちたときに写す家（null なら生えない）、off＝扇のずらし（rad） */
 function fireSpore(v, s, i, d, parent, off) {
-  const { x: tx, y: ty } = mushSporeAimPoint(i, d, SPORE_SPEED, SPORE_LEAD);
+  const { x: tx, y: ty } = mushSporeAimPoint(i, d, SPORE_SPEED, SPORE_LEAD, SPORE_LEAD_RAW_BLEND);
   const a = Math.atan2(ty - s.wy, tx - s.wx) + off;
   const travel = Math.max(40, Math.hypot(tx - s.wx, ty - s.wy));
   const small = v.hamlet;
@@ -318,7 +326,7 @@ function fireSpore(v, s, i, d, parent, off) {
 
 /** DT-570: 青・黄のキノコの家が竜 i（距離 d）を狙って撃つ。外れても家は生えない */
 function fireColorSpore(v, s, i, d, def) {
-  const { x: tx, y: ty } = mushSporeAimPoint(i, d, def.speed, def.lead);
+  const { x: tx, y: ty } = mushSporeAimPoint(i, d, def.speed, def.lead, 0);   // 青・黄は抑えた狙いのまま
   const a = Math.atan2(ty - s.wy, tx - s.wx);
   const travel = Math.max(40, Math.hypot(tx - s.wx, ty - s.wy));
   const fer = moverFerocity();
