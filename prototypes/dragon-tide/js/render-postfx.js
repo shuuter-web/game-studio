@@ -15,7 +15,7 @@
 //                             馴染みが悪くあんまり良くない気がしてきたので、無しにしてもらえますか」）で外した
 // iOS Safari は ctx.filter を黙って無視し、getImageData は毎フレームには重いので、どれも重ねの方法・拡大・焼いた絵だけで作る。
 // どれも見た目だけ。ゲームの判定と乱数（random()）は触らない（揺らぎも使わない）ので、同じシードで同じランになる。
-// 重い端末では画質の段（render-quality.js の gfxLevel）で B を切る（低＝A だけ）。
+// 重い端末では画質の段（render-quality.js の gfxLevel）で B を切る（低＝A だけ）。C は段とは別に gfxTiltCutNow() で切る（DT-731：切ったらステージの終わりまで）。
 // 見比べ用に URL に ?nopostfx を付けると、A・B・C を全部切る。
 
 const POSTFX_ENABLED = (() => {
@@ -313,7 +313,6 @@ const TILT_STYLE = {
   play: { band: 0.27, solid: 0.45, alpha: 1.0, levels: 3 },
   show: { band: 0.34, solid: 0.45, alpha: 1.0, levels: 3 },
 };
-const TILT_MAX_LEVEL     = 0;     // gfxLevel がこれを超えたら（自動で重いのが続いた1段目から）切る。いちばん重いので最初に切る
 const TILT_EASE_PER_SEC  = 2.5;   // プレイ中⇔タイトル・クリアの強さの移り変わりの速さ（/秒）
 const TILT_MAX_LEVELS    = 3;
 const TILT_MIN_BAND_PX   = 8;     // 帯がこれより細いときは掛けない（画面がまだ大きさを持たないときなど）
@@ -428,7 +427,7 @@ function postFxTiltDrawBands(target) {
  */
 function drawPostFxTiltShift() {
   postFxTilt.shape = null;
-  if (!POSTFX_ENABLED || gfxLevel > TILT_MAX_LEVEL || canvas.width <= 0 || canvas.height <= 0) return;
+  if (!POSTFX_ENABLED || gfxTiltCutNow() || canvas.width <= 0 || canvas.height <= 0) return;
   const shape = postFxTiltShape();
   if (shape.alpha <= 0.01) return;
   const H = canvas.height;

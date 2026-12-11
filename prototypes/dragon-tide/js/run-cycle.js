@@ -144,6 +144,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   updateStageCardTotal();                  // 警戒度の必要数（案帳 DT-717: 竜玉の町を無くし、経験値のレベルアップだけで数える）
   reapplyPermanentCards();                 // v3.65.0: 巨竜化・特殊個体の分身を新しいステージの群れに作り直す
   stageStartTime = performance.now();
+  gfxResetTiltCut();   // 案帳 DT-731: 前のステージで切ったジオラマのぼかしを、ステージの始まりで付け直す
   runMaxFlock = Math.max(runMaxFlock, countFlockNow());   // DT-622: 上限超えの竜も数える
   updateHUDStage();
 
@@ -503,6 +504,7 @@ function resumeRun() {
   if (gameState !== "title") return;
   const save = loadRunSave();
   if (!save) { refreshTitleMenu(); return; }
+  gfxResetTiltCut();   // 案帳 DT-731: セーブから再開したら（別の端末かもしれないので）ぼかしを付け直して測り直す
 
   // 以降の乱数列を定義された状態から始めるため引き直す。
   // ワールドの形は runWorldSeed（保存値）で決まるので、ここの種とは独立している。
