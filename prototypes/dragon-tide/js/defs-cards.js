@@ -135,9 +135,13 @@ const PERK_CARD_DEFS = [
 // 博打の賽の6面の中身。面は並び順（1面目〜6面目）で、効き目は id で決まる（cards.js の applyDiceFace）。
 // 恒常強化で面を入れ替える・足す・強くするときは、この表（の写し）を書き換えれば済むように、目の数字ではなく id で引く。
 // weight＝出やすさ。icon＝面の枠に載せる印（"dcoin" は絵文字ではなく Dコインの印を描く・DT-734）。color＝枠の色と目の名前の色
+// pips＝面に並べる印の数（案帳 DT-737 手直し・Shooter「卵2個なら卵2個など効果とサイコロっぽさを両立できるやつはアイコンの数を調整」）。
+// 効き目に個数のある面は、その個数をサイコロの目の並び（1〜6）で載せる。省くと1つ
+const DICE_CRYSTALS_1   = 2;      // v3.117.0（DT-172 手直し・Shooter「ハズレはイラっとするので、実質ハズレにちかい弱い効果を」）: おまけの面は Dコインが少し
+const DICE_EGGS_2       = 2;      // 卵の面の卵の数（大きな賽で増える前）
 const DICE_FACES = [
-  { id: "bonus",    icon: "dcoin",            color: "#9aa0aa", weight: 1 },   // おまけ：Dコインが少し（次は出ない）
-  { id: "eggs",     icon: "\u{1F95A}",        color: "#ffe08a", weight: 1 },   // 卵
+  { id: "bonus",    icon: "dcoin",            color: "#9aa0aa", weight: 1, pips: DICE_CRYSTALS_1 },   // おまけ：Dコインが少し（次は出ない）
+  { id: "eggs",     icon: "\u{1F95A}",        color: "#ffe08a", weight: 1, pips: DICE_EGGS_2 },       // 卵
   { id: "breather", icon: "\u{1F49A}",        color: "#7ad89a", weight: 1 },   // ひと息：群れが全快
   { id: "collapse", icon: "\u{1F3DA}\uFE0F", color: "#ffe08a", weight: 1 },   // 一斉崩し：焼け残りが崩れる
   { id: "momentum", icon: "\u{1F525}",        color: "#ff9a40", weight: 1 },   // 勢い：しばらく攻撃×1.5

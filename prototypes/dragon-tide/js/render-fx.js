@@ -400,6 +400,27 @@ const DICE_GAP_PX       = 10;     // 陥落の文字とサイコロ・目の名�
 
 // 案帳 DT-737（Shooter「サイコロ部分はサイコロの枠に効果のアイコンが載っている見た目に」）: 面は点の目ではなく、枠（面の色）の中に効果の印（DICE_FACES の icon）
 const DICE_ICON_SCALE   = 0.6;    // 印の大きさ（面の一辺に対して）
+// 案帳 DT-737 手直し（Shooter「卵2個なら卵2個など、効果とサイコロっぽさを両立」）: 印が2つ以上の面は、サイコロの目の並びで小さめに載せる。
+// 位置は面の一辺を1とした中心からのずれ（並びはふつうのサイコロの1〜6の目と同じ）
+const DICE_PIP_ICON_SCALE = 0.4;   // 印を並べるときの1つの大きさ（面の一辺に対して）
+const DICE_PIP_OFFSET     = 0.2;   // 角の目の中心までのずれ
+const DICE_PIP_LAYOUTS = [
+  [],
+  [[0, 0]],
+  [[-1, -1], [1, 1]],
+  [[-1, -1], [0, 0], [1, 1]],
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+  [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
+  [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+];
+/** 面の印を1つ描く（(x, y) が中心、size が大きさ）。Dコインは自前の印、ほかは絵文字 */
+function drawDiceFaceIcon(icon, x, y, size) {
+  if (icon === "dcoin") { drawDCoin(x, y, size * 1.15); return; }   // DT-734: Dコインの印は絵文字ではなく自前で描く
+  ctx.font = `${Math.round(size)}px sans-serif`;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#3a2a18";
+  ctx.fillText(icon, x, y + size * 0.07);
+}
 /** 案帳 DT-734: Dコインの印（D_COIN_PARTS・strings.js）を canvas に描く。(x, y) が中心、size が一辺。
  *  形のデータは SVG の印と同じものを Path2D で使う（画面の文の印とサイコロの目を同じ見た目にするため）。Path2D は初めて描くときに作る */
 let dCoinPaths = null;
@@ -488,25 +509,25 @@ function drawDiceOnTextLayer() {
     if (ctx.roundRect) ctx.roundRect(-S * 0.38, -S * 0.38, S * 0.76, S * 0.76, S * 0.12); else ctx.rect(-S * 0.38, -S * 0.38, S * 0.76, S * 0.76);
     ctx.stroke();
     ctx.globalAlpha = 1 - out;
-    if (face.icon === "dcoin") drawDCoin(0, 0, S * DICE_ICON_SCALE * 1.15);   // DT-734: Dコインの印は絵文字ではなく自前で描く
-    else {
-      ctx.font = `${Math.round(S * DICE_ICON_SCALE)}px sans-serif`;
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#3a2a18";
-      ctx.fillText(face.icon, 0, S * 0.04);
-    }
+    const pips = Math.max(1, Math.min(DICE_PIP_LAYOUTS.length - 1, face.pips || 1));
+    if (pips === 1) drawDiceFaceIcon(face.icon, 0, 0, S * DICE_ICON_SCALE);
+    else for (const [ox, oy] of DICE_PIP_LAYOUTS[pips]) drawDiceFaceIcon(face.icon, ox * S * DICE_PIP_OFFSET, oy * S * DICE_PIP_OFFSET, S * DICE_PIP_ICON_SCALE);
     ctx.restore();
     if (rolling) continue;
-    // 目の名前と説明の一行（サイコロの下）
-    y += DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX;
+    // 目の名前と説明の一行（サイコロの下）。目の名前の無い面（おまけ・DT-737 手直し）は説明の一行をそのすぐ下に詰める
+    const label = STRINGS.diceFaceText[shownFace.id];
+    y += DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX;
     ctx.strokeStyle = "rgba(0,0,0,0.7)";
-    ctx.font = `bold ${DICE_LABEL_PX}px monospace`;
-    ctx.lineWidth = 4;
-    ctx.strokeText(STRINGS.diceFaceText[shownFace.id], x, y);
-    ctx.fillStyle = shownFace.color;
-    ctx.fillText(STRINGS.diceFaceText[shownFace.id], x, y);
+    if (label) {
+      y += DICE_LABEL_PX;
+      ctx.font = `bold ${DICE_LABEL_PX}px monospace`;
+      ctx.lineWidth = 4;
+      ctx.strokeText(label, x, y);
+      ctx.fillStyle = shownFace.color;
+      ctx.fillText(label, x, y);
+    }
     if (desc) {
-      y += DICE_DESC_PX + 6;
+      y += DICE_DESC_PX + (label ? 6 : 0);
       ctx.font = `bold ${DICE_DESC_PX}px sans-serif`;
       ctx.lineWidth = 3.5;
       ctx.strokeText(desc, x, y);

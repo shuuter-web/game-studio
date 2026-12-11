@@ -68,10 +68,12 @@ const STRINGS = {
   hudSpringTideReady: (name) => `🌕 ${name} ◎ 次に描いた線で押し流す`,
   rageRoarText: "逆鱗！",
   // 案帳 DT-737: 面に効果の印を載せたので、目の名前から数字を外した。面の id（DICE_FACES）で引く
-  diceFaceText: { bonus: "おまけ", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！" },   // v3.113.0（DT-172）
+  // 案帳 DT-737 手直し（Shooter「説明の『おまけ』と、次は出ない〜の説明は一瞬で見せる情報としては過多なのでカット」）:
+  // おまけの面は目の名前を出さず、説明の一行（Dコイン +n）だけにする
+  diceFaceText: { bonus: "", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！" },   // v3.113.0（DT-172）
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
   diceFaceDesc: {
-    bonus:    (n) => `Dコイン +${n}（次はおまけが出ない）`,
+    bonus:    (n) => `Dコイン +${n}`,
     eggs:     (n) => `卵が${n}個飛び出す`,
     breather: () => "群れの傷が全部治り、倒れた竜も起きる",
     collapse: () => "町の焼け残りが一斉に崩れる",
@@ -863,9 +865,9 @@ const STRINGS_EN = {
   hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,
   hudSpringTideReady: (name) => `🌕 ${name} ◎ your next line sweeps`,
   rageRoarText: "Wrath!",
-  diceFaceText: { bonus: "Bonus", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!" },
+  diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!" },
   diceFaceDesc: {
-    bonus:    (n) => `D Coins +${n} (no Bonus next time)`,
+    bonus:    (n) => `D Coins +${n}`,
     eggs:     (n) => `${n} eggs pop out`,
     breather: () => "The flock fully heals, and downed dragons get back up",
     collapse: () => "Every burning ruin in the towns collapses at once",

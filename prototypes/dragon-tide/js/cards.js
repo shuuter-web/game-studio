@@ -113,9 +113,7 @@ const perkOfferQueue = [];          // カードを出す順番を待ってい�
 const STAGE_CARD_EXPECTED  = 8;      // 1ステージで経験値から取れる枚数の見込み（警戒度の必要数に使う）。v3.68.0: レベルアップが半分になったので 15→8
 
 const DICE_SIZE         = 34;     // サイコロの一辺（px）。v3.117.0 からは画面上の大きさ（カメラが引いても同じ大きさ）
-const DICE_CRYSTALS_1   = 2;      // v3.117.0（DT-172 手直し・Shooter「ハズレはイラっとするので、実質ハズレにちかい弱い効果を」）: 1の目は竜晶が少し
-
-const DICE_EGGS_2       = 2;
+// DICE_CRYSTALS_1・DICE_EGGS_2 は面の印の数（DICE_FACES の pips）にも使うので defs-cards.js に移した（案帳 DT-737 手直し）
 const DICE_EGGS_6       = 6;
 const DICE_CRYSTALS_6   = 10;
 
