@@ -468,11 +468,15 @@ function updateCamera(dt, followDt = dt) {
 
   // 群れ生存数に応じてスケールをなめらかに変化させる（lerpで追従）
   const aliveCount = countAliveBoids();
-  const targetScale = calcTargetCamScale(aliveCount) * (flockWeapon === "arc" ? TWIN_CAM_SCALE : 1);   // v3.32.0
+  const targetScale = calcTargetCamScale(aliveCount) * (WEAPON_CAM_SCALE[flockWeapon] || 1);   // v3.32.0・DT-714 手直し5
   cam.scale += (targetScale - cam.scale) * Math.min(1, dt * 1.5);
 }
 
 const TWIN_CAM_SCALE    = 0.8;   // 双子竜はカメラを引き気味にする（2列とアーチが画面に収まるように）
+// 攻撃の種類ごとの、ふだんのカメラの引きの倍率（無い種類は 1）。
+// DT-714 手直し5（12/12 Shooter「カメラの引きをデフォで1段階遠くして。どちらの竜も」）: 砲撃竜・射撃竜（shell）も双子竜と同じ1段（×0.8）引く。
+// 旗の射程（600）と機銃の届く先が画面に収まるように
+const WEAPON_CAM_SCALE  = { arc: TWIN_CAM_SCALE, shell: TWIN_CAM_SCALE };
 
 // -----------------------------------------------------------------
 // v3.300.0（案帳 DT-692・Shooter「ランの最初だけ、竜をアップで見せてからズームアウト」「その時だけ、縮小再描画じゃない大きいサイズの竜を見せたい」）

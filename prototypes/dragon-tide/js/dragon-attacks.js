@@ -813,7 +813,7 @@ const CANNON_GUN_MAX           = 1600;   // 同時に飛ぶ機銃の弾の上限
 // 「進化したら砲撃中も低速で移動可能に」）: たたくと旗が立ち、旗に届く竜は全員止まって CANNON_AIM_TIME 秒で砲塔を旗へ回し、
 // 群れの端から端へ CANNON_VOLLEY_SPAN 秒かけて1匹ずつ順に重い砲弾を撃つ（斉射）。撃ち終えた竜は CANNON_POST_HOLD 秒で動き出す。
 // 撃つ順は、群れの重心から旗への向きに直角な軸の上の並び（片側から順に撃つ波に見える）。
-// 進化（Lv10 の形を選んだ後）は止まらず、CANNON_HOLD_MULT_EVOLVED の速さで動きながら撃てる。反動は砲撃の砲弾だけ
+// 連砲系（B）に進化した後は止まらず、CANNON_HOLD_MULT_EVOLVED の速さで動きながら撃てる（DT-714 手直し5。攻城系は止まる）。反動は砲撃の砲弾だけ
 const CANNON_BARRAGE_RANGE     = 600;    // 竜から旗までがこの距離以内なら斉射に加わる
 const CANNON_AIM_TIME          = 0.5;    // 止まって砲塔を旗へ回す秒数（ここから斉射が始まる）
 const CANNON_VOLLEY_SPAN       = 0.7;    // 斉射の最初の竜から最後の竜までの秒数（群れが少ないときは下の間隔で詰める）
@@ -822,7 +822,7 @@ const CANNON_SALVO_RELOAD      = 0.6;    // 2回以上撃つ形（連砲系）�
 const CANNON_POST_HOLD         = 0.35;   // 最後の1発を撃ってから動き出すまで（反動が収まる間）
 const CANNON_FLAG_LINGER       = 1.2;    // 最後の1発から旗が消えるまで（遠い竜の砲弾が落ちきる間）
 const CANNON_HOLD_MULT_BASE    = 0;      // 斉射の間の望む速さの倍率（進化前＝止まる）
-const CANNON_HOLD_MULT_EVOLVED = 0.3;    // 進化後は低速で動ける
+const CANNON_HOLD_MULT_EVOLVED = 0.3;    // 連砲系（B）に進化した後は低速で動ける
 // DT-714 手直し3（12/12 Shooter「綺麗に並びすぎ。普通に群れが距離をとる範疇くらいで少し距離をとる、ととのえるくらいで良い」
 // 「数が増えると必ず射撃ターゲットより前まで並ぶのが事故」）: 手直し2の砲列（横一列・数列）はやめ、止まっている間だけ
 // 近すぎる仲間から少し離れる（分離の距離のすこし外まで）。並べ直しはしない。押す向きのうち旗へ近づく成分は捨てる
@@ -841,16 +841,19 @@ const CANNON_ARC_HEIGHT_MAX    = 200;
 const CANNON_FLAG_COOLDOWN     = 5.0;    // 旗を立ててから次に立てられるまで。DT-714 手直し: 8→5（Shooter「リチャージ時間はもっと少なくていい」）
 
 const CANNON_SHELL_MAX         = 900;
-// 進化の形ごとの砲撃の性質（爆発の広さ・散らばり・斉射の回数・次の旗まで）。A＝攻城系、B＝連砲系。
+// 進化の形ごとの砲撃の性質（斉射の一発の威力・爆発の広さ・散らばり・斉射の回数・次の旗まで・斉射の間に動けるか）。A＝攻城系、B＝連砲系。
 // DT-714 手直し: 「砲撃が続く秒数」は「斉射の回数」（salvos）になった
+// DT-714 手直し5（12/12 Shooter「移動しながら撃てるのは片方で、もう片方は立ち止まる形のまま火力が上がる形に」
+// 「2発撃つのは移動の方の2回目の進化のみ」）: A（攻城竜・徹甲竜）は止まったまま一発が重く（dmg）広く爆ぜる。
+// B（連砲竜・連射竜）だけが斉射の間も低速で動け（move）、斉射を2回撃つのは B の Lv20 の型（速射砲・長砲）だけ
 const CANNON_FORMS = {
-  base: { blast: 1,   spread: 1,   salvos: 1, cooldown: 1 },
-  A:    { blast: 1.3, spread: 1,   salvos: 1, cooldown: 1 },
-  A1:   { blast: 1.6, spread: 0.8, salvos: 1, cooldown: 1 },
-  A2:   { blast: 1.2, spread: 3.2, salvos: 1, cooldown: 1 },
-  B:    { blast: 1,   spread: 1,   salvos: 2, cooldown: 0.75 },
-  B1:   { blast: 1,   spread: 1,   salvos: 2, cooldown: 0.65 },
-  B2:   { blast: 1,   spread: 1,   salvos: 3, cooldown: 0.75 },
+  base: { dmg: 1,   blast: 1,   spread: 1,   salvos: 1, cooldown: 1,    move: false },
+  A:    { dmg: 1.3, blast: 1.3, spread: 1,   salvos: 1, cooldown: 1,    move: false },
+  A1:   { dmg: 1.6, blast: 1.6, spread: 0.8, salvos: 1, cooldown: 1,    move: false },
+  A2:   { dmg: 1.4, blast: 1.2, spread: 3.2, salvos: 1, cooldown: 1,    move: false },
+  B:    { dmg: 1,   blast: 1,   spread: 1,   salvos: 1, cooldown: 0.75, move: true },
+  B1:   { dmg: 1,   blast: 1,   spread: 1,   salvos: 2, cooldown: 0.65, move: true },
+  B2:   { dmg: 1,   blast: 1,   spread: 1,   salvos: 2, cooldown: 0.75, move: true },
 };
 /** 旗と斉射を使う竜種（砲撃竜・射撃竜）の進化の分岐。射撃竜も同じ形（CANNON_FORMS）を使う（DT-714 手直し） */
 function cannonBranch() {
@@ -861,9 +864,9 @@ function cannonForm() {
   const br = cannonBranch();
   return CANNON_FORMS[br.t20] || CANNON_FORMS[br.t10] || CANNON_FORMS.base;
 }
-/** 進化した（Lv10 の形を選んだ）砲撃竜・射撃竜は斉射の間も低速で動ける */
+/** 連砲系（B）に進化した砲撃竜・射撃竜だけが斉射の間も低速で動ける（DT-714 手直し5。攻城系は止まったまま） */
 function cannonHoldSpeedMult() {
-  return cannonBranch().t10 ? CANNON_HOLD_MULT_EVOLVED : CANNON_HOLD_MULT_BASE;
+  return cannonForm().move ? CANNON_HOLD_MULT_EVOLVED : CANNON_HOLD_MULT_BASE;
 }
 // ---- 案帳 DT-714 手直し（12/12 Shooter「山形ではなく直進し、途中の敵や壁にも当たる形」）: 射撃竜の斉射の砲弾 ----
 // 旗のまわりの狙いの点へ地面すれすれをまっすぐ速く飛び、途中で触れた相手（動く敵・建物・城壁）があればそこで爆ぜる。
@@ -1010,7 +1013,7 @@ function updateCannonAttacks(dt) {
       const a = random() * Math.PI * 2, rr = Math.sqrt(random()) * CANNON_BARRAGE_SPREAD * form.spread;
       const ang = Math.atan2(cannon.y - py[i], cannon.x - px[i]);
       launchCannonShell(px[i], py[i], cannon.x + Math.cos(a) * rr, cannon.y + Math.sin(a) * rr,
-                        straight ? RIFLE_SHELL_SPEED : CANNON_BARRAGE_SPEED, CANNON_BARRAGE_DAMAGE * dmgMult, CANNON_BARRAGE_BLAST_R * form.blast, straight);
+                        straight ? RIFLE_SHELL_SPEED : CANNON_BARRAGE_SPEED, CANNON_BARRAGE_DAMAGE * form.dmg * dmgMult, CANNON_BARRAGE_BLAST_R * form.blast, straight);
       boidVolleyLeft[i]--;
       boidFireTimer[i] = boidVolleyLeft[i] > 0 ? cannon.salvoStep : CANNON_GUN_INTERVAL * rate;
       applyFireKick(i, ang);   // 反動は砲撃の砲弾だけ（DT-714 手直し）

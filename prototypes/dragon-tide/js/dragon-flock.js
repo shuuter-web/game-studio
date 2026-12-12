@@ -1094,7 +1094,7 @@ function simStep(dt) {
   let   orbitR   = prof.orbitRadius * spreadK;   // v3.94.0: 回り込みの輪も広がりに合わせる
   const hopPer   = prof.hopPeriod;
   const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の斉射の足止め
-  const cannonHoldMult = cannonSlowOn ? cannonHoldSpeedMult() : 1;   // DT-714 手直し: 進化前は止まる・進化後は低速
+  const cannonHoldMult = cannonSlowOn ? cannonHoldSpeedMult() : 1;   // DT-714 手直し: 進化前と攻城系は止まる・連砲系は低速
   const cannonSpreadOn = cannonSlowOn && cannonHoldMult === 0;   // DT-714 手直し3: 止まる間（進化前）だけ少し間隔をとる
 
   // v0.37.1: 弧長トレース中は、竜は操縦点ではなく**線上の隊列スロット**を追う。
@@ -1383,7 +1383,7 @@ function simStep(dt) {
     // ここより前に掛けると着地中も分離の下限速度でずるずる進んで「静止」に見えない。
     if (hopPer > 0) desiredSpeed *= hopSpeedMul;
     // DT-714 手直し（12/11 Shooter「全員止まって砲身が目的地を向いてから一斉射撃」）: 砲撃竜は斉射の間（旗を立ててから自分の最後の1発の後まで）止まる。
-    // 下限も含めて落とす。進化後は低速で動ける。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
+    // 下限も含めて落とす。連砲系（B）に進化した後は低速で動ける（DT-714 手直し5）。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
     if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= cannonHoldMult;
 
     // 旋回制限: 1ステップで turnRate*dt ラジアンまでしか向きを変えられない

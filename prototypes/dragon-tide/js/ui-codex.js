@@ -1684,7 +1684,7 @@ function codexDragonMainAttackRaw(def) {
                      `たたくと旗：射程${CANNON_BARRAGE_RANGE}の竜が全員止まって少し間隔をとり、${CANNON_AIM_TIME}秒で砲身を旗へ向けてから、端から順に旗へ` +
                      (def.straightShell ? `まっすぐ砲弾を斉射（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px。途中の敵・建物・城壁に当たるとそこで爆ぜる） ／ `   // DT-714 手直し: 射撃竜
                                         : `山なりの砲弾を斉射（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px） ／ `) +
-                     `撃つと反動で${ATTACK_DEFS.cannonshell.recoilDist}px下がる ／ 次の旗まで${CANNON_FLAG_COOLDOWN}秒 ／ 進化すると斉射の間も速さ${Math.round(CANNON_HOLD_MULT_EVOLVED * 100)}%で動ける` };   // DT-714 手直し
+                     `撃つと反動で${ATTACK_DEFS.cannonshell.recoilDist}px下がる ／ 次の旗まで${CANNON_FLAG_COOLDOWN}秒 ／ 連砲系・連射系に進化すると斉射の間も速さ${Math.round(CANNON_HOLD_MULT_EVOLVED * 100)}%で動ける（攻城系・徹甲系は止まったまま一発が重い）` };   // DT-714 手直し5
     case "mist":       // v3.172.0（DT-290）
       return { power: { label: label + "（霧1つ・刻み1回）", shot: MIST_TICK_DAMAGE },
                stat: `射程 ${MIST_RANGE} ／ ${MIST_INTERVAL}秒ごとに半径${MIST_RADIUS}pxの霧を吐く ／ 霧は${MIST_LIFE}秒残り、${MIST_TICK}秒ごとに中の相手を蝕む（重なると重なった分だけ） ／ ` +
@@ -1881,7 +1881,7 @@ function codexFlockCountHtml() {
           `${OVERFLOW_POWER_BLOCK}体ごとに群れ全体の攻撃が+${Math.round(OVERFLOW_ATTACK_PER_BLOCK * 100)}%・HPが+${Math.round(OVERFLOW_HP_PER_BLOCK * 100)}%` +
           `（${FLOCK_TOTAL_CAP}体で攻撃 約×${codexNum(1 + OVERFLOW_ATTACK_PER_BLOCK * (FLOCK_TOTAL_CAP - MAX_BOIDS) / OVERFLOW_POWER_BLOCK)}・HP 約×${codexNum(1 + OVERFLOW_HP_PER_BLOCK * (FLOCK_TOTAL_CAP - MAX_BOIDS) / OVERFLOW_POWER_BLOCK)}）` +
           (whale ? `。${whale.icon} ${whale.ja}だけは上限${whaleCap}体で、上限超えの竜は無い` : "") + `</li>` +
-        `<li><b>画面の引き</b>：${BOIDS_INITIAL}体で×${CAM_SCALE_MIN_COUNT}（寄り）、上限（${MAX_BOIDS}体）で×${CAM_SCALE_MAX_COUNT}（引き）。そのあいだは竜の数に合わせてなだらかに引く</li>` +
+        `<li><b>画面の引き</b>：${BOIDS_INITIAL}体で×${CAM_SCALE_MIN_COUNT}（寄り）、上限（${MAX_BOIDS}体）で×${CAM_SCALE_MAX_COUNT}（引き）。そのあいだは竜の数に合わせてなだらかに引く。${SPECIES_DEFS.twin.ja}・${SPECIES_DEFS.cannon.ja}・${SPECIES_DEFS.rifle.ja}はさらに×${TWIN_CAM_SCALE}（1段引く）</li>` +
         `<li><b>線をなぞるときの列の数</b>（線の形のまま飛ぶ竜種）：√(竜の数÷3) 列（${PATH_TRACE_COLS_MIN}〜${PATH_TRACE_COLS_MAX}列）。少ないうちは細く、増えると横に広がる` +
           (codexSpeciesNamesByKind("arc") ? `（${codexSpeciesNamesByKind("arc")}は2体で1組として数える）` : "") + `</li>` +
         `<li><b>襲撃隊</b>：竜が${RUSH_FLOCK_THRESHOLD}体以上のあいだ、${RUSH_INTERVAL}秒ごとに群れのまわり${RUSH_SPAWN_RADIUS}pxから敵が攻めてくる。` +
