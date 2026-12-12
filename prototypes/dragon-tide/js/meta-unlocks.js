@@ -34,6 +34,7 @@ const SPECIES_PAIR_UNLOCKS = [
   { to: "whale",    needs: { deflect: 1, frost: 1 } },   // v3.57.0: 暴食（呑む）＋凍て霧（まとう）＝吸い込む巨体
   { to: "cannon",   needs: { drum: 1, aim: 1 },      from: "any" },
   { to: "ray",      needs: { beacon: 1, mecha: 1 },  from: "any" },
+  { to: "rifle",    needs: { aim: 1, broadside: 1 }, from: "any" },   // DT-714 手直し: 狙い火（指した所へ撃つ）＋右舷砲（横へまっすぐ撃つ）＝旗へまっすぐ撃つ
   { to: "bone",     needs: { heal: 1, frost: 1 },    from: "any" },   // v3.172.0（DT-290）: 癒し手（命を戻す）＋凍て霧（冷たい霧）＝霧の中で瓦礫の骨を起こす   // v3.150.0（DT-581）: 光剣（光の刃）＋ロケットマン（前へ撃ち出す）＝前へ光を撃ち続ける   // v3.104.0（DT-174）: 軍鼓（群れへの合図）＋狙い火（指した所へ撃つ）＝たたいた所へ一斉砲撃
 ];
 
@@ -80,7 +81,7 @@ const SPECIES_UNLOCK_PLAN = {
   hornet: { tier: 2, specials: 3 },                   // 特殊個体を3体同時に連れて
   shark: { tier: 2, region: SHAPE_RIVERLINE }, mole: { tier: 2, region: SHAPE_FRONTLINE }, ball: { tier: 2, region: SHAPE_CITADEL },
   magnet: { tier: 2, region: SHAPE_METRO }, comet: { tier: 2, region: SHAPE_ASTEROIDS },
-  thunder: { tier: 3 }, cannon: { tier: 3 }, ray: { tier: 3 }, ufo: { tier: 3 },
+  thunder: { tier: 3 }, cannon: { tier: 3 }, rifle: { tier: 3 }, ray: { tier: 3 }, ufo: { tier: 3 },
   wisp: { tier: 3, region: SHAPE_FOREST }, whale: { tier: 3, region: SHAPE_BEACH }, bone: { tier: 3, region: SHAPE_SERPENT },
   wayward: { tier: 3, complete: "bomber" },           // 爆竜で完走
 };

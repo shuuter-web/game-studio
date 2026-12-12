@@ -332,6 +332,17 @@ SPECIES_EVO_SPEC.cannon = {
        next: [["速射砲", { rate: 0.20 }, "機銃と斉射の撃つ間隔がさらに短くなり、次の旗も早い"],
               ["長砲", { range: 0.20 }, "斉射を3回撃つ。機銃も遠くへ届く"]] },
 };
+// 案帳 DT-714 手直し: 射撃竜。砲撃竜と同じ仕組みの形（CANNON_FORMS・cannonForm）で、名前と説明だけ「まっすぐ撃つ」砲弾に合わせる。
+// A＝徹甲系（砲弾の一発が重い・広く爆ぜる）、B＝連射系（斉射の回数が多く・早く立て直せる）
+SPECIES_EVO_SPEC.rifle = {
+  L: [["重い砲弾", { dmg: 0.15 }], ["速い装填", { rate: 0.18 }], ["重い砲弾・二", { dmg: 0.15 }], ["硬い鱗", { hp: 0.20 }]],
+  A: { name: "徹甲竜", tint: "#9aa850", scale: 1.15, eff: { dmg: 0.20 }, note: "徹甲系（砲弾の爆発が広い ×1.3。斉射の間も低速で動ける）",
+       next: [["壁崩し", { dmg: 0.25 }, "砲弾の一発がさらに重く、当たった所でさらに広く爆ぜる"],
+              ["散弾砲", { rate: 0.15 }, "砲弾が旗のまわりに広く散って、手前の敵や壁をまとめて崩す"]] },
+  B: { name: "連射竜", tint: "#c8d890", scale: 1.0, eff: { rate: 0.15, hp: 0.10 }, note: "連射系（斉射を2回撃ち、3.75秒で次の旗。斉射の間も低速で動ける）",
+       next: [["速射砲", { rate: 0.20 }, "機銃と斉射の撃つ間隔がさらに短くなり、次の旗も早い"],
+              ["長砲", { range: 0.20 }, "斉射を3回撃つ。機銃も遠くへ届く"]] },
+};
 // v3.150.0（案帳 DT-581）: 光線竜。A＝重い光（一発が重い）、B＝連なる光（撃つ間隔が短い）
 // v3.154.0（DT-581 手直し・Shooter「威力の方はより攻撃頻度を下げて高威力で長くて太いレーザーに、もう一方は連射ではなくて3方向レーザーに。角度は狭く」）:
 // A＝撃つ間隔を延ばして一発を重く、光線弾を長く太く。B＝撃つ間隔は元のまま、狭い角度の3方向に撃つ。形ごとの撃ち方は RAY_FORMS
@@ -520,7 +531,7 @@ const SPECIES_CATEGORIES = {
   falcon: ["direct"], hornet: ["direct"], frog: ["direct"], magnet: ["direct"],
   gargoyle: ["impact"], ball: ["impact"],           // 落下叩きつけ・押し潰し
   flail: ["impact", "direct"],                      // 鉄球で砕く
-  bomber: ["blast"], cannon: ["blast"], whale: ["blast"], mole: ["blast"],
+  bomber: ["blast"], cannon: ["blast"], rifle: ["blast"], whale: ["blast"], mole: ["blast"],
   shadow: ["blast", "shot"],                        // 影弾は追って爆ぜる
 };
 const CATEGORY_NAMES = { direct: "爪牙", shot: "ブレス", impact: "衝撃", blast: "爆発" };

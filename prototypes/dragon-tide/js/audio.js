@@ -683,6 +683,7 @@ const SPECIES_CHOICES = [
   { species: "whale" },  // v3.57.0: 案帳 DT-049
   { species: "wyvern" }, // v3.98.0: 案帳 DT-530（最初から選べる）
   { species: "cannon" }, // v3.104.0: 案帳 DT-174
+  { species: "rifle" },  // 案帳 DT-714 手直し: 射撃竜
   { species: "ray" },    // v3.150.0: 案帳 DT-581
   { species: "bone" },   // v3.172.0: 案帳 DT-290
 ];

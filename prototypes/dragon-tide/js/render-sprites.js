@@ -114,6 +114,7 @@ const DRAGON_ELEMENT_COLORS = {
   flail:    { body: "rgba(184, 188, 196, 1.0)", wing: "rgba(154, 160, 168, 1.0)", rim: "rgba(90, 94, 100, 0.0)" },
   wyvern:   { body: "rgba(92, 174, 74, 1.0)",   wing: "rgba(60, 130, 52, 1.0)",   rim: "rgba(30, 70, 26, 0.0)" },   // v3.98.0 / v3.108.0: 緑
   cannon:   { body: "rgba(216, 180, 80, 1.0)",  wing: "rgba(150, 120, 50, 1.0)",  rim: "rgba(90, 70, 30, 0.0)" },   // v3.104.0
+  rifle:    { body: "rgba(110, 124, 60, 1.0)",  wing: "rgba(78, 90, 42, 1.0)",    rim: "rgba(40, 48, 22, 0.0)" },   // DT-714 手直し: 射撃竜（オリーブ緑）
   bone:     { body: "rgba(206, 198, 182, 1.0)", wing: "rgba(110, 70, 160, 1.0)",  rim: "rgba(60, 40, 90, 0.0)" },   // v3.172.0（DT-290）: 白い骨・紫の膜
   ray:      { body: "rgba(96, 210, 235, 1.0)",  wing: "rgba(60, 160, 200, 1.0)",  rim: "rgba(30, 80, 110, 0.0)" },   // v3.150.0
   whale:    { body: "rgba(95, 143, 184, 1.0)",  wing: "rgba(70, 110, 150, 1.0)",  rim: "rgba(40, 60, 90, 0.0)" },   // v3.57.0
@@ -2236,6 +2237,16 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 15,
   },
 };
+// 案帳 DT-714 手直し（12/12 Shooter「射撃竜…色合いだけ変えたい。ミリタリーっぽいグリーン系に」）: 射撃竜の絵は、砲撃竜の絵
+// （本デザインと宝石の3段階・砲塔）を軍用のオリーブ緑に塗り替えたもの（tools/gen_rifle_recolor.py）。形・寸法・軸は同じなので、
+// 砲撃竜の定義（cannon*）を写して絵の名前だけ dragon_rifle_* にする（寸法を2か所で持たないため）
+for (const key of Object.keys(DRAGON_PART_SPRITES)) {
+  if (key !== "cannon" && !key.startsWith("cannon_")) continue;
+  const spec = Object.assign({}, DRAGON_PART_SPRITES[key]);
+  for (const part of ["body", "wing", "turret"]) if (spec[part]) spec[part] = spec[part].replace("dragon_cannon_", "dragon_rifle_");
+  DRAGON_PART_SPRITES["rifle" + key.slice("cannon".length)] = spec;
+}
+for (const look of ["sparkle", "jewel", "jewelt"]) EVO_TINT_GEM_LOOKS.add("rifle_" + look);
 
 // 分離方式の属性を別の属性の画像で描く場合の対応。
 // v0.36.2: 緋竜に専用アセットができたので空になった（以前は火竜の絵を赤ティントして流用）。
@@ -2299,6 +2310,7 @@ const GEM_TAIL_ORNAMENT = { falcon: "tip", swallow: "seg3", hornet: "tip", ice: 
   comet: "chain", bomber: "root", bone: "tip",   // v3.258.0（DT-652〜655）
   flail: "tip", whale: "tip", ray: "tip",   // v3.261.0（DT-661・662・664）
   cannon: "tip",   // DT-663: 緋色の軍旗
+  rifle: "tip",    // DT-714 手直し: 射撃竜も砲撃竜と同じ軍旗（旗は塗り替えない）
   mole: "tip",   // 案帳 DT-657
   magnet: "tip",   // 案帳 DT-658
   twin: "tip" };   // 案帳 DT-659: サファイアの三日月
@@ -2319,6 +2331,7 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
   whale:    { key: "whale",    src: "assets/dragon_whale_tailtip.png",    ax: 68, ay: 4 },   // 金の鯨の尾びれ（DT-662 手直しで真珠層から金に・大きく）
   ray:      { key: "ray",      src: "assets/dragon_ray_tailtip.png",      ax: 45, ay: 4 },   // 水晶の柱の房（DT-664 手直しで1回目の進化から）
   cannon:   { key: "cannon",   src: "assets/dragon_cannon_tailtip.png",   ax: 34, ay: 4 },   // DT-663: 緋色の燕尾の軍旗（金の星）
+  rifle:    { key: "rifle",    src: "assets/dragon_rifle_tailtip.png",    ax: 34, ay: 4 },   // DT-714 手直し: 射撃竜（砲撃竜と同じ軍旗）
   ray2:     { key: "ray2",     src: "assets/dragon_ray2_tailtip.png",     ax: 45, ay: 4 },   // DT-664 手直し: 2回目の進化は真ん中が赤紫の水晶（段階の tailTip で選ぶ）
   mole:     { key: "mole",     src: "assets/dragon_mole_tailtip.png",     ax: 32, ay: 4 },   // 案帳 DT-657: 紫水晶の晶洞
   magnet:   { key: "magnet",   src: "assets/dragon_magnet_tailtip.png",   ax: 20, ay: 4 },   // 案帳 DT-658: 金の環から下がる白いオパール
@@ -2364,6 +2377,8 @@ const GEM_SPARKLE_SPECIES = {
     { look: "ray_jewel", amount: "full", tailTipLook: "ray_jewelt", tailTip: "ray2" }], gloss: 0.9 },
   // DT-663: 砲撃竜（茶水晶。砲塔も段階ごとの絵）
   cannon:   { tiers: [{ look: "cannon_rough", amount: "none" }, { look: "cannon_sparkle", amount: "full" }, { look: "cannon_jewel", amount: "full", tailTipLook: "cannon_jewelt" }], gloss: 0.9 },
+  // DT-714 手直し: 射撃竜（砲撃竜の宝石の絵をオリーブ緑に塗り替えたもの）
+  rifle:    { tiers: [{ look: "rifle_rough", amount: "none" }, { look: "rifle_sparkle", amount: "full" }, { look: "rifle_jewel", amount: "full", tailTipLook: "rifle_jewelt" }], gloss: 0.9 },
   // 案帳 DT-657: 土竜（コニャック色のマデイラ・シトリン。2回目の進化で宝石の星形の鼻＝ホシバナ）
   mole:     { tiers: [{ look: "mole_rough", amount: "none" }, { look: "mole_sparkle", amount: "full" }, { look: "mole_jewel", amount: "full", tailTipLook: "mole_jewelt" }], gloss: 0.9 },
   // 案帳 DT-658: 念竜（ピンク・サファイア。2回目の進化で念力で浮かせた白いオパール＝うなじ・背骨の上・腰の外・尾の先）

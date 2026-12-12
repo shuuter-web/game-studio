@@ -1,9 +1,9 @@
 # Dragon Tide 名前の表（竜種・特殊個体・敵・強化カード・アーティファクト・地域）
 
-ゲームの版 v3.362.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
+ゲームの版 v3.374.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
 「図鑑」は図鑑の各ページを組み立てて、その文字の中に画面の名前があるかで見ている。× は図鑑に載っていないもの。
 
-## 竜種（27）
+## 竜種（28）
 
 | 内部の名前 | 画面の名前 | 英語 | 説明 | 英語の説明 | 図鑑 |
 |---|---|---|---|---|---|
@@ -32,6 +32,7 @@
 | whale | 鯨竜 | Whale Dragon | ○ | ○ | ○ |
 | wyvern | 飛竜 | Wyvern | ○ | ○ | ○ |
 | cannon | 砲撃竜 | Bombard Dragon | ○ | ○ | ○ |
+| rifle | 射撃竜 | Rifle Dragon | ○ | ○ | ○ |
 | ray | 光線竜 | Laser Dragon | ○ | ○ | ○ |
 | bone | 屍竜 | Bone Dragon | ○ | ○ | ○ |
 

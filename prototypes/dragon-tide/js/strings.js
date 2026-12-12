@@ -1121,6 +1121,7 @@ const SPECIES_DESC_EN = {
     whale:    "Only a few giants. Stop to inhale and pull things in (scraping buildings too); touch again to blast it all out at once.",
     wyvern:   "Spits fireballs ahead and shoves foes with its body. Standard handling.",
     cannon:   "Tap without drawing to plant a flag: the whole flock lobs shells at it for 3 seconds (every 8 seconds). Weak normal shots. Standard handling.",
+    rifle:    "Tap without drawing to plant a flag: the whole flock halts and fires shells straight at it in turn. Shells burst on the first foe or wall in their path. Machine-guns otherwise. Standard handling.",
     ray:      "Fires long, thin laser bolts straight ahead without aiming. The bolts pierce foes. Standard handling.",
     bone:     "Breathes thick purple mist that lingers and eats away at buildings inside. Bone soldiers rise from the rubble and march on the nearest other town. Standard handling.",
 };

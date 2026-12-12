@@ -852,15 +852,29 @@ const CANNON_FORMS = {
   B1:   { blast: 1,   spread: 1,   salvos: 2, cooldown: 0.65 },
   B2:   { blast: 1,   spread: 1,   salvos: 3, cooldown: 0.75 },
 };
+/** 旗と斉射を使う竜種（砲撃竜・射撃竜）の進化の分岐。射撃竜も同じ形（CANNON_FORMS）を使う（DT-714 手直し） */
+function cannonBranch() {
+  const sid = SPECIES_DEFS[flockSpecies] && SPECIES_DEFS[flockSpecies].attack === "cannonshell" ? flockSpecies : "cannon";
+  return (runSpeciesBranch && runSpeciesBranch[sid]) || {};
+}
 function cannonForm() {
-  const br = (runSpeciesBranch && runSpeciesBranch.cannon) || {};
+  const br = cannonBranch();
   return CANNON_FORMS[br.t20] || CANNON_FORMS[br.t10] || CANNON_FORMS.base;
 }
-/** 進化した（Lv10 の形を選んだ）砲撃竜は斉射の間も低速で動ける */
+/** 進化した（Lv10 の形を選んだ）砲撃竜・射撃竜は斉射の間も低速で動ける */
 function cannonHoldSpeedMult() {
-  const br = (runSpeciesBranch && runSpeciesBranch.cannon) || {};
-  return br.t10 ? CANNON_HOLD_MULT_EVOLVED : CANNON_HOLD_MULT_BASE;
+  return cannonBranch().t10 ? CANNON_HOLD_MULT_EVOLVED : CANNON_HOLD_MULT_BASE;
 }
+// ---- 案帳 DT-714 手直し（12/12 Shooter「山形ではなく直進し、途中の敵や壁にも当たる形」）: 射撃竜の斉射の砲弾 ----
+// 旗のまわりの狙いの点へ地面すれすれをまっすぐ速く飛び、途中で触れた相手（動く敵・建物・城壁）があればそこで爆ぜる。
+// 届かずに止められるぶん、手前の壁や敵を崩すのが得意で、壁の奥の街は狙いにくい（砲撃竜の山なりとの違い）。
+// 威力・爆発の広さ・斉射の数は砲撃竜と同じ（違いは弾道だけ）
+const RIFLE_SHELL_SPEED   = 560;   // まっすぐ飛ぶ速さ（px/秒。600px は約1.1秒。山なりの 250 より速い＝戦車砲の直射）
+const RIFLE_SHELL_HIT_PAD = 4;     // 相手の半径に足す当たりの幅
+const RIFLE_SHELL_STEP    = 8;     // 1フレームに進む間を、この長さ（px）ごとに区切って当たりを見る（速いので小さな相手を飛び越さない）
+const RIFLE_SHELL_SAFE    = 10;    // 撃った竜の体の中（撃ち始めのこの距離）では当たりを見ない（砲口から出る前に爆ぜない）
+/** 斉射の砲弾がまっすぐ飛ぶ竜種（射撃竜）か */
+function cannonShellStraight() { return !!sp().straightShell; }
 // gaugeSpan: 砲撃が終わった時点の残り待ち時間。ゲージは砲撃が終わってから空の状態で出し始める（v3.105.0・Shooter指示）
 const cannon = { flagT: 0, cooldown: 0, x: 0, y: 0, fwdX: 1, fwdY: 0, plantedT: 0, deniedT: 0, deniedX: 0, deniedY: 0, gaugeSpan: 0 };
 const cannonShells  = [];   // 砲撃の砲弾 { x0, y0, tx, ty, t, life, h, dmg, r, big }
@@ -927,12 +941,39 @@ function cannonPlantFlag(wx, wy) {
   cannon.flagT = CANNON_AIM_TIME + span + salvoStep * (form.salvos - 1) + CANNON_FLAG_LINGER;
   hapticPulse(30);
 }
-function launchCannonShell(x0, y0, tx, ty, speed, dmg, r) {
+function launchCannonShell(x0, y0, tx, ty, speed, dmg, r, straight = false) {
   if (cannonShells.length >= CANNON_SHELL_MAX) return false;
   const d = Math.sqrt(dist2(x0, y0, tx, ty));
+  // straight（射撃竜）: 山なりにせず（h=0）まっすぐ飛び、途中で触れた相手に当たる（updateCannonShells）
   cannonShells.push({ x0, y0, tx, ty, t: 0, life: Math.max(0.12, d / speed),
-                      h: Math.min(CANNON_ARC_HEIGHT_MAX, d * CANNON_ARC_HEIGHT_K), dmg: dmg * soulHitScale, r, big: true });   // DT-673: 魂の砲弾は撃った時に弱める
+                      h: straight ? 0 : Math.min(CANNON_ARC_HEIGHT_MAX, d * CANNON_ARC_HEIGHT_K), dmg: dmg * soulHitScale, r, big: true, straight });   // DT-673: 魂の砲弾は撃った時に弱める
   return true;
+}
+/**
+ * 射撃竜の砲弾が、地面の上で (ax, ay) から (bx, by) へ進む間に触れる最初の相手の位置（無ければ null）。
+ * 動く敵（潜っている敵は飛び越す）・建物・城壁のどれにでも当たる
+ */
+function rifleShellFirstContact(s, ax, ay, bx, by, targets, hitMovers) {
+  const len = Math.hypot(bx - ax, by - ay);
+  const steps = Math.max(1, Math.ceil(len / RIFLE_SHELL_STEP));
+  for (let k = 1; k <= steps; k++) {
+    const x = ax + (bx - ax) * k / steps, y = ay + (by - ay) * k / steps;
+    if (dist2(x, y, s.x0, s.y0) < RIFLE_SHELL_SAFE * RIFLE_SHELL_SAFE) continue;
+    buildingGridQuery(x, y, _buildingNeighbourBuf);
+    for (const sIdx of _buildingNeighbourBuf) {
+      const st = settlements[sIdx];
+      if (!st || st.fallen) continue;
+      if (!targetHittable(targets, settlementTargetClass(st))) continue;
+      const rr = st.radius + RIFLE_SHELL_HIT_PAD;
+      if (dist2(st.wx, st.wy, x, y) <= rr * rr) return { x, y };
+    }
+    if (hitMovers) for (const m of moversNear(x, y, 0)) {
+      if (!m.alive || m.submerged) continue;
+      const rr = moverRadiusOf(m) + RIFLE_SHELL_HIT_PAD;
+      if (dist2(m.wx, m.wy, x, y) <= rr * rr) return { x, y };
+    }
+  }
+  return null;
 }
 function launchCannonBullet(x0, y0, tx, ty, dmg) {
   if (cannonBullets.length >= CANNON_GUN_MAX) return false;
@@ -956,6 +997,7 @@ function updateCannonAttacks(dt) {
   const rate    = effFireIntervalMult("shell");
   const range   = CANNON_GUN_RANGE * effWeaponRangeMult("shell");
   const targets = attackTargets();
+  const straight = cannonShellStraight();   // DT-714 手直し: 射撃竜はまっすぐ飛ぶ砲弾
   for (let i = 0; i < N; i++) {
     if (boidGunAimT[i] > 0) boidGunAimT[i] = Math.max(0, boidGunAimT[i] - dt);
     if (!boidCanAttack(i)) { boidVolleyLeft[i] = 0; continue; }   // DT-673: 迷わぬ魂の魂も撃つ（当たりは弱い）
@@ -968,7 +1010,7 @@ function updateCannonAttacks(dt) {
       const a = random() * Math.PI * 2, rr = Math.sqrt(random()) * CANNON_BARRAGE_SPREAD * form.spread;
       const ang = Math.atan2(cannon.y - py[i], cannon.x - px[i]);
       launchCannonShell(px[i], py[i], cannon.x + Math.cos(a) * rr, cannon.y + Math.sin(a) * rr,
-                        CANNON_BARRAGE_SPEED, CANNON_BARRAGE_DAMAGE * dmgMult, CANNON_BARRAGE_BLAST_R * form.blast);
+                        straight ? RIFLE_SHELL_SPEED : CANNON_BARRAGE_SPEED, CANNON_BARRAGE_DAMAGE * dmgMult, CANNON_BARRAGE_BLAST_R * form.blast, straight);
       boidVolleyLeft[i]--;
       boidFireTimer[i] = boidVolleyLeft[i] > 0 ? cannon.salvoStep : CANNON_GUN_INTERVAL * rate;
       applyFireKick(i, ang);   // 反動は砲撃の砲弾だけ（DT-714 手直し）
@@ -1009,9 +1051,18 @@ function updateCannonShells(dt) {
   cannonBullets.length = w;
   w = 0;
   let landed = false;
+  const hitMovers = targetHittable(targets, "mover");
   for (let n = 0; n < cannonShells.length; n++) {
     const s = cannonShells[n];
+    const u0 = s.t / s.life;
     s.t += dt;
+    if (s.straight) {
+      // 射撃竜：今のフレームに進む間に触れた相手があれば、そこで爆ぜる（狙いの点をそこへ縮める）
+      const u1 = Math.min(1, s.t / s.life);
+      const hit = rifleShellFirstContact(s, s.x0 + (s.tx - s.x0) * u0, s.y0 + (s.ty - s.y0) * u0,
+                                         s.x0 + (s.tx - s.x0) * u1, s.y0 + (s.ty - s.y0) * u1, targets, hitMovers);
+      if (hit) { s.tx = hit.x; s.ty = hit.y; s.t = s.life; }
+    }
     if (s.t < s.life) { cannonShells[w++] = s; continue; }
     hitInRadius(s.tx, s.ty, s.r, { blast: s.dmg }, targets);
     landed = true;
