@@ -423,7 +423,7 @@ function takePerkCard(def, townIndex) {
   // DT-593: 決まった時に出るアーティファクトはレベルアップのおまけなので数えない（数えると警戒度が早まる）
   if (!perkOfferArtifact) countStageLevelUp();
   renderStageCardIcons();
-  const afterClear = gameState === "stage-clear";
+  const afterClear = gameState === "stage-clear" || stageClearResumePick;   // DT-742 手直し: つづきから出し直した三択も
   closePerkOffer();
   if (afterClear) { proceedAfterStageClearArtifact(); return; }   // v3.230.0（DT-645）: ステージクリアの後の三択なら、そのまま国選びへ
   maybeAdvanceTier(true);

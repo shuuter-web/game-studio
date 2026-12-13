@@ -78,6 +78,16 @@ const LAYER_REBAKE_TILES_PER_FRAME = 2;     // 段が変わったときに1フ�
 let groundTiledLayer   = null;
 let buildingTiledLayer = null;
 
+/**
+ * 案帳 DT-742 手直し（Shooter「落ちたのはアーティファクトを選ぶ前」）: 首都陥落の見せ場からステージクリアの画面の間は、
+ * 見えている範囲（＋先に焼く余白）のタイルだけを持つ。見せ場は描くカメラを首都へ寄せる（fx-capital-fall.js）ので、
+ * ふだんの残し方のままだと群れのまわりと首都のまわりの両方のタイルを抱え、スマホ（画素比2）で地図の絵がプレイ中の倍以上
+ *（実測 36MB → 85MB・38枚。落ちたときの記録の「39枚≒78MB」と合う）に膨らんでいた。この間はカメラが戻ってこないので、残す意味が無い。
+ * 次のステージの組み立て（buildContinent）で戻す
+ */
+let tiledLayerKeepTight = false;
+function setTiledLayerKeepTight(on) { tiledLayerKeepTight = !!on; }
+
 /** タイルの並び（細かさ res で、1枚 tilePx 画素）を grid に書く。layer 本体も、段の切り替え中の裏の並び（pending）も同じ形 */
 function setLayerGridRes(grid, res, tilePx) {
   grid.res = res;
@@ -275,7 +285,8 @@ function updateLayerGrid(layer, grid, stamp, bakeBudget, capBudget = layer.budge
   // DT-672 手直し: 引いているほど（scale が小さいほど）残す幅を縮める。見えている範囲そのものは scale に合わせて広がっているので、
   // 寄っているときと同じ幅を足すと、引いたときだけ遠くのタイルを大量に抱えることになる。
   // DT-699: 幅はタイルの画素で数える（細かく焼くほどワールドの幅は狭く）
-  const keepMargin = Math.max(LAYER_KEEP_MARGIN_MIN, Math.min(LAYER_KEEP_MARGIN, LAYER_KEEP_MARGIN * cam.scale)) / grid.res;
+  const keepMargin = tiledLayerKeepTight ? LAYER_PAINT_MARGIN / grid.res   // DT-742: 見せ場とステージクリアの間は焼く範囲の外を持たない
+    : Math.max(LAYER_KEEP_MARGIN_MIN, Math.min(LAYER_KEEP_MARGIN, LAYER_KEEP_MARGIN * cam.scale)) / grid.res;
   const keepRect = viewWorldRect(keepMargin);
   for (const [key, tile] of grid.tiles) {
     if (tile.x + tile.w < keepRect.x0 || tile.x > keepRect.x1 ||
@@ -285,7 +296,7 @@ function updateLayerGrid(layer, grid, stamp, bakeBudget, capBudget = layer.budge
   }
 
   // DT-672 手直し: 枚数の上限。超えたら、いま見えていないタイルを長く使っていない順に捨てる
-  const cap = Math.max(neededCount + LAYER_SPARE_TILES, capBudget);
+  const cap = tiledLayerKeepTight ? neededCount + LAYER_SPARE_TILES : Math.max(neededCount + LAYER_SPARE_TILES, capBudget);
   while (grid.tiles.size > cap) {
     let oldestKey = -1, oldest = null;
     for (const [key, tile] of grid.tiles) {

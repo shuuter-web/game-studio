@@ -203,6 +203,7 @@ document.addEventListener("visibilitychange", () => {
 function crashLogSubScene() {
   try {
     if (typeof worldMapShowing !== "undefined" && worldMapShowing) return "world-map";
+    if (typeof stageClearResumePick !== "undefined" && stageClearResumePick) return "artifact-resume";   // DT-742 手直し: つづきから出し直した三択
     if (gameState === "stage-clear" && typeof stageClearPhase === "string") return stageClearPhase;
   } catch (_) { /* 起動の途中 */ }
   return "";

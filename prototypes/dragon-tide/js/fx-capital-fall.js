@@ -62,6 +62,7 @@ function startCapitalFallShow(capital, onDone) {
   capitalFallViewX = x; capitalFallViewY = y;
   clearEvoShow();   // 案帳 DT-723: 進化の見せ場の途中なら畳む（姿はもう替わっている。スロー・寄り・見出しを陥落の見せ場に重ねない）
   gameState = "capital-fall";
+  setTiledLayerKeepTight(true);   // 案帳 DT-742 手直し: ここからステージクリアの画面までは見えている範囲のタイルだけを持つ（canvas-camera.js）
   // 首都を落とした一撃で出た三択・開始の見出しを、見せ場に重ねない（ステージクリアの画面でも同じように畳んでいた）
   dismissLevelUpCards();
   perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferSlowmo = 0; perkOfferEl.classList.remove("visible", "artifact");

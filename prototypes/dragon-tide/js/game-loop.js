@@ -178,7 +178,7 @@ function tick() {
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   const evoView = applyEvoShowView();         // 案帳 DT-723: 描く間だけ群れへ少し寄せる（進化の見せ場）
-  if (!worldMapCoversGame()) render(now);   // 案帳 DT-742: 世界図が画面を覆っている間は描かない（地図の絵を捨ててメモリを空けておくため）
+  if (!overlayCoversGame()) render(now);   // 案帳 DT-742: 世界図が画面を覆っている間は描かない（地図の絵を捨ててメモリを空けておくため）
   if (evoView) restoreEvoShowView();
   if (fallView) restoreCapitalFallView();
   if (introView) restoreRunIntroView();   // 描き終えたらロジックのカメラに戻す（地図・入力・ロジックはふだんの見え方のまま）
@@ -190,7 +190,7 @@ function tick() {
   // v3.281.0（案帳 DT-640 手直し）: 手でのプレイの「⏸ 一時停止」は、止められる場面（ステージの最中）だけ出す。切り替わった時だけ class を触る
   const canPause = isManualRunPause();
   if (canPause !== pauseBtnShown) { pauseBtnShown = canPause; document.body.classList.toggle("can-pause", canPause); }
-  if (!onTitle && !worldMapCoversGame()) drawMinimap();   // 隠れている地図は描かない
+  if (!onTitle && !overlayCoversGame()) drawMinimap();   // 隠れている地図は描かない
   updateHUD();
   tickFps(now);
   crashLogTick(now);   // 案帳 DT-672: 落ちたときに分かるよう、場面が変わったときと数秒ごとに生存記録を書く（読むだけ・乱数を引かない）

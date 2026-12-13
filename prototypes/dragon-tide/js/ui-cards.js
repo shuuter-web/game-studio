@@ -19,7 +19,7 @@ perkOfferEl.querySelector(".fo-title").textContent = STRINGS.perkOfferTitle;
 perkOfferEl.querySelector(".fo-sub").textContent   = STRINGS.perkOfferSub;
 
 function openNextPerkOffer() {
-  const clearArtifact = gameState === "stage-clear" && stageClearPhase === "artifact";   // v3.230.0（DT-645）: ステージクリアの後の三択
+  const clearArtifact = (gameState === "stage-clear" || stageClearResumePick) && stageClearPhase === "artifact";   // DT-742 手直し: つづきから出し直した三択も   // v3.230.0（DT-645）: ステージクリアの後の三択
   if ((gameState !== "playing" && !clearArtifact) || perkOfferQueue.length === 0) return;
   if (upgradeCardsVisible) return;   // v3.49.0: レベルアップを選んでいる間は待つ（閉じたら開く）
   if (!clearArtifact && evoShowHoldsPerkOffer()) return;   // 案帳 DT-723 手直し: 竜の進化の見せ場の間は待つ（終わったら updateEvoShow が開く）

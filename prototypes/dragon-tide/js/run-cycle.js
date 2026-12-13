@@ -54,6 +54,11 @@ let dragonLvPendingApplied = false;
 const LEGACY_SPECIAL_ARTIFACT = { [SPECIAL_SHELL]: "f_shell", [SPECIAL_BUNDLE]: "f_bundle", [SPECIAL_SCATTER]: "f_scatter" };   // 途中セーブの読み替え（特殊個体の種類 → アーティファクト）
 
 let stageClearPhase = "none";
+// 案帳 DT-742 手直し（Shooter「アーティファクトを選ぶ前に落ちると、アーティファクト無しで次に進んでしまう」）:
+// ステージクリアのアーティファクトの三択をまだ選んでいない。途中セーブに残し、つづきからはまず三択を出し直してから世界図へ
+let stageClearArtifactPending = false;
+// つづきからアーティファクトの三択を出し直している間（ゲームの画面は描かずに三択の下地で覆う。gameState は世界図からの再開と同じ title のまま）
+let stageClearResumePick = false;
 
 const overlayEl    = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
@@ -194,6 +199,7 @@ function triggerStageCleared() {
   runStageNumber++;
   regionChoices = [];
   worldMapPending = true;
+  stageClearArtifactPending = true;   // DT-742 手直し: アーティファクトを選ぶまでは「選んでいない」で保存する
   void railwayJustOpened;
   snapshotRunSave();
   dismissLevelUpCards();
@@ -245,12 +251,35 @@ function proceedToNextStage() {
   retryBtn.classList.remove("visible");
   resultStatsEl.classList.remove("visible");
   if (openStageClearArtifact()) return;   // v3.230.0（DT-645）: 結果の次にアーティファクトの三択。選んだら国選びへ
+  finishStageClearArtifact();   // 出せるアーティファクトが無い
   showRegionPick();   // v3.65.0（DT-497）: 店（竜の巣）はやめた。リザルトから地域3択へ
 }
 /** v3.230.0（DT-645）: ステージクリアの後のアーティファクトを選び終えた → 国選びへ */
 function proceedAfterStageClearArtifact() {
   stageClearPhase = "artifact-done";
+  finishStageClearArtifact();
   showRegionPick();
+}
+/** DT-742 手直し: アーティファクトの三択を済ませた（取った・出せる物が無い）。取ったカードごと保存し直す（ここから先に閉じても取り直しにならない） */
+function finishStageClearArtifact() {
+  stageClearArtifactPending = false;
+  stageClearResumePick = false;
+  perkOfferEl.classList.remove("resume-cover");
+  snapshotRunSave();
+}
+/**
+ * DT-742 手直し: つづきから、アーティファクトの三択を選ぶ前に閉じた（落ちた）ステージクリアを再開する。
+ * ゲームの世界は組み立てない（世界図からの再開と同じ）ので、三択の下地を不透明にしてゲームの画面は描かない（overlayCoversGame）。
+ * 選んだら takePerkCard → proceedAfterStageClearArtifact でふだんどおり世界図へ。出せる物が無ければ false
+ */
+function openResumedStageClearArtifact() {
+  stageClearResumePick = true;
+  perkOfferEl.classList.add("resume-cover");
+  releaseWorldForWorldMap();   // 裏に残っているタイトルの世界の地図の絵は要らない
+  if (openStageClearArtifact()) return true;
+  stageClearPhase = "none";
+  finishStageClearArtifact();
+  return false;
 }
 
 // -----------------------------------------------------------------
@@ -468,6 +497,7 @@ function snapshotRunSave() {
     regionChoices: regionChoices.slice(), // 中身がある＝地域3択の最中に閉じた
     // v3.185.0（DT-610）: 世界図。シードと滅ぼした順から作り直す
     runStageNumber, runWorldOrder: runWorldOrder.slice(), runWorldTarget, worldMapPending,
+    stageClearArtifactPending,   // DT-742 手直し: ステージクリアのアーティファクトをまだ選んでいない
     runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars })),   // v3.12.0
     stageElapsedMs: performance.now() - stageStartTime,
     lastStageTimeMs: Number.isFinite(lastStageTimeMs) ? lastStageTimeMs : null,
@@ -578,8 +608,18 @@ function resumeRun() {
   dismissLevelUpCards();
   // 地域3択（v3.185.0 からは世界図）の最中に閉じていたら、そこから再開する（ワールドはまだ作らない）
   if (worldMapPending || regionChoices.length > 0) {
+    // 案帳 DT-742 手直し: 強化カード・アーティファクト（ランを通して持つ）も戻す。前はここで戻さずに世界図へ進み、
+    // ステージクリアの後に閉じて（落ちて）つづきから遊ぶと、持っていたカードが全部消えていた
+    clearStageCards();
+    restoreRunSaveCards(save, legacyArtifactCards);
     updateHUDWeapon();
     updateXpHud();
+    // アーティファクトの三択を選ぶ前に閉じていたら、まず三択を出し直す（選ばずに次のステージへ進ませない）
+    stageClearArtifactPending = worldMapPending && !!save.stageClearArtifactPending;
+    if (stageClearArtifactPending) {
+      titleOverlayEl.classList.remove("visible");
+      if (openResumedStageClearArtifact()) return;
+    }
     showRegionPick();   // v3.65.0: 店はやめた
     return;
   }
@@ -588,23 +628,19 @@ function resumeRun() {
   setupStageForResume(powerTier, save.fallen);   // v0.56: 引数は警戒度
   // v3.43.0: 強化カードと、警戒度に数える陥落を戻す
   clearStageCards();
-  if (save.stageCards && typeof save.stageCards === "object") for (const [k, v] of Object.entries(save.stageCards)) if (PERK_CARD_DEFS.some(d => d.id === k)) stageCards[k] = v | 0;
-  for (const cardId of legacyArtifactCards) stageCards[cardId] = Math.max(stageCards[cardId] || 0, 1);   // v3.140.0（DT-578）
+  restoreRunSaveCards(save, legacyArtifactCards);
   updateStageCardTotal();   // 案帳 DT-717: 古いセーブの竜玉の町（treasureTowns・orbFacilityKinds）は読まない
   stageShards = save.stageShards | 0;   // v3.49.0
   stageCardXp = +save.stageCardXp || 0; stageCardLevel = save.stageCardLevel | 0; stageXpAtStart = +save.stageXpAtStart || runTotalXp;   // v3.56.0
   stageLevelUps = save.stageLevelUps | 0;   // v3.65.0
   // DT-593: 古いセーブには無い。無ければ、もう過ぎた回数の分は出したことにする（再開した直後にまとめて出さない）
   stageArtifactsGiven = save.stageArtifactsGiven != null ? save.stageArtifactsGiven | 0 : artifactMilestones().filter(m => stageLevelUps >= m).length;
-  levelUpCats = Array.isArray(save.levelUpCats) ? save.levelUpCats.filter(c => c === "evo" || c === "special") : [];
-  levelUpsSinceEvo = save.levelUpsSinceEvo | 0;
   renderStageCardIcons();
   stageStartTime = performance.now() - (save.stageElapsedMs || 0);
   // v3.11.7: 群れの数・卵・ボスの状態を戻す（位置は開始地点・HPは満タンから）
   if ((save.flockCount | 0) > 0) { resetBoidsForStageStart(Math.min(MAX_BOIDS, save.flockCount | 0)); resetLeader(); setFlockOverflow(save.flockOverflow | 0); }
   reapplyPermanentCards();   // v3.49.0→v3.65.0: 巨竜・特殊個体の分身は位置と一緒に持ち越さないので、カードの分だけ作り直す
   totalEggCount = save.eggs | 0;
-  dragonLvPendingApplied = !!save.lvUpApplied;
   updateHUDEggs();
 
   updateHUDWeapon();
@@ -616,6 +652,16 @@ function resumeRun() {
   hapticPulse(30);
   // v3.11.7: 選び終えていないレベルアップがあれば開き直す（以前は次のレベルアップまで出なかった）
   if (pendingCards > 0) maybeShowLevelUp();
+}
+
+/** 途中セーブから、ランを通して持つ強化カード（アーティファクトも）とレベルアップの待ちを戻す（ステージの途中・世界図の両方の再開で使う。DT-742 手直しで分けた） */
+function restoreRunSaveCards(save, legacyArtifactCards) {
+  if (save.stageCards && typeof save.stageCards === "object") for (const [k, v] of Object.entries(save.stageCards)) if (PERK_CARD_DEFS.some(d => d.id === k)) stageCards[k] = v | 0;
+  for (const cardId of legacyArtifactCards) stageCards[cardId] = Math.max(stageCards[cardId] || 0, 1);   // v3.140.0（DT-578）
+  levelUpCats = Array.isArray(save.levelUpCats) ? save.levelUpCats.filter(c => c === "evo" || c === "special") : [];
+  levelUpsSinceEvo = save.levelUpsSinceEvo | 0;
+  dragonLvPendingApplied = !!save.lvUpApplied;
+  renderStageCardIcons();
 }
 
 // ---- ラン完了（v3.0.0: 8ステージ目＝時代 VIII の首都撃破）→ リザルト表示 ----
@@ -690,6 +736,8 @@ function loadStageWorld(stageIdx) {
  */
 function buildContinent(tier) {
   stageClearPhase = "none";
+  setTiledLayerKeepTight(false);   // 案帳 DT-742 手直し: 首都陥落の見せ場からの「見えている分だけ持つ」を戻す
+  stageClearArtifactPending = false; stageClearResumePick = false;   // DT-742 手直し: 次のステージに入ったらアーティファクトの選び残しは無い
   totalEggCount   = 0;
   gameState       = "playing";
 
