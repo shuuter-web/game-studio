@@ -93,6 +93,8 @@ function drawTownFrontMarkers() {
  */
 function rebuildBuildingLayer() {
   invalidateTiledLayer(buildingTiledLayer);
+  // 案帳 DT-742: 色を付けた建物の絵は時代・地域の色ごとに増える（1ステージで数MB）。ステージが替わると色が替わるので、前のステージの分を持ち越さない
+  _tintedBuildingCache.clear();
 }
 
 /**

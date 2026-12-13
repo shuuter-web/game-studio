@@ -111,6 +111,8 @@ function crashLogSnapshot() {
   const snapshot = { at: Date.now() };
   try {
     snapshot.scene = typeof gameState === "string" ? gameState : "boot";
+    const subScene = crashLogSubScene();
+    if (subScene) snapshot.subScene = subScene;   // DT-742
     if (typeof performance !== "undefined" && performance.memory && performance.memory.usedJSHeapSize) {
       snapshot.heapMB = Math.round(performance.memory.usedJSHeapSize / CRASH_LOG_BYTES_PER_MB);
       snapshot.heapLimitMB = Math.round(performance.memory.jsHeapSizeLimit / CRASH_LOG_BYTES_PER_MB);
@@ -197,9 +199,17 @@ document.addEventListener("visibilitychange", () => {
 });
 
 /** tick の終わりから毎歩呼ぶ。場面が変わったときと、数秒ごとに生存記録を書く */
+/** 案帳 DT-742: ステージクリアの間（結果・リザルト・アーティファクト・世界図）のどこにいたか。gameState は stage-clear のまま変わらないので、別に残す */
+function crashLogSubScene() {
+  try {
+    if (typeof worldMapShowing !== "undefined" && worldMapShowing) return "world-map";
+    if (gameState === "stage-clear" && typeof stageClearPhase === "string") return stageClearPhase;
+  } catch (_) { /* 起動の途中 */ }
+  return "";
+}
 function crashLogTick(nowMs) {
-  const scene = gameState;
-  if (scene === "playing" && !onTitleBgRun()) crashLogNoticeDismissed = true;   // v3.271.0（DT-642 5回目）: タイトルの裏のランは遊び始めたことにしない
+  const scene = gameState + "/" + crashLogSubScene();   // DT-742: 世界図を開いた・リザルトへ進んだときにも記録を書く
+  if (gameState === "playing" && !onTitleBgRun()) crashLogNoticeDismissed = true;   // v3.271.0（DT-642 5回目）: タイトルの裏のランは遊び始めたことにしない
   if (scene === crashLogLastScene && nowMs - crashLogBeatLastMs < CRASH_LOG_BEAT_INTERVAL_MS) return;
   crashLogLastScene = scene;
   crashLogBeatLastMs = nowMs;
@@ -230,7 +240,7 @@ function crashLogFormatDate(ms) {
 /** 生存記録を1行にまとめる（報告用。キーは日本語の報告の文に合わせる） */
 function crashLogDescribeBeat(beat) {
   if (!beat) return "";
-  const parts = [`場面 ${beat.scene}`];
+  const parts = [`場面 ${beat.scene}${beat.subScene ? `（${beat.subScene}）` : ""}`];   // DT-742: ステージクリアの間のどこか（clear・result・artifact・world-map）
   if (beat.runMs !== undefined) parts.push(`ステージ ${crashLogFormatClock(beat.stageMs)} ／ ラン ${crashLogFormatClock(beat.runMs)}`);
   if (beat.stage !== undefined) parts.push(`ステージ${beat.stage}`);
   if (beat.shape !== undefined) parts.push(`地域 ${typeof STRINGS !== "undefined" && STRINGS.shapeNames ? (STRINGS.shapeNames[beat.shape] ?? beat.shape) : beat.shape}`);

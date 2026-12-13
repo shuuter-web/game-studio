@@ -24,6 +24,24 @@ function showRegionPick() {
   levelupOverlayEl.classList.remove("visible");
   worldMapOverlayEl.classList.add("visible");
   worldMapOverlayEl.scrollTop = 0;
+  releaseWorldForWorldMap();
+}
+/**
+ * 案帳 DT-742（Shooter「ステージクリア後フローで落ちました」・スマホでタブがメモリで落ちた疑い）:
+ * 世界図は画面全部を覆う（不透明）ので、その間は地図の絵（地面と建物のタイル。スマホで 80MB ほど）を持たずに捨て、
+ * ゲームの画面も描かない（game-loop.js の worldMapCoversGame）。前のステージの絵を抱えたまま次のステージの地図を作ると、
+ * 地図作りの一時的なメモリ（数十MB）が上に積まれて、メモリの一番高い所がステージの間に来るため。
+ * 捨てたタイルは次に描くときに見えている範囲から焼き直すだけなので、見た目もゲームの進み方も変わらない。
+ * タイトルの裏のラン（titleBgRun）は世界図を隠してゲームを見せるので、捨てない
+ */
+function releaseWorldForWorldMap() {
+  if (titleBgRun) return;
+  invalidateTiledLayer(groundTiledLayer);
+  invalidateTiledLayer(buildingTiledLayer);
+}
+/** 世界図がゲームの画面を覆っているか（覆っている間はゲームの画面を描かない。DT-742） */
+function worldMapCoversGame() {
+  return worldMapShowing && !titleBgRun;
 }
 /** 前の地域3択（v3.185.0 から使っていない。世界図に何かあって戻すときのために残す） */
 function showRegionPickCards() {
