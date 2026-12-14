@@ -10,11 +10,15 @@
 - **定時チェック**（2026-11-01 Shooter と合意）：2時間ごと（2〜6時を除く）に**毎回新しい会話**が立ち上がって案帳を見る。
   起動文は trigger `trig_012Hat6idgbmKW4dvCYFiDpa` に保存されている（定時チェックの会話からは書き換えられない。食い違ったらこのファイルを優先）
   - **回の始め方**（DT-676・2026-12-02。起動文の正本は下の「起動文」の節）：手順書やリポジトリを読む前に、次の順で案帳だけを見る
-    1. **動いている回の札**：`meta/running` を get する。**札が無ければ（前の回が終わって消した・Shooter が外した）そのまま2へ進む**。
+    0. **最初の1回でまとめて読む**（2026-12-15 Shooter と合意）：ArtifactData を読み込んだら、次の1回の返答で `meta/running`・`meta/lastRelease`・`meta/lastCheck`・`meta/queue` の get と、
+       Bash の `date -u +%Y-%m-%dT%H:%M:%S.000Z` を**同時に**出す。1〜3はこの結果だけで決める。
+       なぜ：何もない回でも、モデルは道具を1回使うたびに約5万トークンの立ち上がりを読み直す。12/15 6:08 の回は確認を1つずつ出し、チケットを全部取ってその場のスクリプトで見分け（1回は読み違えてやり直し）、
+       何もないのに8往復・約46万トークンかかっていた。まとめて読めば、何もない回は「読み込む → まとめて読む → 確認時刻を書く → 終える」の4往復で済む
+    1. **動いている回の札**：`meta/running` を見る。**札が無ければ（前の回が終わって消した・Shooter が外した）そのまま2へ進む**。
        札があり、その `at`（最後に書き直した時刻）が今から90分以内で、`limitedUntil` が無いか未来のときだけ、別の回（定時チェックか⚡ボタン）が動いているとみなして、何も書かずにすぐ終わる。
        札の `at` が90分より前か、`limitedUntil`（使用量の上限が戻る時刻）を過ぎていれば、止まった回の残りとみなして**札を外す**：
        `meta/lastRelease` に `{cutoff: 札の at, at: 今の時刻, by: "claude", startedAt: 札の startedAt, lastBeat: 札の at, branch: 札の branch}` を set し、
-       **`meta/running` を消して（delete・読んだ version で if_version）**から2へ進む。
+       **`meta/running` を消して（delete・読んだ version で if_version）**から、2を飛ばして4へ進む（止まった回の残りがあるかもしれないので、一覧に頼らずチケットを調べる）。
        なぜ：12/2 8:01 と 8:08 に2つの回が同時に動き、同じ案帳を別々に見て重さが二重にかかった
        - なぜ古い札をその場で消すか（DT-729 手直し・2026-12-10 Shooter「正常に進んで止まっている状態でも、札を外して引き継ぎます、となっていて正しくない」
          「レアケースのために通常進行に支障を出すようなことは避けて」）：前は「4で書き直す」だけだったので、対象が0件の回（3で終わる）は古い札を残したままにした。
@@ -32,11 +36,19 @@
        - なぜ自動の判定だけにしなかったか：12/9 は 9:42 に始めた回のサブエージェントが 11:00 ごろ使用量の5時間の上限で全部止まり、司令塔も 12:34 まで何も書けなかった。
          上限で止まった回は札に何も書けないので、札だけ見ても「長いサブエージェントを待っている（45分以上合図が無いこともある）」のと見分けられない。
          90分を縮めると動いている回に2つ目が重なる。そこで、自動では今までどおり90分（と、書けたときだけの `limitedUntil`）で外し、待てないときは人が見て外す
-    2. 対象（下の「Claude の番」）を query する（絵の届いた返答待ちも含む。下の「ChatGPT に絵を頼んだチケット」）。
-       `実装中` は「`statusAt` と thread の最後の `at` がどちらも3時間以上前」か「どちらも `meta/lastRelease` の `cutoff` より前」のものを数える（下の「引き継ぎ」）
-    3. **0件なら**、`meta/lastCheck` の `at` に始めた時刻を書いてすぐ終わる。手順書もリポジトリも読まない（1日8回ぶんの立ち上がりを軽くするため）
-    4. 1件以上なら、`meta/running` に `{at: 今の時刻, startedAt: 今の時刻, branch: 作業ブランチ名}` を書き、`meta/lastCheck` も書いてから、
-       `dragon-tide-board.md` とこのファイルを読んで処理する
+    2. **Claude の番の一覧 `meta/queue` で決める**（2026-12-15 Shooter と合意。チケットは取らない）。`items` は `{チケットの id: {status, statusAt, lastAt, imageRequest?}}`。
+       処理するものとして数えるのは：
+       - `status` が `実装待ち`・`手直し`・`要修正`（古い `採用` も）のもの
+       - `実装中` で「`statusAt` と `lastAt` がどちらも3時間以上前」か「どちらも `meta/lastRelease` の `cutoff` より前」のもの（下の「引き継ぎ」）
+       - `絵待ち` のもの：1件でもあれば作業ディレクトリで `python3 tools/finish_sprite_requests.py` を1回走らせ、最後の行「Claude の番の依頼票: …」に `imageRequest` が載っているものだけを数える（下の「ChatGPT に絵を頼んだチケット」）
+       `meta/queue` が無いときは、一覧に頼らず4へ進む。
+       - 一覧は、案帳を開いている端末のページが、チケットが変わるたびに Claude の番のチケット（要修正・実装待ち・手直し・実装中・絵待ち）を書き出す。
+         案帳を閉じている間に Claude が動かした分は、処理をした回の終わりに司令塔が作り直す（下の「終わるとき」）。
+         一覧に残っていても実際は済んでいたもの（その回の後に Claude が実装済にした、など）は、4でチケットを調べ直すので二重には作らない
+    3. **処理するものが無ければ**、`meta/lastCheck` の `at` に始めた時刻を書き（0で読んだ version で if_version）、**何も書かずに**終わる。手順書もリポジトリも読まない。報告も一切しない
+    4. 処理するものがあれば、`meta/running` に `{at: 今の時刻, startedAt: 今の時刻, branch: 作業ブランチ名}` を書き、`meta/lastCheck` も書いてから、
+       `dragon-tide-board.md` とこのファイルを読み、tickets を Claude の番の状態（実装待ち・手直し・要修正・採用・実装中・絵待ち）で query して、下の決まりで処理する
+       （一覧は入口の目安。作業の対象はチケットそのもので決める）
     - 札の `at` は、サブエージェントを呼ぶ前と終わった知らせを受けたときに、今の時刻に書き直す（長い回でも90分で古くならないように）
     - **札が自分のものかを確かめる**（DT-729）：札の `at` を書き直す前・サブエージェントを出す前・チケットを「実装中」にする前に `meta/running` を get し、
       `startedAt` が自分の書いたものと同じかを見る。札が無い・`startedAt` が違うときは、止まっている間に外され、別の回が引き継いでいる
@@ -49,16 +61,23 @@
       書けずに落ちたときは、`at` から90分か、Shooter が案帳で札を外したときに次の回が動ける
     - 終わるとき（0件になった・使用量の制限で続けられない）は**最後の報告より先に** `meta/running` を消す（delete）。サブエージェントの知らせを待っている間に会話が切れても札が残らないよう、
       最後のサブエージェントの結果を確かめたらすぐ消す。回が途中で落ちて札が残っても、`at` から90分たてば次の回（0件の回も）が消して動ける
+    - **札を消したら、Claude の番の一覧を作り直す**（2026-12-15）：4へ進んだ回は、何も作らなかったときも含めて、札を消した後・報告の前に
+      tickets を Claude の番の状態（実装待ち・手直し・要修正・採用・実装中・絵待ち）で query して out_dir に落とし、
+      `python3 tools/dt_board_queue.py <out_dir> <書き出すJSON>` で作った JSON を `meta/queue` に set する（get して version を取り、if_version で）。
+      なぜ：案帳を開いていないと一覧はページが直さないので、Claude が実装済・絵待ちなどにした分を回の終わりに合わせておく。合わせないと、済んだチケットが一覧に残って次の回が無駄にチケットを調べに行き、
+      Claude が絵待ちにしたチケットが一覧から漏れて、絵が届いても拾えない
     - ⚡ボタンは札を見ない（押せばいつも起動する）。動いている最中に押されると、起動した会話は1で札を見てすぐ終わるので、重さはほとんどかからない
-  - **対象は「Claude の番」のチケットだけ**（DT-512）：`status` が `実装待ち`・`手直し`・`要修正`（古い `採用` も含める）のもの、と3時間以上動きの無い `実装中`（札を外した後は `cutoff` より前から動きの無い `実装中`）を query する。
+  - **対象は「Claude の番」のチケットだけ**（DT-512）：`status` が `実装待ち`・`手直し`・`要修正`（古い `採用` も含める）のもの、と3時間以上動きの無い `実装中`（札を外した後は `cutoff` より前から動きの無い `実装中`）、と絵の届いた `絵待ち` を query する。
     Shooter の番のチケット（未判定・返答待ち・実装済・保留など）は、コメントが付いても触らない（返事をした返答待ちは、Shooter が実装待ちか要修正に戻したときに拾う）
   - **対象のチケットは、その回でなくなるまで処理する**（2026-11-07 Shooter指示）。数件やって残りを次の回に回さない。
     1件（または数件まとめて）反映して実装済にしたら、もう一度 query して0件になるまで続ける（1件ずつサブエージェントに任せるので、件数が多くても会話は重くならない。ぶつからないものは並べて走らせる。下の節）。次の回に回すのは使用量の制限で続けられないときだけ
     （途中のチケットは thread にどこまで済んだかを書いておく）。迷う判断は質問を書いて返答待ちにし、次のチケットへ進む
-  - **ChatGPT に絵を頼んだチケット**（DT-688）は「返答待ち」で待つ。チケットには依頼票の名前 `imageRequest`（例 `DT-659`）が付いている。
-    Shooter が「実装待ち」に戻さなくても、絵が届いたら定時チェックが自分で拾う（12/5 DT-659 Shooter「こちらも定期チェックの時に確認して進められるようにしたい」。ChatGPT も定期チェックで動くようになったため）：
-    回の始め方の2で「返答待ちで `imageRequest` のあるチケット」も query し、1件でもあれば作業ディレクトリで `python3 tools/finish_sprite_requests.py` を1回走らせる。
+  - **ChatGPT に絵を頼んだチケット**（DT-688）は「**絵待ち**」で待つ（2026-12-15 Shooter指示「ChatGPT の絵を待っているチケットステータスをちゃんと作って、Claude の番として扱って」。
+    前は「返答待ち」で待っていて、Shooter の番の返答待ちと見分けがつかず、毎回の回が返答待ちを全部取って見分けていた）。チケットには依頼票の名前 `imageRequest`（例 `DT-659`）が付いている。
+    Shooter は何もしなくてよく、絵が届いたら定時チェックが自分で拾う（12/5 DT-659 Shooter「こちらも定期チェックの時に確認して進められるようにしたい」。ChatGPT も定期チェックで動くようになったため）：
+    回の始め方の2で一覧に `絵待ち` があれば、作業ディレクトリで `python3 tools/finish_sprite_requests.py` を1回走らせる。
     最後の行「Claude の番の依頼票: …」に `imageRequest` が載っているチケットだけを対象に数える（載っていなければ ChatGPT の番なので数えない。手順書はまだ読まない）。
+    絵を組み込んで反映したら「実装済」にし、`imageRequest` を消す。新しいデザインで3通りを頼んで見本ページに並べたときは、選んでもらうので「返答待ち」（Shooter の番）にし、`imageRequest` を消す。
     依頼票の進み具合（status・log）の決まりは `dragon-tide-tools.md` の「ChatGPT に絵を頼む」。仕上げと組み込みはサブエージェントに任せる
   - 取りかかるチケットは先に「実装中」にして `thread` に書く。**別の回が「実装中」にしてから3時間たっていないチケットには触らない**（二重に作らないため。ただし下の札を外した後は別）
   - **3時間以上動きの無い「実装中」は引き継ぐ**（2026-11-05 Shooter指示）：`statusAt` と `thread` の最後の書き込みがどちらも3時間以上前なら、
@@ -118,11 +137,12 @@
 ```
 Dragon Tide idea-board scheduled check (a fresh conversation each time). Board: https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
 Work in English inside this conversation (Shooter does not read it). Everything written to the board (thread, ticket fields, sketch captions) must be in Japanese, with times in JST like "11/3 6:09".
-Load ArtifactData with ToolSearch "select:ArtifactData" before using it. The repository is shuuter-web/game-studio, attached to this scheduled task (already cloned in the working directory; if not, git clone https://github.com/shuuter-web/game-studio; gh does not work). Do not read the process docs until you know there is work.
-1. ArtifactData get meta/running. If absent, go to 2. If present, its at is within the last 90 minutes, and it has no limitedUntil or limitedUntil is still in the future, another run is active: end without writing anything. Otherwise (at older than 90 minutes, or limitedUntil has passed) it is left over from a stopped run: set meta/lastRelease {cutoff: the lock's at, at: now, by: "claude", startedAt, lastBeat: the lock's at, branch}, delete meta/running (if_version = the version you read), and go to 2.
-2. ArtifactData get meta/lastRelease (may be absent). Query tickets: status 実装待ち / 手直し / 要修正 / 採用; status 実装中 (count only those whose statusAt and last thread at are both 3+ hours old, or both older than meta/lastRelease.cutoff); status 返答待ち with an imageRequest (waiting on ChatGPT art). If any of the latter exist, run python3 tools/finish_sprite_requests.py once in the repository and count only those whose imageRequest appears on the last line ("Claude の番の依頼票").
-3. If nothing to do, write the start time (date -u +%Y-%m-%dT%H:%M:%S.000Z) to meta/lastCheck.at and end. Do not read the repository or docs. Do not report anything at all (not even "no change").
-4. Otherwise write meta/running {at, startedAt, branch} and meta/lastCheck.at, then read docs/process/dragon-tide-board.md and docs/process/dragon-tide-board-check.md in the repository and process until no tickets remain, following them. Delegate each ticket to a subagent and run non-conflicting ones in parallel in the background (up to 3 at once, each in its own worktree), as dragon-tide-board-check.md describes; do not wait on them one by one.
+The repository is shuuter-web/game-studio, attached to this scheduled task (already cloned in the working directory; if not, git clone https://github.com/shuuter-web/game-studio; gh does not work). Do not read the process docs or the repository until you know there is work. Keep round trips to a minimum: every tool call re-reads the whole context.
+0. Load ArtifactData with ToolSearch "select:ArtifactData". Then, in ONE response, issue all of these in parallel: ArtifactData get meta/running, get meta/lastRelease, get meta/lastCheck, get meta/queue, and Bash date -u +%Y-%m-%dT%H:%M:%S.000Z (the start time). Decide steps 1-3 from these results only.
+1. meta/running: if absent, go to 2. If present, its at is within the last 90 minutes, and it has no limitedUntil or limitedUntil is still in the future, another run is active: end without writing anything. Otherwise (at older than 90 minutes, or limitedUntil has passed) it is left over from a stopped run: set meta/lastRelease {cutoff: the lock's at, at: now, by: "claude", startedAt, lastBeat: the lock's at, branch}, delete meta/running (if_version = the version you read), and go to 4.
+2. meta/queue.items is {ticketId: {status, statusAt, lastAt, imageRequest?}} (Claude's-turn tickets, written by the board page). If meta/queue is absent, go to 4. Count as work: status 実装待ち / 手直し / 要修正 / 採用; status 実装中 only if statusAt and lastAt are both 3+ hours before the start time, or both older than meta/lastRelease.cutoff; status 絵待ち only if, after running python3 tools/finish_sprite_requests.py once in the repository (only when some 絵待ち exists), its imageRequest appears on the last line ("Claude の番の依頼票").
+3. If nothing counts, update meta/lastCheck.at to the start time (if_version from step 0) and end with no text at all: no report, not even "no change".
+4. Otherwise write meta/running {at, startedAt, branch} and meta/lastCheck.at, then read docs/process/dragon-tide-board.md and docs/process/dragon-tide-board-check.md in the repository, query tickets in Claude's-turn statuses (実装待ち / 手直し / 要修正 / 採用 / 実装中 / 絵待ち), and process until no tickets remain, following them. Delegate each ticket to a subagent and run non-conflicting ones in parallel in the background (up to 3 at once, each in its own worktree), as dragon-tide-board-check.md describes; do not wait on them one by one.
    Before refreshing meta/running.at, dispatching a subagent or marking a ticket 実装中, get meta/running: if it is gone or its startedAt is not yours, you were released while stopped and another run has taken over: dispatch nothing, write nothing, and end. If you hit a usage limit, first update meta/running.limitedUntil (the reset time as UTC ISO), then put your 実装中 tickets back to 実装待ち with a thread note, then delete meta/running and end.
-5. When finished, delete meta/running first (right after checking the last subagent's result, before anything else), then briefly report (English is fine) what was done with preview links.
+5. When finished (including when step 4 found nothing to do), delete meta/running first (right after checking the last subagent's result), then rebuild meta/queue: query tickets in Claude's-turn statuses with out_dir, run python3 tools/dt_board_queue.py <out_dir> <out.json>, and set meta/queue from that file (get it first for if_version). Then briefly report (English is fine) what was done with preview links.
 ```
