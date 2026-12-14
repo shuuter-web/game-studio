@@ -1672,6 +1672,24 @@ function updateThunderAttacks(dt) {
   }
 }
 
+/**
+ * 案帳 DT-744: 首都陥落の見せ場に入るときに、竜の攻撃の見た目（ブレスの線・飛んでいる弾）を畳む。
+ * 群れの攻撃は updateWeaponAttacks（"playing" の間だけ動く）が進めて消すので、見せ場とステージクリアの画面の間は
+ * 最後のフレームの分が残ったままになる。ブレスは「竜の口（いまの位置）→ 最後に狙った所」を描くため、
+ * 竜が飛び回ると線が伸び続け、弾は宙で固まって見えていた。とどめで攻撃が止んだように見せるのが自然なので、ここで消す。
+ * 次のステージでは loadStageWorld も同じものを消す（ロジックは見せ場の間これらを読まないので、ランの決定性は変わらない）。
+ */
+function clearDragonAttackShots() {
+  activeBreaths.length = 0;
+  motherBreathFx.length = 0;
+  clearDragonProjectiles();
+  clearBoulders();
+  clearFireballs();
+  cannonShells.length = 0; cannonBullets.length = 0; cannonBlasts.length = 0; cannonMuzzles.length = 0;
+  clearRayBolts();
+  clearHomingLasers();
+}
+
 function updateWeaponAttacks(dt) {
   if (gameState !== "playing") return;
   breathTime += dt;

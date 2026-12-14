@@ -60,6 +60,7 @@ function startCapitalFallShow(capital, onDone) {
   capitalFallRings.length = 0;
   capitalFallBannerT = -1;
   capitalFallViewX = x; capitalFallViewY = y;
+  clearDragonAttackShots();   // 案帳 DT-744: ブレスの線・竜の弾を見せ場とクリアの画面に残さない（残ると線が伸び続け、弾が宙で固まる）
   clearEvoShow();   // 案帳 DT-723: 進化の見せ場の途中なら畳む（姿はもう替わっている。スロー・寄り・見出しを陥落の見せ場に重ねない）
   gameState = "capital-fall";
   setTiledLayerKeepTight(true);   // 案帳 DT-742 手直し: ここからステージクリアの画面までは見えている範囲のタイルだけを持つ（canvas-camera.js）

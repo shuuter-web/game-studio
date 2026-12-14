@@ -149,6 +149,8 @@ function tick() {
     updateFires(dt);
     updateFallFx(dt);
     updateWorldTextFx(dt);
+    updateChainFx(dt);            // 案帳 DT-744: 雷の線・斬閃は見た目だけ。止めると宙に残るので、見せ場の間も消えていかせる
+    updateSlashFx(dt);
     updateCapitalFallShow(dt);    // 最後に呼ぶ：見せ場が終わるとここでステージクリア（ラン完了）の画面へ移る
   } else if (gameState === "stage-clear") {
     simStep(dt);
@@ -160,6 +162,8 @@ function tick() {
     updateDownEffects(dt);
     updateXpGems(dt);             // v0.6: ボスのXPジェムをクリア演出中に吸収させる
     updateFires(dt);              // v0.10: クリア演出中も街は燃え続ける
+    updateChainFx(dt);            // 案帳 DT-744: 雷の線・斬閃をクリアの画面に焼き付けたまま残さない
+    updateSlashFx(dt);
     // （撤去済み: 時代遷移は "playing" のまま進む）
   } else if (gameState === "all-clear") {
     simStep(dt);
