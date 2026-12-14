@@ -14,7 +14,7 @@ https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
 
 - 読み書きは `ArtifactData`（コレクション `tickets`、doc id ＝ `DT-001` からの通し番号）。
   項目：`no` `kind` `batch` `title` `hook` `star` `fields`（`{label, text}` の配列）`status` `thread` `order` `createdAt` `updatedAt`
-  （`imageRequest`：ChatGPT に絵を頼んで返答待ちのあいだだけ、依頼票の名前（例 `DT-659`）を入れる。定時チェックが絵の届いたのを拾う目印。組み込んだら消す。`dragon-tide-tools.md` の「ChatGPT に絵を頼む」）
+  （`imageRequest`：ChatGPT に絵を頼んで「絵待ち」のあいだだけ、依頼票の名前（例 `DT-659`）を入れる。定時チェックが絵の届いたのを拾う目印。組み込んだら消す。`dragon-tide-tools.md` の「ChatGPT に絵を頼む」）
 - **作業を始める前に判定を読む**。チケットは採用後も同じチケットで実装・確認・完了まで追う。
   ステータスと流れ（2026-10-21 Shooter と合意）：
 
@@ -27,7 +27,8 @@ https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
   | 判定 | 済み（別件等） | 別件で済んだ・ほかのチケットと重複している（作る前の実装待ち・返答待ち・実装中からも移せる） | Shooter | — | 原則そのまま |
   | 実装 | 実装待ち | 採用。Claude の着手待ち | Shooter（「採用して「実装待ち」にする」） | Claude | 実装中・返答待ち・要修正 |
   | 実装 | 返答待ち | 採用済み。Claude が質問・実装方針を書いて返事待ち | Claude | Shooter | 実装待ち（返事をして戻す）・要修正（実装に進まず案を直す） |
-  | 実装 | 実装中 | Claude が作っている | Claude | Claude | 実装済・返答待ち |
+  | 実装 | 実装中 | Claude が作っている | Claude | Claude | 実装済・返答待ち・絵待ち |
+  | 実装 | 絵待ち | ChatGPT に絵を頼んで、届くのを待っている（2026-12-15 Shooter指示。前は返答待ちで待っていた）。Shooter は何もしなくてよい | Claude（依頼票を置いたとき。`imageRequest` も付ける） | Claude（定時チェックが毎回届いたかを見る） | 実装中（絵が届いたら）→ 実装済 |
   | 実装 | 実装済 | master に反映した。確認待ち | Claude（プレビューリンク付き） | Shooter | 完了・手直し |
   | 実装 | 手直し | 実装を直してほしい | Shooter（コメント付き） | Claude | 実装済 |
   | 実装 | 完了 | 確かめて OK。おしまい | Shooter だけ | — | 追加の要望が出たら、そのたびに手直しに戻すか新しいチケットにするかを選ぶ |
