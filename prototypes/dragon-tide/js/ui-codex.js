@@ -301,7 +301,7 @@ function codexPowerLegend(side) {
       `<span>属性。攻撃が何でできているか（カテゴリとは別）。地域の仕掛けが見る</span>`;
   }
   return html + `<span></span><span>/秒 は触れている間の毎秒。` +
-    `${side === "dragon" ? "強化カード前の1体ぶん" : "敵は文明と警戒度で強くなる前の基準値"}</span></div>`;
+    `${side === "dragon" ? "アーティファクト前の1体ぶん" : "敵は文明と警戒度で強くなる前の基準値"}</span></div>`;
 }
 
 /** 移動敵の攻撃の成分。 */
@@ -399,7 +399,7 @@ function codexEnemySpecialFireRates(def) {
     case "hero_shield":     return [every(HM_SHIELD_INTERVAL + HM_SHIELD_FLIGHT * 2, HM_SHIELD_DAMAGE, "盾投げ（往復＋待ち）")];
     case "hero_mage":       return [every(HM_MAGE_INTERVAL, HM_MAGE_DAMAGE, "魔法陣（陣の中の竜それぞれに）")];
     case "hero_archer":     return [every(HM_ARCHER_INTERVAL, HM_ARCHER_DAMAGE, "矢")];
-    case "hero":            return [note(`一刀両断 — ${codexNum([Math.min(...HERO_INTERVAL_BY_LEVEL), Math.max(...HERO_INTERVAL_BY_LEVEL)])}秒ごとに竜を${Math.min(...HERO_KILLS_BY_LEVEL)}〜${Math.max(...HERO_KILLS_BY_LEVEL) * Math.max(...HERO_DASHES_BY_LEVEL)}体まとめて落とす（段で増える。特殊個体は最大HPの${Math.round(HERO_SPECIAL_DMG * 100)}%）`)];
+    case "hero":            return [note(`一刀両断 — ${codexNum([Math.min(...HERO_INTERVAL_BY_LEVEL), Math.max(...HERO_INTERVAL_BY_LEVEL)])}秒ごとに竜を${Math.min(...HERO_KILLS_BY_LEVEL)}〜${Math.max(...HERO_KILLS_BY_LEVEL) * Math.max(...HERO_DASHES_BY_LEVEL)}体まとめて落とす（段で増える。竜傑は最大HPの${Math.round(HERO_SPECIAL_DMG * 100)}%）`)];
     case "serpent_coil":
     case "serpent_god":     return [every(SERPENT_BITE_EVERY, SERPENT_BITE_DAMAGE, `噛みつき（頭に触れた竜・1回に${SERPENT_BITE_MAX}体まで）`)];
     case "serpent_crawl":   return [every(SERPENT_BITE_EVERY, SERPENT_BITE_DAMAGE, `噛みつき（1回に${SERPENT_BITE_MAX}体まで）`),
@@ -761,7 +761,7 @@ function closeCodex() { codexOverlayEl.classList.remove("visible"); refreshTitle
 
 function renderCodex() {
   const tabs = [["enemy", "敵"], ["building", "建物"], ["region", "地域"], ["shot", "弾"],
-                ["dragon", "竜"], ["special", "特殊個体"], ["card", "カード"], ["misc", "その他"], ["lore", "用語"],
+                ["dragon", "竜"], ["special", "竜傑"], ["card", "カード"], ["misc", "その他"], ["lore", "用語"],
                 ["evo", "進化"], ["map", "踏破"]];   // v3.4.0
   if (DEBUG_FEATURES_ENABLED) tabs.push(["intent", "意図"]);   // DT-595: バランスの意図の数字はデバッグのときだけ
   let html =
@@ -822,7 +822,7 @@ function codexEnemyHtml() {
       shownEra = e.era;
       const head = e.era < STAGE_CONFIGS.length
         ? `${CONTINENT_NUMERALS[e.era]}. ${STAGE_CONFIGS[e.era].name}`
-        : "特殊枠";
+        : "竜傑枠";
       html += `</div><div class="cx-era">${head}</div><div class="cx-list">`;
     }
     const def = e.def;
@@ -1365,7 +1365,7 @@ function codexIntentHtml() {
     capRows.push([`${i + 1}`, fmt(hp), `${Math.round(hp / a.dps)}秒`]);
   }
   html += box("首都と想定の群れ（DT-594）",
-    `想定の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃の強化カード${a.attackCards}枚・竜の進化${a.evo}。` +
+    `想定の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃のアーティファクト${a.attackCards}枚・竜の進化${a.evo}。` +
     `この群れが時代Iの首都に入れる傷は1秒あたり約${a.dps}（tools/dt-capital-bench.mjs で測った値）。` +
     `首都のHPは時代ごとの値 × 別格の硬さ×${FIXED_TIER_BOOST.hp} × 首都×${CAPITAL_POWER_MULT} × 想定の群れ合わせ×${CAPITAL_ASSUMED_SWARM_HP_MULT}。` +
     `目標は想定の群れで約${CAPITAL_TARGET_SECONDS}秒（首都だけを相手に撃たれずに測った秒数）。` +
@@ -1464,7 +1464,7 @@ function codexMiscHtml() {
         `今の段階は画面上の「警戒度N」、次の段階までは下の目盛り。</div>` +
       `<ul class="cx-bullets">` +
         `<li><b>町の陥落</b>＝その町の建物の${surrender}割が壊れたとき。陥落した町の残りは撃つのをやめる（壊すことはできる）</li>` +
-        `<li><b>上がる条件</b>＝そのステージで取ったレベルアップの回数。経験値が貯まったときの三択（特殊個体・竜の進化のどれを選んでも1回）を数える</li>` +
+        `<li><b>上がる条件</b>＝そのステージで取ったレベルアップの回数。経験値が貯まったときの三択（竜傑・竜の進化のどれを選んでも1回）を数える</li>` +
         `<li>そのステージで経験値から取れる見込みの回数（${STAGE_CARD_EXPECTED}回）の ${steps.join("・")} に届くと段階が上がる（${[1, 2, 3].map(codexTierQuotaExample).join("・")}回）。町の陥落そのものでは上がらない</li>` +
         `<li>ステージが変わると数え直す</li>` +
       `</ul>` +
@@ -1880,7 +1880,7 @@ function codexFlockCountHtml() {
         `ほとんどの竜種は<b>1体ごとの攻撃とHPは竜の数で変わらない</b>ので、群れの火力はおおよそ竜の数に比例する。</div>` +
       `<ul class="cx-bullets">` +
         `<li><b>ステージの始まり</b>：${FLOCK_START_BASE}体から（一番最初のランだけ${FLOCK_START_FIRST_RUN}体。恒常強化で増える）。` +
-          `ステージが変わると竜の数だけ戻り、レベル・カード・特殊個体は持ち越す</li>` +
+          `ステージが変わると竜の数だけ戻り、レベル・カード・竜傑は持ち越す</li>` +
         `<li><b>群れの上限</b>：画面を飛ぶ竜は${MAX_BOIDS}体まで。それを超えた分は「上限超えの竜」として${FLOCK_TOTAL_CAP}体まで数え、` +
           `${OVERFLOW_POWER_BLOCK}体ごとに群れ全体の攻撃が+${Math.round(OVERFLOW_ATTACK_PER_BLOCK * 100)}%・HPが+${Math.round(OVERFLOW_HP_PER_BLOCK * 100)}%` +
           `（${FLOCK_TOTAL_CAP}体で攻撃 約×${codexNum(1 + OVERFLOW_ATTACK_PER_BLOCK * (FLOCK_TOTAL_CAP - MAX_BOIDS) / OVERFLOW_POWER_BLOCK)}・HP 約×${codexNum(1 + OVERFLOW_HP_PER_BLOCK * (FLOCK_TOTAL_CAP - MAX_BOIDS) / OVERFLOW_POWER_BLOCK)}）` +
@@ -1890,7 +1890,7 @@ function codexFlockCountHtml() {
           (codexSpeciesNamesByKind("arc") ? `（${codexSpeciesNamesByKind("arc")}は2体で1組として数える）` : "") + `</li>` +
         `<li><b>襲撃隊</b>：竜が${RUSH_FLOCK_THRESHOLD}体以上のあいだ、${RUSH_INTERVAL}秒ごとに群れのまわり${RUSH_SPAWN_RADIUS}pxから敵が攻めてくる。` +
           `レイダー${RUSH_BASE_RAIDERS}体＋竜10体ごとに${RUSH_PER_10}体（最大${RUSH_MAX_RAIDERS}体）と衝撃兵${RUSH_HEAVY_COUNT}体。前の波が残っているうちは次は来ない</li>` +
-        `<li><b>強化カード「${STRINGS.perkCards.f_rage.name}」</b>：戦える竜が加わっている竜の${Math.round(RAGE_TRIGGER_FRAC * 100)}%を切ると咆哮（加わっている竜が${RAGE_MIN_PEAK}体以上のとき）</li>` +
+        `<li><b>アーティファクト「${STRINGS.perkCards.f_rage.name}」</b>：戦える竜が加わっている竜の${Math.round(RAGE_TRIGGER_FRAC * 100)}%を切ると咆哮（加わっている竜が${RAGE_MIN_PEAK}体以上のとき）</li>` +
       `</ul>` +
     `</div>` +
     `<div class="cx-box">` +
@@ -2047,7 +2047,7 @@ function codexDragonFormsHtml(species) {
 function codexSpecialHtml() {
   let html =
     `<div class="tree-hint">ラン中の★カードで群れに1匹ずつ加わる。` +
-      `同時に連れ歩けるのは${SPECIAL_SLOTS_BASE}体まで。同じ種類も枠がいっぱいになるまで何体でも加えられる（ほかに強化カード「${STRINGS.perkCards.fsp_more.name}」でも増える）。` +
+      `同時に連れ歩けるのは${SPECIAL_SLOTS_BASE}体まで。同じ種類も枠がいっぱいになるまで何体でも加えられる（ほかにアーティファクト「${STRINGS.perkCards.fsp_more.name}」でも増える）。` +
       `ダウン中は能力ごと消える。</div>` +
     codexPowerLegend("dragon") +
     `<div class="cx-list">`;
@@ -2092,7 +2092,7 @@ const CODEX_SPECIAL_TAG = {
   [SPECIAL_MECHA]:   "★ロケットマン／遅れて届く遠距離の爆発",
   [SPECIAL_WAKE]:    "★煽る風／群れの前を飛ぶ。自分では打たない",
   [SPECIAL_WEDGE]:   "★穿つ楔／先陣。相手を柔らかくして本隊に渡す",
-  [SPECIAL_HEAL]:    "★癒し手／特殊個体がダウンから早く戻る・周りの竜を少し回復。自分では打たない",
+  [SPECIAL_HEAL]:    "★癒し手／竜傑がダウンから早く戻る・周りの竜を少し回復。自分では打たない",
   [SPECIAL_FROST]:   "★凍て霧／足止め。敵の弾と動く敵を遅くする。自分では打たない",
   [SPECIAL_LASER]:   "★天穿／合成（光剣＋極光）。前方へ極太の光線",
   [SPECIAL_CHAIN]:   "★鉄鎖／急旋回で鉄球を振り回す",
@@ -2140,7 +2140,7 @@ const CODEX_SPECIAL_DESC = {
     "常に一番先に触るので、本隊は柔らかくなった的を叩くことになる。" +
     "ひびは相手の輪郭に線で出るので、どれが崩れかけているか見て分かる。",
   [SPECIAL_HEAL]:
-    "<b>自分では攻撃しない。</b>連れている間、<b>特殊個体</b>がダウンしてから戻るまでの時間が短くなる" +
+    "<b>自分では攻撃しない。</b>連れている間、<b>竜傑</b>がダウンしてから戻るまでの時間が短くなる" +
     "（普通の竜には効かない）。最初から8割、レベルで最短3割まで。複数連れても効果は重ならない。" +
     "あわせて、周期的に周りの竜（自分も含む）の HP を少し戻す（緑の輪）。",
   [SPECIAL_CHAIN]:
@@ -2165,7 +2165,7 @@ const CODEX_SPECIAL_DESC = {
     "攻める線と、敵との間に引く守りの線を描き分ける。自分では攻撃しない。",
   [SPECIAL_SPIRIT]:   // 案帳 DT-673
     "<b>青白い残像を" + SPIRIT_IMAGE_DELAYS.length + "つ連れ、" + SPIRIT_BURN_INTERVAL + "秒ごとに本体と残像のまわりの相手を霊炎で焼く</b>（重なっていても1つの相手に1回）。" +
-    "<b>ダウンしている竜（特殊個体は除く）が多いほど、残像が大きくなり霊炎も強くなる</b>（" + SPIRIT_FULL_DOWNED + "体で育ちきる。本体の大きさは変わらない）。" +
+    "<b>ダウンしている竜（竜傑は除く）が多いほど、残像が大きくなり霊炎も強くなる</b>（" + SPIRIT_FULL_DOWNED + "体で育ちきる。本体の大きさは変わらない）。" +
     "<b>残像は通った道を少し遅れてなぞり、育つほど本体に寄る</b>（ダウン中の竜が" + Math.round(SPIRIT_FULL_DOWNED * SPIRIT_TIGHT_FULL_GROWTH) + "体で、いちばん前の残像が本体と重なり、あとは短い間隔でついてくる）。" +
     "撃たれて群れが減るほど、霊体が膨らんでまわりの町を広く焼く。アーティファクト「" + STRINGS.perkCards.f_soul.name + "」の魂もダウン中の竜に数える。",
   [SPECIAL_BROADSIDE]:
@@ -2202,7 +2202,7 @@ const CODEX_SPECIAL_STAT = {
     `${SKYLANCE_INTERVAL}秒ごとに ${SKYLANCE_FIRE_TIME}秒照射（${SKYLANCE_AIM_TIME}秒の予告） ／ 長さ ${SKYLANCE_LEN}px・太さ ${SKYLANCE_HALF_W * 2}px ／ ` +
     `毎秒 ${SKYLANCE_DPS} ／ HP ×${SPECIAL_DEFS[SPECIAL_LASER].hpMult}`,
   [SPECIAL_HEAL]: () =>
-    `特殊個体のダウン ${BOID_DOWN_DURATION}秒 → ${Math.round(BOID_DOWN_DURATION * HEAL_REVIVE_BASE)}秒（レベルで最短 ${Math.round(BOID_DOWN_DURATION * HEAL_REVIVE_MIN)}秒） ／ ` +
+    `竜傑のダウン ${BOID_DOWN_DURATION}秒 → ${Math.round(BOID_DOWN_DURATION * HEAL_REVIVE_BASE)}秒（レベルで最短 ${Math.round(BOID_DOWN_DURATION * HEAL_REVIVE_MIN)}秒） ／ ` +
     `${HEAL_INTERVAL}秒ごとに周りの竜を最大HPの${Math.round(HEAL_FRAC * 100)}%回復（半径 ${HEAL_RADIUS}px） ／ HP ×${SPECIAL_DEFS[SPECIAL_HEAL].hpMult}`,
   [SPECIAL_CHAIN]: () =>
     `鎖 ${CHAIN_LENGTH}px ／ 鉄球の半径 ${CHAIN_BALL_R}px ／ 秒速${CHAIN_MIN_SPEED}px以上で当たる（秒速250pxで ${CHAIN_DMG}・最大 ${CHAIN_DMG * 2.5}） ／ HP ×${SPECIAL_DEFS[SPECIAL_CHAIN].hpMult}`,
@@ -2317,11 +2317,11 @@ function codexSpecialSceneHtml(kind) {
 function codexCardHtml() {
   // v3.66.0（案帳 DT-497）: レベルアップで出る強化カード（永続）の一覧。v3.124.0（DT-539）: 通常・ステージ限定・アーティファクト（まれにアーティファクトだけの三択）
   let html =
-    `<div class="tree-hint">経験値がたまるとレベルアップ。1回ごとに<b>特殊個体</b>（加える・進化・合成）か` +
-      `<b>竜の進化</b>（Lv${EVO_LEVELS.join("・")}で必ず。分岐と型）から選ぶ（選べる特殊個体が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。` +
-      `強化カードは<b>アーティファクト</b>だけ。アーティファクトの効果はランのあいだずっと残り、同じものは最大回数まで重ねられる。</div>`;
+    `<div class="tree-hint">経験値がたまるとレベルアップ。1回ごとに<b>竜傑</b>（加える・進化・合成）か` +
+      `<b>竜の進化</b>（Lv${EVO_LEVELS.join("・")}で必ず。分岐と型）から選ぶ（選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。` +
+      `ステージをクリアするたびに<b>アーティファクト</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
-    { name: "通常", hint: "強化カードのレベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },
+    { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },
     { name: STRINGS.perkCardArtifact, hint: `強すぎるカード。ステージをクリアするたびに、結果の次にアーティファクトだけの三択が1回出る。どれも1回まで（重ねない）。効果はランのあいだずっと残る。`, pick: (d) => d.artifact },   // v3.230.0（DT-645）
   ];
   for (const g of groups) {
@@ -2331,7 +2331,7 @@ function codexCardHtml() {
     for (const c of list) {
       const t = perkCardText(c.id);
       const need = PERK_CARD_NEEDS[c.id];
-      const when = c.special ? "特殊個体を連れているときだけ" : need ? `群れが${CATEGORY_NAMES[need.cat] ?? need.cat}の攻撃を持っているときだけ` : "いつでも出る";
+      const when = c.special ? "竜傑を連れているときだけ" : need ? `群れが${CATEGORY_NAMES[need.cat] ?? need.cat}の攻撃を持っているときだけ` : "いつでも出る";
       html +=
         `<div class="cx-row">` +
           `<div class="cx-card-icon">${c.icon}</div>` +
@@ -2339,7 +2339,7 @@ function codexCardHtml() {
             `<div class="cx-name">${t.name}<span class="cx-rarity ${c.artifact ? "star" : "common"}">${g.name}</span></div>` +
             `<div class="cx-atk">${t.desc}</div>` +
             `<div class="cx-when">出る条件: ${when}</div>` +
-            (c.max !== Infinity ? `<div class="cx-stat">最大 ${c.max} 回</div>` : "") +
+            (c.artifact ? `<div class="cx-stat">1回まで（重ねない）</div>` : c.max !== Infinity ? `<div class="cx-stat">最大 ${c.max} 回</div>` : "") +
           `</div>` +
         `</div>`;
     }
@@ -2397,8 +2397,8 @@ function codexEvoFullHtml() {
   const head = (text) => `<div class="evo-line" style="color:#ffd08a;margin-top:6px">${text}</div>`;
   const line = (text, pad = 8) => `<div class="evo-line" style="padding-left:${pad}px">${text}</div>`;
   let html = `<div class="tree-hint">（デバッグ表示）竜は1回目の進化で分岐、2回目の進化で型を選ぶ。下の数字はその進化で上がる分。` +
-             `特殊個体は形態ごとに Lv1〜${FORM_LV_MAX}、Lv${FORM_LV_MAX} で進化（分岐）・突然変異。` +
-             `特殊個体の強さ（上げた回数）は 1〜${EVO_LV_MAX}。もう一度押すと元の表示に戻る。</div><div class="cx-list">`;
+             `竜傑は形態ごとに Lv1〜${FORM_LV_MAX}、Lv${FORM_LV_MAX} で進化（分岐）・突然変異。` +
+             `竜傑の強さ（上げた回数）は 1〜${EVO_LV_MAX}。もう一度押すと元の表示に戻る。</div><div class="cx-list">`;
   for (const sid of Object.keys(SPECIES_EVO_SPEC)) {
     const def = SPECIES_DEFS[sid];
     if (!def) continue;
@@ -2427,7 +2427,7 @@ function codexEvoFullHtml() {
       html += head(`${swatch(b.tint)}Lv${FORM_LV_MAX} 分岐 ${br}：${b.name}`) + line(evoEffectText(b.eff, null));
     }
     const crosses = SPECIAL_CROSS[key] || {};
-    html += head("特殊個体の突然変異") + line(Object.keys(crosses).map(c => `${CATEGORY_NAMES[c]}の群れ→${SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[crosses[c]]].name}`).join("／"));
+    html += head("竜傑の突然変異") + line(Object.keys(crosses).map(c => `${CATEGORY_NAMES[c]}の群れ→${SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[crosses[c]]].name}`).join("／"));
     html += `</div></div>`;
   }
   return html + `</div>`;
@@ -2439,11 +2439,11 @@ function codexEvoHtml() {
   const seen = profile.evoSeen || {};
   const total = evoCodexEntries().length;
   const swatch = (c) => `<span class="evo-swatch" style="background:${c}"></span>`;
-  let html = `<div class="tree-hint">新しい姿になるたびに記録される。初めての姿でDコイン（特殊個体の突然変異・合成は多め）。` +
+  let html = `<div class="tree-hint">新しい姿になるたびに記録される。初めての姿でDコイン（竜傑の突然変異・合成は多め）。` +
              `　記録 ${evoSeenCount()}/${total}</div><div class="cx-list">`;
   const entryLine = (entry, name, tint, desc, isCross) => seen[entry]
     ? `<div class="evo-line">${swatch(tint)}${name}<br>${desc}</div>`
-    : `<div class="evo-line unseen">${isCross ? "？？？ — 特殊個体の組み合わせで現れる" : "？？？"}</div>`;
+    : `<div class="evo-line unseen">${isCross ? "？？？ — 竜傑の組み合わせで現れる" : "？？？"}</div>`;
   for (const sid of Object.keys(SPECIES_EVO_SPEC)) {
     const def = SPECIES_DEFS[sid];
     if (!def) continue;
@@ -2479,7 +2479,7 @@ function codexEvoHtml() {
       const nm = (k) => SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[k]].name;
       html += entryLine(`fz:${key}`, `合成で${name}が生まれた`, SPECIAL_DEFS[kind].color, `${nm(fusedFrom.a)}＋${nm(fusedFrom.b)}（どちらかが Lv${FORM_LV_MAX} のとき）`, true);
     } else {
-      html += entryLine(`sx:${key}`, `突然変異で${name}になった`, SPECIAL_DEFS[kind].color, "別の特殊個体から、群れの攻撃の種類しだいで変わる", true);
+      html += entryLine(`sx:${key}`, `突然変異で${name}になった`, SPECIAL_DEFS[kind].color, "別の竜傑から、群れの攻撃の種類しだいで変わる", true);
     }
     html += `</div></div>`;
   }

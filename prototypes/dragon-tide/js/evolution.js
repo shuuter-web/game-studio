@@ -117,7 +117,7 @@ const EVO_SPECIAL_EFFECT_TEXT = {
   sp_wake_life:     (n) => `航跡が消えるまでの時間 +${Math.round(35 * n)}%（長く伸びる）`,
   sp_wedge_dmg:     (n) => `ひびの入った相手が受けるダメージの上乗せ +${Math.round(15 * n)}%（基本 +${Math.round((WEDGE_CRACK_MULT - 1) * 100)}%）`,
   sp_wedge_time:    (n) => `ひびが残る時間 +${Math.round(30 * n)}%・ひびを入れる範囲 +${Math.round(18 * n)}%`,
-  sp_heal_revive:   (n) => `特殊個体がダウンから戻るまでの時間 -${Math.round(HEAL_REVIVE_PER * 100 * n)}%（基本 ${Math.round(HEAL_REVIVE_BASE * 100)}%・最短 ${Math.round(HEAL_REVIVE_MIN * 100)}%）`,
+  sp_heal_revive:   (n) => `竜傑がダウンから戻るまでの時間 -${Math.round(HEAL_REVIVE_PER * 100 * n)}%（基本 ${Math.round(HEAL_REVIVE_BASE * 100)}%・最短 ${Math.round(HEAL_REVIVE_MIN * 100)}%）`,
   sp_heal_amt:      (n) => `1回に回復する量 +${Math.round(25 * n)}%（基本 最大HPの${Math.round(HEAL_FRAC * 100)}%）`,
   sp_heal_rate:     (n) => `回復する間隔 -${Math.round((1 - Math.pow(0.85, n)) * 100)}%（基本 ${HEAL_INTERVAL}秒ごと）`,
   sp_heal_range:    (n) => `回復が届く範囲 +${Math.round(20 * n)}%（基本 半径${HEAL_RADIUS}px）`,
@@ -793,7 +793,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
       weight: EVO_W_SP_LV, get color() { return runSpBranch[key] ? SPECIAL_EVO_SPEC[key][runSpBranch[key]].tint : def.color; },
       get lv() { return spFormLv(key) + 1; }, lvCount: FORM_LV_MAX,
       label: () => `${spFormName(key)} Lv${spFormLv(key) + 1}`,
-      desc: () => `特殊個体のレベルアップ（Lv${FORM_LV_MAX} で進化できる）／ ` +
+      desc: () => `竜傑のレベルアップ（Lv${FORM_LV_MAX} で進化できる）／ ` +
                   (evoEffectText(levelGain(SPECIAL_SLOPE[key], spLevel(key)), null) || "強さは上限（進化への段だけ進む）") });
     for (const br of ["A", "B"]) {
       const b = SPECIAL_EVO_SPEC[key][br];
@@ -809,7 +809,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
         icon: CARD_DEFS.find(c => c.specialJoin === toKind)?.icon || "✨", rarity: "star", tag: "cross",
         color: SPECIAL_DEFS[toKind].color, weight: EVO_W_SP_BRANCH,
         label: () => `${def.name}→【${SPECIAL_DEFS[toKind].name}】`,
-        desc: `特殊個体の突然変異（${CATEGORY_NAMES[cat]}の群れ）。この種類が全員${SPECIAL_DEFS[toKind].name}になり、Lv1 から。強さは引き継ぐ` });
+        desc: `竜傑の突然変異（${CATEGORY_NAMES[cat]}の群れ）。この種類が全員${SPECIAL_DEFS[toKind].name}になり、Lv1 から。強さは引き継ぐ` });
     }
   }
   // v3.10.0: 特殊個体の合成
@@ -818,7 +818,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     const T = SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[r.to]];
     defineEvoCard(`evo.fuse.${r.id}`, { fuse: r, icon: "\u{1F52F}", rarity: "star", tag: "fuse", color: T.color,
       label: () => `${A.name}＋${B.name}→【${T.name}】`,
-      desc: () => `特殊個体の合成。${A.name}1体と${B.name}1体が、1体の${T.name}になる（連れ歩きの枠が1つ空く）。` +
+      desc: () => `竜傑の合成。${A.name}1体と${B.name}1体が、1体の${T.name}になる（連れ歩きの枠が1つ空く）。` +
                   `強さは2体の合算・Lv1 から・材料の分岐は引き継がない` });
   }
 })();

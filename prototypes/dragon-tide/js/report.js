@@ -42,7 +42,7 @@ function buildReportStatusLines() {
     const species = SPECIES_DEFS[flockSpecies];
     lines.push(`竜種: ${species ? species.ja : flockSpecies}`);
     const specials = runSpecials.map(k => SPECIAL_DEFS[k] ? SPECIAL_DEFS[k].name : k);
-    lines.push(`特殊個体: ${specials.length ? specials.join("・") : STRINGS.reportNone}`);
+    lines.push(`竜傑: ${specials.length ? specials.join("・") : STRINGS.reportNone}`);
     const enemyCounts = new Map();
     for (const m of movers) {
       if (!m.alive) continue;

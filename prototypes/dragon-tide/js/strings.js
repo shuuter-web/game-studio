@@ -86,21 +86,21 @@ const STRINGS = {
   // v3.59.2（Shooter指示「タイトルは『竜の巣』ではなく、人を滅ぼして自由を謳歌している感じの一行に」）
   shopMood: "人の国は灰となり、\n竜たちは思うがままに栄えている",
   shopTitleDragon: "竜の進化",
-  shopTitleSpecial: "特殊個体",
+  shopTitleSpecial: "竜傑",
   shopWallet: (n) => `貯めた経験値 <b>${Math.floor(n).toLocaleString()}</b>`,
   shopCost: (n) => `✨${n.toLocaleString()}`,
   shopSold: "加えた",
-  shopJoinHead: (have, max) => `特殊個体を加える（${have}/${max}）`,
+  shopJoinHead: (have, max) => `竜傑を加える（${have}/${max}）`,
   shopReroll: (n) => `🎲 引き直す（✨${n.toLocaleString()}）`,
   shopNoEvo: "いま選べる進化は無い",
-  shopSpecialHead: "特殊個体の進化・合成",
-  shopNextSpecial: "次へ（特殊個体）",
+  shopSpecialHead: "竜傑の進化・合成",
+  shopNextSpecial: "次へ（竜傑）",
   shopBackDragon: "← 竜の進化",
   shopNext: "次へ（地域を選ぶ）",
   shopPickNode: "光っている姿を押すと、詳しい説明が出る",
   shopPickOption: "選択肢を押すと、上に選んだ後の顔ぶれが出る",
   shopPickSlotJoin: "上の枠を押すと、加える場所を変えられる（いる枠を押すと入れ替え）",
-  shopPickSlotFull: "枠がいっぱい。上で入れ替える特殊個体を押す",
+  shopPickSlotFull: "枠がいっぱい。上で入れ替える竜傑を押す",
   shopConfirmEvo: (n) => `進化させる（✨${n.toLocaleString()}）`,
   shopConfirmJoin: (n) => `加える（✨${n.toLocaleString()}）`,
   shopConfirmSwap: (n) => `入れ替える（✨${n.toLocaleString()}）`,
@@ -276,10 +276,10 @@ const STRINGS = {
   rerollButton: (n) => `🎲 引き直す（残り${n}）`,
   unlockedToast: (names) => `🔓 解放: ${names}`,
   // v3.4.2: 進化カードの札
-  evoTag: (def) => def.tag === "fuse" ? "★ 特殊個体の合成"
-                 : def.tag === "cross" ? "★ 特殊個体の突然変異"
+  evoTag: (def) => def.tag === "fuse" ? "★ 竜傑の合成"
+                 : def.tag === "cross" ? "★ 竜傑の突然変異"
                  : def.tag === "branch" ? "★ 進化 ─ 分岐"
-                 : def.tag === "special" ? "特殊個体の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
+                 : def.tag === "special" ? "竜傑の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
                  : "竜の進化",
   evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${D_COIN_ICON}`,
   // 竜種の解放の条件（特殊個体の組み合わせ）。竜種選択の鍵と図鑑の解放の一覧に出す
@@ -288,7 +288,7 @@ const STRINGS = {
   unlockCondAnyRegion: (stars) => stars > 0 ? `難しさ★${stars}以上の地域を滅ぼす` : "地域を滅ぼす",
   unlockCondRegion: (name, stars) => `難しさ★${stars}以上の「${name}」を滅ぼす`,
   unlockCondWith: (need, where) => `${need} を連れて${where}`,
-  unlockCondSpecials: (n) => `特殊個体を${n}体同時に連れて`,
+  unlockCondSpecials: (n) => `竜傑を${n}体同時に連れて`,
   unlockCondNations: (n) => `1ランで地域を${n}つ滅ぼす`,
   unlockCondComplete: (name) => `${name}で完走`,
   unlockReadyToast: (names) => `🔓 ${names} の解放の条件を満たした（タイトルの「Dコインを使う」か竜を選ぶ画面で、Dコインを使って解放できる）`,   // 案帳 DT-631
@@ -297,7 +297,7 @@ const STRINGS = {
   unlockShortLine: (short) => `Dコインが足りない（あと ${D_COIN_ICON}${short}）`,
   speciesPairNeed: (name, count) => count > 1 ? `${name}×${count}` : name,   // 1体ずつの組み合わせは「煽る風・穿つ楔」
   // v3.52.0: 進化ツリーの選択画面
-  treeDragon: "竜の進化", treeSpecials: "特殊個体の進化", treeJoin: "特殊個体の加入", treeOther: "そのほか",
+  treeDragon: "竜の進化", treeSpecials: "竜傑の進化", treeJoin: "竜傑の加入", treeOther: "そのほか",
   treeMutation: "突然変異", treeFuse: "合成",
   treeCanEvo: "",   // DT-502 手直し: 選択肢の外の説明文はカット
   treeNow: "いま",
@@ -446,7 +446,7 @@ const STRINGS = {
   valhallaClear: "完走",
   valhallaDefeat: "全滅",
   valhallaRow: (result, nations, lv, flock, date) => `${result}・${nations}か国・Lv.${lv}・群れ ${flock}・${date}`,
-  valhallaSpecials: (names) => `特殊個体：${names}`,
+  valhallaSpecials: (names) => `竜傑：${names}`,
   valhallaSaved: "群れをヴァルハラに残した",
   // v3.236.0（DT-642 3回目）: 挑む場所と操作の切り替え
   valhallaArenaLabel: { world: "挑む場所：🌍 世界をめぐる", regions: "挑む場所：🗺 選んだ地域をめぐる" },
@@ -590,10 +590,10 @@ const STRINGS = {
   perkOfferTitleArtifact: "アーティファクト",   // v3.124.0（DT-539）: 時間を止めて中央に出すときの見出し
   levelUpSpecialSub: "",   // DT-502 手直し: 選択肢の外の説明文はカット（種類はカードの中の札で出す）
   // DT-502 手直し（Shooter「選択肢の中にあった『特殊個体の追加』『特殊個体の進化』みたいな表示を戻して」）
-  spOptionTag: (def) => def.specialJoin !== undefined ? "特殊個体の追加"
-                      : def.tag === "fuse" ? "★ 特殊個体の合成"
-                      : def.tag === "cross" ? "★ 特殊個体の突然変異"
-                      : "特殊個体の進化",
+  spOptionTag: (def) => def.specialJoin !== undefined ? "竜傑の追加"
+                      : def.tag === "fuse" ? "★ 竜傑の合成"
+                      : def.tag === "cross" ? "★ 竜傑の突然変異"
+                      : "竜傑の進化",
   stageJoinName: (name) => `${name}の加勢`,   // v3.58.0: ステージ限定の特殊個体の加入
   stageJoinDesc: (name, have, max) => `${name}がこのステージの間だけ加わる（加勢 ${have}/${max}・連れ歩きの枠とは別）`,
   stageCardListHead: "取った強化",
@@ -603,13 +603,13 @@ const STRINGS = {
   statLevelUps: "このステージのレベルアップ",
   perkCards: {
     // DT-593（v3.162.0）: 通常の強化カードはアーティファクトになり、1回で前の何枚分も効く（NORMAL_TO_ARTIFACT）。説明の数字は1回分
-    fsp_direct: { name: "特殊個体の牙",   desc: "特殊個体の爪牙の攻撃の威力 +120%" },
-    fsp_shot:   { name: "特殊個体の喉",   desc: "特殊個体のブレスの威力 +120%" },
-    fsp_impact: { name: "特殊個体の膂力", desc: "特殊個体の衝撃力 +120%" },
-    fsp_hp:     { name: "特殊個体の鱗",   desc: "特殊個体のHP +160%" },
-    fsp_revive: { name: "特殊個体の再起", desc: "特殊個体の復活時間 -44%" },
+    fsp_direct: { name: "竜傑の牙",   desc: "竜傑の爪牙の攻撃の威力 +120%" },
+    fsp_shot:   { name: "竜傑の喉",   desc: "竜傑のブレスの威力 +120%" },
+    fsp_impact: { name: "竜傑の膂力", desc: "竜傑の衝撃力 +120%" },
+    fsp_hp:     { name: "竜傑の鱗",   desc: "竜傑のHP +160%" },
+    fsp_revive: { name: "竜傑の再起", desc: "竜傑の復活時間 -44%" },
     // v3.140.0（案帳 DT-578）。上限の数は SPECIAL_SLOTS_BASE（この表より後ろで決まるので、読むときに引く）
-    fsp_more:   { name: "連れ合い",       get desc() { return `連れている特殊個体が、種類ごとに2体ずつ増える（合わせて${effSpecialSlots()}体まで。枠が足りなければ先に加わった種類から）`; } },
+    fsp_more:   { name: "連れ合い",       get desc() { return `連れている竜傑が、種類ごとに2体ずつ増える（合わせて${effSpecialSlots()}体まで。枠が足りなければ先に加わった種類から）`; } },
     f_egg_twin: { name: "双子の卵",       desc: "卵から竜が2体ずつかえる" },
     f_down_egg: { name: "形見の卵",       desc: "竜が落ちると、半分の確率でその場に卵を残す（このステージだけ）" },
     f_gamble:   { name: "捨て身の賭け",   desc: "群れのHPが半分になるかわりに、攻撃が2倍" },
@@ -628,9 +628,9 @@ const STRINGS = {
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
     f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす（2枚で輪が広がる）" },   // 案帳 DT-400
     f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝Dコイン少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり（2枚で6が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
-    f_sp_double: { name: "双つ魂",        desc: "連れている特殊個体が2倍になる（あとから加わった特殊個体も2倍）" },
+    f_sp_double: { name: "双つ魂",        desc: "連れている竜傑が2倍になる（あとから加わった竜傑も2倍）" },
     f_giant:     { name: "巨竜化",        desc: "群れの竜5匹が巨大になる（HP 4倍・まわりを踏みつぶす）" },
-    f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（特殊個体も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
+    f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
     f_call:      { name: "親竜の呼び声",  desc: "まわり600pxの卵が群れへ転がってくる（2枚で900px）" },
     f_rage:      { name: "逆鱗",          desc: "戦える竜が群れの1割を切ると咆哮（群れの数の表示 今/全体 で 今 が全体の1割未満）。まわりの敵を押し返し、10秒間 攻撃の速さ×1.5・受ける傷が半分。全員が起き上がると、また使える" },
     // 案帳 DT-673。割合は SOUL_POWER（この表より後ろで決まるので、読むときに引く）
@@ -663,19 +663,19 @@ const STRINGS = {
     evo_melee:   { name: "緋竜の血", desc: "全竜が緋竜（近接）に進化" },
     stay_fire:   { name: "火竜を続ける", desc: "進化せず火竜（ブレス）のまま戦う" },
     orb:       { name: "竜玉",     desc: "XP +150" },
-    sp_rainbow:   { name: "極光", desc: "周期的に特大のブレスを放つ特殊個体が加わる" },
+    sp_rainbow:   { name: "極光", desc: "周期的に特大のブレスを放つ竜傑が加わる" },
     mbreath_dmg:  { name: "虹の吐息", desc: "極光のブレスの威力 +30%" },
     mbreath_rate: { name: "虹の鼓動", desc: "極光のブレスが速くなる（-18%間隔）" },
-    sp_beacon:  { name: "光剣",       desc: "回る光条を持つ特殊個体が加わる" },
-    sp_heavy:   { name: "止まらぬ鉄塊",       desc: "体当たりで建物を砕く巨体の特殊個体が加わる" },
-    sp_deflect: { name: "暴食",       desc: "周囲の弾を吸って撃ち返す特殊個体が加わる" },
+    sp_beacon:  { name: "光剣",       desc: "回る光条を持つ竜傑が加わる" },
+    sp_heavy:   { name: "止まらぬ鉄塊",       desc: "体当たりで建物を砕く巨体の竜傑が加わる" },
+    sp_deflect: { name: "暴食",       desc: "周囲の弾を吸って撃ち返す竜傑が加わる" },
     sp_beacon_len:     { name: "遠く届く光", desc: "光剣の光条が +25% 長くなる" },
     sp_beacon_dmg:     { name: "白熱の光",   desc: "光剣の光条の威力 +30%" },
     sp_heavy_dmg:      { name: "砕く角",     desc: "止まらぬ鉄塊の体当たり威力 +35%" },
     sp_heavy_size:     { name: "肥える鉄",   desc: "止まらぬ鉄塊が +15% 大きくなる（当たりも広い）" },
     sp_deflect_cap:    { name: "大食らい",   desc: "暴食が溜められる弾 +8" },
     sp_deflect_range:  { name: "引き込む渦", desc: "暴食の吸引範囲 +30%" },
-    sp_mecha:          { name: "ロケットマン",       desc: "加速するロケットを前方へ連射する特殊個体が加わる" },
+    sp_mecha:          { name: "ロケットマン",       desc: "加速するロケットを前方へ連射する竜傑が加わる" },
     sp_mecha_count:    { name: "多連装填", desc: "ロケットマンの発射数 +2（最大10）" },
     sp_mecha_dmg:      { name: "弾頭強化", desc: "ロケットマンの爆発威力 +30%" },
     sp_wake:           { name: "煽る風",     desc: "群れの前を飛び航跡を残す。通った竜は次の爪牙の攻撃が強くなる" },
@@ -684,21 +684,21 @@ const STRINGS = {
     sp_wedge:          { name: "穿つ楔",     desc: "群れの前を飛び、触れた相手にひびを入れる（誰の攻撃も余計に通る）" },
     sp_wedge_dmg:      { name: "深い割れ", desc: "ひびの割増し +15%" },
     sp_wedge_time:     { name: "戻らぬ傷", desc: "ひびが残る時間 +30%／範囲 +18%" },
-    sp_heal:           { name: "癒し手",     desc: "特殊個体がダウンから早く戻り、周りの竜を少し回復する特殊個体が加わる" },
-    sp_frost:          { name: "凍て霧",     desc: "冷たい霧をまとい、中に入った敵の弾と動く敵を遅くする特殊個体が加わる" },
-    sp_chain:          { name: "鉄鎖",       desc: "鎖でつながった鉄球を引く特殊個体が加わる。急に曲がると鉄球が大きく振られて砕く" },
-    sp_drum:           { name: "軍鼓",       desc: "4秒ごとに太鼓を鳴らし、2秒だけ群れ全員の攻撃を速くする特殊個体が加わる" },
-    sp_aim:            { name: "狙い火",     desc: "時間で火の玉を溜め、指を離した所へ撃ち込む特殊個体が加わる。溜めるほど大きい" },
-    sp_recall:         { name: "還る槍",     desc: "指を離した所へ自分が加速しながら一直線に突っ込み、道の上の相手を吹き飛ばして群れへ戻る特殊個体が加わる。遠くを狙うほど強い" },
-    sp_hush:           { name: "口封じ",     desc: "群れの前を飛び、自分が触れた建物と動く敵を3秒のあいだ撃てなくする特殊個体が加わる。自分の攻撃は弱い" },
-    sp_shell:          { name: "籠る殻",     desc: "指を離している間、群れ全体を殻で包んで受ける傷を7割減らす特殊個体が加わる。殻の中では誰も攻撃しない" },
-    sp_bundle:         { name: "束ね陣",     desc: "群れの広がりを半分に束ねる特殊個体が加わる。体当たりが強くなり、遠くからの弾の傷が減る。広く薙ぐのは苦手" },
-    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る特殊個体が加わる。1＝Dコイン少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり。自分の攻撃は弱い" },
-    sp_barrier:        { name: "結界線",     desc: "指を離すと、描いた線が5秒のあいだ光る壁になる特殊個体が加わる。動く敵と敵の弾は越えられず、竜は通れる。壁が消えたらすぐ張り直せる" },
-    sp_skybow:         { name: "虹弓",       desc: "5秒ごとに、画面の中のいちばん遠い砲台など（民家は除く）を1つ、虹の矢で射抜く特殊個体が加わる。近くの相手は狙わない" },
-    sp_broadside:      { name: "右舷砲",     desc: "自分の右側にだけ、扇の中の相手みんなへ砲弾を撃つ特殊個体が加わる。前や左には撃たない。町を右手に見ながら横をすれ違うと撃ち続ける" },
-    sp_spirit:         { name: "弔い火",     desc: "青白い残像を連れて飛び、残像が霊炎で焼く特殊個体が加わる。ダウンしている竜が多いほど残像が大きく強くなり、本体に寄り添う" },   // 案帳 DT-673
-    sp_scatter:        { name: "広げ陣",     desc: "群れの広がりをさらに1.4倍に広げる特殊個体が加わる。町を一度に広く薙げるが、撃たれる面も大きくなる" },
+    sp_heal:           { name: "癒し手",     desc: "竜傑がダウンから早く戻り、周りの竜を少し回復する竜傑が加わる" },
+    sp_frost:          { name: "凍て霧",     desc: "冷たい霧をまとい、中に入った敵の弾と動く敵を遅くする竜傑が加わる" },
+    sp_chain:          { name: "鉄鎖",       desc: "鎖でつながった鉄球を引く竜傑が加わる。急に曲がると鉄球が大きく振られて砕く" },
+    sp_drum:           { name: "軍鼓",       desc: "4秒ごとに太鼓を鳴らし、2秒だけ群れ全員の攻撃を速くする竜傑が加わる" },
+    sp_aim:            { name: "狙い火",     desc: "時間で火の玉を溜め、指を離した所へ撃ち込む竜傑が加わる。溜めるほど大きい" },
+    sp_recall:         { name: "還る槍",     desc: "指を離した所へ自分が加速しながら一直線に突っ込み、道の上の相手を吹き飛ばして群れへ戻る竜傑が加わる。遠くを狙うほど強い" },
+    sp_hush:           { name: "口封じ",     desc: "群れの前を飛び、自分が触れた建物と動く敵を3秒のあいだ撃てなくする竜傑が加わる。自分の攻撃は弱い" },
+    sp_shell:          { name: "籠る殻",     desc: "指を離している間、群れ全体を殻で包んで受ける傷を7割減らす竜傑が加わる。殻の中では誰も攻撃しない" },
+    sp_bundle:         { name: "束ね陣",     desc: "群れの広がりを半分に束ねる竜傑が加わる。体当たりが強くなり、遠くからの弾の傷が減る。広く薙ぐのは苦手" },
+    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る竜傑が加わる。1＝Dコイン少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり。自分の攻撃は弱い" },
+    sp_barrier:        { name: "結界線",     desc: "指を離すと、描いた線が5秒のあいだ光る壁になる竜傑が加わる。動く敵と敵の弾は越えられず、竜は通れる。壁が消えたらすぐ張り直せる" },
+    sp_skybow:         { name: "虹弓",       desc: "5秒ごとに、画面の中のいちばん遠い砲台など（民家は除く）を1つ、虹の矢で射抜く竜傑が加わる。近くの相手は狙わない" },
+    sp_broadside:      { name: "右舷砲",     desc: "自分の右側にだけ、扇の中の相手みんなへ砲弾を撃つ竜傑が加わる。前や左には撃たない。町を右手に見ながら横をすれ違うと撃ち続ける" },
+    sp_spirit:         { name: "弔い火",     desc: "青白い残像を連れて飛び、残像が霊炎で焼く竜傑が加わる。ダウンしている竜が多いほど残像が大きく強くなり、本体に寄り添う" },   // 案帳 DT-673
+    sp_scatter:        { name: "広げ陣",     desc: "群れの広がりをさらに1.4倍に広げる竜傑が加わる。町を一度に広く薙げるが、撃たれる面も大きくなる" },
     charge_unlock: { name: "一斉突撃", desc: "群れが揃って最高速で飛ぶと突進状態に入る" },
     charge_dmg:   { name: "突進の牙", desc: "突進の威力の伸び +35%（弾き飛ばしも強く）" },
     charge_reach: { name: "突進の角", desc: "突進中の体当たりの届く範囲 +30%" },
@@ -723,7 +723,7 @@ const STRINGS_EN = {
   valhallaClear: "Cleared",
   valhallaDefeat: "Wiped out",
   valhallaRow: (result, nations, lv, flock, date) => `${result} · ${nations} nations · Lv.${lv} · flock ${flock} · ${date}`,
-  valhallaSpecials: (names) => `Specials: ${names}`,
+  valhallaSpecials: (names) => `Paragons: ${names}`,
   valhallaSaved: "Your flock now rests in Valhalla",
   valhallaArenaLabel: { world: "Battlefield: 🌍 Roam the world", regions: "Battlefield: 🗺 Chosen regions" },
   valhallaArenaNote: {
@@ -877,20 +877,20 @@ const STRINGS_EN = {
   serpentGodFled: "The serpent god fled! The temple burns",
   shopMood: "The human nations are ash,\nand the dragons flourish as they please",
   shopTitleDragon: "Dragon evolution",
-  shopTitleSpecial: "Specials",
+  shopTitleSpecial: "Paragons",
   shopWallet: (n) => `XP saved <b>${Math.floor(n).toLocaleString()}</b>`,
   shopSold: "Added",
-  shopJoinHead: (have, max) => `Add a special (${have}/${max})`,
+  shopJoinHead: (have, max) => `Add a paragon (${have}/${max})`,
   shopReroll: (n) => `🎲 Reroll (✨${n.toLocaleString()})`,
   shopNoEvo: "No evolution available right now",
-  shopSpecialHead: "Evolve and fuse specials",
-  shopNextSpecial: "Next (specials)",
+  shopSpecialHead: "Evolve and fuse paragons",
+  shopNextSpecial: "Next (paragons)",
   shopBackDragon: "← Dragon evolution",
   shopNext: "Next (choose a region)",
   shopPickNode: "Tap a glowing form to see its details",
   shopPickOption: "Tap a choice to preview the lineup above",
   shopPickSlotJoin: "Tap a slot above to change where it goes (tap a filled slot to swap)",
-  shopPickSlotFull: "All slots are full. Tap the special to replace above",
+  shopPickSlotFull: "All slots are full. Tap the paragon to replace above",
   shopConfirmEvo: (n) => `Evolve (✨${n.toLocaleString()})`,
   shopConfirmJoin: (n) => `Add (✨${n.toLocaleString()})`,
   shopConfirmSwap: (n) => `Swap (✨${n.toLocaleString()})`,
@@ -1034,17 +1034,17 @@ const STRINGS_EN = {
   speciesUnlocked: (name) => `🔓 ${name} unlocked (choose it from your next run)`,
   rerollButton: (n) => `🎲 Reroll (${n} left)`,
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
-  evoTag: (def) => def.tag === "fuse" ? "★ Special fusion"
-                 : def.tag === "cross" ? "★ Special mutation"
+  evoTag: (def) => def.tag === "fuse" ? "★ Paragon fusion"
+                 : def.tag === "cross" ? "★ Paragon mutation"
                  : def.tag === "branch" ? "★ Evolution ─ branch"
-                 : def.tag === "special" ? "Special evolution"
+                 : def.tag === "special" ? "Paragon evolution"
                  : "Dragon evolution",
   evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${D_COIN_ICON}`,
   lockedSpeciesPair: (needText) => `Destroy a region with ${needText} in your flock`,
   unlockCondAnyRegion: (stars) => stars > 0 ? `destroy a region of difficulty ★${stars} or higher` : "destroy a region",
   unlockCondRegion: (name, stars) => `Destroy "${name}" at difficulty ★${stars} or higher`,
   unlockCondWith: (need, where) => `With ${need} in your flock, ${where}`,
-  unlockCondSpecials: (n) => `With ${n} specials in your flock at once, `,
+  unlockCondSpecials: (n) => `With ${n} paragons in your flock at once, `,
   unlockCondNations: (n) => `Destroy ${n} regions in one run`,
   unlockCondComplete: (name) => `Finish a run with the ${name}`,
   unlockCondReachStage: (n) => `Reach stage ${n}`,
@@ -1052,7 +1052,7 @@ const STRINGS_EN = {
   unlockReadyToast: (names) => `🔓 You met the unlock conditions for ${names} (unlock it with D Coins from "Spend D Coins" on the title screen or the dragon select screen)`,
   unlockReadyLine: (cost) => `Unlock for ${D_COIN_ICON}${cost}`,
   unlockShortLine: (short) => `Not enough D Coins (${D_COIN_ICON}${short} more)`,
-  treeDragon: "Dragon evolution", treeSpecials: "Special evolution", treeJoin: "Special joins", treeOther: "Other",
+  treeDragon: "Dragon evolution", treeSpecials: "Paragon evolution", treeJoin: "Paragon joins", treeOther: "Other",
   treeMutation: "Mutation", treeFuse: "Fusion",
   treeNow: "Now",
   treePick: "Choose this",
@@ -1075,10 +1075,10 @@ const STRINGS_EN = {
   perkCardStageOnly: "This stage only",
   joinNth: (n) => `#${n}`,
   perkOfferTitleArtifact: "Artifact",
-  spOptionTag: (def) => def.specialJoin !== undefined ? "New special"
-                      : def.tag === "fuse" ? "★ Special fusion"
-                      : def.tag === "cross" ? "★ Special mutation"
-                      : "Special evolution",
+  spOptionTag: (def) => def.specialJoin !== undefined ? "New paragon"
+                      : def.tag === "fuse" ? "★ Paragon fusion"
+                      : def.tag === "cross" ? "★ Paragon mutation"
+                      : "Paragon evolution",
   stageJoinName: (name) => `${name} reinforcement`,
   stageJoinDesc: (name, have, max) => `${name} joins for this stage only (reinforcements ${have}/${max}, separate from your regular slots)`,
   stageCardListHead: "Upgrades taken",

@@ -349,7 +349,7 @@ const DEBUG_ACTIONS = [
   // 案帳 DT-631（Shooter「オートプレイは…役割がないのでカット」）: タイトルの「👀 オートプレイ」を外したので、確かめる入口はここ（タイトルにいるときだけ）
   { label: "👀 オートプレイ（タイトルで）", run: () => { if (gameState === "title") showSpeciesSelect(true); } },
   { label: "👾 敵を出す…",           run: () => { debugPage = "enemies"; }, keepOpen: true },
-  { label: "✨ 特殊個体を出す…",      run: () => { debugPage = "specials"; }, keepOpen: true },
+  { label: "✨ 竜傑を出す…",      run: () => { debugPage = "specials"; }, keepOpen: true },
   { label: "🏷 敵の名札",            run: () => { debugShowEnemyLabels = !debugShowEnemyLabels; }, keepOpen: true },
   { label: "🧭 街の向き",            run: () => { debugShowTownFront = !debugShowTownFront; }, keepOpen: true },
   { label: "📊 群れの計測",          run: () => { debugShowFlockMetrics = !debugShowFlockMetrics; }, keepOpen: true },
@@ -363,7 +363,7 @@ const DEBUG_ACTIONS = [
   { label: "⚡ ラッシュを起こす…",     run: () => { debugPage = "rush"; }, keepOpen: true },   // v3.16.1
   { label: "🗺 地域・時代を選んで始める…", run: () => { debugPage = "stage"; debugStageEra = runStageIndex; }, keepOpen: true },   // v3.18.2
   { label: "🐲 竜種を切り替える…",   run: () => { debugPage = "species"; }, keepOpen: true },   // v3.29.1
-  { label: "🃏 強化カードを取る…",   run: () => { debugPage = "cards"; }, keepOpen: true },   // 案帳 DT-513 手直し
+  { label: "🃏 アーティファクトを取る…",   run: () => { debugPage = "cards"; }, keepOpen: true },   // 案帳 DT-513 手直し
   { label: "★ このステージをクリア", run: () => { if (gameState === "playing") onCapitalFallen(); } },
   { label: "🏁 ラン完了（即）",       run: () => { if (gameState === "playing") triggerRunComplete(); } },
   { label: "💀 全滅させる",           run: () => { if (gameState === "playing") debugDownAll(); } },
@@ -431,7 +431,7 @@ function debugStatusLine() {
     ? runSpecials.map(k => SPECIAL_DEFS[k] ? SPECIAL_DEFS[k].name : k).join("・")
     : "なし";
   return `${debugInvincible ? "【無敵ON】 " : ""}${debugShowEnemyLabels ? "【名札ON】 " : ""}` +
-         `特殊:${sp}(枠${effSpecialSlots()}) / ` +
+         `竜傑:${sp}(枠${effSpecialSlots()}) / ` +
          `${debugShowTownFront ? "【街の向きON】 " : ""}` +
          `${debugShowFlockMetrics ? "【群れ計測ON】 " : ""}${cont}` +
          `state:${gameState} / stage:${stg} / Lv.${lv} / 竜:${flock} / ` +
@@ -561,7 +561,7 @@ function renderDebugPanel() {
     const clear = document.createElement("button");
     clear.className = "dbg-btn";
     clear.style.gridColumn = "1 / -1";
-    clear.textContent = "🧹 連れている特殊個体を全部外す";
+    clear.textContent = "🧹 連れている竜傑を全部外す";
     dbgTap(clear, (e) => {
       e.stopPropagation(); e.preventDefault();
       debugClearSpecials(); renderDebugPanel();
