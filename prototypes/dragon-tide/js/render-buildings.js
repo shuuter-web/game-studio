@@ -257,6 +257,10 @@ function buildingSpriteDrawWidth(settlement, spriteKey) {
   return variant && spriteKey && spriteKey.endsWith("_" + variant) ? base * (HOUSE_VARIANT_DRAW_SCALE[variant] ?? 1) : base;
 }
 
+// 案帳 DT-749（C 薄く控えめ）: 建物の廃墟の絵の濃さと大きさ（半径に対する幅）。前は 0.95・×2.2
+const RUIN_ALPHA      = 0.42;
+const RUIN_DRAW_SCALE = 1.9;
+
 function drawSettlementOnLayer(bctx, settlement) {
   const alpha = settlement.fallen ? 0.22 : 1.0;
   const color = settlement.fallen ? "#333" : settlement.color;
@@ -302,12 +306,15 @@ function drawSettlementOnLayer(bctx, settlement) {
   } else if (ruinImg) {
     // v0.11.1: 廃墟のサイズは建物とほぼ同等（×2.2）。密集市街でも
     // 廃墟同士が融合して灰色の塊に見えないよう、元建物より小さめに抑える。
-    const drawW = settlement.radius * 2.2;
+    // 案帳 DT-749（12/15 Shooter「C で」）: 紙屑に見えるので、色を抜いた絵（building_ruin.png を v3 で灰色にした）を
+    // 薄く（RUIN_ALPHA）一回り小さく（RUIN_DRAW_SCALE）描いて地面に溶かす。全地域の建物の廃墟が同じ道を通る（首都は地域の首都の廃墟の絵）。
+    // 描く命令は今までと同じ drawImage 1回で、建物の層のタイルに焼くときだけ描くので重さは変わらない
+    const drawW = settlement.radius * RUIN_DRAW_SCALE;
     const drawH = drawW * (ruinImg.naturalHeight / ruinImg.naturalWidth);
     // 座標由来の決定的な90度回転＋反転で同じ廃墟の並びに見えないようにする
     const seed = Math.floor(settlement.wx * 7 + settlement.wy * 13);
     bctx.save();
-    bctx.globalAlpha = 0.95;
+    bctx.globalAlpha = RUIN_ALPHA;
     bctx.translate(settlement.wx, settlement.wy);
     bctx.rotate((seed % 4) * Math.PI / 2);
     bctx.scale(seed % 2 === 0 ? 1 : -1, 1);

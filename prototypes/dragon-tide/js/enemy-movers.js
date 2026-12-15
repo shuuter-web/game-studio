@@ -2638,8 +2638,8 @@ function updateMoverRams() {
         triggerShake(1.6 + 1.6 * boidChargeLevelOf(i), 0.08);
         triggerChargeHitStop(i);   // v3.80.0（DT-506）
       }
-      // 案帳 DT-754: 体当たりの爪牙（緋竜・鮫竜）は動く敵にも3本の爪痕の筋だけを出す（揺れは外した・12/15 Shooter）
-      if (isMelee) spawnMeleeImpactFx(m.wx, m.wy, Math.atan2(vy[i], vx[i]));
+      // 案帳 DT-754: 衝撃の乗らない体当たりは、どの竜種でも動く敵にも3本の爪痕の筋だけを出す（揺れは外した・12/15 Shooter）
+      if (ramKnock <= 0 && boidSpecial[i] !== SPECIAL_HEAVY) spawnClawFx(m.wx, m.wy, Math.atan2(vy[i], vx[i]));
       if (!boidDowned[i]) hapticPulse(15);
       if (!m.alive) break;
     }

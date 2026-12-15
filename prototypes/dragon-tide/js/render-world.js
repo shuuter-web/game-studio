@@ -133,7 +133,7 @@ function render(now) {
   drawHazardShots();         // v0.63: 危険地帯の見せ弾（誰が撃ったかを見せる）
   drawEmplacements();        // v0.57: 時代兵器の目印（輪の色で種類が分かる）
   drawImpactFx();            // v2.5.3: 衝撃がダメージとして入った印（淡い水色）
-  drawSlashFx();             // v0.8: 緋竜の斬閃 / v0.35: 隼竜の刃翼（銀）
+  drawClawFx();              // 案帳 DT-754: 衝撃の無い爪牙の爪痕（v0.8 の斬閃を置き換えた）
   drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
   drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
   drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く

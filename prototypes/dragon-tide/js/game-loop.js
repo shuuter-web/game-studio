@@ -114,7 +114,7 @@ function tick() {
     updateDownEffects(wdt);       // 変更2(追加): 竜やられエフェクト更新
     collectNearbyEggs(wdt);
     updateXpGems(wdt);            // v0.6: XPジェムの飛散・吸引・回収
-    updateSlashFx(wdt);           // v0.8: 緋竜の斬閃FX
+    updateClawFx(wdt);            // 案帳 DT-754: 爪痕（v0.8 の斬閃を置き換えた）
     updateFires(wdt);             // v0.10: 燃える建物の火の粉・煙柱
     updateCanopy(wdt);            // v3.17.0: 大樹海の樹冠の延焼
     updateBeamTowers(wdt);        // v3.34.0: 光線の高原の塔と光線
@@ -150,7 +150,7 @@ function tick() {
     updateFallFx(dt);
     updateWorldTextFx(dt);
     updateChainFx(dt);            // 案帳 DT-744: 雷の線・斬閃は見た目だけ。止めると宙に残るので、見せ場の間も消えていかせる
-    updateSlashFx(dt);
+    updateClawFx(dt);
     updateCapitalFallShow(dt);    // 最後に呼ぶ：見せ場が終わるとここでステージクリア（ラン完了）の画面へ移る
   } else if (gameState === "stage-clear") {
     simStep(dt);
@@ -163,7 +163,7 @@ function tick() {
     updateXpGems(dt);             // v0.6: ボスのXPジェムをクリア演出中に吸収させる
     updateFires(dt);              // v0.10: クリア演出中も街は燃え続ける
     updateChainFx(dt);            // 案帳 DT-744: 雷の線・斬閃をクリアの画面に焼き付けたまま残さない
-    updateSlashFx(dt);
+    updateClawFx(dt);
     // （撤去済み: 時代遷移は "playing" のまま進む）
   } else if (gameState === "all-clear") {
     simStep(dt);

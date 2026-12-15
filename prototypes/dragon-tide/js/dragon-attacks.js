@@ -190,9 +190,11 @@ function updateCollisionAttacks(dt) {
       spawnCollisionParticles(s.wx, s.wy);
       // v0.88: 突進が乗っている一撃は専用の衝撃エフェクトにする（通常の体当たりと見分ける）
       if (boidChargeOn[i]) { spawnChargeHitFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]), boidChargeLevelOf(i)); triggerChargeHitStop(i); }   // v3.80.0: ヒットストップ（DT-506）
-      // 案帳 DT-754: 体当たりの爪牙（緋竜・鮫竜）は3本の爪痕の筋だけを出す。
-      // v0.8 からの画面の揺れは外した（揺れがあると衝撃カテゴリの突進と見分けがつかなくなる・12/15 Shooter）
-      if (isMelee) spawnMeleeImpactFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]));
+      // 案帳 DT-754: 衝撃の乗らない体当たり（爪牙だけ）は、どの竜種でも3本の爪痕の筋だけを出す
+      // （手直し 12/15 Shooter「対象の竜を絞らないで。衝撃のない爪牙の攻撃には全てに。火竜の体当たりとか」）。
+      // 突進・飛竜の押す体当たり・止まらぬ鉄塊は衝撃なので出さない。緋竜・鮫竜の v0.8 からの画面の揺れは外した
+      // （揺れがあると衝撃カテゴリの突進と見分けがつかなくなる・12/15 Shooter）
+      if (!isHeavy && chargeKnockbackFor(i) <= 0) spawnClawFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]));
       // v0.85: 止まらぬ鉄塊の一撃は「押し潰した」と読めるよう衝撃波と揺れを出す
       if (isHeavy) {
         emitShockwave(s.wx, s.wy, 34 * boidBodyScale(i), { impact: impactFromPushDist(26) });
@@ -284,7 +286,7 @@ const WEDGE_REACH_BONUS  = 8;   // 体当たりの当たり半径の上乗せ（
 // =================================================================
 // v0.35: Ⅱ群＋ガーゴイルの攻撃4種
 // 既存部品（findNearestBuilding / damageBuilding / damageMover /
-// spawnDragonProjectile / slashFxList / shockwaveFxList）を組み替えて作る。
+// spawnDragonProjectile / clawFxList / shockwaveFxList）を組み替えて作る。
 // =================================================================
 
 /**
@@ -367,10 +369,10 @@ function updateBladeAttacks(dt) {
     // 空振りでは撃たない（タイマーを進めず標的を待つ＝他武器と同じ作法）
     if (!hit) continue;
     boidFireTimer[i] = inter;
-    // 銀の三日月（既存の斬閃FXを色指定で流用）
-    pushSlashFx(px[i] + Math.cos(heading) * range * 0.5,
+    // 案帳 DT-754 手直し（12/15 Shooter「隼竜にこのエフェクトをつけて」）: 刃翼も爪牙なので3本の爪痕を出す（前は銀の1本の斬閃）
+    spawnClawFx(px[i] + Math.cos(heading) * range * 0.5,
                 py[i] + Math.sin(heading) * range * 0.5,
-                heading, "#dce8ff");
+                heading);
   }
 }
 

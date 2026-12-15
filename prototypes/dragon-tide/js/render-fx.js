@@ -696,40 +696,7 @@ function drawAppearEffects() {
   }
 }
 
-// ---- v0.8: 緋竜の斬撃インパクトFX（体当たり命中時の深紅の斬閃）（続き。この節の説明は fx.js）----
-/** 斬閃を描画する。カメラ変換内（ワールド座標系）で呼ぶこと。 */
-function drawSlashFx() {
-  for (const fx of slashFxList) {
-    const progress = 1 - fx.life / SLASH_FX_DURATION;
-    const alpha = Math.max(0, 1 - progress * progress);
-    const len = 16 + progress * 22;   // 斬閃が伸びる
-    ctx.save();
-    ctx.translate(fx.x, fx.y);
-    ctx.rotate(fx.angle + Math.PI / 4); // 進行方向に対して斜めの斬り筋
-    ctx.lineCap = "round";
-    // 外側の色（v0.35: 竜種ごとに変えられるよう fx.color。既定は緋竜の深紅）
-    ctx.globalAlpha = alpha * 0.85;
-    ctx.strokeStyle = fx.color ?? "#ff3020";
-    ctx.lineWidth = 4 * (1 - progress * 0.6);
-    ctx.beginPath();
-    ctx.moveTo(-len, 0);
-    ctx.lineTo(len, 0);
-    ctx.stroke();
-    // 内側の白いコア
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = "rgba(255,240,230,0.95)";
-    ctx.lineWidth = 1.6 * (1 - progress * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(-len * 0.8, 0);
-    ctx.lineTo(len * 0.8, 0);
-    ctx.stroke();
-    ctx.restore();
-  }
-  ctx.globalAlpha = 1.0;
-  drawClawFx();   // 案帳 DT-754
-}
-
-// ---- 案帳 DT-754: 体当たりの爪牙の爪痕（3本・真ん中が太い）（続き。この節の説明は fx.js）----
+// ---- 案帳 DT-754: 衝撃の無い爪牙の爪痕（3本・真ん中が太い）（続き。この節の説明は fx.js）----
 // 筋の形（ワールド px）。[横へのずれ, 前後のずれ, 長さ, 最大の太さ, しなり]。真ん中が太く長い三日月、両脇は細く短い
 const CLAW_STREAKS = [
   [0,   0, 46, 5.0, 0.22],

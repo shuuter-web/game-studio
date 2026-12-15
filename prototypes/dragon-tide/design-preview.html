@@ -76,16 +76,10 @@ ChatGPT に依頼票 <code>assets/requests/DT-746.md</code> で頼んだ絵で�
 <p class="d">並べた絵は <code>tools/compose_design_preview.py wagyu:A wagyu:B wagyu:C</code>（肩の位置は <code>SHOULDER_FIX</code> の <code>wagyu:*</code>）。</p></section>
 <section id="dt754"><h2>体当たりの爪牙の攻撃エフェクト：B 3本の爪痕（真ん中が太い）に決まりました（12/15 DT-754。ゲームに入れました）</h2><p class="d">Shooter（12/15）「Bでお願いしたいですが、Bも3本ですよね？」「真ん中が太いだけで、爪エフェクト自体は3本ある形が良いです」。
 B は<strong>爪痕が3本</strong>（真ん中の1本が太く長い三日月形、両脇の2本は細い。白い芯と竜種の色の縁・0.3秒で消える）です。前の説明の「一本の斬り筋」は書き方の誤りでした。
-緋竜・鮫竜（体当たりが主の攻撃の竜種）が建物・動く敵に体当たりで当たったときに出ます。揺れ・振動・衝撃の輪は付けていません（衝撃カテゴリの突進と見分けがつくように）。群れで続けて当たったときは、出ている爪痕が多いほど一部だけ出して間引きます。
+衝撃の乗らない爪牙の攻撃に、竜種を絞らずに出ます（突進していない体当たり・隼竜の刃翼。手直し 12/15）。突進・飛竜の押す体当たり・止まらぬ鉄塊は衝撃なので出しません。揺れ・振動・衝撃の輪は付けていません（衝撃カテゴリの突進と見分けがつくように）。群れで続けて当たったときは、出ている爪痕が多いほど一部だけ出して間引きます。
 選ばれなかった通り（A 三本の平行な爪痕・C 残る爪痕）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。</p></section>
-<section id="dt749"><h2>廃墟の描き直し：大陸で3通り（12/15 DT-749。まだゲームに入れていません）</h2><p class="d">Shooter（12/15）「対象は全地域です。とりあえず大陸をサンプルにしてもらって良いです。クオリティを上げる方向も見本は欲しいですが、もっと半透明にするなどして存在感を減らす方向の見本も見たいです」。
-下は大陸の地面（暗い緑）に、大きさの違う廃墟（半径 10・14・18・14・22）を並べた絵（ゲームの2倍）。左端は崩れる前の家で、大きさの比べ用です。選ばれたら、全地域ぶんを同じ方向で直します（首都の廃墟 <code>capital_*_ruin.png</code> は別。まず建物の廃墟だけ）。</p>
-<div class="row" id="dt749row">
-<figure style="flex-basis:100%"><canvas data-v="now" width="560" height="140"></canvas><figcaption><strong>参考：今のゲーム</strong>（灰色のがれきの絵を黒い輪郭のまま。濃さ 0.95）</figcaption></figure>
-<figure style="flex-basis:100%"><canvas data-v="B" width="560" height="140"></canvas><figcaption><strong>B 焼け跡の間取り（質を上げる）</strong>：絵は使わず描き直す。煤けた床の上に、ところどころ途切れた壁の土台・倒れた梁・瓦のかけら・くすぶる火種。建物の「形」が残っているのが特徴</figcaption></figure>
-<figure style="flex-basis:100%"><canvas data-v="C" width="560" height="140"></canvas><figcaption><strong>C 薄く控えめ（存在感を減らす）</strong>：今の絵を色を抜いて濃さ 0.42・一回り小さく（×1.9）。輪郭の黒が薄れ、地面に溶けて、竜と敵が主役のまま</figcaption></figure>
-</div>
-<p class="d" style="margin-top:8px">12/15 Shooter「Aは無しです」で A を消しました（C が iPhone で透明に見えていた不具合も直しました）。<strong>おすすめ：B</strong>。描く重さは今とほぼ変わりません：廃墟は建物の層（600px 角のタイル）に一度焼いてから毎フレーム貼るだけなので、毎フレームの重さは今と同じです。焼くときだけ1棟あたり今の約8倍（大陸で測って 0.025ms → 0.21ms）かかりますが、ゲームに入れるときは大きさごとに数通りを一度だけ絵に焼いて使い回すので、焼く重さも今と同じにできます。C は存在感を減らしたいとき向きです。</p></section>
+<section id="dt749"><h2>廃墟の描き直し：C 薄く控えめに決まりました（12/15 DT-749。ゲームに入れました）</h2><p class="d">Shooter（12/15）「cで」。全地域の建物の廃墟を、色を抜いた絵で濃さ 0.42・一回り小さく（半径×1.9。前は 0.95・×2.2）描くようにしました（首都の廃墟は地域ごとの首都の廃墟の絵のまま）。
+選ばれなかった通り（A 石積みの崩れ・B 焼け跡の間取り）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。</p></section>
 <section id="dt752"><h2>木・池・岩山を小さい木の質にそろえる：3通り（12/15 DT-752。まだゲームに入れていません）</h2><p class="d">あとから足した小さい木（町の裏手の木立・DT-706）が良く見える理由は、<strong>① 右下へ落ちる影　② 濃さが 0.55（元からの森・池・岩山は 0.40〜0.55 で薄い）　③ 小さな木を4〜7本重ねた固まり</strong>の3つです。それに池・岩山・元の森をそろえる3通りです。
 下は左から 池（半径38）・岩山（34）・森（28）・町の裏手の木立（比べ用。どの絵でも同じ）を大陸の地面に並べた絵（ゲームの2倍）。</p>
 <div class="row" id="dt752row">
@@ -115,50 +109,6 @@ function ground(ctx, w, h, tile) {
 function shadowEllipse(ctx, x, y, rx, ry, a) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); ctx.restore(); }
 function sprite(ctx, img, x, y, w, rot, flip, alpha) { const h = w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width); ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(flip, 1); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore(); }
 const setup = (cv) => { const c = cv.getContext("2d"); cv.style.width = cv.width + "px"; cv.style.maxWidth = "100%"; cv.style.height = "auto"; cv.style.borderRadius = "6px"; return c; };
-
-// ---------------- DT-749 廃墟 ----------------
-(async () => {
-  const [ruin, house, tile] = await Promise.all([load("assets/building_ruin.png?v=2"), load("assets/building_small.png"), load("assets/ground_tile.jpg")]);
-  if (!ruin) return;
-  const radii = [10, 14, 18, 14, 22], xs = [66, 106, 150, 200, 248];
-  const poly = (ctx, pts, fill, stroke, lw) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } };
-  const rubble = (ctx, r, rng, n, base) => { for (let i = 0; i < n; i++) { const a = rng() * 7, d = Math.sqrt(rng()) * r * 0.8, s = 1.4 + rng() * r * 0.14; const x = Math.cos(a) * d, y = Math.sin(a) * d; ctx.save(); ctx.translate(x, y); ctx.rotate(rng() * 3); poly(ctx, [[-s, -s * 0.7], [s, -s * 0.8], [s * 0.9, s * 0.7], [-s * 0.8, s]], base, "#2a2118", 0.7); ctx.fillStyle = "rgba(255,240,210,.35)"; ctx.fillRect(-s * 0.8, -s * 0.7, s * 1.6, s * 0.35); ctx.restore(); } };
-  function drawRuin(ctx, v, x, y, r, seed) {
-    const rng = rngOf(seed * 977 + 13), rot = (seed % 4) * Math.PI / 2, flip = seed % 2 ? 1 : -1;
-    if (v === "now") { sprite(ctx, ruin, x, y, r * 2.2, rot, flip, 0.95); return; }
-    if (v === "C") { sprite(ctx, tinted(ruin, "gray", (c, w, h) => { c.globalCompositeOperation = "saturation"; c.fillStyle = "#808080"; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "destination-in"; c.drawImage(ruin, 0, 0); }), x, y, r * 1.9, rot, flip, 0.42); return; }
-    ctx.save(); ctx.translate(x, y);
-    if (v === "A") {
-      shadowEllipse(ctx, r * 0.28, r * 0.4, r * 0.95, r * 0.78, 0.32);
-      sprite(ctx, tinted(ruin, "warm", (c, w, h) => { atop("#d9a35f", 0.42)(c, w, h); }), 0, 0, r * 2.2, rot, flip, 1);
-      // 崩れ残りの壁（向きは建物の向き）
-      for (let k = 0; k < 2; k++) { const a = -0.5 + k * 1.9 + rng() * 0.3, d = r * (0.28 + rng() * 0.2), wl = r * (0.55 + rng() * 0.3), wt = Math.max(2.2, r * 0.2); ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d); ctx.rotate(a + 1.5); ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(-wl / 2 + 1.5, -wt / 2 + 1.8, wl, wt); ctx.fillStyle = "#8f7d66"; ctx.fillRect(-wl / 2, -wt / 2, wl, wt); ctx.fillStyle = "#c4b296"; ctx.fillRect(-wl / 2, -wt / 2, wl, wt * 0.38); ctx.strokeStyle = "#2a2118"; ctx.lineWidth = 0.9; ctx.strokeRect(-wl / 2, -wt / 2, wl, wt); ctx.restore(); }
-      rubble(ctx, r, rng, 5 + Math.round(r / 6), "#9a8b75");
-      for (let i = 0; i < 3; i++) { const a = rng() * 7, d = rng() * r * 0.6; ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d); ctx.rotate(rng() * 3); poly(ctx, [[-2.6, -1.4], [2.6, -1.6], [2, 1.6], [-2.2, 1.4]], "#8c3b2a", "#2a1510", 0.7); ctx.restore(); }
-    } else {
-      const hw = r * 0.95, hh = r * 0.8;
-      shadowEllipse(ctx, 1.5, 2.2, hw * 1.05, hh * 1.05, 0.28);
-      const floor = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, k = 0.86 + rng() * 0.2; floor.push([Math.cos(a) * hw * k * 1.05, Math.sin(a) * hh * k * 1.05]); }
-      poly(ctx, floor, "rgba(30,24,20,.88)", null);
-      // 途切れた壁の土台（四辺のうち所々だけ残る）
-      const sides = [[[-hw, -hh], [hw, -hh]], [[hw, -hh], [hw, hh]], [[hw, hh], [-hw, hh]], [[-hw, hh], [-hw, -hh]]];
-      sides.forEach((s, si) => { const [a, b] = s; const segs = rng() < 0.25 ? [[0, 0.35]] : [[0, 0.3], [0.5 + rng() * 0.15, 0.95]]; for (const [u0, u1] of segs) { const x0 = a[0] + (b[0] - a[0]) * u0, y0 = a[1] + (b[1] - a[1]) * u0, x1 = a[0] + (b[0] - a[0]) * u1, y1 = a[1] + (b[1] - a[1]) * u1; ctx.lineCap = "butt"; ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = Math.max(3, r * 0.26); ctx.beginPath(); ctx.moveTo(x0 + 1.2, y0 + 1.6); ctx.lineTo(x1 + 1.2, y1 + 1.6); ctx.stroke(); ctx.strokeStyle = "#2a2118"; ctx.lineWidth = Math.max(3, r * 0.26); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = "#8f7d66"; ctx.lineWidth = Math.max(1.6, r * 0.26 - 1.6); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.strokeStyle = "#c4b296"; ctx.lineWidth = Math.max(0.8, r * 0.07); ctx.beginPath(); ctx.moveTo(x0, y0 - 0.6); ctx.lineTo(x1, y1 - 0.6); ctx.stroke(); } });
-      // 倒れた梁と瓦
-      ctx.save(); ctx.rotate(rng() * 3); ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = Math.max(2.4, r * 0.16); ctx.beginPath(); ctx.moveTo(-hw * 0.6, 0); ctx.lineTo(hw * 0.5, hh * 0.2); ctx.stroke(); ctx.strokeStyle = "#6b4528"; ctx.lineWidth = Math.max(1.4, r * 0.1); ctx.stroke(); ctx.restore();
-      for (let i = 0; i < 5; i++) { const a = rng() * 7, d = rng() * hw * 0.7; ctx.save(); ctx.translate(Math.cos(a) * d, Math.sin(a) * d); ctx.rotate(rng() * 3); poly(ctx, [[-2.8, -1.5], [2.8, -1.7], [2.2, 1.7], [-2.4, 1.5]], "#9a4330", "#2a1510", 0.7); ctx.restore(); }
-      rubble(ctx, r, rng, 3, "#7d6f5c");
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = i ? "#c8501e" : "#ffb347"; ctx.beginPath(); ctx.arc((rng() - 0.5) * hw, (rng() - 0.5) * hh, 1.1 + rng() * 0.8, 0, 7); ctx.fill(); }
-    }
-    ctx.restore();
-  }
-  for (const cv of document.querySelectorAll("#dt749row canvas")) {
-    const ctx = setup(cv), v = cv.dataset.v;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ground(ctx, cv.width, cv.height, tile);
-    ctx.setTransform(S, 0, 0, S, 0, 0);
-    if (house) sprite(ctx, tinted(house, "h", atop("#c8955a", 0.55)), 24, 35, 30, 0, 1, 1);
-    radii.forEach((r, i) => drawRuin(ctx, v, xs[i], 35, r, i + 3));
-  }
-})();
 
 // ---------------- DT-752 木・池・岩山 ----------------
 (async () => {

@@ -378,7 +378,7 @@ const BUILDING_IMAGE_SOURCES = {
   large:    "assets/building_large.png",
   // v0.11.2: ?v=2 はキャッシュバスター。旧PNG（半透明のもや入り）が端末キャッシュに
   // 残ったまま新コードで表示される事故を防ぐ（アセットを差し替えたらこの番号を上げる）
-  ruin:     "assets/building_ruin.png?v=2", // v0.9.1: 陥落後の廃墟（全サイズ共通・スケール描画）
+  ruin:     "assets/building_ruin.png?v=3", // v0.9.1: 陥落後の廃墟（全サイズ共通・スケール描画）。案帳 DT-749: v3 で色を抜いた
   temple:   "assets/building_temple.png",   // v0.10: 町の中心広場のランドマーク
   windmill: "assets/building_windmill.png", // v0.10: 村のランドマーク（偶数町で交互）
   bridge:   "assets/bridge.png",            // v0.10: 川と街道の交差点に架かる橋
