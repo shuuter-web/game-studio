@@ -703,7 +703,9 @@ const CLAW_STREAKS = [
   [-8,  3, 34, 1.8, 0.20],
   [8,  -3, 34, 1.8, 0.20],
 ];
-const CLAW_TILT = 0.95;          // 進む向きから筋を傾ける角度（rad。見本と同じく斜めに裂く）
+const CLAW_TILT = 0.45;          // 相手への向きから筋を傾ける角度（rad）。手直し2: 始点を竜に寄せたので、前の 0.95 だと筋が横へ逸れて相手に届かない
+const CLAW_ORIGIN_AHEAD = 4;     // 竜の真ん中から筋の始まりまで（px）。手直し2: 竜の鼻先あたりから走り出す
+const CLAW_START_SHIFT = CLAW_ORIGIN_AHEAD + CLAW_STREAKS[0][2] / 2;   // 筋の真ん中を、始まりが鼻先に来る所まで前へずらす
 const CLAW_SEGMENTS = 8;         // 1本の筋を何区切りの多角形で描くか（少ないと角張り、多いと重い）
 const CLAW_CORE = "rgba(255,246,224,0.95)";   // 白い芯
 const CLAW_CORE_RATIO = 0.45;    // 芯の太さ（縁に対する割合）
@@ -743,7 +745,7 @@ function fillClawStreak(off, along, len, width, bend, tail, head, color) {
   draw(CLAW_CORE_RATIO, CLAW_CORE);
 }
 
-/** 爪痕を描く。カメラ変換内（ワールド座標系）で呼ぶ。筋は先が走り（head）、少し遅れて根元から消える（tail） */
+/** 爪痕を描く。カメラ変換内（ワールド座標系）で、竜の上に描く（手直し2）。筋は先が走り（head）、少し遅れて根元から消える（tail） */
 function drawClawFx() {
   if (clawFxList.length === 0) return;
   for (const fx of clawFxList) {
@@ -754,6 +756,7 @@ function drawClawFx() {
     ctx.save();
     ctx.translate(fx.x, fx.y);
     ctx.rotate(fx.angle + CLAW_TILT * fx.flip);
+    ctx.translate(CLAW_START_SHIFT, 0);   // 手直し2: fx.x, fx.y は竜の位置。筋の始まりを竜の鼻先に置く
     if (fx.flip < 0) ctx.scale(1, -1);   // 向きを反転しても三日月の反りが爪の向きに合うように
     ctx.globalAlpha = alpha;
     for (const [off, along, len, width, bend] of CLAW_STREAKS) fillClawStreak(off, along, len, width, bend, tail, head, fx.color);

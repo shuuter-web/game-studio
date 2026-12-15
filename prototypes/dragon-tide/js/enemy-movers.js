@@ -2639,7 +2639,7 @@ function updateMoverRams() {
         triggerChargeHitStop(i);   // v3.80.0（DT-506）
       }
       // 案帳 DT-754: 衝撃の乗らない体当たりは、どの竜種でも動く敵にも3本の爪痕の筋だけを出す（揺れは外した・12/15 Shooter）
-      if (ramKnock <= 0 && boidSpecial[i] !== SPECIAL_HEAVY) spawnClawFx(m.wx, m.wy, Math.atan2(vy[i], vx[i]));
+      if (ramKnock <= 0 && boidSpecial[i] !== SPECIAL_HEAVY) spawnClawFx(px[i], py[i], Math.atan2(dy, dx));   // 手直し2: 竜の鼻先から相手へ
       if (!boidDowned[i]) hapticPulse(15);
       if (!m.alive) break;
     }

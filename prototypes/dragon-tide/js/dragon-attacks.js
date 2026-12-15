@@ -194,7 +194,8 @@ function updateCollisionAttacks(dt) {
       // （手直し 12/15 Shooter「対象の竜を絞らないで。衝撃のない爪牙の攻撃には全てに。火竜の体当たりとか」）。
       // 突進・飛竜の押す体当たり・止まらぬ鉄塊は衝撃なので出さない。緋竜・鮫竜の v0.8 からの画面の揺れは外した
       // （揺れがあると衝撃カテゴリの突進と見分けがつかなくなる・12/15 Shooter）
-      if (!isHeavy && chargeKnockbackFor(i) <= 0) spawnClawFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]));
+      // 手直し2（12/15 Shooter「始点が竜に近いほうが」）: 爪痕は当たった竜の鼻先から相手へ向けて走らせる
+      if (!isHeavy && chargeKnockbackFor(i) <= 0) spawnClawFx(px[i], py[i], Math.atan2(dy, dx));
       // v0.85: 止まらぬ鉄塊の一撃は「押し潰した」と読めるよう衝撃波と揺れを出す
       if (isHeavy) {
         emitShockwave(s.wx, s.wy, 34 * boidBodyScale(i), { impact: impactFromPushDist(26) });
@@ -370,9 +371,8 @@ function updateBladeAttacks(dt) {
     if (!hit) continue;
     boidFireTimer[i] = inter;
     // 案帳 DT-754 手直し（12/15 Shooter「隼竜にこのエフェクトをつけて」）: 刃翼も爪牙なので3本の爪痕を出す（前は銀の1本の斬閃）
-    spawnClawFx(px[i] + Math.cos(heading) * range * 0.5,
-                py[i] + Math.sin(heading) * range * 0.5,
-                heading);
+    // 手直し2（12/15 Shooter「どの竜が撃ったのかよくわからない」「始点が竜に近いほうが」）: 前は届く範囲の真ん中に出していたのを、竜の鼻先から出す
+    spawnClawFx(px[i], py[i], heading);
   }
 }
 
