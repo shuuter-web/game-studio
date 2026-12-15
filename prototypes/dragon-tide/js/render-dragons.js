@@ -940,6 +940,7 @@ function drawTrail(now) {
     trailPoints.shift();
   }
   if (trailPoints.length < 2) return;
+  if (mv().controlScheme === "sling") return;   // 古い点を捨てた後で抜ける（捨てずに抜けると点がたまり続ける）。 DT-747 手直し: 蛙竜は引いた線の代わりにパチンコのゴム（drawSlingBand）を出す
 
   for (let i = 1; i < trailPoints.length; i++) {
     const p    = trailPoints[i];
@@ -1009,7 +1010,7 @@ function drawVectorAim() {
 
 /**
  * 案帳 DT-747: 蛙竜の「引っ張って離して飛ばす」の予告。ワールド座標で、群れの重心から着地点まで山なりの点線と、
- * 着地点に叩く円を出す（引いた線そのものは白の点線の軌跡で見えている。その反対へ跳ぶのをここで見せる）。
+ * 着地点に叩く円を出す。指の側には drawSlingBand でパチンコのゴムを出す（引いた線の軌跡は出さない）。
  */
 const SLING_AIM_COLOR   = "#d8ff9a";
 const SLING_AIM_ARC_K   = 0.22;   // 山なりの高さ＝跳ぶ距離×これ（真上から見たときに跳ぶのが分かる程度の膨らみ）
@@ -1044,6 +1045,68 @@ function drawSlingAim() {
   ctx.stroke();
   ctx.restore();
   ctx.globalAlpha = 1;
+  drawSlingBand();
+}
+
+/**
+ * 案帳 DT-747 手直し（12/15 Shooter「引っ張っている側の UI 表示が何か欲しい。パチンコのゴムを引っ張ってるみたいな」）:
+ * 押した所に Y 字のパチンコの枠、2本の股の先から指の所の革（弾受け）までゴムを張る。引くほどゴムが細く・赤く張りつめる。
+ * 跳ぶ先の予告（drawSlingAim）は群れの側、こちらは指の側。人が引いているときだけ出す（オートプレイ・タップでは出さない）
+ */
+const SLING_BAND_FORK_HALF   = 16;   // 枠の股の開き（中心から片側）px
+const SLING_BAND_FORK_DEPTH  = 14;   // 股の付け根から先までの長さ（跳ぶ向きへ伸ばす）px
+const SLING_BAND_HANDLE_LEN  = 22;   // 握りの長さ px
+const SLING_BAND_POUCH_HALF  = 9;    // 指の所の革の幅（片側）px
+const SLING_BAND_WIDTH_SLACK = 5;    // ゆるいときのゴムの太さ
+const SLING_BAND_WIDTH_TAUT  = 2;    // 一番引いたときのゴムの太さ
+const SLING_BAND_FRAME_COLOR = "#8a5a32";
+const SLING_BAND_POUCH_COLOR = "#5a3a20";
+const SLING_BAND_SLACK_RGB   = [232, 196, 120];   // ゆるいゴムの色（黄土）
+const SLING_BAND_TAUT_RGB    = [255, 90, 60];     // 張りつめたゴムの色（赤）
+function drawSlingBand() {
+  if (!isDrawing || pathLen < 1) return;
+  const a = pathGet(0), b = pathGet(pathLen - 1);
+  const pull = Math.hypot(a.x - b.x, a.y - b.y);
+  if (pull < SLING_MIN_STROKE) return;   // タップ扱いの短い引きはゴムを出さない（群れから触れた所へ跳ぶ）
+  const tension = Math.min(1, pull / SLING_PULL_FULL);
+  const ux = (a.x - b.x) / pull, uy = (a.y - b.y) / pull;   // 跳ぶ向き（指→枠）
+  const nx = -uy, ny = ux;                                  // 横（股の開く向き）
+  // 枠：握り（指と反対へ）と、跳ぶ向きへ開く2本の股
+  const tipLx = a.x + nx * SLING_BAND_FORK_HALF + ux * SLING_BAND_FORK_DEPTH;
+  const tipLy = a.y + ny * SLING_BAND_FORK_HALF + uy * SLING_BAND_FORK_DEPTH;
+  const tipRx = a.x - nx * SLING_BAND_FORK_HALF + ux * SLING_BAND_FORK_DEPTH;
+  const tipRy = a.y - ny * SLING_BAND_FORK_HALF + uy * SLING_BAND_FORK_DEPTH;
+  const mix = (k) => Math.round(SLING_BAND_SLACK_RGB[k] + (SLING_BAND_TAUT_RGB[k] - SLING_BAND_SLACK_RGB[k]) * tension);
+  const bandColor = `rgb(${mix(0)}, ${mix(1)}, ${mix(2)})`;
+  const bandWidth = SLING_BAND_WIDTH_SLACK + (SLING_BAND_WIDTH_TAUT - SLING_BAND_WIDTH_SLACK) * tension;
+  const pLx = b.x + nx * SLING_BAND_POUCH_HALF, pLy = b.y + ny * SLING_BAND_POUCH_HALF;
+  const pRx = b.x - nx * SLING_BAND_POUCH_HALF, pRy = b.y - ny * SLING_BAND_POUCH_HALF;
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // 奥のゴム（右の股）→ 枠 → 手前のゴム（左の股）の順に描いて、枠をゴムで挟んだように見せる
+  ctx.strokeStyle = bandColor;
+  ctx.lineWidth = bandWidth;
+  ctx.beginPath(); ctx.moveTo(tipRx, tipRy); ctx.lineTo(pRx, pRy); ctx.stroke();
+  ctx.strokeStyle = SLING_BAND_FRAME_COLOR;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(a.x - ux * SLING_BAND_HANDLE_LEN, a.y - uy * SLING_BAND_HANDLE_LEN);
+  ctx.lineTo(a.x, a.y);
+  ctx.moveTo(tipLx, tipLy); ctx.lineTo(a.x, a.y); ctx.lineTo(tipRx, tipRy);
+  ctx.stroke();
+  ctx.strokeStyle = bandColor;
+  ctx.lineWidth = bandWidth;
+  ctx.beginPath(); ctx.moveTo(tipLx, tipLy); ctx.lineTo(pLx, pLy); ctx.stroke();
+  // 指の所の革
+  ctx.strokeStyle = SLING_BAND_POUCH_COLOR;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(pLx, pLy);
+  ctx.quadraticCurveTo(b.x - ux * 6, b.y - uy * 6, pRx, pRy);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawTouchRing() {

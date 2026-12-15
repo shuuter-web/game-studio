@@ -1070,6 +1070,12 @@ const SLING_FLIGHT_MIN_S = 0.32;  // 近くへ跳ぶときも、これだけは�
 const SLING_SIT_S        = 0.22;  // 着地してから次に跳べるまで（離すのが早すぎても着地の一撃は必ず見せる）
 const SLING_GROUND_SPEED_FRAC = 0.22;  // 地面にいる間に操縦点（着地点）へ寄る速さ（maxSpeed比）。のそのそ寄るだけ
 const SLING_GROUND_MIN_FRAC   = 0.05;  // 地面で止まっていても残す速さ（0 にすると向きを見失う。跳ねていた頃の hopGroundFrac と同じ考え）
+// DT-747 手直し（12/15 Shooter「何もしていない時の動きがうじゃうじゃしてとても気持ち悪いので、以前の小ジャンプの動きに」）:
+// 地面にいて引いていない間は、線をなぞって跳ねて進んでいた頃（v3.378 まで）の小ジャンプで着地点へ寄る。値はその頃の hopPeriod などと同じ。
+// 竜種の定義の hopPeriod に戻さないのは、そこに置くと操縦点まで跳ね（updateLeader）、図鑑に「跳ねて進む」と出るため
+const SLING_IDLE_HOP_PERIOD   = 0.7;   // 小ジャンプ1回の秒数
+const SLING_IDLE_HOP_AIR_FRAC = 0.42;  // そのうち宙にいる割合（宙では曲がれない）
+const SLING_IDLE_HOP_GROUND_FRAC = 0.06;  // 着いている間の速さの倍率（ほぼ止まる）
 
 const PATH_TRACE_IDLE_HOLD = 0.3;  // 弧が伸びないまま経った時間がこれを超えたら隊列を解いて操縦点へ戻る
 // 輪を何列ぶんまで詰め込んでよいか。1=きれいな1本の輪だが群れが増えると輪が巨大化して
@@ -1326,10 +1332,16 @@ function simStep(dt) {
     // 着地中は turnRate で向きを合わせ直すだけでほとんど進まない。
     // 滞空中の速さを 1/hopFlightFrac 倍にするので、平均速度は maxSpeed に一致する。
     let hopAirborne = false, hopSpeedMul = 1;
-    if (slingOn) {
-      // DT-747: 引いて離して跳ぶ蛙竜。跳んでいる間は群れ全員が同じ速度で弾道を飛ぶ（下で速度を差し替える）
+    if (slingOn && (slingAir || slingAiming)) {
+      // DT-747: 引いて離して跳ぶ蛙竜。跳んでいる間は群れ全員が同じ速度で弾道を飛ぶ（下で速度を差し替える）。引いている間は跳ねずに構える
       hopAirborne = slingAir;
       boidHopAir[i] = slingAir ? Math.sin((1 - slingFlightT / slingFlightDur) * Math.PI) : 0;
+    } else if (slingOn) {
+      // DT-747 手直し: 何もしていない間は以前の小ジャンプ（跳ねて進む竜種と同じ式・値は SLING_IDLE_HOP_*）
+      const phase = ((hopClock + BOID_FLAP_PHASE[i] * HOP_PHASE_STAGGER * SLING_IDLE_HOP_PERIOD) % SLING_IDLE_HOP_PERIOD) / SLING_IDLE_HOP_PERIOD;
+      hopAirborne = phase < SLING_IDLE_HOP_AIR_FRAC;
+      hopSpeedMul = hopAirborne ? 1 / SLING_IDLE_HOP_AIR_FRAC : SLING_IDLE_HOP_GROUND_FRAC;
+      boidHopAir[i] = hopAirborne ? Math.sin((phase / SLING_IDLE_HOP_AIR_FRAC) * Math.PI) : 0;
     } else if (hopPer > 0) {
       const phase = ((hopClock + BOID_FLAP_PHASE[i] * HOP_PHASE_STAGGER * hopPer) % hopPer) / hopPer;
       hopAirborne = phase < prof.hopFlightFrac;
@@ -1422,10 +1434,12 @@ function simStep(dt) {
     // v0.37: 跳躍の速度エンベロープは**最後に掛ける**（分離の下限より優先）。
     // ここより前に掛けると着地中も分離の下限速度でずるずる進んで「静止」に見えない。
     if (hopPer > 0) desiredSpeed *= hopSpeedMul;
-    if (slingOn && !slingAir) {
-      // DT-747: 地面ではのそのそ着地点へ寄るだけ。引いている間は跳ぶ向きへ体を向ける（向いた方へ舌も伸びる）
+    if (slingOn && !slingAir && slingAiming) {
+      // DT-747: 引いている間はのそのそ寄るだけで、跳ぶ向きへ体を向ける（向いた方へ舌も伸びる）
       desiredSpeed = Math.max(maxSpI * SLING_GROUND_MIN_FRAC, desiredSpeed * SLING_GROUND_SPEED_FRAC);
-      if (slingAiming) desiredAngle = slingAimAngle;
+      desiredAngle = slingAimAngle;
+    } else if (slingOn && !slingAir) {
+      desiredSpeed *= hopSpeedMul;   // DT-747 手直し: 何もしていない間は小ジャンプで寄る（分離の下限より後に掛ける＝着いている間は止まって見える）
     }
     // DT-714 手直し（12/11 Shooter「全員止まって砲身が目的地を向いてから一斉射撃」）: 砲撃竜は斉射の間（旗を立ててから自分の最後の1発の後まで）止まる。
     // 下限も含めて落とす。連砲系（B）に進化した後は低速で動ける（DT-714 手直し5）。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
