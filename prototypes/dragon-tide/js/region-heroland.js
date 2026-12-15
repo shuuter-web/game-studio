@@ -52,9 +52,10 @@ const HERO_KNOCK_PER_IMPACT = 1.6;    // 衝撃力1あたりの吹っ飛ぶ速�
 const HERO_KNOCK_DRAG       = 5;      // 吹っ飛びの収まり（1/秒）
 const HERO_FINAL_R          = 1100;   // 群れの重心が王城からこの距離に入ったら英雄はもう退かない
 
-const HERO_REPEL_EGGS       = 3;
+// 案帳 DT-760: 撃退・討伐で落としていた卵（3個・5個）は、卵があふれたときと同じ1個10の経験値に替えた（動く敵は卵を持たない）
+const HERO_REPEL_BONUS_XP   = 30;
 const HERO_REPEL_HEAL       = 0.2;    // 撃退したとき群れのHPをこの割合だけ戻す
-const HERO_FINAL_EGGS       = 5;
+const HERO_FINAL_BONUS_XP   = 50;
 const HERO_FINAL_CRYSTALS   = 30;
 const HERO_STREAK_TIME      = 0.7;    // 撃退されて王城へ飛ぶ光の筋が見えている秒数
 
@@ -469,11 +470,7 @@ function heroDefeated(m) {
   m.alive = false; m.hp = 0;
   heroState.m = null;
   dismissHeroMates(cap);   // v3.60.0: 残っていた仲間も英雄と一緒に退く（次に戻ってくるときにまた来る）
-  for (let k = 0; k < (heroState.final ? HERO_FINAL_EGGS : HERO_REPEL_EGGS); k++) {
-    const a = random() * Math.PI * 2, r = 30 + random() * 40;
-    spawnEgg(m.wx + Math.cos(a) * r, m.wy + Math.sin(a) * r);
-  }
-  spawnXpGems(m.wx, m.wy, m.xpValue ?? MOVER_DEFS.hero.xp);
+  spawnXpGems(m.wx, m.wy, moverKillXp(m, MOVER_DEFS.hero.xp) + (heroState.final ? HERO_FINAL_BONUS_XP : HERO_REPEL_BONUS_XP) * MOVER_XP_MULT);
   runKills++;
   if (heroState.final) {
     heroState.defeated = true;

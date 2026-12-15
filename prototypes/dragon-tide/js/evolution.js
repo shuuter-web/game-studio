@@ -683,19 +683,6 @@ function initEvoForRun() {
   invalidateEvo();
 }
 
-/**
- * 案帳 DT-757（Shooter「竜の進化はステージ内の強化。ステージごとにリセット」「戻すのは竜の進化だけ」「毎ステージ分岐を選び直せる」）:
- * ステージの始めに竜の進化（分岐・型）を外し、基本の竜種に戻す。竜傑の進化・合成とアーティファクトはランのあいだ残す。
- * ヴァルハラ（残した群れを眺めるラン）は、残したときの姿のまま戦うので戻さない。
- */
-function resetDragonEvoForStage() {
-  if (typeof valhalla !== "undefined" && valhalla.active) return;
-  runSpeciesBranch = {};
-  runFormLv = 1;
-  invalidateEvo();
-  updateHUDWeapon();
-}
-
 function speciesBranch(sid) { return runSpeciesBranch[sid] || (runSpeciesBranch[sid] = {}); }
 function spLevel(key) { return runSpLv[key] || 1; }
 function spFormLv(key) { return runSpFormLv[key] || 1; }

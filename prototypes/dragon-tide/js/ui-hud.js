@@ -98,11 +98,10 @@ function updateRoarHud() {
 
 // ---- v0.6: XPバー・レベルHUD（続き。この節の説明は ui-levelup.js）----
 function updateXpHud() {
-  // v3.56.0: バーは次の強化カードまで。案帳 DT-759: 次のレベルアップ（竜の進化）まで。このステージで済んでいれば満タン
-  const gauge = levelUpGauge();
-  const ratio = gauge ? Math.max(0, Math.min(1, gauge.cur / gauge.need)) : 1;
+  // v3.56.0: バーは次の強化カードまで
+  const ratio = Math.max(0, Math.min(1, stageCardXp / stageCardNeed()));
   xpFillEl.style.width = (ratio * 100).toFixed(1) + "%";
-  xpFillEl.classList.toggle("near-full", !!gauge && ratio >= 1);
+  xpFillEl.classList.toggle("near-full", ratio >= 1);
   updateHUDLevel();
 }
 
@@ -111,8 +110,7 @@ function updateHUDLevel() {
   // v3.67.0（DT-497・Shooter指示「数字はゲージに隣接させるか、ゲージの上に」）: 数字はゲージの上、群れの欄は Lv だけ
   hudLevelEl.textContent = STRINGS.hudLevel(playerLevel);
   const boost = starBoostMult();
-  const gauge = levelUpGauge();   // 案帳 DT-759: 次のレベルアップ（竜の進化）まで
-  xpTextEl.textContent   = (gauge ? STRINGS.hudXpGauge(playerLevel, Math.floor(gauge.cur), Math.ceil(gauge.need)) : STRINGS.hudXpEvolved(playerLevel)) + (boost > 1 ? STRINGS.hudStarBoost(boost) : "");
+  xpTextEl.textContent   = STRINGS.hudXpGauge(playerLevel, Math.floor(stageCardXp), Math.ceil(stageCardNeed())) + (boost > 1 ? STRINGS.hudStarBoost(boost) : "");
 }
 
 const hudWeaponEl = document.getElementById("h-weapon");

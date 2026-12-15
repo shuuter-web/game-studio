@@ -55,7 +55,6 @@ const WIND_FORMATION_WING     = 38;    // V字の1列ごとの横へのひらき
 const WIND_FORMATION_SPEARS   = 2;     // 編隊の1人が投げる槍の数の上限（人数が多いので1人ぶんは少なく）
 const WIND_FORMATION_THROW_STAGGER = 0.35;   // 隊列の後ろほど最初の1本を遅らせる（一斉に撃たない）
 const WIND_FORMATION_EXIT     = 900;   // 群れの向こうへこれだけ抜けたら去る
-const WIND_FORMATION_EGG_CHANCE = 0.5;   // 編隊の風乗りの卵（1人の風乗りは0.35）
 let windFormationTimer = 0;
 
 // ---------------------------------------------------------------------
@@ -647,7 +646,6 @@ function spawnWindFormation(c, count) {
     const sy = ly - dy * row * WIND_FORMATION_ROW + dx * wing * row * WIND_FORMATION_WING;
     const m = makeMover(def, () => ({ x: sx, y: sy }));
     m.wx = sx; m.wy = sy; m.maxHp = m.hp = def.hp; m.xpValue = def.xp;
-    m.eggChance = WIND_FORMATION_EGG_CHANCE;
     m.wr = { dx, dy, spears: 0, cd: WIND_RIDER_FIRST_THROW + row * WIND_FORMATION_THROW_STAGGER, age: 0, throwT: 0, aim: 0,
              speed: WIND_FORMATION_SPEED, spearMax: WIND_FORMATION_SPEARS, exit: WIND_FORMATION_EXIT };
     m.headingX = dx; m.headingY = dy;

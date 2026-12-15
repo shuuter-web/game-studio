@@ -58,7 +58,6 @@ const STRINGS = {
   clearRankByTier: (t) => `警戒度${t}で撃破`,
   hudLevel: (lv) => `Lv.${lv}`,   // v3.67.0: 数字はゲージの上（hudXpGauge）へ移した
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,   // v3.67.0（DT-497）
-  hudXpEvolved: (lv) => `Lv.${lv}　✨このステージの進化 済み`,   // 案帳 DT-759: このステージのレベルアップ（竜の進化の分岐・型）が済んだ
   hudStarBoost: (mult) => `　⭐強化 ×${mult.toFixed(2)}`,   // v3.68.0（DT-497）: ★4以上で上がる強化倍率
   statStarBoost: "以降の強化倍率",   // 群れの攻撃・HP に掛かる（★4以上で上がる）
   statStarBoostUp: (add) => `+${Math.round(add * 100)}%`,
@@ -359,7 +358,7 @@ const STRINGS = {
       rule: "地上の敵は生まれた島から出られない（縁で止まるが、縁から雲海の上へは撃ってくる）。島と島の隙間は追ってこられない場所。首都は中央の一番大きな島" },
     // v3.102.0（案帳 DT-180 1回目）
     { route: "角 → 対角の神殿", play: "蛇神を祀る暗い緑の密林。格上の街は大蛇にぐるりと巻かれて守られ、ゆっくり回っている。町からは長い大蛇が這い出して、群れの前へ回り込みに来る。",
-      rule: "巻いた胴は攻撃が効かず、越えられない。金の目の頭にだけ攻撃が通り、頭を倒すと蛇がほどけて逃げる（経験値と卵がたくさん）。這い大蛇は群れが止まっていると胴で輪を作って締める。黄の点線の輪が閉じる前に抜ければ無傷。首都の神殿は蛇神が三重に巻き、外の輪から順に頭が噛みつきに来る。三重がほどけるまで神殿は焼けない。草むらの毒吐き蛇の黄の毒に当たると少し遅くなる" },
+      rule: "巻いた胴は攻撃が効かず、越えられない。金の目の頭にだけ攻撃が通り、頭を倒すと蛇がほどけて逃げる（経験値がたくさん）。這い大蛇は群れが止まっていると胴で輪を作って締める。黄の点線の輪が閉じる前に抜ければ無傷。首都の神殿は蛇神が三重に巻き、外の輪から順に頭が噛みつきに来る。三重がほどけるまで神殿は焼けない。草むらの毒吐き蛇の黄の毒に当たると少し遅くなる" },
     // v3.122.0（案帳 DT-535 1回目）
     { route: "角 → 剣の道の先の首都", play: "剣に取りつかれた人々の国。竹林の暗い緑の中を、白っぽい参道「剣の道」が首都まで蛇行して通り、町はその両脇に並ぶ。弾を撃つ物が1つも無い。",
       rule: "敵は近づいて斬るだけ（建物も首都も撃たない）。剣士は走っては間合いを測って寄ってきて、白い弧の予告のあとに斬る。突進の剣士は止まって向きの線を出して溜め、線の上を一気に駆け抜けて斬る（駆け抜けた後はすき）。撃つはずの建物からは、撃つかわりに足軽が1人ずつ出てくる。大太刀は大きな扇を赤く塗ってから広く薙ぐ。鎌付き戦車も走る。首都は大道場の主・剣鬼が区画の中を歩き、届く所を赤く塗ってから一文字（長い帯）か回し斬り（まわりの円）で斬る（塗りが満ちたら斬る。斬った後に踏み込む）。止まると囲まれるので、動き続けて折り返しで刈る" },
@@ -599,9 +598,8 @@ const STRINGS = {
   stageJoinDesc: (name, have, max) => `${name}がこのステージの間だけ加わる（加勢 ${have}/${max}・連れ歩きの枠とは別）`,
   stageCardListHead: "取った強化",
   levelUpEvo: "レベルアップ — 竜の進化",       // v3.65.0
-  // 案帳 DT-759: レベルアップは竜の進化だけになったので、経験値の段で出る竜傑の三択は「LEVEL UP」と呼ばない
-  levelUpSpecial: "竜傑",   // DT-502 手直し → DT-759
-  levelUpFallback: (n) => `Dコイン +${n}`,   // DT-593: 選べる竜傑が無いとき
+  levelUpSpecial: "LEVEL UP",   // DT-502 手直し
+  levelUpFallback: (n) => `LEVEL UP　Dコイン +${n}`,   // DT-593: 選べる特殊個体が無いときのレベルアップ
   statLevelUps: "このステージのレベルアップ",
   perkCards: {
     // DT-593（v3.162.0）: 通常の強化カードはアーティファクトになり、1回で前の何枚分も効く（NORMAL_TO_ARTIFACT）。説明の数字は1回分
@@ -858,7 +856,6 @@ const STRINGS_EN = {
   statStageXp: "XP earned this stage",
   clearRankByTier: (t) => `Cleared at alert ${t}`,
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,
-  hudXpEvolved: (lv) => `Lv.${lv}　✨Fully evolved this stage`,
   hudStarBoost: (mult) => `　⭐Boost ×${mult.toFixed(2)}`,
   statStarBoost: "Boost from now on",
   hudRoar: (name, pct, sec) => `📢 ${name} ATK +${pct}%　${sec}s`,
@@ -1086,8 +1083,6 @@ const STRINGS_EN = {
   stageJoinDesc: (name, have, max) => `${name} joins for this stage only (reinforcements ${have}/${max}, separate from your regular slots)`,
   stageCardListHead: "Upgrades taken",
   levelUpEvo: "LEVEL UP — Dragon evolution",
-  levelUpSpecial: "PARAGON",   // 案帳 DT-759
-  levelUpFallback: (n) => `D Coins +${n}`,
   statLevelUps: "Level-ups this stage",
   assistModeLabel: { manual: "✋ Manual", semi: "🤝 Semi-auto", full: "🤖 Auto" },
   assistModeNote: {

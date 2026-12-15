@@ -440,104 +440,6 @@ function drawHazards() {
 
 const SCYTHE_LEN        = 78;     // 鎌の届く長さ（車体の中心から右へ）。絵が読めなかったときのベクター描画だけが使う
 
-const EGG_SHOW_EACH_MAX     = 3;     // これ以下は卵を1個ずつ描く。超えたら大きい卵1個（数字は出さない）
-const EGG_ORN_SIZE          = 0.16;  // 卵の半径＝敵の半径×これ（EGG_ORN_MIN〜EGG_ORN_MAX）
-const EGG_ORN_MIN           = 3.6;
-const EGG_ORN_MAX           = 7;
-// v3.88.1（DT-508 手直し・Shooter「×数字の表示は無しで、個数または大きさで」「黄金の巨像は配置もサイズも完璧」）:
-// 4個以上は大きい卵1個。半径は 体から決めた大きさ と 個数から決めた大きさ の大きい方
-// （黄金の巨像＝5個・体から6.4 ≧ 個数から6.0 なので今までどおり。小さめの体で4個持つ敵は1段大きく出る）
-const EGG_ORN_BIG_BASE      = 3.5;   // 個数から決めた半径 = これ + 個数×EGG_ORN_BIG_PER（上限 EGG_ORN_BIG_MAX）
-const EGG_ORN_BIG_PER       = 0.5;
-const EGG_ORN_BIG_MAX       = 9;
-// v3.88.1（DT-508 手直し・Shooter「建物についている卵のマークと共通点を」「通常は正円、側面に付いている設定なら楕円。卵形はおかしい」）:
-// 絵は建物の卵の印（drawEggBearerMarkers）と同じ作り＝金のにじみ＋金の玉＋淡い縁＋白い芯。ゆっくり明滅する。
-// 形はふつう正円。舷側に貼る敵（side）だけ、体の向きに沿って左右対称につぶした楕円にする
-const EGG_ORN_SIDE_ASPECT   = 1.5;   // 舷側の楕円の長い半径÷短い半径
-const EGG_ORN_HALO          = 1.8;   // にじみの半径÷卵の半径（建物の印は2.2。敵の体の上なので少し控える）
-const EGG_ORN_CORE          = 0.35;  // 白い芯の半径÷卵の半径（建物の印と同じ）
-const EGG_HANG_LEN          = 9;     // 吊った卵の紐の長さ（体の後ろの縁から）
-const EGG_HANG_SWING        = 0.35;  // 吊った卵の揺れ（rad）
-const EGG_LEADER_RING_PAD   = 6;
-const EGG_ORN_COLORS = { halo: "#ffd040", body: "#ffe060", rim: "#fff8a0", core: "#ffffff", string: "rgba(70,52,30,0.85)", ring: "rgba(255,214,90,0.85)" };
-// 体つきごとの付け方（ここに無い敵は：飛ぶ・小さい＝吊る、それ以外＝舷側）
-// v3.88.3（DT-508 手直し・Shooter「コロッサスの卵は胸じゃなく頭のてっぺん。胸は腕が交差しているので」）: head＝頭のてっぺん
-const EGG_MOUNT_BY_ENEMY = {
-  colossus: "head", gilded_colossus: "chest", stone_titan: "chest", rock_giant: "chest", forest_giant: "chest",
-  teslagiant: "chest", behemoth_core: "chest", shockman: "chest", prism_bearer: "chest", healer: "chest",
-  mammoth: "back", mammoth_lord: "back", war_elephant: "back", bullchariot: "back", caravan: "back",
-};
-const EGG_MOUNT_SMALL_R = 20;
-// 頭のてっぺん：コロッサスの絵は前が上で、平らな頭頂は体の中心から後ろへ半径×0.92（絵の 0.85 の高さ）
-const EGG_HEAD_BACK      = 0.92;
-const EGG_HEAD_SPACING   = 2.1;   // 頭頂に横へ並べる間隔÷卵の半径（頭頂の面に収める）
-// v3.88.3（DT-508 手直し・Shooter「黄金の巨像の胸の卵は以前の楕円形が完璧だったので楕円に」）:
-// 形だけ v3.88.0 の楕円（長い半径÷短い半径 1.32、長い軸は体の横向き）に戻す。色と明滅は建物の印と同じ作りのまま
-const EGG_ORN_SHAPE_BY_ENEMY = {
-  gilded_colossus: { aspect: 1.32, rot: Math.PI / 2 },
-};
-
-function eggMountOf(def) {
-  return EGG_MOUNT_BY_ENEMY[def.name] ?? ((def.flying || (def.radius || 10) < EGG_MOUNT_SMALL_R) ? "hang" : "side");
-}
-
-/** 金の卵1つ（中心 x,y・半径 rad・楕円なら長い軸の向き rot）。建物の卵の印と同じ作りで、pulse で明滅する */
-function drawOrnEgg(x, y, rad, aspect, rot, pulse) {
-  const long = rad * aspect;
-  ctx.save();
-  ctx.translate(x, y); ctx.rotate(rot);
-  ctx.globalAlpha = pulse * 0.35; ctx.fillStyle = EGG_ORN_COLORS.halo;
-  ctx.beginPath(); ctx.ellipse(0, 0, long * EGG_ORN_HALO, rad * EGG_ORN_HALO, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.globalAlpha = 0.55 + 0.45 * pulse; ctx.fillStyle = EGG_ORN_COLORS.body; ctx.strokeStyle = EGG_ORN_COLORS.rim;
-  ctx.lineWidth = Math.max(0.6, rad * 0.2);
-  ctx.beginPath(); ctx.ellipse(0, 0, long, rad, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.globalAlpha = pulse * 0.85; ctx.fillStyle = EGG_ORN_COLORS.core;
-  ctx.beginPath(); ctx.ellipse(0, 0, long * EGG_ORN_CORE, rad * EGG_ORN_CORE, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-
-/** 持っている卵を体の飾りとして描く（ctx は世界の座標。angle＝敵の向き） */
-function drawMoverEggs(m, angle) {
-  const def = m.def, r = def.radius || 10;
-  const n = m.eggs, shown = n > EGG_SHOW_EACH_MAX ? 1 : n;
-  let rad = Math.max(EGG_ORN_MIN, Math.min(EGG_ORN_MAX, r * EGG_ORN_SIZE));
-  if (n > EGG_SHOW_EACH_MAX) rad = Math.max(rad, Math.min(EGG_ORN_BIG_MAX, EGG_ORN_BIG_BASE + n * EGG_ORN_BIG_PER));
-  // 明滅は建物の印と同じ 1.2秒周期（0.4〜1.0）。敵ごとに少し位相をずらす
-  const pulse = 0.4 + 0.6 * (Math.sin(breathTime * Math.PI * 2 / 1.2 + (m.swayPhase ?? 0)) * 0.5 + 0.5);
-  ctx.save();
-  ctx.translate(m.wx, m.wy);
-  if (m.eggLeader) {   // 隊長の足元の金の点線の輪（遠目でも1体だけ違うと分かる）
-    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = EGG_ORN_COLORS.ring; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(0, 0, r + EGG_LEADER_RING_PAD, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  }
-  ctx.rotate(angle);   // +x が前
-  const mount = eggMountOf(def);
-  const shape = EGG_ORN_SHAPE_BY_ENEMY[def.name];
-  const aspect = shape ? shape.aspect : (mount === "side" ? EGG_ORN_SIDE_ASPECT : 1);
-  for (let k = 0; k < shown; k++) {
-    const mid = k - (shown - 1) / 2;
-    let x, y, rot = shape ? shape.rot : 0;
-    if (mount === "head") {         // 頭のてっぺん：平らな頭頂に横一列
-      x = -r * EGG_HEAD_BACK; y = mid * rad * EGG_HEAD_SPACING;
-    } else if (mount === "chest") {        // 胸の宝玉：前寄りに横一列
-      x = r * 0.32; y = mid * rad * 2.3;
-    } else if (mount === "back") {  // 背の荷：背の後ろ寄りに左右へ振り分け
-      x = -r * 0.25 - Math.floor(k / 2) * rad * 2.2; y = (k % 2 === 0 ? -1 : 1) * r * 0.42;
-      if (shown === 1) y = 0;
-    } else if (mount === "side") {  // 舷側に貼った楕円：左右の縁に前後へ並べる（長い軸は体の向き）
-      x = r * 0.25 - Math.floor(k / 2) * rad * aspect * 2; y = (k % 2 === 0 ? -1 : 1) * r * 0.78;
-    } else {                        // 紐で吊って引く：体の後ろへ垂らして揺らす
-      const sw = Math.sin(breathTime * 3 + (m.swayPhase ?? 0) + k) * EGG_HANG_SWING + mid * 0.5;
-      const ax = -r * 0.55, ay = mid * rad * 0.8, len = r * 0.5 + EGG_HANG_LEN + rad;
-      x = ax - Math.cos(sw) * len; y = ay + Math.sin(sw) * len;
-      ctx.strokeStyle = EGG_ORN_COLORS.string; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x + Math.cos(sw) * rad, y - Math.sin(sw) * rad); ctx.stroke();
-    }
-    drawOrnEgg(x, y, rad, aspect, rot, pulse);
-  }
-  ctx.restore();
-}
-
 /** 剣士・突進の剣士（青灰の体に白い刀。構え・溜めの予告もここで描く） */
 /** 動く敵の体力の帯（頭の上。ボスの帯の縮小版）。出すかどうかは呼ぶ側が決める */
 function drawMoverHpBar(m) {
@@ -2325,7 +2227,6 @@ function drawMovers() {
     ctx.restore();
     } // v0.7: 画像/ベクター分岐の閉じ
 
-    if (m.eggs > 0) drawMoverEggs(m, angle);   // v3.88.0（案帳 DT-508）: 持っている卵を体の飾りとして見せる
 
     // HPバー（ボスバーの縮小版）。
     // v0.13: pack個体（マンモス・騎士）は頭数が多くバーが常時出ると視覚ノイズに

@@ -110,7 +110,7 @@ const BEACON_SPIN_MAX = 2.80;  // 真後ろを向いているときの角速度�
 
 // ---- 止まらぬ鉄塊 ----
 const HEAVY_SCALE        = 1.5;   // 基本の体格倍率（さらにレベルで育つ）
-const HEAVY_GROWTH       = 0.16;  // レベルごとの体格増分。案帳 DT-759: レベルアップが1ステージ約8回→2回になったので 0.04→0.16（1ステージで育つ量は前と同じ）
+const HEAVY_GROWTH       = 0.04;  // レベルごとの体格増分
 const HEAVY_GROWTH_MAX   = 0.60;  // 体格成長の上限
 
 const HEAVY_MOVER_CD     = 0.50;  // 移動敵を轢く間隔（建物とは別タイマー）

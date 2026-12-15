@@ -154,36 +154,9 @@ const STAGE_CARD_XP_STAGE  = 0.35;   // ステージ1つ進むごとの必要量
 const STAGE_CARD_EARLY_MULT  = 0.1;   // v3.66.0（Shooter指示「最初のレベルアップまではもう少し近く」）: 1枚目 2000×0.2＝400（前は500）
                                       // v3.68.0: 必要量の元を倍にしたので 0.2→0.1（1枚目は 4000×0.1＝400 のまま）
 const STAGE_CARD_EARLY_CARDS = 4;
-/** このステージの経験値の段 step（0 から）に要る経験値。案帳 DT-759 から、段とレベルアップは別（LEVELUP_AT_STEPS） */
-function stageStepNeed(step) {
-  const early = STAGE_CARD_EARLY_MULT + (1 - STAGE_CARD_EARLY_MULT) * Math.min(step, STAGE_CARD_EARLY_CARDS) / STAGE_CARD_EARLY_CARDS;
-  return STAGE_CARD_XP_BASE * (1 + STAGE_CARD_XP_STAGE * runStageIndex) * Math.pow(STAGE_CARD_XP_GROWTH, step) * early;
-}
-function stageCardNeed() { return stageStepNeed(stageCardLevel); }
-
-// 案帳 DT-759（Shooter「レベルアップは進化のみ」・B「レベルアップの回数を減らし、竜の進化の段に合わせる」）と
-// DT-757（Shooter「竜の進化はステージ内の強化。ステージごとにリセット」「分岐・型は今のまま最大2回」「毎ステージ分岐を選び直せる」）:
-// レベルアップは1ステージに2回だけで、1回目が竜の進化の分岐、2回目が型（ステージの始めに基本の竜種へ戻る。resetDragonEvoForStage）。
-// 経験値の段（stageCardLevel。1ステージ約8段・必要量は今までの stageStepNeed のまま）はそのまま数え、
-// 段の数がここに届いたときだけレベルが上がる。警戒度は今までどおり段の数で上がるので、警戒度の速さは変わらない。
-// レベルアップでない段は竜傑の三択（加える・進化・合成）。竜傑が建物の「竜傑の卵」から加わる形（DT-758）が入るまでのつなぎ。
-// 2段目・3段目にしたのは、動員（警戒度2）より前に型まで進化して「強くなって暴れる → 警戒度アップ」の順にするため（DT-593 の考え方）。
-// 前の版のオートプレイ（4竜種×2シード・クリアした37ステージの中央値）では、2段目 2.2分・3段目 3.7分・4段目 5.6分・動員 5.2分（1ステージ平均 9.1分）。
-// 前後の実測は案帳 DT-757・DT-759 の thread
-const LEVELUP_AT_STEPS = [2, 3];
-/** HUD のゲージ：前のレベルアップから次のレベルアップまでの経験値。このステージのレベルアップが済んでいれば null */
-function levelUpGauge() {
-  const next = LEVELUP_AT_STEPS.find(s => s > stageCardLevel);
-  if (next === undefined) return null;
-  let prev = 0;
-  for (const s of LEVELUP_AT_STEPS) if (s <= stageCardLevel) prev = s;
-  let cur = stageCardXp, need = 0;
-  for (let k = prev; k < next; k++) {
-    const n = stageStepNeed(k);
-    need += n;
-    if (k < stageCardLevel) cur += n;
-  }
-  return { cur, need };
+function stageCardNeed() {
+  const early = STAGE_CARD_EARLY_MULT + (1 - STAGE_CARD_EARLY_MULT) * Math.min(stageCardLevel, STAGE_CARD_EARLY_CARDS) / STAGE_CARD_EARLY_CARDS;
+  return STAGE_CARD_XP_BASE * (1 + STAGE_CARD_XP_STAGE * runStageIndex) * Math.pow(STAGE_CARD_XP_GROWTH, stageCardLevel) * early;
 }
 // ---- v3.65.0（案帳 DT-497・Shooter指示）: 店（竜の巣）をやめ、ステージ中の三択＝レベルアップに戻す ----
 // 1回のレベルアップは、強化カードだけ／特殊個体（加える・進化・合成）だけ／竜の進化と突然変異だけ、のどれか1つから選ぶ。
@@ -235,17 +208,17 @@ function specialLevelOptions() {
   for (let k = 0; k < JOIN_OFFER_MAX && pool.length > 0; k++) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
   return out.filter(Boolean);
 }
-// v3.66.0 の「竜の進化は Lv20・40 で必ず」（EVO_LEVELS）は、案帳 DT-757・DT-759 で「そのステージの1回目・2回目のレベルアップ」（LEVELUP_AT_STEPS）に変えた
-function rollLevelUpCategory(isLevelUp) {
-  if (isLevelUp && dragonEvoOptions().length > 0) return "evo";
+// v3.66.0（Shooter指示「竜種の進化するレベルは固定。最初の進化は20辺り」）: 竜の進化はこのレベルでだけ出る（必ず出る）
+const EVO_LEVELS = [20, 40, 60];   // 分岐 → 型 → （進化しきっていれば突然変異だけ）
+function rollLevelUpCategory() {
+  if (EVO_LEVELS.includes(playerLevel) && dragonEvoOptions().length > 0) return "evo";
   if (specialLevelOptions().length > 0) return "special";   // DT-593: 強化カードの回は無い
   return "fallback";
 }
-/** 経験値の段が1つたまった。段の数が LEVELUP_AT_STEPS に届いたらレベルアップ（竜の進化）、ほかは竜傑の三択（案帳 DT-759） */
 function queueLevelUp() {
-  const isLevelUp = LEVELUP_AT_STEPS.includes(stageCardLevel);
-  if (isLevelUp) { levelUpsSinceEvo++; playerLevel++; }   // ランを通したレベル（案帳 DT-759 から1ステージ2つずつ上がる）
-  const cat = rollLevelUpCategory(isLevelUp);
+  levelUpsSinceEvo++;
+  playerLevel++;   // v3.66.0: ランを通したレベル（竜の進化は決まったレベルで出る）
+  const cat = rollLevelUpCategory();
   // 案帳 DT-400: 祝砲はゲージがたまった瞬間に鳴る（強化カードの三択はスローなのでスローの中で広がる）。
   // 竜の進化の画面は時間が止まるので、閉じて動き出したときに鳴らす（止まった画面の裏で鳴っても見えない）
   if (cat === "evo" || upgradeCardsVisible) saluteAfterEvo++; else fireSalute();

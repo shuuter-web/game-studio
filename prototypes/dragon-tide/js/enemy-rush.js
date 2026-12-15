@@ -247,7 +247,7 @@ const TR_TWIN_HP           = 8 * TR_TWIN_STRENGTH;   // 双頭の精鋭の体力
 // 追跡者と同じく体力を半分にする（射撃型の時代の双頭はそのまま）
 const TR_TWIN_SHOCKWAVE_HP = TR_ELITE_SHOCKWAVE_HP * TR_TWIN_STRENGTH;
 const TR_TWIN_RAGE         = 1.5;     // 片方が倒れたとき、残りの速さと攻撃の倍率
-const TR_TWIN_SYNC         = 2.5;     // この秒数のうちに2体とも倒せば「同時」（怒らない・卵が倍）
+const TR_TWIN_SYNC         = 2.5;     // この秒数のうちに2体とも倒せば「同時」（怒らない・経験値が倍。案帳 DT-760 の前は卵が倍）
 const TR_TWIN_DUR          = 60;
 const TR_CONVOY_COUNT  = 3;
 const TR_CONVOY_XP     = 300;
@@ -605,9 +605,9 @@ function onTierRushKill(m) {
     pushWorldText(m.wx, m.wy, STRINGS.trEliteDown, "#ffe08a");
     const o = m._twin;
     if (o && !o.alive && o._twinDiedAt !== undefined && tierRush.t - o._twinDiedAt <= TR_TWIN_SYNC) {
-      // 同時に討った：怒りを取り消し、卵を倍に
+      // 同時に討った：怒りを取り消し、経験値を倍に（2体ぶんをもう一度出す。案帳 DT-760 で動く敵は卵を持たなくなったので卵から替えた）
       pushWorldText(m.wx, m.wy - 24, STRINGS.trTwinSync, "#fff0a0");
-      for (let k = 0; k < (m.def.eggDrop || 0) + (o.def.eggDrop || 0); k++) spawnEgg(m.wx + (random() - 0.5) * 80, m.wy + (random() - 0.5) * 80);
+      spawnXpGems(m.wx, m.wy, moverKillXp(m) + moverKillXp(o));
     } else if (o && o.alive) {
       m._twinDiedAt = tierRush.t;
       o._twinRageAt = tierRush.t + TR_TWIN_SYNC;   // 少し待ってから怒る（その間にもう1体を倒せば同時）
@@ -847,8 +847,8 @@ const BLASTROCK_WORLD_DMG      = 160;    // 建物・動く敵への傷（ステ
 const BLASTROCK_WORLD_DMG_STAGE = 0.6;
 const BLASTROCK_FUSE           = 0.5;    // 倒されてから爆ぜるまで（赤く点滅する）
 const BLASTROCK_TOUCH          = 6;      // 体の縁からこれだけ近づいた竜で「触れた」
-const BLASTROCK_CHAIN_EGGS_AT  = 5;      // 1回の誘爆でこの数つながると卵
-const BLASTROCK_CHAIN_EGGS     = 2;
+const BLASTROCK_CHAIN_XP_AT    = 5;      // 1回の誘爆でこの数つながると経験値のおまけ
+const BLASTROCK_CHAIN_XP       = 20;     // おまけの経験値（MOVER_XP_MULT を掛ける前）。案帳 DT-760 の前は卵2個（卵があふれたときの1個10で替えた）
 const BLASTROCK_RING_LIFE      = 0.45;   // 爆ぜた赤い輪の長さ（見た目だけ）
 const BLASTROCK_FUSE_MAX       = 64;
 // v3.114.1（案帳 DT-168 手直し・Shooter「爆発までの残り時間を各キャラのところにゲージで表示して」）:
@@ -944,9 +944,9 @@ function blastRockExplode(x, y, chain, src) {
   hitInRadius(x, y, R, { direct: BLASTROCK_WORLD_DMG * (1 + BLASTROCK_WORLD_DMG_STAGE * runStageIndex), blast: 1 }, BLASTROCK_TARGETS);
   blastChainNow = prevChain;
   const c = chain ? blastChains.get(chain) : null;
-  if (c && !c.paid && c.n >= BLASTROCK_CHAIN_EGGS_AT) {
+  if (c && !c.paid && c.n >= BLASTROCK_CHAIN_XP_AT) {
     c.paid = true;
-    for (let k = 0; k < BLASTROCK_CHAIN_EGGS; k++) spawnEgg(x + (random() - 0.5) * 40, y + (random() - 0.5) * 40);
+    spawnXpGems(x, y, BLASTROCK_CHAIN_XP * MOVER_XP_MULT);
     pushWorldText(x, y - 28, STRINGS.trBlastChain(c.n), "#ffb060");
   }
   spawnExplosionFx(x, y, R * 0.6, { fire: 0.8, dust: true });

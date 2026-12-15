@@ -331,7 +331,8 @@ const GOD_LUNGE_HOLD      = 0.9;    // 伸ばしきって噛みついている�
 const GOD_RETURN_SPEED    = 260;
 const GOD_NECK_GAP        = 22;
 
-const GOD_FINAL_EGGS      = 30;     // 最後の頭を倒したときに追加で落とす卵
+// 最後の頭を倒したときに追加で出す経験値。案帳 DT-760: 前は卵30個。動く敵は卵を持たないので、卵があふれたときと同じ1個10の経験値に替えた
+const GOD_FINAL_BONUS_XP  = 300;
 let poisonGlobs = [];               // { x, y, vx, vy, life, dmg }
 let boidPoison = null;              // 竜ごとの毒の残り秒。MAX_BOIDS はこの後で決まるので、初めて使うときに作る
 
@@ -377,14 +378,11 @@ function updateGodLunge(S, dt, centroid) {
   }
 }
 
-/** 輪の頭が倒れた：その輪はほどけて逃げる。最後の輪なら蛇神そのものが逃げる（卵を追加で落とす） */
+/** 輪の頭が倒れた：その輪はほどけて逃げる。最後の輪なら蛇神そのものが逃げる（経験値を追加で出す） */
 function onGodRingFreed(S) {
   updateGodShields();
   if (serpentGodGuarding()) { pushWorldText(S.hx, S.hy - 40, STRINGS.serpentRingFreed, "#ffd060"); return; }
-  for (let k = 0; k < GOD_FINAL_EGGS; k++) {
-    const a = random() * Math.PI * 2, r = 30 + random() * 90;
-    spawnEgg(S.hx + Math.cos(a) * r, S.hy + Math.sin(a) * r);
-  }
+  spawnXpGems(S.hx, S.hy, GOD_FINAL_BONUS_XP * MOVER_XP_MULT);
   pushWorldText(S.cx, S.cy - 60, STRINGS.serpentGodFled, "#ffd060");
   triggerShake(2.0, 0.1);
 }

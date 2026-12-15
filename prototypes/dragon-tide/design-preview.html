@@ -45,10 +45,11 @@ B は<strong>爪痕が3本</strong>（真ん中の1本が太く長い三日月�
 下は大陸の地面（暗い緑）に、大きさの違う廃墟（半径 10・14・18・14・22）を並べた絵（ゲームの2倍）。左端は崩れる前の家で、大きさの比べ用です。選ばれたら、全地域ぶんを同じ方向で直します（首都の廃墟 <code>capital_*_ruin.png</code> は別。まず建物の廃墟だけ）。</p>
 <div class="row" id="dt749row">
 <figure style="flex-basis:100%"><canvas data-v="now" width="560" height="140"></canvas><figcaption><strong>参考：今のゲーム</strong>（灰色のがれきの絵を黒い輪郭のまま。濃さ 0.95）</figcaption></figure>
+<figure style="flex-basis:100%"><canvas data-v="A" width="560" height="140"></canvas><figcaption><strong>A 石積みの崩れ（質を上げる）</strong>：今の絵を暖かい石の色に寄せ、右下へ影を落とし、崩れ残った壁の断片・がれきの石・赤茶の瓦のかけらを重ねる。「家だったもの」が分かる</figcaption></figure>
 <figure style="flex-basis:100%"><canvas data-v="B" width="560" height="140"></canvas><figcaption><strong>B 焼け跡の間取り（質を上げる）</strong>：絵は使わず描き直す。煤けた床の上に、ところどころ途切れた壁の土台・倒れた梁・瓦のかけら・くすぶる火種。建物の「形」が残っているのが特徴</figcaption></figure>
 <figure style="flex-basis:100%"><canvas data-v="C" width="560" height="140"></canvas><figcaption><strong>C 薄く控えめ（存在感を減らす）</strong>：今の絵を色を抜いて濃さ 0.42・一回り小さく（×1.9）。輪郭の黒が薄れ、地面に溶けて、竜と敵が主役のまま</figcaption></figure>
 </div>
-<p class="d" style="margin-top:8px">12/15 Shooter「Aは無しです」で A を消しました（C が iPhone で透明に見えていた不具合も直しました）。<strong>おすすめ：B</strong>。描く重さは今とほぼ変わりません：廃墟は建物の層（600px 角のタイル）に一度焼いてから毎フレーム貼るだけなので、毎フレームの重さは今と同じです。焼くときだけ1棟あたり今の約8倍（大陸で測って 0.025ms → 0.21ms）かかりますが、ゲームに入れるときは大きさごとに数通りを一度だけ絵に焼いて使い回すので、焼く重さも今と同じにできます。C は存在感を減らしたいとき向きです。</p></section>
+<p class="d" style="margin-top:8px"><strong>おすすめ：A</strong>。紙屑に見える原因は、色が無く（灰一色）影も無く、黒い輪郭だけで形が丸いことなので、A は今の絵を活かしたまま色・影・崩れ残りの壁で「崩れた建物」にできて、全地域で色を変えるのも簡単です（B は全地域の建物の形ぶん描き分けが要る）。存在感を減らしたいだけなら C が最も安く、A と C を組み合わせる（A の濃さを 0.7 にする）こともできます。</p></section>
 <section id="dt752"><h2>木・池・岩山を小さい木の質にそろえる：3通り（12/15 DT-752。まだゲームに入れていません）</h2><p class="d">あとから足した小さい木（町の裏手の木立・DT-706）が良く見える理由は、<strong>① 右下へ落ちる影　② 濃さが 0.55（元からの森・池・岩山は 0.40〜0.55 で薄い）　③ 小さな木を4〜7本重ねた固まり</strong>の3つです。それに池・岩山・元の森をそろえる3通りです。
 下は左から 池（半径38）・岩山（34）・森（28）・町の裏手の木立（比べ用。どの絵でも同じ）を大陸の地面に並べた絵（ゲームの2倍）。</p>
 <div class="row" id="dt752row">

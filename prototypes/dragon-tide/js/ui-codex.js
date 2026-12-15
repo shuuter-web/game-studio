@@ -96,14 +96,6 @@ const CODEX_SPECIAL_ERA = {
   hero_archer:        "英雄の国 — 英雄の4回目の出撃から一緒に来る",
 };
 
-/** v3.88.0（案帳 DT-508）: 図鑑の卵の欄（隊は隊長だけ1個・確率の卵は湧いた時点で決まる） */
-function codexEggLabel(def) {
-  if (def.packCount) return `隊長だけ ${EGG_PACK_LEADER_COUNT}個（隊員は0）`;
-  const base = def.eggDrop ?? 0;
-  if (!def.eggChance) return `${base}`;
-  return `${base ? base + "＋" : ""}${Math.round(def.eggChance * 100)}%で1個（湧いた時点で決まり、体に卵が付く）`;
-}
-
 /** その敵が出る文明を数字（I〜VIII）で並べた文字列にする。 */
 function codexEraLabel(key) {
   if (CODEX_SPECIAL_ERA[key]) return CODEX_SPECIAL_ERA[key];
@@ -848,7 +840,7 @@ function codexEnemyHtml() {
           codexPowerHtml(codexMoverPowers(def), "enemy") +
           codexEnemyDpsHtml(codexEnemyFireRates(def)) +
           (ERA_LOOK_ART[def.name] ? `<div class="cx-stat">絵は時代で変わる：${ERA_LOOK_ART[def.name].codexNote}</div>` : "") +   // 案帳 DT-682
-          `<div class="cx-stat">HP ${def.hp} ／ XP ${def.xp} ／ 卵 ${codexEggLabel(def)}</div>` +
+          `<div class="cx-stat">HP ${def.hp} ／ XP ${def.xp * MOVER_XP_MULT}</div>` +
         `</div>` +
       `</div>`;
   }
@@ -1181,7 +1173,7 @@ function codexBuildingHtml() {
                                  `${barracksIntervalFor(MOVER_DEFS[barracksUnitFor(0)]).toFixed(0)}〜` +
                                  `${barracksIntervalFor(MOVER_DEFS[barracksUnitFor(5)]).toFixed(0)}秒ごとに` +
                                  `${barracksSquadFor(MOVER_DEFS[barracksUnitFor(5)])}〜${barracksSquadFor(MOVER_DEFS[barracksUnitFor(0)])}体が戸口から出てくる` +
-                                 `（兵の重さで変わる）・同時に隊${BARRACKS_CAP_SQUADS}つ分まで・射程${BARRACKS_RANGE}・兵は卵を持たない`
+                                 `（兵の重さで変わる）・同時に隊${BARRACKS_CAP_SQUADS}つ分まで・射程${BARRACKS_RANGE}`
           }</div>` +
         `</div>` +
       `</div>`;
@@ -1381,7 +1373,7 @@ function codexIntentHtml() {
     tierRows.push([`${TIER_NAMES[t - 1]}→${TIER_NAMES[t]}`, `${Math.round(TIER_ADVANCE_CARD_RATIO[t] * 100)}%`, `${codexTierQuotaExample(t)}回`]);
   }
   html += box("警戒度とアーティファクト（DT-592・DT-593）",
-    `警戒度はこのステージで経験値の段がたまった回数（レベルアップと竜傑の三択を合わせた数）で上がる。必要数＝そのステージの段の見込み（${total}段）× 割合。` +
+    `警戒度はこのステージで取ったレベルアップの回数で上がる。必要数＝そのステージで経験値から取れる見込み（${total}回）× 割合。` +
     `アーティファクトはステージクリアの結果の次に1回だけ出る（DT-645。警戒度の回数には数えない）。目安：大陸・時代I・オートプレイで動員まで約4分`,
     table(["段", "割合", "必要な回数"], tierRows));
 
@@ -1401,13 +1393,11 @@ function codexIntentHtml() {
     const early = STAGE_CARD_EARLY_MULT + (1 - STAGE_CARD_EARLY_MULT) * Math.min(k, STAGE_CARD_EARLY_CARDS) / STAGE_CARD_EARLY_CARDS;
     const need = STAGE_CARD_XP_BASE * Math.pow(STAGE_CARD_XP_GROWTH, k) * early;
     sum += need;
-    const lvAt = LEVELUP_AT_STEPS.indexOf(k + 1);
-    xpRows.push([`${k + 1}段目`, fmt(need), fmt(sum), lvAt >= 0 ? `レベルアップ（竜の進化の${lvAt === 0 ? "分岐" : "型"}）` : "竜傑の三択"]);
+    xpRows.push([`${k + 1}回目`, fmt(need), fmt(sum)]);
   }
-  html += box("経験値の段に要る経験値（ステージ1）",
-    `元 ${STAGE_CARD_XP_BASE} × ${STAGE_CARD_XP_GROWTH}^段。最初の${STAGE_CARD_EARLY_CARDS}段は軽くする（1段目は×${STAGE_CARD_EARLY_MULT}）。ステージが1つ進むごとに×(1+${STAGE_CARD_XP_STAGE}×ステージ)。` +
-    `レベルアップは ${LEVELUP_AT_STEPS.join("・")} 段目だけ（DT-759）`,
-    table(["", "その段に要る量", "累計", "出るもの"], xpRows));
+  html += box("レベルアップに要る経験値（ステージ1）",
+    `元 ${STAGE_CARD_XP_BASE} × ${STAGE_CARD_XP_GROWTH}^回数。最初の${STAGE_CARD_EARLY_CARDS}回は軽くする（1回目は×${STAGE_CARD_EARLY_MULT}）。ステージが1つ進むごとに×(1+${STAGE_CARD_XP_STAGE}×ステージ)`,
+    table(["", "その回に要る量", "累計"], xpRows));
 
   // 地域の建物数（いまのステージ）
   if (settlements.length > 0) {
@@ -1436,7 +1426,7 @@ function codexTierTableHtml() {
   const x = (v, d) => "×" + v.toFixed(d);
   return `<table class="cx-table"><thead><tr><th></th>${head}</tr></thead><tbody>` +
     // v3.84.1: v3.65.0 から警戒度は「このステージで取ったレベルアップの回数」で進む（alertCount）。図鑑が竜玉のままだったので合わせる
-    row("上がる条件", "このステージの経験値の段の数",
+    row("上がる条件", "このステージのレベルアップの回数",
         i => i === 0 ? "開始時" : `${codexTierQuotaExample(i)}回`) +
     row("建物の硬さ", "", i => x(POWER_TIER_BOOST[i].hp, 2)) +
     row("建物の弾の威力", "", i => x(POWER_TIER_BOOST[i].dmg, 2)) +
@@ -1466,8 +1456,8 @@ function codexMiscHtml() {
         `今の段階は画面上の「警戒度N」、次の段階までは下の目盛り。</div>` +
       `<ul class="cx-bullets">` +
         `<li><b>町の陥落</b>＝その町の建物の${surrender}割が壊れたとき。陥落した町の残りは撃つのをやめる（壊すことはできる）</li>` +
-        `<li><b>上がる条件</b>＝そのステージで経験値の段がたまった回数。段ごとの選択（レベルアップの竜の進化・竜傑の三択のどれを選んでも1回）を数える</li>` +
-        `<li>そのステージの段の見込み（${STAGE_CARD_EXPECTED}段）の ${steps.join("・")} に届くと段階が上がる（${[1, 2, 3].map(codexTierQuotaExample).join("・")}段）。町の陥落そのものでは上がらない</li>` +
+        `<li><b>上がる条件</b>＝そのステージで取ったレベルアップの回数。経験値が貯まったときの三択（竜傑・竜の進化のどれを選んでも1回）を数える</li>` +
+        `<li>そのステージで経験値から取れる見込みの回数（${STAGE_CARD_EXPECTED}回）の ${steps.join("・")} に届くと段階が上がる（${[1, 2, 3].map(codexTierQuotaExample).join("・")}回）。町の陥落そのものでは上がらない</li>` +
         `<li>ステージが変わると数え直す</li>` +
       `</ul>` +
     `</div>` +
@@ -1573,9 +1563,9 @@ const CODEX_RUSH_DESC = {
   night:    () => `${TR_NIGHT_DUR}秒間、群れの周り（半径${TR_NIGHT_R}px）しか見えなくなる`,
   fortress: () => `四隅に砲台を積んだ大きな攻城塔が1台、ゆっくり群れを追う。砲台は1基ずつ狙いを付けて撃ってくる（<b>砲台は1基ずつ壊せる</b>。壊した砲台は撃たなくなる）。正面と横はとても硬く（受ける傷 ×${MOVER_DEFS.moving_fortress.shieldBlock}）、<b>後ろの扉だけ</b>がふつうに効く。${TR_FORTRESS_DUR}秒で去る`,
   gates:    () => `群れのまわりに門が${TR_GATE_COUNT}つ開き（群れについてくる）、${TR_GATE_DUR}秒のあいだ ${TR_GATE_SPAWN}秒ごとにその時代の小型の敵が湧き続ける（体力 ×${TR_UNIT_HP}）。門を壊すとそこからは出てこない`,
-  twinelite: () => `大型の精鋭が2体（1体ずつ体力 ×${+TR_TWIN_HP.toFixed(1)}。衝撃波を持つ時代は ×${+TR_TWIN_SHOCKWAVE_HP.toFixed(1)}）。片方を倒すと残りが怒り、速さと攻撃が ×${TR_TWIN_RAGE}。${TR_TWIN_SYNC}秒以内に2体とも倒せば怒らず、卵が倍。${TR_TWIN_DUR}秒で去る`,
-  titan:    () => `岩でできた多脚の巨像が1体、ゆっくり群れへ歩いてくる（体力は精鋭の追跡者の ×${TR_TITAN_HP}・砲塔は無く撃たない）。脚を1本ずつ踏み下ろし、<b>踏む足の下にだけ予告の輪</b>が出て、踏んだ足のまわり（半径${TITAN_STOMP_R}）に衝撃波。輪の無い側から胴を叩く。人間の町は踏みつぶさない。倒すと岩の山に崩れて卵${MOVER_DEFS.stone_titan.eggDrop}個。${TR_TITAN_DUR}秒で去る`,
-  blastrock: () => `ひびの光る爆ぜ岩（近世から先は車輪の付いた鉄の樽の自走爆雷）が四方の画面の外から群れへ転がってくる（警戒度2〜4で ${TR_BLASTROCK_COUNT.slice(1).join("・")}体。群れより少し遅い）。<b>群れに触れると爆ぜて</b>まわり${BLASTROCK_BLAST_R}pxの竜に大きな傷。<b>倒しても${BLASTROCK_FUSE}秒後にその場で爆ぜ</b>、まわりの建物・動く敵・ほかの爆ぜ岩を巻き込む（爆ぜ岩どうしは誘爆する）。転がり出してから${BLASTROCK_SELF_FUSE}〜${BLASTROCK_SELF_FUSE + BLASTROCK_SELF_FUSE_SPREAD}秒で導火線が尽きると、その場で自爆する（残りは岩の上のゲージ。残り${BLASTROCK_FUSE_BLINK}秒で赤く点滅）。追ってくる岩を連れて町を横切り、町の中で割ると町ごと崩せる。1回の誘爆で${BLASTROCK_CHAIN_EGGS_AT}体以上つながると卵${BLASTROCK_CHAIN_EGGS}個。全部割るか${TR_UNIT_MAX_TIME}秒で終わる`,
+  twinelite: () => `大型の精鋭が2体（1体ずつ体力 ×${+TR_TWIN_HP.toFixed(1)}。衝撃波を持つ時代は ×${+TR_TWIN_SHOCKWAVE_HP.toFixed(1)}）。片方を倒すと残りが怒り、速さと攻撃が ×${TR_TWIN_RAGE}。${TR_TWIN_SYNC}秒以内に2体とも倒せば怒らず、経験値が倍。${TR_TWIN_DUR}秒で去る`,
+  titan:    () => `岩でできた多脚の巨像が1体、ゆっくり群れへ歩いてくる（体力は精鋭の追跡者の ×${TR_TITAN_HP}・砲塔は無く撃たない）。脚を1本ずつ踏み下ろし、<b>踏む足の下にだけ予告の輪</b>が出て、踏んだ足のまわり（半径${TITAN_STOMP_R}）に衝撃波。輪の無い側から胴を叩く。人間の町は踏みつぶさない。倒すと岩の山に崩れる。${TR_TITAN_DUR}秒で去る`,
+  blastrock: () => `ひびの光る爆ぜ岩（近世から先は車輪の付いた鉄の樽の自走爆雷）が四方の画面の外から群れへ転がってくる（警戒度2〜4で ${TR_BLASTROCK_COUNT.slice(1).join("・")}体。群れより少し遅い）。<b>群れに触れると爆ぜて</b>まわり${BLASTROCK_BLAST_R}pxの竜に大きな傷。<b>倒しても${BLASTROCK_FUSE}秒後にその場で爆ぜ</b>、まわりの建物・動く敵・ほかの爆ぜ岩を巻き込む（爆ぜ岩どうしは誘爆する）。転がり出してから${BLASTROCK_SELF_FUSE}〜${BLASTROCK_SELF_FUSE + BLASTROCK_SELF_FUSE_SPREAD}秒で導火線が尽きると、その場で自爆する（残りは岩の上のゲージ。残り${BLASTROCK_FUSE_BLINK}秒で赤く点滅）。追ってくる岩を連れて町を横切り、町の中で割ると町ごと崩せる。1回の誘爆で${BLASTROCK_CHAIN_XP_AT}体以上つながると経験値+${BLASTROCK_CHAIN_XP * MOVER_XP_MULT}。全部割るか${TR_UNIT_MAX_TIME}秒で終わる`,
   ringride: () => `騎兵（警戒度2〜4で ${TR_RINGRIDE_COUNT.slice(1).join("・")}騎）が群れを囲む半径${TR_RINGRIDE_R}pxの輪になって回り、${TR_RINGRIDE_SHOT_EVERY}秒ごとに内へ矢を射る。輪は群れについてくるが秒速${TR_RINGRIDE_FOLLOW}pxまでなので、<b>止まると囲まれ続け、輪の一か所へ線を向けて突っ切れば抜けられる</b>。${Math.round(TR_RINGRIDE_BREAK * 100)}%を倒すと輪が崩れて残りは逃げる（Dコイン${TR_RINGRIDE_CRYSTALS}）。${TR_RINGRIDE_DUR}秒で去る`,
   harpoon:  () => `竜狩りの騎士（警戒度2〜4で ${TR_HARPOON_COUNT.slice(1).join("・")}体）が群れの端の竜に銛を打ち込み、綱で引きずる（秒速${TR_HARPOON_PULL}px）。騎士のもとまで引かれた竜は<b>本当に減る</b>。放すには騎士を倒すしかない。${TR_HARPOON_DUR}秒で引き揚げる`,
 };
@@ -2319,10 +2309,8 @@ function codexSpecialSceneHtml(kind) {
 function codexCardHtml() {
   // v3.66.0（案帳 DT-497）: レベルアップで出る強化カード（永続）の一覧。v3.124.0（DT-539）: 通常・ステージ限定・アーティファクト（まれにアーティファクトだけの三択）
   let html =
-    // 案帳 DT-757・DT-759: レベルアップは竜の進化だけ（1ステージ2回）。進化はステージごとに戻る
-    `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに${LEVELUP_AT_STEPS.length}回で、<b>竜の進化</b>だけを選ぶ（1回目は分岐、2回目は型）。` +
-      `竜の進化はそのステージの中だけの強化で、次のステージの始めに基本の竜種へ戻り、分岐から選び直す。` +
-      `経験値の段（1ステージ約${STAGE_CARD_EXPECTED}段）のうち、レベルアップでない段では<b>竜傑</b>の三択（加える・進化・合成）が出る（選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。竜傑の進化・合成はランのあいだ残る。` +
+    `<div class="tree-hint">経験値がたまるとレベルアップ。1回ごとに<b>竜傑</b>（加える・進化・合成）か` +
+      `<b>竜の進化</b>（Lv${EVO_LEVELS.join("・")}で必ず。分岐と型）から選ぶ（選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。` +
       `ステージをクリアするたびに<b>アーティファクト</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
     { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },

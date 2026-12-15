@@ -28,13 +28,23 @@ const WALL_SEG_SPACING   = 48;
 // v0.7: 全移動敵が攻撃的に（Shooterプレイテスト「序盤は逃げたくなる感じ」）。
 // 追跡反応距離内では群れの重心へ向かって進撃し、外では各自の経路を巡回する。
 // v0.8: 射撃頻度をさらに強化し、その分XPを増額（Shooter「もっと撃ってきていい」）
+// 案帳 DT-760・DT-761（12/15 Shooter「動く敵は卵を持たない形に。卵があるのは建物のみ」「動く敵は経験値が多い形に（卵の代わり）」）:
+// 動く敵（MOVER_DEFS の敵。止まっている花・砲台・大蛇の頭も含む）は卵を持たず、倒しても卵は出ない。卵は建物（卵持ちの建物・穀倉・竜檻）からだけ。
+// 代わりに、倒したときの経験値を MOVER_XP_MULT 倍にする（表の xp は倍にする前の値。倒したときに掛ける）。
+// 倍率はオートのラン（dt-run-stats）で、1ステージのレベルアップの回数が前と大きく変わらないように合わせた（数字は案帳 DT-761 の thread）
+const MOVER_XP_MULT = 2;
+/** 動く敵を倒したときに出す経験値（倍率を掛けた後） */
+function moverKillXp(m, fallbackXp) {
+  return Math.round((m.xpValue ?? fallbackXp ?? m.def.xp) * MOVER_XP_MULT);
+}
+
 const MOVER_DEFS = {
   // 石器: マンモス（v0.13で個体分割）— 踏鳴らし衝撃波（押し飛ばし付き）。
   // packCount: 1スポーン枠あたりの頭数。同じ経路を共有する別々の敵として湧き、
   // 群れで移動する（旧: 3頭を1枚絵で描く剛体ユニット→回転時に外周が滑る違和感があった）。
   // hp/xp/卵は1体あたりに分割（3体合計で旧値とほぼ同等: hp135/xp105/卵約2個）
   mammoth: {
-    name: "mammoth", hp: 45, speed: 38, xp: 35, eggDrop: 0, eggChance: 0.67, radius: 14,
+    name: "mammoth", hp: 45, speed: 38, xp: 35, radius: 14,
     packCount: 3,
     color: "#a0703a", glowColor: "#d0a060", moveType: "pingpong",
     attack: { type: "shockwave", interval: 2.4, radius: 90, damage: 3 },
@@ -45,7 +55,7 @@ const MOVER_DEFS = {
     // v0.76: 常時照射の細い線をやめ、首都の極太レーザーを細くした一撃に置き換え（Shooter指示）。
     // 予兆1.3秒のあいだ足を止めて向きも固定するので、線から横へ抜ければ無傷。
     name: "colossus", stepTurn: Math.PI / 3,
-    hp: 250, speed: 26, xp: 160, eggDrop: 2, radius: 26,
+    hp: 250, speed: 26, xp: 160, radius: 26,
     color: "#c8a030", glowColor: "#ffe080", moveType: "patrol",
     attack: { type: "laser", interval: 3.2, dps: 26, range: 300,
               width: 48, length: 480, frontArc: 0.61 },
@@ -53,7 +63,7 @@ const MOVER_DEFS = {
   // 中世: 騎士（v0.13で個体分割）— 単発の矢。8体の隊で湧き、斉射に相当する密度になる
   // （8体合計で旧方陣とほぼ同等: hp192/xp136/卵約2個/矢5本毎秒）
   knights: {
-    name: "knights", hp: 24, speed: 48, xp: 17, eggDrop: 0, eggChance: 0.25, radius: 10,
+    name: "knights", hp: 24, speed: 48, xp: 17, radius: 10,
     packCount: 8,
     color: "#b0b8c8", glowColor: "#e8eef8", moveType: "pingpong",
     attack: { type: "fan", interval: 1.6, count: 1, damage: 1.2, speed: 75, range: 400 },
@@ -61,13 +71,13 @@ const MOVER_DEFS = {
   // 近世: 陸上甲鉄艦 — 舷側砲（高頻度の3連砲×2方向）
   ironclad: {
     name: "ironclad", turnRate: 0.55,   // v0.63: 陸上甲鉄艦。旋回半径55pxの大回り
-    hp: 400, speed: 30, xp: 240, eggDrop: 3, radius: 30,
+    hp: 400, speed: 30, xp: 240, radius: 30,
     color: "#4a5a6a", glowColor: "#90b0d0", moveType: "loop",
     attack: { type: "broadside", interval: 1.0, count: 3, damage: 2.5, speed: 90 },
   },
   // v0.7新規（近世）: 爆撃気球 — 空を飛び（地形無視）、AoE爆弾を投下する
   balloon: {
-    name: "balloon", hp: 150, speed: 24, xp: 200, eggDrop: 2, radius: 20,
+    name: "balloon", hp: 150, speed: 24, xp: 200, radius: 20,
     color: "#907050", glowColor: "#e0b070", moveType: "patrol", flying: true,
     attack: { type: "bomb", interval: 1.8, damage: 2.5, aoe: 44, speed: 55, range: 420 },
   },
@@ -75,12 +85,12 @@ const MOVER_DEFS = {
   // XPと（低確率で）卵の無限供給源＝経験値切れによる詰み防止（Shooter指示）。
   // v3.51.0（案帳 DT-476）: 竜狩りの騎士。警戒度ラッシュ「竜狩りの銛」で出る。銛の処理は updateHarpoonKnights（def には攻撃を持たない）
   harpoon_knight: {
-    name: "harpoon_knight", hp: 300, speed: 56, xp: 160, eggDrop: 2, radius: 13, turnRate: 2.0,
+    name: "harpoon_knight", hp: 300, speed: 56, xp: 160, radius: 13, turnRate: 2.0,
     color: "#7f8ea6", glowColor: "#d8e4ff", moveType: "patrol", showHpBar: true,
   },
   // v3.54.0（案帳 DT-487）: 動く砦。四隅の砲台が撃ち続ける大きな攻城塔。正面と横は硬く（受ける傷1/4）、後ろの扉だけがふつうに効く
   moving_fortress: {
-    name: "moving_fortress", hp: 2400, speed: 34, xp: 1200, eggDrop: 6, radius: 80, turnRate: 0.7,   // v3.111.0（DT-487 手直し「もうちょいサイズが大きいほうが自然」）: 42→58
+    name: "moving_fortress", hp: 2400, speed: 34, xp: 1200, radius: 80, turnRate: 0.7,   // v3.111.0（DT-487 手直し「もうちょいサイズが大きいほうが自然」）: 42→58
     // v3.117.0（DT-487 手直し「1.4倍は妥当だが画面では変わっていないように見える」）: 群れが育つとカメラが引く（190匹で約0.67倍）ので、
     // 育った群れの画面で見て1.4倍になるよう 58→80（序盤の寄った画面の旧サイズ 42 の約1.4倍に見える）
     color: "#6f7c8e", glowColor: "#ffd090", moveType: "patrol", showHpBar: true,
@@ -93,30 +103,30 @@ const MOVER_DEFS = {
   // 6本の脚を1本ずつ踏み下ろし、踏んだ足のまわりだけに衝撃波（踏む前にその足の下に予告の輪）。人間の町は踏みつぶさない。
   // 体力・経験値は出すときに精鋭の追跡者から決める（startTierRush）。歩くのと踏むのは updateStoneTitan
   stone_titan: {
-    name: "stone_titan", hp: 3000, speed: 22, xp: 1500, eggDrop: 10, radius: 64, turnRate: 0.5,
+    name: "stone_titan", hp: 3000, speed: 22, xp: 1500, radius: 64, turnRate: 0.5,
     color: "#8a7e70", glowColor: "#ffb347", moveType: "patrol", showHpBar: true,
     titan: true, codexSprite: "titan_body", wreckSprite: "titan_body",
   },
   // v3.77.0（案帳 DT-509）: 岩の巨人。巨岩信仰の荒地の住人（ラッシュではなく最初から町ごとに立っている）。二足歩行で、左右の足を交互に踏み下ろし、
   // 数歩ごとに止まって両腕を扇に叩きつける。撃たない。体力は基礎値（出すときに時代で伸ばす。巨像より軽い）、卵10個。動きは updateRockGiant
   rock_giant: {
-    name: "rock_giant", rockGiant: true, hp: 2000, speed: 34, xp: 1500, eggDrop: 10, radius: 50, turnRate: 0.45,   // v3.81.0: 旋回 1.1→0.45（Shooter「旋回性能はもっと弱くていい」）
+    name: "rock_giant", rockGiant: true, hp: 2000, speed: 34, xp: 1500, radius: 50, turnRate: 0.45,   // v3.81.0: 旋回 1.1→0.45（Shooter「旋回性能はもっと弱くていい」）
     color: "#8a7e70", glowColor: "#ffb347", moveType: "patrol", showHpBar: true, codexSprite: "rockgiant_torso",
   },
   // 案帳 DT-487 手直し: 動く砦の四隅の砲台。砦に乗って動き、自分で狙って撃つ。1基ずつ壊せる（壊すと残骸になって撃たなくなる）
   fortress_turret: {
-    name: "fortress_turret", part: "rider", fortressTurret: true, hp: 260, speed: 0, xp: 90, eggDrop: 0, eggChance: 0.5, radius: 21,   // v3.111.0: 砦に合わせて 11→15 ／ v3.117.0: 15→21
+    name: "fortress_turret", part: "rider", fortressTurret: true, hp: 260, speed: 0, xp: 90, radius: 21,   // v3.111.0: 砦に合わせて 11→15 ／ v3.117.0: 15→21
     color: "#4a5664", glowColor: "#ffd060", moveType: "patrol", hpBarWhenHurt: true, codexSprite: "fortress_gun",
   },
   // v3.60.0（案帳 DT-218・Shooter判定「乗っている人と象を別パーツで」「町に逃げるギミックは要らない」）: 戦象。
   // 背の弓兵4人は別の敵（part: "rider"）で、象の背に乗って動き、群れを撃つ。弓兵が残っている間は象の体は固い
   war_elephant: {
-    name: "war_elephant", wreckStyle: "flash", hp: 900, speed: 34, xp: 420, eggDrop: 3, radius: 30, turnRate: 0.8, showHpBar: true,
+    name: "war_elephant", wreckStyle: "flash", hp: 900, speed: 34, xp: 420, radius: 30, turnRate: 0.8, showHpBar: true,
     color: "#8c9198", glowColor: "#d8c8a0", moveType: "patrol",
     attack: { type: "shockwave", interval: 3.2, radius: 95, damage: 3, push: 70 },
   },
   war_elephant_rider: {
-    name: "war_elephant_rider", part: "rider", hp: 70, speed: 0, xp: 60, eggDrop: 0, eggChance: 0.5, radius: 7,
+    name: "war_elephant_rider", part: "rider", hp: 70, speed: 0, xp: 60, radius: 7,
     color: "#7c8ea4", glowColor: "#c8d8f0", moveType: "patrol", codexSprite: "human_longbow",   // 案帳 DT-682: ゲームと同じ遠矢の弓隊の人の体
   },
   // v3.60.0（案帳 DT-239）: 鎌付き戦車。右側にだけ大きな鎌。群れのまわりを回り込み、鎌の側ですれ違いざまに薙ぐ。
@@ -126,7 +136,7 @@ const MOVER_DEFS = {
   // 首都（半径46）より小さく、ふつうの大物（森番の巨人30）くらい。向き直りはものさしの「遅い」
   prism_bearer: {
     name: "prism_bearer", prismBearer: true, showHpBar: true,
-    hp: 900, speed: 30, xp: 520, eggDrop: 4, radius: 28, turnRate: Math.PI / 2 * 0.5,
+    hp: 900, speed: 30, xp: 520, radius: 28, turnRate: Math.PI / 2 * 0.5,
     color: "#7f93a6", glowColor: "#9ff0ff", moveType: "patrol",
     // 案帳 DT-015 手直し: 竜に寄りすぎない。最寄りの竜と 260〜400 の間合いを保つ（光線の塔の射程560より内側＝
     // 塔の光線が群れを追うと、その途中にプリズム運びが入りやすい距離）
@@ -134,49 +144,49 @@ const MOVER_DEFS = {
   },
   // 案帳 DT-239 手直し（Shooter「鎌部分と戦車部分を別々に画像生成して組み立てて」）: 車体と鎌は別の絵（drawScytheChariotSprite）
   scythe_chariot: {
-    name: "scythe_chariot", scythe: true, hp: 380, speed: 125, xp: 240, eggDrop: 3, radius: 18, turnRate: 1.7, showHpBar: true,
+    name: "scythe_chariot", scythe: true, hp: 380, speed: 125, xp: 240, radius: 18, turnRate: 1.7, showHpBar: true,
     color: "#6f7c8e", glowColor: "#e0e8f0", moveType: "patrol", codexSprite: "scythe_chariot_body",
   },
   // 案帳 DT-239 手直し（Shooter「これが前後に車列になって追いかけてくる強化バージョンも」）: 鎌付き戦車の車列。
   // convoyCount 台が先頭の通った跡を前後に連なってたどる。先頭が倒れると次の車が先頭を引き継ぐ。中世・近世に1列
   scythe_convoy: {
-    name: "scythe_convoy", scythe: true, convoyCount: 3, hp: 460, speed: 135, xp: 260, eggDrop: 3, radius: 18, turnRate: 1.6, showHpBar: true,
+    name: "scythe_convoy", scythe: true, convoyCount: 3, hp: 460, speed: 135, xp: 260, radius: 18, turnRate: 1.6, showHpBar: true,
     color: "#5e6676", glowColor: "#ffb8a8", moveType: "patrol", codexSprite: "scythe_chariot_body",
   },
   // v3.147.0（案帳 DT-339）: 竜食い花の園だけの敵。竜食い花は根を張って動かず、口を開ける瞬間に花びら全体で竜を包んで飲み込む（updateEaterFlower）。
   // 閉じている間は硬く、口が開いている間は柔らかい（eaterFlowerDamageMult）。女王花の花びらは首都の芯を守る盾（queenCoreDamageMult）
-  eater_flower: { name: "eater_flower", eaterFlower: true, flowerPlant: "eater", hp: 240, speed: 0, xp: 60, eggDrop: 1, radius: 24, impactResist: 0,
+  eater_flower: { name: "eater_flower", eaterFlower: true, flowerPlant: "eater", hp: 240, speed: 0, xp: 60, radius: 24, impactResist: 0,
     color: "#c8283e", glowColor: "#ffb0c0", moveType: "patrol", hpBarWhenHurt: true, codexSprite: "flower_open" },   // 体力の帯は傷ついた花だけ（花が多いので）
   // 2回目（11/17 Shooter「他の色の花も」「花蜂もやっぱり追加で」）: 種を飛ばす花（紫）・花粉の花（黄）・巣の花（橙）と花蜂、紫の花の種が育つ芽
-  seed_flower:   { name: "seed_flower", flowerPlant: "seed", hp: 130, speed: 0, xp: 50, eggDrop: 0, eggChance: 0.35, radius: 22, impactResist: 0,
+  seed_flower:   { name: "seed_flower", flowerPlant: "seed", hp: 130, speed: 0, xp: 50, radius: 22, impactResist: 0,
     color: "#9a52d8", glowColor: "#e0c8ff", moveType: "patrol", hpBarWhenHurt: true, codexSprite: "flower_closed", codexFilter: "hue-rotate(-80deg)" },
-  pollen_flower: { name: "pollen_flower", flowerPlant: "pollen", hp: 150, speed: 0, xp: 50, eggDrop: 0, eggChance: 0.35, radius: 22, impactResist: 0,
+  pollen_flower: { name: "pollen_flower", flowerPlant: "pollen", hp: 150, speed: 0, xp: 50, radius: 22, impactResist: 0,
     color: "#f2d445", glowColor: "#fff0a0", moveType: "patrol", hpBarWhenHurt: true, codexSprite: "flower_closed", codexFilter: "hue-rotate(55deg) saturate(1.4) brightness(1.25)" },
-  hive_flower:   { name: "hive_flower", flowerPlant: "hive", hp: 170, speed: 0, xp: 70, eggDrop: 0, eggChance: 0.4, radius: 22, impactResist: 0,
+  hive_flower:   { name: "hive_flower", flowerPlant: "hive", hp: 170, speed: 0, xp: 70, radius: 22, impactResist: 0,
     color: "#f29a38", glowColor: "#ffd890", moveType: "patrol", hpBarWhenHurt: true, codexSprite: "flower_closed", codexFilter: "hue-rotate(30deg) saturate(1.3)" },
-  flower_bee:    { name: "flower_bee", flowerBee: true, hp: 3, speed: 150, xp: 2, eggDrop: 0, radius: 5,
+  flower_bee:    { name: "flower_bee", flowerBee: true, hp: 3, speed: 150, xp: 2, radius: 5,
     color: "#f0c830", glowColor: "#fff0a0", moveType: "patrol", hpBarWhenHurt: true, codexEmoji: "🐝" },
-  flower_sprout: { name: "flower_sprout", flowerPlant: "sprout", hp: 30, speed: 0, xp: 6, eggDrop: 0, radius: 9, impactResist: 0,
+  flower_sprout: { name: "flower_sprout", flowerPlant: "sprout", hp: 30, speed: 0, xp: 6, radius: 9, impactResist: 0,
     color: "#4fb040", glowColor: "#c8f080", moveType: "patrol", hpBarWhenHurt: true, codexEmoji: "🌱" },
-  queen_petal:  { name: "queen_petal", queenPetal: true, hp: 420, speed: 0, xp: 80, eggDrop: 0, eggChance: 0.5, radius: 30, impactResist: 0,
+  queen_petal:  { name: "queen_petal", queenPetal: true, hp: 420, speed: 0, xp: 80, radius: 30, impactResist: 0,
     color: "#b02460", glowColor: "#ffd0e0", moveType: "patrol", codexSprite: "queen_petal_art" },   // 体力の帯は出さない（12本並ぶと芯が見えない。傷みは花びらがしおれる色で見せる）
   // v3.146.0（案帳 DT-333）: 爆弾玉の国だけの兵。打ち返す兵は3人の小隊で、転がってきた玉を群れのほうへ棍棒で打ち返す（updateBombBatter）。
   // 自分では竜を傷つけない。爆発に弱い（3倍）。玉転がしの兵は2人組で大玉を押してくる（updateBombRoller）。倒すと大玉がその場に残る
-  bomb_batter: { name: "bomb_batter", bombBatter: true, hp: 60, speed: 150, xp: 24, eggDrop: 0, eggChance: 0.25, radius: 9,
+  bomb_batter: { name: "bomb_batter", bombBatter: true, hp: 60, speed: 150, xp: 24, radius: 9,
     color: "#b05a2c", glowColor: "#ffd0a0", moveType: "patrol", damageResist: { blast: 3 } },
-  bomb_roller: { name: "bomb_roller", bombRoller: true, hp: 220, speed: 55, xp: 90, eggDrop: 1, radius: 14,
+  bomb_roller: { name: "bomb_roller", bombRoller: true, hp: 220, speed: 55, xp: 90, radius: 14,
     color: "#6a6258", glowColor: "#ffd0a0", moveType: "patrol", showHpBar: true, damageResist: { blast: 3 } },
   // v3.60.0（案帳 DT-257）: 英雄の仲間。英雄が戻ってくるたびに1人ずつ増える（2回目 盾投げの騎士・3回目 大魔法使い・4回目〜 弓手）
-  hero_shield: { name: "hero_shield", heroMate: "shield", hp: 520, speed: 0, xp: 380, eggDrop: 2, radius: 9,
+  hero_shield: { name: "hero_shield", heroMate: "shield", hp: 520, speed: 0, xp: 380, radius: 9,
     color: "#b8c4d8", glowColor: "#ffe8a0", moveType: "patrol", showHpBar: true },
-  hero_mage:   { name: "hero_mage",   heroMate: "mage",   hp: 380, speed: 0, xp: 380, eggDrop: 2, radius: 9,
+  hero_mage:   { name: "hero_mage",   heroMate: "mage",   hp: 380, speed: 0, xp: 380, radius: 9,
     color: "#8a5cd0", glowColor: "#e0c8ff", moveType: "patrol", showHpBar: true },
-  hero_archer: { name: "hero_archer", heroMate: "archer", hp: 300, speed: 0, xp: 300, eggDrop: 2, radius: 8,
+  hero_archer: { name: "hero_archer", heroMate: "archer", hp: 300, speed: 0, xp: 300, radius: 8,
     color: "#7a9a6a", glowColor: "#e8f0c0", moveType: "patrol", showHpBar: true },
   // v3.63.0（案帳 DT-236・Shooter判定「遠距離攻撃をしてくる群れの敵は居ていい。射程の表示は要らない。近くを狙えなくする必要もない」）:
   // 遠矢の弓隊。5人の隊で、山なりの矢の雨（着弾の予告円つき）を群れへ降らせる
   longbowmen: {
-    name: "longbowmen", hp: 60, speed: 34, xp: 45, eggDrop: 1, radius: 9, packCount: 5,
+    name: "longbowmen", hp: 60, speed: 34, xp: 45, radius: 9, packCount: 5,
     color: "#7c8ea4", glowColor: "#e8dcb8", moveType: "pingpong",
     // 案帳 DT-236 手直し（Shooter「射程内にいても竜に寄ってくるのはおかしい。むしろ距離を取るべき。撃つ時は足が止まって欲しい」）:
     // 射程の内では寄らない。近い竜が near より近いと後ずさりで離れ、射程の holdAt 倍〜approachAt 倍の間なら立ち止まる。
@@ -189,11 +199,11 @@ const MOVER_DEFS = {
   // v3.63.0（案帳 DT-229・Shooter判定「敵を生む敵は良い。群れへ直接向かわず、横をかすめて行ったり来たりして兵を運ぶ」
   // 「倒すと敵が増える・建物がつぶれるのは不要」）: 落下兵の飛行船。群れの横を通り過ぎながら、群れの後ろへ兵を落下傘で降ろす
   troop_airship: {
-    name: "troop_airship", airship: true, flying: true, hp: 700, speed: 70, xp: 380, eggDrop: 3, radius: 28, showHpBar: true,
+    name: "troop_airship", airship: true, flying: true, hp: 700, speed: 70, xp: 380, radius: 28, showHpBar: true,
     color: "#8a96a8", glowColor: "#e0e8f0", moveType: "patrol",
   },
   paratrooper: {
-    name: "paratrooper", hp: 40, speed: 58, xp: 20, eggDrop: 0, eggChance: 0.25, radius: 7,
+    name: "paratrooper", hp: 40, speed: 58, xp: 20, radius: 7,
     color: "#7c8ea4", glowColor: "#e8f0ff", moveType: "patrol",
     attack: { type: "fan", interval: 2.2, count: 1, damage: 1.2, speed: 78, range: 300 },
   },
@@ -201,17 +211,17 @@ const MOVER_DEFS = {
   // 浮き城の空だけに定期的に飛んでくる（updateWindRiders）。竜と同じ高さ＝竜の攻撃が普通に当たる
   // v3.97.0（案帳 DT-207）: 輪乗りの騎兵。警戒度ラッシュ「輪乗りの騎兵」で8〜10騎。群れを囲む輪になって回り、内へ矢を射る（updateRingRider）
   ring_rider: {
-    name: "ring_rider", hp: 110, speed: 280, xp: 70, eggDrop: 0, eggChance: 0.4, radius: 12, turnRate: 4.0,
+    name: "ring_rider", hp: 110, speed: 280, xp: 70, radius: 12, turnRate: 4.0,
     color: "#7c8ea4", glowColor: "#f0e4c0", moveType: "patrol", showHpBar: true,
   },
   // v3.112.0（案帳 DT-168）: 爆ぜ岩。警戒度ラッシュ「爆ぜ岩の転がり」で四方から転がってくる。人ではない（竜卵の熱で目を覚ました岩の生き物。
   // 近世から先は同じ役を自走爆雷＝車輪の付いた鉄の樽がやる）。触れると爆ぜ、倒しても少し遅れて爆ぜる（updateBlastRock・blastRockExplode）
   blast_rock: {
-    name: "blast_rock", blastRock: true, hp: 40, speed: 120, xp: 8, eggDrop: 0, eggChance: 0, radius: 19, turnRate: 1.6,   // v3.114.1（DT-168 手直し「もうちょっとサイズは大きく」）: 13→19
+    name: "blast_rock", blastRock: true, hp: 40, speed: 120, xp: 8, radius: 19, turnRate: 1.6,   // v3.114.1（DT-168 手直し「もうちょっとサイズは大きく」）: 13→19
     color: "#7a7470", glowColor: "#ff9a40", moveType: "patrol",
   },
   wind_rider: {
-    name: "wind_rider", windRider: true, flying: true, hp: 36, speed: 235, xp: 40, eggDrop: 0, eggChance: 0.35, radius: 12,
+    name: "wind_rider", windRider: true, flying: true, hp: 36, speed: 235, xp: 40, radius: 12,
     color: "#7c8ea4", glowColor: "#fff4d0", moveType: "patrol",
     attack: { type: "fan", interval: 0.85, count: 1, damage: 1.4, speed: 100, range: 430, color: "#f0e4c0" },
   },
@@ -232,78 +242,78 @@ const MOVER_DEFS = {
     // 船体の向き（turnRate）は 0.3→0.06 にし、舳先の振れを毎秒25px（進む速さより遅い）・半周に約52秒へ。
     // ただし進む向きまで 0.06 にすると旋回半径が500pxになり、地図の縁で折れる天空城の輪を回り切れずに島へ切れ込んだ（実測）。
     // そこで進む向きは driftTurnRate（従来の 0.3）で変え、船体は遅れてついてくる＝雲海を横へ滑るように漂う（updateMovers）
-    name: "sky_carrier", skyCarrier: true, hp: 16000, speed: 30, xp: 1800, eggDrop: 8, radius: 80, turnRate: 0.06, driftTurnRate: 0.3,
+    name: "sky_carrier", skyCarrier: true, hp: 16000, speed: 30, xp: 1800, radius: 80, turnRate: 0.06, driftTurnRate: 0.3,
     color: "#8a6a44", glowColor: "#ffd890", moveType: "patrol", showHpBar: true,
     attack: { type: "shell", interval: 3.2, range: 760, count: 3, damage: 2.5, aoe: 48, speed: 150, scatter: 90, color: "#ffcf80" },
   },
   // v3.61.0（案帳 DT-250）: 雷凧の兵。町の外側で金属の糸の凧を揚げている。凧に雷が落ちると糸全体が1秒だけ雷の線になる
   // v3.95.0（案帳 DT-179）: 浮き機雷。浮き城の空の雲海に固まって漂う。竜が触れると爆ぜる（updateSkyMine）。爆発は竜にだけ効く
   sky_mine: {
-    name: "sky_mine", skyMine: true, flying: true, hp: 22, speed: 0, xp: 12, eggDrop: 0, eggChance: 0.1, radius: 11,
+    name: "sky_mine", skyMine: true, flying: true, hp: 22, speed: 0, xp: 12, radius: 11,
     color: "#5a6878", glowColor: "#ff6060", moveType: "patrol",
   },
   // v3.102.0（案帳 DT-180）: 蛇神の国の大蛇の頭。胴は serpents の点の列で、動き・噛みつき・描き方は updateSerpents / drawSerpents。
   // 町を巻く大蛇（coil）は格上の街の守り。頭を倒すと蛇がほどけて逃げる（ここで落とす経験値と卵がその見返り）
   serpent_coil: {
-    name: "serpent_coil", serpentHead: true, hp: 1300, speed: 0, xp: 1600, eggDrop: 10, radius: 34,
+    name: "serpent_coil", serpentHead: true, hp: 1300, speed: 0, xp: 1600, radius: 34,
     color: "#5f7186", glowColor: "#ffd060", moveType: "patrol", showHpBar: true, codexSprite: "serpent_head",
   },
   // v3.103.0（案帳 DT-180・2回目）: 首都の蛇神（輪ごとの頭）と草むらの毒吐き蛇
   serpent_god: {
-    name: "serpent_god", serpentHead: true, hp: 2600, speed: 0, xp: 2600, eggDrop: 12, radius: 40,
+    name: "serpent_god", serpentHead: true, hp: 2600, speed: 0, xp: 2600, radius: 40,
     color: "#5f7186", glowColor: "#ffd060", moveType: "patrol", showHpBar: true, codexSprite: "serpent_head",
   },
   // v3.122.0（案帳 DT-535 1回目）: 剣の道の国の敵。どちらも弾を撃たず、近づいて斬る（動きと斬りは updateSwordUnit）。
   // 剣士は「走る・間合いを測る」をくり返して寄ってきて、目の前で白い弧の予告から斬る。
   // 突進の剣士（Shooter「緩急つけて突進してくる感じのやつも」）は、止まって溜め（向きの線を出す）→ 一気に駆け抜けて斬る → すき
   sword_runner: {
-    name: "sword_runner", sword: "runner", hp: 30, speed: 165, xp: 16, eggDrop: 0, eggChance: 0.2, radius: 9,
+    name: "sword_runner", sword: "runner", hp: 30, speed: 165, xp: 16, radius: 9,
     packCount: 4, color: "#7d8b9a", glowColor: "#f0f4ff", moveType: "patrol",
   },
   sword_charger: {
-    name: "sword_charger", sword: "charger", hp: 110, speed: 60, xp: 45, eggDrop: 1, radius: 13,
+    name: "sword_charger", sword: "charger", hp: 110, speed: 60, xp: 45, radius: 13,
     color: "#5f6c7c", glowColor: "#ffe0a0", moveType: "patrol", hpBarWhenHurt: true,
   },
   // v3.126.0（案帳 DT-535 手直し・Shooter「街からは弾の代わりに戦う人が出る」「現状の剣士をそのまま増やすと強すぎる」）:
   // 足軽。撃つはずの建物が、撃つ間隔で1人ずつ送り出す弱い兵（剣士より小さく遅く、斬りも短く軽い）。
   // slash の欄は斬りの数字（無い欄は剣士の SWORD_SLASH_* のまま）
   sword_militia: {
-    name: "sword_militia", sword: "militia", hp: 14, speed: 135, xp: 5, eggDrop: 0, eggChance: 0.04, radius: 7,
+    name: "sword_militia", sword: "militia", hp: 14, speed: 135, xp: 5, radius: 7,
     color: "#8c98a6", glowColor: "#e4e8f0", moveType: "patrol",
     slash: { reach: 40, arc: 1.0, windup: 0.38, recover: 0.5, cool: 1.3, dmg: 1.5, impact: 40 },
   },
   // 大太刀（Shooter「大サイズの敵も欲しい」）: 遅い大男。止まって大きな扇の予告を長めに出してから、広く重く薙ぐ
   sword_brute: {
-    name: "sword_brute", sword: "brute", hp: 900, speed: 52, xp: 260, eggDrop: 3, radius: 22,
+    name: "sword_brute", sword: "brute", hp: 900, speed: 52, xp: 260, radius: 22,
     color: "#55606d", glowColor: "#ffc890", moveType: "patrol", showHpBar: true, steady: true,
     slash: { reach: 125, arc: 1.65, windup: 0.9, recover: 1.1, cool: 1.6, dmg: 9, impact: 260 },
   },
   // 剣の巨獣（Shooter「剣を持った巨獣を出しましょう。グラフィックはこの地域専用のものに」）: 鎧を着た大猪が大太刀をくわえている。
   // 動きと斬りは大太刀と同じ（ずっと遅く寄ってきて、止まって届く扇を赤く塗ってから薙ぐ）が、ずっと大きく広く重い。絵は mover_sword_beast.png
   sword_beast: {
-    name: "sword_beast", wreckStyle: "flash", sword: "beast", elite: true, hp: 2600, speed: 30, xp: 700, eggDrop: 6, radius: 46,
+    name: "sword_beast", wreckStyle: "flash", sword: "beast", elite: true, hp: 2600, speed: 30, xp: 700, radius: 46,
     color: "#4c5a6c", glowColor: "#ffc890", moveType: "patrol", showHpBar: true, steady: true,
     slash: { reach: 210, arc: 1.25, windup: 1.15, recover: 1.4, cool: 2.0, dmg: 12, impact: 340 },
   },
   serpent_spitter: {
-    name: "serpent_spitter", spitter: true, hp: 40, speed: 0, xp: 30, eggDrop: 0, eggChance: 0.3, radius: 9,
+    name: "serpent_spitter", spitter: true, hp: 40, speed: 0, xp: 30, radius: 9,
     color: "#5f7186", glowColor: "#e8e040", moveType: "patrol", codexSprite: "serpent_head",
   },
   serpent_crawl: {
-    name: "serpent_crawl", serpentHead: true, hp: 520, speed: 0, xp: 700, eggDrop: 4, radius: 24,
+    name: "serpent_crawl", serpentHead: true, hp: 520, speed: 0, xp: 700, radius: 24,
     color: "#5f7186", glowColor: "#ffd060", moveType: "patrol", showHpBar: true, codexSprite: "serpent_head",
   },
   kite_soldier: {
-    name: "kite_soldier", kite: true, hp: 90, speed: 0, xp: 90, eggDrop: 1, radius: 8,
+    name: "kite_soldier", kite: true, hp: 90, speed: 0, xp: 90, radius: 8,
     color: "#7c8ea4", glowColor: "#ffe890", moveType: "patrol",
   },
   // v3.54.0（案帳 DT-488）: 湧き出る門。動かない門から、その時代の小型の敵が湧き続ける
   rush_gate: {
-    name: "rush_gate", hp: 700, speed: 0, xp: 240, eggDrop: 2, radius: 22,
+    name: "rush_gate", hp: 700, speed: 0, xp: 240, radius: 22,
     color: "#7a40c0", glowColor: "#d0a0ff", moveType: "patrol", showHpBar: true,
   },
   raider: {
-    name: "raider", hp: 25, speed: 82, xp: 15, eggDrop: 0, eggChance: 0.2, radius: 10,
+    name: "raider", hp: 25, speed: 82, xp: 15, radius: 10,
     color: "#c04040", glowColor: "#ff8080", moveType: "pingpong",
     attack: { type: "fan", interval: 2.2, count: 1, damage: 1, speed: 70, range: 300 },
   },
@@ -313,7 +323,7 @@ const MOVER_DEFS = {
   warlord: {
     name: "warlord", turnRate: 0.60,   // v0.63: ウォーロード（陸上甲鉄艦の親玉）
     elite: true,
-    hp: 1400, speed: 26, xp: 400, eggDrop: 5, radius: 42,
+    hp: 1400, speed: 26, xp: 400, radius: 42,
     color: "#5a2a2a", glowColor: "#ff5030", moveType: "loop",
     attack: { type: "broadside", interval: 0.75, count: 4, damage: 4, speed: 95 },
   },
@@ -321,21 +331,21 @@ const MOVER_DEFS = {
   // 衝撃兵: 単体の大型獣。周期的に強ノックバックの踏鳴らしで群れを吹き飛ばす（不屈/母竜で耐える）
   shockman: {
     name: "shockman", wreckStyle: "flash", elite: true, showHpBar: true,
-    hp: 700, speed: 30, xp: 200, eggDrop: 3, radius: 30,
+    hp: 700, speed: 30, xp: 200, radius: 30,
     color: "#5a2a2a", glowColor: "#ff5030", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.6, radius: 130, damage: 5, push: 60 },
   },
   // 治癒塔: 停止した尖塔。周囲の建物/敵を回復し攻略を長引かせる（統率で急襲し最優先撃破）
   healer: {
     name: "healer", showHpBar: true,
-    hp: 320, speed: 0, xp: 150, eggDrop: 2, radius: 22,
+    hp: 320, speed: 0, xp: 150, radius: 22,
     color: "#2a5a3a", glowColor: "#50ff90", moveType: "patrol",
     attack: { type: "heal", interval: 1.6, radius: 340, heal: 14 },
   },
   // 召喚門: 停止した門。レイダーを能動的に湧かせ群れを分散させる（門を壊すと止まる）
   summoner: {
     name: "summoner", flying: true, showHpBar: true,
-    hp: 420, speed: 0, xp: 180, eggDrop: 2, radius: 24,
+    hp: 420, speed: 0, xp: 180, radius: 24,
     color: "#4a2a5a", glowColor: "#c060ff", moveType: "patrol",
     attack: { type: "summon", interval: 3.0, cap: 8 },
   },
@@ -343,7 +353,7 @@ const MOVER_DEFS = {
   // 最後にコアを崩すと巨獣撃破＋大報酬（段階的解体の塊魂感）。既存 mover のダメージ/描画を流用。
   behemoth_core: {
     name: "behemoth_core", sprite: "behemoth_core", part: "core", elite: true, showHpBar: true,
-    hp: 2200, speed: 18, xp: 600, eggDrop: 8, radius: 50,
+    hp: 2200, speed: 18, xp: 600, radius: 50,
     color: "#3a2a2a", glowColor: "#ff6020", moveType: "loop",
     // v2.5.2: 旋回速度に定数の上限（Shooter判定「旋回能力が高すぎて腕に攻撃できない。
     // 1/3くらい」「前にのみ進む仕様の方がいい」）。
@@ -358,7 +368,7 @@ const MOVER_DEFS = {
   },
   behemoth_arm: {
     name: "behemoth_arm", sprite: "behemoth_arm", part: "arm", showHpBar: true,
-    hp: 500, speed: 0, xp: 140, eggDrop: 2, radius: 26,
+    hp: 500, speed: 0, xp: 140, radius: 26,
     color: "#3a2a2a", glowColor: "#ff8040",
     // 攻撃は updateBehemothArm 内の叩きつけ衝撃波（ここには置かない）
   },
@@ -374,7 +384,7 @@ const MOVER_DEFS = {
   // 単体では脅威が薄いので隊で湧かせ、盾の壁として立ちはだからせる。
   shieldman: {
     name: "shieldman", showHpBar: true,
-    hp: 90, speed: 40, xp: 60, eggDrop: 1, radius: 14,
+    hp: 90, speed: 40, xp: 60, radius: 14,
     packCount: 6,   // v3.62.0: 横一列の盾の列（DT-138）に並ぶので4→6
     shieldLine: true,
     color: "#cfd8e8", glowColor: "#9fd8ff", moveType: "pingpong",
@@ -389,7 +399,7 @@ const MOVER_DEFS = {
   // 町の持ち場（m._shieldHome）から離れすぎない（shieldLineSlot）。地図に置くのは placeShieldTownGuards（map-town-kinds.js）
   great_shield: {
     name: "great_shield", sprite: "shieldman", showHpBar: true,
-    hp: 260, speed: 30, xp: 110, eggDrop: 1, radius: 21,
+    hp: 260, speed: 30, xp: 110, radius: 21,
     shieldLine: true,
     color: "#b8c6dc", glowColor: "#9fd8ff", moveType: "pingpong",
     shieldArc: 1.15, shieldBlock: 0.0,
@@ -401,21 +411,21 @@ const MOVER_DEFS = {
   // 「早めに潰しきる」か「無視して本命へ行く」かの判断が生まれる。
   splitter: {
     name: "splitter", flying: true, showHpBar: true,
-    hp: 180, speed: 34, xp: 90, eggDrop: 2, radius: 24,
+    hp: 180, speed: 34, xp: 90, radius: 24,
     color: "#7a5aa8", glowColor: "#c88cff", moveType: "patrol",
     splitInto: { key: "splitter_mid", count: 2 },
     attack: { type: "bomb", interval: 2.2, damage: 2.2, aoe: 40, speed: 55, range: 380 },
   },
   splitter_mid: {
     name: "splitter_mid", flying: true,
-    hp: 70, speed: 44, xp: 35, eggDrop: 1, radius: 15,
+    hp: 70, speed: 44, xp: 35, radius: 15,
     color: "#8a68b8", glowColor: "#d0a0ff", moveType: "patrol",
     splitInto: { key: "splitter_small", count: 2 },
     attack: { type: "fan", interval: 2.0, count: 1, damage: 1.2, speed: 80, range: 300 },
   },
   splitter_small: {
     name: "splitter_small", flying: true,
-    hp: 26, speed: 56, xp: 14, eggDrop: 0, eggChance: 0.4, radius: 9,
+    hp: 26, speed: 56, xp: 14, radius: 9,
     color: "#9a78c8", glowColor: "#e0c0ff", moveType: "patrol",
     attack: { type: "fan", interval: 2.4, count: 1, damage: 0.9, speed: 82, range: 260 },
   },
@@ -424,7 +434,7 @@ const MOVER_DEFS = {
   // 「浮上の瞬間に群れを乗せる」タイミング合わせの的。滞在型の竜種と噛む。
   lurker: {
     name: "lurker", showHpBar: true,
-    hp: 260, speed: 46, xp: 130, eggDrop: 2, radius: 18,
+    hp: 260, speed: 46, xp: 130, radius: 18,
     color: "#6a5a3a", glowColor: "#ffd080", moveType: "patrol",
     submerge: { hidden: 3.4, exposed: 2.6 },
     attack: { type: "shockwave", interval: 1.4, radius: 105, damage: 4, push: 40 },
@@ -436,7 +446,7 @@ const MOVER_DEFS = {
   teslawagon: {
     name: "teslawagon", turnRate: 0.85,   // v0.63: 雷撃塔車
     showHpBar: true,
-    hp: 340, speed: 34, xp: 200, eggDrop: 3, radius: 25,
+    hp: 340, speed: 34, xp: 200, radius: 25,
     color: "#3a5a8a", glowColor: "#a0d8ff", moveType: "patrol",
     // 「群れを固めると損」は**連鎖の長さ**では作れなかった（実測: Boids の群れは
     // 常に分離半径28前後で並ぶので、線に伸ばしても密集させても最大まで連鎖する）。
@@ -451,7 +461,7 @@ const MOVER_DEFS = {
   flamewagon: {
     name: "flamewagon", turnRate: 0.85,   // v0.63: 火吹き車
     showHpBar: true,
-    hp: 380, speed: 32, xp: 190, eggDrop: 3, radius: 26,
+    hp: 380, speed: 32, xp: 190, radius: 26,
     color: "#8a4020", glowColor: "#ff9040", moveType: "patrol",
     attack: { type: "hazard", interval: 3.2, range: 400, radius: 110, life: 3.6, dps: 5.5,
               color: "#ff8038", atTarget: true },
@@ -461,7 +471,7 @@ const MOVER_DEFS = {
   // 火吹き車より薄く広い＝「近寄れない領域」を作る側。
   miasma: {
     name: "miasma", showHpBar: true,
-    hp: 300, speed: 0, xp: 160, eggDrop: 2, radius: 22,
+    hp: 300, speed: 0, xp: 160, radius: 22,
     color: "#3a6a4a", glowColor: "#90ffb0", moveType: "patrol",
     attack: { type: "hazard", interval: 5.0, range: 520, radius: 230, life: 5.0, dps: 3.0,
               color: "#7ce0a0", atTarget: false, growFrom: 60 },
@@ -483,7 +493,7 @@ const MOVER_DEFS = {
   // 1 石器: 石打ちの衆 — 3人組。棍棒の一撃で群れを散らす
   clubmen: {
     name: "clubmen", knockback: true, showHpBar: true,
-    hp: 60, speed: 46, xp: 30, eggDrop: 0, eggChance: 0.3, radius: 11,
+    hp: 60, speed: 46, xp: 30, radius: 11,
     packCount: 3,
     color: "#9a7a4a", glowColor: "#ffd090", moveType: "pingpong",
     attack: { type: "shockwave", interval: 2.6, radius: 95, damage: 1.5, push: 55 },
@@ -493,7 +503,7 @@ const MOVER_DEFS = {
   bullchariot: {
     name: "bullchariot", turnRate: 1.10,   // v0.63: 牡牛戦車。車両の中では曲がれるほう
     knockback: true, showHpBar: true,
-    hp: 240, speed: 52, xp: 120, eggDrop: 2, radius: 20,
+    hp: 240, speed: 52, xp: 120, radius: 20,
     color: "#b08830", glowColor: "#ffdc80", moveType: "pingpong",
     attack: { type: "shockwave", interval: 2.8, radius: 110, damage: 2.0, push: 70 },
   },
@@ -502,7 +512,7 @@ const MOVER_DEFS = {
   batteringram: {
     name: "batteringram", turnRate: 0.60,   // v0.63: 破城槌
     knockback: true, showHpBar: true,
-    hp: 420, speed: 24, xp: 170, eggDrop: 3, radius: 26,
+    hp: 420, speed: 24, xp: 170, radius: 26,
     color: "#7a5a3a", glowColor: "#ffc070", moveType: "patrol",
     attack: { type: "shockwave", interval: 3.0, radius: 125, damage: 2.2, push: 85 },
   },
@@ -511,7 +521,7 @@ const MOVER_DEFS = {
   grapeshot: {
     name: "grapeshot", turnRate: 0.65,   // v0.63: 散弾砲車
     knockback: true, showHpBar: true,
-    hp: 360, speed: 30, xp: 180, eggDrop: 3, radius: 24,
+    hp: 360, speed: 30, xp: 180, radius: 24,
     color: "#5a5a4a", glowColor: "#ffd8a0", moveType: "patrol",
     // 弾を増やすだけでは攻撃停止が2%しか出なかった（弾1発は竜1体しか押せないため）。
     // knockR で着弾点を小さな衝撃波にして「線の上に居ると止められる」を成立させる。
@@ -522,7 +532,7 @@ const MOVER_DEFS = {
   // 5 産業: 蒸気打鉄 — 定期的に地面を叩いて広く飛ばす
   steamhammer: {
     name: "steamhammer", knockback: true, showHpBar: true,
-    hp: 620, speed: 28, xp: 230, eggDrop: 3, radius: 28,
+    hp: 620, speed: 28, xp: 230, radius: 28,
     color: "#4a4a52", glowColor: "#ffb060", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.6, radius: 130, damage: 2.5, push: 95 },
   },
@@ -530,7 +540,7 @@ const MOVER_DEFS = {
   // 6 電気: 反発塔車 — **ほとんど削らないが一番飛ばす**。攻撃を止めることが目的の敵
   repulsor: {
     name: "repulsor", knockback: true, showHpBar: true,
-    hp: 400, speed: 32, xp: 200, eggDrop: 3, radius: 24,
+    hp: 400, speed: 32, xp: 200, radius: 24,
     color: "#3a5a7a", glowColor: "#b0e8ff", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.2, radius: 150, damage: 0.8, push: 115 },
   },
@@ -539,7 +549,7 @@ const MOVER_DEFS = {
   concussion: {
     name: "concussion", turnRate: 0.60,   // v0.63: 衝撃砲
     knockback: true, showHpBar: true,
-    hp: 700, speed: 26, xp: 260, eggDrop: 4, radius: 30,
+    hp: 700, speed: 26, xp: 260, radius: 30,
     color: "#4a3a3a", glowColor: "#ffa070", moveType: "patrol",
     attack: { type: "fan", interval: 2.2, count: 4, damage: 2.0, speed: 95, range: 460,
               kind: 1, spread: 0.12, color: "#ffc0a0", knockR: 60 },
@@ -548,7 +558,7 @@ const MOVER_DEFS = {
   // 8 最終: 重力砲 — 一番広い押し出し。群れの形ごと崩される
   gravitygun: {
     name: "gravitygun", knockback: true, flying: true, showHpBar: true,
-    hp: 800, speed: 24, xp: 300, eggDrop: 4, radius: 28,
+    hp: 800, speed: 24, xp: 300, radius: 28,
     color: "#3a2a5a", glowColor: "#d0a0ff", moveType: "patrol",
     attack: { type: "shockwave", interval: 3.0, radius: 175, damage: 1.5, push: 130 },
   },
@@ -565,7 +575,7 @@ const MOVER_DEFS = {
   // 1 石器: 長牙のマンモス — 群れの祖。踏鳴らしが桁違いに広く、押し飛ばしも強い
   mammoth_lord: {
     name: "mammoth_lord", wreckStyle: "flash", elite: true, showHpBar: true,
-    hp: 900, speed: 28, xp: 380, eggDrop: 5, radius: 34,
+    hp: 900, speed: 28, xp: 380, radius: 34,
     color: "#8a5a2a", glowColor: "#ffb050", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.2, radius: 175, damage: 7, push: 70 },
   },
@@ -574,7 +584,7 @@ const MOVER_DEFS = {
   gilded_colossus: {
     name: "gilded_colossus", elite: true, showHpBar: true,
     stepTurn: Math.PI / 3,   // v0.63: 巨人型（コロッサスと同じ踏み替え）
-    hp: 1300, speed: 22, xp: 420, eggDrop: 5, radius: 40,
+    hp: 1300, speed: 22, xp: 420, radius: 40,
     color: "#e0c040", glowColor: "#fff0a0", moveType: "patrol",
     attack: { type: "laser", interval: 2.8, dps: 38, range: 420,
               width: 60, length: 700, frontArc: 0.61 },
@@ -583,7 +593,7 @@ const MOVER_DEFS = {
   // 3 中世: 攻城塔 — 動く石の塊。矢を面で撒きながらじりじり寄ってくる
   siegetower: {
     name: "siegetower", showHpBar: true,
-    hp: 1500, speed: 16, xp: 400, eggDrop: 5, radius: 40,
+    hp: 1500, speed: 16, xp: 400, radius: 40,
     color: "#8a8070", glowColor: "#d8c8a0", moveType: "patrol",
     attack: { type: "fan", interval: 2.2, count: 5, damage: 2.0, speed: 90, range: 460 },
   },
@@ -591,7 +601,7 @@ const MOVER_DEFS = {
   // 4 近世: 擲弾兵隊 — 隊で寄ってきて足元へ爆弾を放る。線ではなく円で迫る歩兵
   grenadiers: {
     name: "grenadiers", showHpBar: true,
-    hp: 55, speed: 44, xp: 40, eggDrop: 0, eggChance: 0.3, radius: 11,
+    hp: 55, speed: 44, xp: 40, radius: 11,
     packCount: 5,
     color: "#c8b090", glowColor: "#ffd090", moveType: "pingpong",
     attack: { type: "bomb", interval: 2.4, damage: 2.4, aoe: 46, speed: 55, range: 330 },
@@ -601,7 +611,7 @@ const MOVER_DEFS = {
   armortrain: {
     name: "armortrain", turnRate: 0.45,   // v0.63: 装甲列車。速いぶん一番曲がれない（旋回半径89px）
     elite: true, showHpBar: true,
-    hp: 2200, speed: 40, xp: 520, eggDrop: 6, radius: 46,
+    hp: 2200, speed: 40, xp: 520, radius: 46,
     color: "#3a4550", glowColor: "#80c0ff", moveType: "loop",
     attack: { type: "broadside", interval: 0.85, count: 4, damage: 3.0, speed: 95 },
   },
@@ -609,7 +619,7 @@ const MOVER_DEFS = {
   // 6 電気: 雷公 — 連鎖電撃の親玉。**固まっているほど痛い**を最も強く突きつける
   teslagiant: {
     name: "teslagiant", elite: true, showHpBar: true,
-    hp: 950, speed: 30, xp: 300, eggDrop: 4, radius: 34,
+    hp: 950, speed: 30, xp: 300, radius: 34,
     color: "#2a4a7a", glowColor: "#c0e8ff", moveType: "patrol",
     // damage 3.0 では固まった35体に10秒で918（雷撃塔車の実質2倍）入ったので 2.6 に落とした
     attack: { type: "chain", interval: 2.4, range: 430, damage: 2.6,
@@ -619,7 +629,7 @@ const MOVER_DEFS = {
   // 7 大戦: 爆撃飛行隊 — 4機の編隊。地形を無視して真上から爆弾を落としていく
   bomberwing: {
     name: "bomberwing", flying: true, showHpBar: true,
-    hp: 120, speed: 34, xp: 90, eggDrop: 1, radius: 18,
+    hp: 120, speed: 34, xp: 90, radius: 18,
     packCount: 4,
     color: "#5a6a50", glowColor: "#d0e090", moveType: "patrol",
     // 4機編隊なので1機あたりの間隔は長め（1.5だと10秒で539と出過ぎた）
@@ -630,7 +640,7 @@ const MOVER_DEFS = {
   annihilator: {
     name: "annihilator", turnRate: 0.50,   // v0.63: 殲滅砲兵
     elite: true, showHpBar: true,
-    hp: 2600, speed: 22, xp: 600, eggDrop: 7, radius: 44,
+    hp: 2600, speed: 22, xp: 600, radius: 44,
     color: "#4a2a3a", glowColor: "#ff70c0", moveType: "patrol",
     attack: { type: "shell", interval: 4.0, range: 620, count: 3,
               damage: 4.0, aoe: 70, speed: 200, scatter: 90, color: "#ff9ad0" },
@@ -646,7 +656,7 @@ const MOVER_DEFS = {
     // 目標の向きを1.6秒かけてなましてから、ゆっくり旋回する
     turnRate: 0.55, headingSmooth: 1.6,
     elite: true, showHpBar: true,
-    hp: 2800, speed: 30, xp: 650, eggDrop: 8, radius: 44,
+    hp: 2800, speed: 30, xp: 650, radius: 44,
     color: "#4a4a3a", glowColor: "#ffc040", moveType: "patrol",
     // v1.9.0: 主砲は溜めてから撃つので共通の攻撃処理には乗せない（manualAttack）。
     // 数値は図鑑が読むのでここに残す。撃つのは updateWalkerGun。
@@ -657,7 +667,7 @@ const MOVER_DEFS = {
   },
   walker_leg: {
     name: "walker_leg", sprite: "walker_foot", part: "leg",
-    hp: 200, speed: 0, xp: 45, eggDrop: 0, radius: 18,
+    hp: 200, speed: 0, xp: 45, radius: 18,
     // 6本ぶん並ぶので、1本あたりの外周グローは胴より暗く落とす
     color: "#4a4a3a", glowColor: "#6a5a28",
     hpBarWhenHurt: true,   // 無傷のときはバーを出さない（6本並ぶと画面が埋まる）
@@ -678,14 +688,14 @@ const MOVER_DEFS = {
   railgun_loco: {
     name: "railgun_loco", sprite: "railgun_loco", part: "train", trainLoco: true,
     elite: true, showHpBar: true,
-    hp: 1500, speed: 54, xp: 400, eggDrop: 4, radius: 34,
+    hp: 1500, speed: 54, xp: 400, radius: 34,
     color: "#3a3630", glowColor: "#ffb040",
   },
   // 後ろの機関車。絵は同じで、向きだけ逆を向く
   railgun_tail: {
     name: "railgun_tail", sprite: "railgun_loco", part: "train", trainLoco: true, railTail: true,
     showHpBar: true,
-    hp: 1500, speed: 0, xp: 400, eggDrop: 4, radius: 34,
+    hp: 1500, speed: 0, xp: 400, radius: 34,
     color: "#3a3630", glowColor: "#ffb040",
   },
   // 砲車は**旋回する連装砲塔**を載せた多パーツ敵の一員。
@@ -693,7 +703,7 @@ const MOVER_DEFS = {
   // 1両ずつ潰せるので、弾幕の減り方がそのまま進捗になる。
   railgun_car: {
     name: "railgun_car", sprite: "railgun_car", part: "train", showHpBar: true,
-    hp: 460, speed: 0, xp: 130, eggDrop: 1, radius: 28,
+    hp: 460, speed: 0, xp: 130, radius: 28,
     color: "#3a3630", glowColor: "#ffc060",
     carGun: {
       interval: 4.4,     // 1連射ぶんの間隔
@@ -713,7 +723,7 @@ const MOVER_DEFS = {
   // 速度115は竜の巡航より速く、振り切るには線路から離れるしかない。
   railcar: {
     name: "railcar", sprite: "railcar", part: null, railBound: true, showHpBar: true,
-    hp: 260, speed: 115, xp: 95, eggDrop: 1, radius: 20,
+    hp: 260, speed: 115, xp: 95, radius: 20,
     color: "#44403a", glowColor: "#ffd080",
     attack: { type: "fan", interval: 1.7, count: 3, damage: 1.8, speed: 150, range: 400, spread: 0.20 },
   },
@@ -722,7 +732,7 @@ const MOVER_DEFS = {
   // 「線路の上に居るな」を体で覚えさせる枠（前照灯の光条が唯一の予告）。
   railram: {
     name: "railram", sprite: "railram", part: null, railBound: true, showHpBar: true,
-    hp: 900, speed: 175, xp: 240, eggDrop: 3, radius: 28,
+    hp: 900, speed: 175, xp: 240, radius: 28,
     color: "#4a3630", glowColor: "#ff7030",
     railRam: { damage: 14, radius: 46, push: 190 },
   },
@@ -736,7 +746,7 @@ const MOVER_DEFS = {
   // 火で隠れ場所の樹冠を焼くと、もう潜れずに出たままになる。
   forest_ambusher: {
     name: "forest_ambusher", ambush: true,
-    hp: 40, speed: 92, xp: 26, eggDrop: 0, eggChance: 0.35, radius: 11,
+    hp: 40, speed: 92, xp: 26, radius: 11,
     color: "#3a6a2a", glowColor: "#9fe070", moveType: "pingpong",
     // v3.21.2: どの時代でも矢（Shooter指示）。威力は他の動く敵と同じく時代と警戒度で上がる（moverFerocity：時代ごとに+20%）
     attack: { type: "fan", interval: 1.4, count: 1, damage: 1.4, speed: 85, range: 320, shotStyle: "bolt" },
@@ -744,7 +754,7 @@ const MOVER_DEFS = {
   // 森番の巨人: 大樹海を歩く大物。重い踏み鳴らしで群れを押し返す
   forest_giant: {
     name: "forest_giant", wreckStyle: "flash", elite: true, showHpBar: true,
-    hp: 650, speed: 22, xp: 280, eggDrop: 4, radius: 30,
+    hp: 650, speed: 22, xp: 280, radius: 30,
     color: "#2f5a2a", glowColor: "#8fe060", moveType: "patrol",
     attack: { type: "shockwave", interval: 2.8, radius: 140, damage: 4, push: 75 },
   },
@@ -756,25 +766,25 @@ const MOVER_DEFS = {
   // 渋滞の車列: 撃ってこない的。つながって流れるので一筆でまとめて薙げる。1台は軽く、経験値も少し
   metro_car: {
     name: "metro_car", roadRunner: true, turnRate: 5, hpBarWhenHurt: true,
-    hp: 8, speed: 62, xp: 3, eggDrop: 0, eggChance: 0.012, radius: 9,
+    hp: 8, speed: 62, xp: 3, radius: 9,
     color: "#d0b030", glowColor: "#ffe070", moveType: "patrol",
   },
   metro_truck: {
     name: "metro_truck", roadRunner: true, turnRate: 4, hpBarWhenHurt: true,
-    hp: 16, speed: 54, xp: 5, eggDrop: 0, eggChance: 0.02, radius: 11,
+    hp: 16, speed: 54, xp: 5, radius: 11,
     color: "#d8d8d8", glowColor: "#ffffff", moveType: "patrol",
   },
   // パトカー: 道路を走りながら撃ってくる
   metro_police: {
     name: "metro_police", roadRunner: true, turnRate: 5, hpBarWhenHurt: true,
-    hp: 45, speed: 88, xp: 24, eggDrop: 1, radius: 10,
+    hp: 45, speed: 88, xp: 24, radius: 10,
     color: "#20242c", glowColor: "#80a0ff", moveType: "patrol",
     attack: { type: "fan", interval: 1.2, count: 1, damage: 1.2, speed: 140, range: 300 },
   },
   // 戦車: 大通りだけを走る硬い敵。v3.23.0: 大きくし、砲塔が旋回して主砲（広い榴弾）と機銃を撃つ（Shooter指示）
   metro_tank: {
     name: "metro_tank", roadRunner: true, avenueOnly: true, elite: true, showHpBar: true, turnRate: 2,
-    hp: 900, speed: 32, xp: 260, eggDrop: 3, radius: 26,
+    hp: 900, speed: 32, xp: 260, radius: 26,
     color: "#4a5a30", glowColor: "#c0d070", moveType: "patrol",
     metroGun: {
       turret: true, traverse: 1.3, muzzle: 3.6, align: 0.1, shake: 1.2,
@@ -788,14 +798,14 @@ const MOVER_DEFS = {
   // 射撃と爆発は盾で受けて半分。体力は段と時代で spawnHero が決める（ここの hp は図鑑などの目安）
   hero: {
     name: "hero", hero: true, elite: true,
-    hp: 1600, speed: 220, xp: 2500, eggDrop: 0, radius: 10,   // v3.41.0: 12→10（ほかの人型の動く敵と同じ大きさまで・Shooter指示）
+    hp: 1600, speed: 220, xp: 2500, radius: 10,   // v3.41.0: 12→10（ほかの人型の動く敵と同じ大きさまで・Shooter指示）
     color: "#e8ecf4", glowColor: "#ffd060", moveType: "patrol",
     damageResist: { shot: 0.5, blast: 0.5 },
   },
   metro_heli: {
     name: "metro_heli", flying: true, elite: true, showHpBar: true,
     inertia: { accel: 70 },   // v3.27.0: 加速・減速に時間がかかる（向きを変えるとき大きく膨らむ）
-    hp: 1100, speed: 120, xp: 320, eggDrop: 4, radius: 30,
+    hp: 1100, speed: 120, xp: 320, radius: 30,
     color: "#3a4a3a", glowColor: "#a0c0a0", moveType: "patrol",
     orbit: { radius: 280, lead: 0.55 },
     rotor: { hubFwd: 0.42, radius: 2.0 },
@@ -814,7 +824,7 @@ const MOVER_DEFS = {
   treasure: {
     name: "treasure", turnRate: 1.20,   // v0.63: 財宝馬車。逃げ足は残す
     treasure: true, fleer: true, flying: true,
-    hp: 140, speed: 80, xp: 200, eggDrop: 2, radius: 20,
+    hp: 140, speed: 80, xp: 200, radius: 20,
     color: "#b08020", glowColor: "#ffd040", moveType: "patrol",
     treasureReward: 40,   // 撃破時の竜晶ボーナス
   },
@@ -822,11 +832,11 @@ const MOVER_DEFS = {
   // v3.45.0 行商の隊（案帳 DT-269）: 町と町を結ぶ道を行ったり来たりする荷運び。自分は撃たない。
   // 護衛（caravan_guard）が前後について、ふつうに撃ってくる。フレーバーの敵（道に動くものが出る）
   caravan: {
-    name: "caravan", hp: 90, speed: 52, xp: 60, eggDrop: 2, radius: 15, turnRate: 4.0,   // 道の端で小さく折り返す
+    name: "caravan", hp: 90, speed: 52, xp: 60, radius: 15, turnRate: 4.0,   // 道の端で小さく折り返す
     color: "#8a6a40", glowColor: "#e0c080", moveType: "pingpong", stayOnRoute: true,
   },
   caravan_guard: {
-    name: "caravan_guard", hp: 35, speed: 52, xp: 12, eggDrop: 0, radius: 9, turnRate: 4.0,
+    name: "caravan_guard", hp: 35, speed: 52, xp: 12, radius: 9, turnRate: 4.0,
     color: "#6a7a8a", glowColor: "#a0b0c0", moveType: "pingpong", stayOnRoute: true,   // 道から離れず、届く群れを撃つ
     attack: { type: "fan", interval: 2.0, count: 1, damage: 1, speed: 80, range: 300 },
   },
@@ -837,7 +847,7 @@ const MOVER_DEFS = {
   eggconvoy: {
     name: "eggconvoy", sprite: "treasure", turnRate: 1.6,
     treasure: true, flying: true,
-    hp: 400, speed: 72, xp: 300, eggDrop: 3, radius: 22,
+    hp: 400, speed: 72, xp: 300, radius: 22,
     color: "#b08020", glowColor: "#ffe9a0", moveType: "patrol",
   },
 
@@ -1302,7 +1312,7 @@ function updateSwordMilitia(dt) {
   }
 }
 
-/** 兵舎の戸口から兵を1体出す。v3.91.0（案帳 DT-519・Shooter「0個で良い」）: 兵舎の兵は卵を持たない（隊長にもしない） */
+/** 兵舎の戸口から兵を1体出す。 */
 function spawnBarracksSoldier(b, def) {
   const a = b._barracksDoorAngle ?? 0;
   const doorX = b.wx + Math.cos(a) * b.radius, doorY = b.wy + Math.sin(a) * b.radius;
@@ -1312,7 +1322,6 @@ function spawnBarracksSoldier(b, def) {
   mv.wx = doorX + Math.cos(a) * 6 - Math.sin(a) * side;
   mv.wy = doorY + Math.sin(a) * 6 + Math.cos(a) * side;
   mv.xpValue = def.xp;
-  mv.eggs = 0; mv.eggLeader = false;
   mv._fromBarracks = b;
   movers.push(mv);
 }
@@ -1381,33 +1390,6 @@ function keepPathOutOfStartZone(points, closed) {
 }
 
 /** 移動敵1体を生成する（経路生成込み）。 */
-// ---- v3.88.0（案帳 DT-508・Shooter「敵が卵を持っているのがわかりにくい」「背中に記号的に並べるのではなく、敵ごとに良い感じの
-// 見た目の場所に配置。飾りの宝玉みたいに。厳しいものは背中でもよい」「楕円にして側面に貼る・紐で繋いで持つでも良い」
-// 「卵は過剰供給なので減るのは問題ない」）----
-// ・持つ卵の数は湧いた時点で決める（確率の卵もここで振る。倒すまで分からない、をやめる）。倒したときに落ちる数と同じ
-// ・小型の隊（packCount）は隊長1体だけが1個。隊員は0。隊長は足元に金の点線の輪
-// ・印は持っている卵そのもの。1〜3個は1個ずつ、4個以上は大きい卵1個（v3.88.1 で「×数」をやめた）。持っていない敵には何も付けない
-// ・付け方は体つきで分ける：巨人の胸の宝玉／獣の背の荷／乗り物の舷側に貼った楕円／人や飛ぶものは紐で吊って引く
-const EGG_PACK_LEADER_COUNT = 1;
-
-/** 持つ卵の数を決める（1回だけ。乱数はロジック側なので更新の中から呼ぶ） */
-function ensureMoverEggs(m) {
-  if (m.eggs !== undefined) return;
-  const def = m.def;
-  if (def.packCount) {
-    // 隊は隊長1体だけ。隊の番号が無ければ（1体だけで出たとき）その1体が隊長
-    if (m.packId === undefined || !packEggLeaders.has(m.packId)) {
-      if (m.packId !== undefined) packEggLeaders.set(m.packId, m);
-      m.eggs = EGG_PACK_LEADER_COUNT; m.eggLeader = true;
-    } else m.eggs = 0;
-    return;
-  }
-  let eggs = def.eggDrop || 0;
-  const ec = m.eggChance ?? def.eggChance;   // v3.84.0: 1体ごとの卵の確率（風乗りの編隊）
-  if (ec && random() < ec) eggs += 1;
-  m.eggs = eggs;
-}
-
 function makeMover(def, randPoint) {
   {
     const waypoints = [];
@@ -1658,7 +1640,6 @@ function updateMovers(dt) {
   for (const m of movers) {
     if (!m.alive) continue;
     const def = m.def;
-    if (m.eggs === undefined) ensureMoverEggs(m);   // v3.88.0（案帳 DT-508）: 持つ卵の数を湧いた時点で決める（印を出すため）
     // v3.23.0: 大都会の撃たない車は数千台あるので、道路の上を進むだけの軽い処理で済ませる
     if (def.roadRunner && !def.attack && !def.metroGun && m.road) { updateMetroCar(m, dt); continue; }
     attackerNow = moverAttacker(m);   // v3.13.0: この敵が出す攻撃はこの敵のもの
@@ -2260,16 +2241,9 @@ function damageMover(m, damage, srcX, srcY) {
     // v0.25: エリート撃破の累計（チャレンジ用）
     if (m.def.elite) { profile.eliteKills = (profile.eliteKills || 0) + 1; saveProfile(); }
     // v0.8: ステージスケール済みXP（xpValue）。未設定の個体は基礎値
-    spawnXpGems(m.wx, m.wy, m.xpValue ?? m.def.xp);
+    spawnXpGems(m.wx, m.wy, moverKillXp(m));   // 案帳 DT-761: 動く敵の経験値は MOVER_XP_MULT 倍
     if (m._trReward) onTierRushKill(m);   // v3.16.0: 輸送隊・精鋭の報酬
-    // v3.88.0（案帳 DT-508）: 卵の数は湧いた時点で決めてある（ensureMoverEggs。体に付けた金の卵の数と同じ）
-    ensureMoverEggs(m);
-    const eggs = m.eggs;
-    for (let k = 0; k < eggs; k++) {
-      const angle = random() * Math.PI * 2;
-      const r = m.def.radius + 12 + random() * 30;
-      spawnEgg(m.wx + Math.cos(angle) * r, m.wy + Math.sin(angle) * r);
-    }
+    // 案帳 DT-760: 動く敵は卵を落とさない（卵は建物からだけ）
     // v0.25.1: 財宝馬車は金色の大量スパーク＋竜晶ボーナス（当たり枠）
     if (m.def.treasureReward) {
       awardCrystals(m.def.treasureReward);

@@ -183,7 +183,6 @@ function generateMovers(stageIndex, boss, tierForCount = 0) {
   // 何個あっても勝手に揃う。
   enemyGroups.length = 0;
   _pendingMovers.length = 0;   // 古い群れへの追加待ちも持ち越さない
-  packEggLeaders.clear();      // v3.88.0（案帳 DT-508）: 隊の卵を持つ隊長の控えも作り直す
   const spawns = worldShape === SHAPE_SWORD ? swordSpawnTable(stageIndex) : regionSpawnTable(MOVER_SPAWNS_BY_STAGE[stageIndex]);   // v3.122.0（DT-535）: 剣の道の国は斬る敵だけ   // v3.84.0: 荒地は巨像系・巨獣・多脚戦車を抜く（DT-509）
   const result = [];
 
@@ -392,7 +391,6 @@ function makeCaravans() {
   return out;
 }
 
-const packEggLeaders = new Map();   // 隊の番号 → 卵を持つ隊長
 
 const SWORD_GARRISON = [["sword_runner", 2], ["sword_charger", 3]];
 
