@@ -455,13 +455,14 @@ const SPECIES_DEFS = {
   frog: {     // 跳躍移動。滞空中は舵が効かない（弾道）
     ja: "蛙竜", en: "Frog Dragon", icon: "\u{1F438}", color: "#8ce05a", element: "frog",
     attack: "tonguelash",
-    desc: "正面まっすぐへ舌を伸ばして斬る。跳ねて進み、滞空中は曲がれない。指を離すと止まる",
-    // turnRate は「着地して向きを合わせるときの旋回速度」。滞空中は 0 に固定される（simStep）。
-    // 跳躍1回の飛距離 ≒ maxSpeed/hopFlightFrac × hopPeriod × hopFlightFrac = maxSpeed × hopPeriod ≒ 105px。
+    desc: "引っ張って離すと、反対へ群れごと跳んで着いた所を叩く。跳んでいる間は曲がれない。正面へ舌も伸ばす",
+    // 案帳 DT-747（12/15 Shooter「①です」）: 線をなぞって跳ねて進む（hopPeriod）のをやめ、**引っ張って離して飛ばす**（controlScheme "sling"）にした。
+    // 跳ぶ距離・速さ・着地の一撃は dragon-flock.js の SLING_*・dragon-attacks.js の SLING_SLAM_*。
+    // maxSpeed は地面で着地点へ寄る速さの元（×SLING_GROUND_SPEED_FRAC）、turnRate は地面で跳ぶ向きへ体を向ける速さ。跳んでいる間は 0（弾道）
     move: {
       maxSpeed: 150, minSpeed: 0, accel: INSTANT, turnRate: 5.0,
       leaderSpeed: 190, pathEndMode: "stop",
-      hopPeriod: 0.7, hopFlightFrac: 0.42, hopGroundFrac: 0.06, hopPathSkip: 12,
+      controlScheme: "sling",
     },
   },
 

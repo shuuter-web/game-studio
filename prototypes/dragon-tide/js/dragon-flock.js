@@ -677,6 +677,24 @@ let vectorAimAngle  = 0;      // なぞり中の暫定の向き
 let vectorCommitFx  = 0;      // 確定直後の演出タイマー（秒）
 let vectorShowTimer = 0;      // 進路矢印を表示しておく残り時間（秒）。0で消える
 
+// 案帳 DT-747（12/15 Shooter「①です」）: 蛙竜の「引っ張って離して飛ばす」操作（controlScheme:"sling"）の状態。
+// パチンコと同じに、押した所から**引いた向きの反対**へ、引いた長さに応じた距離を群れごと跳ぶ。跳んでいる間は曲がれず、着地した所の周りを叩く。
+let slingAiming     = false;  // 引いている最中（着地点の予告を出す）
+let slingAimAngle   = 0;      // 跳ぶ向き（rad）
+let slingAimPower   = 0;      // 跳ぶ強さ 0..1（引いた長さ ÷ SLING_PULL_FULL）
+let slingQueued     = false;  // 離した。跳べるようになったら跳ぶ（跳んでいる間に離した分を着地後に跳ぶ）
+let slingQueuedAngle = 0, slingQueuedPower = 0;
+let slingFlightT    = 0;      // 跳んでいる残り時間（秒）。0＝地面にいる
+let slingFlightDur  = 1;      // この跳躍の全体の時間（秒。滞空度の山を描くため）
+let slingVx = 0, slingVy = 0; // 跳んでいる間の速度（群れ全員同じ＝隊列のまま跳ぶ）
+let slingPower      = 0;      // この跳躍の強さ（着地の一撃に使う）
+let slingSitT       = 0;      // 着地してから次に跳べるまでの残り（秒）
+let slingLandPending = false; // この歩で着地した（群れの位置が決まってから叩く）
+function resetSling() {
+  slingAiming = false; slingQueued = false; slingFlightT = 0; slingSitT = 0; slingLandPending = false;
+  slingVx = 0; slingVy = 0; slingAimPower = 0;
+}
+
 // -----------------------------------------------------------------
 // アイドル旋回（ワールド座標でリーダーが徘徊）
 // -----------------------------------------------------------------
@@ -1037,6 +1055,18 @@ const VECTOR_BEARING_SHOW = 2.2;  // 確定後に進路矢印を出しておく�
 const VECTOR_WALL_MARGIN  = 120;  // 世界の縁からこの距離で進路を壁沿いに寝かせる
 const VECTOR_WALL_ESCAPE  = 0.3;  // 壁沿いに寝かせるとき外向きに混ぜる量（0=真横。縁に貼り付かないため）
 
+// ---- 案帳 DT-747: 引っ張って離して飛ばす（controlScheme:"sling"・蛙竜）----
+// 線は「押した所 → 離した所」のベクトルとしてだけ読む（途中の形は使わない）。跳ぶ向きはその反対（パチンコ）。
+const SLING_MIN_STROKE   = 20;    // これ未満の引きは「タップ」扱い（群れの重心から触れた所へ、その距離だけ跳ぶ）
+const SLING_PULL_FULL    = 150;   // この長さ（ワールド px）引くと最大の強さ。画面の縦持ち 390px の4割ほど
+const SLING_DIST_MIN     = 70;    // 一番弱く引いたときに跳ぶ距離 px（跳ねて進んでいた頃の1跳び約105px より短い）
+const SLING_DIST_MAX     = 320;   // 一番強く引いたときに跳ぶ距離 px（画面の縦の4割弱。遠くの街へ一気に飛び込める）
+const SLING_FLIGHT_SPEED = 460;   // 跳んでいる間の速さ px/s（いままでの滞空中の速さ 150/0.42≒357 より速い＝飛ばした感じ）
+const SLING_FLIGHT_MIN_S = 0.32;  // 近くへ跳ぶときも、これだけは宙にいる（一瞬で着くと跳んだのが見えない）
+const SLING_SIT_S        = 0.22;  // 着地してから次に跳べるまで（離すのが早すぎても着地の一撃は必ず見せる）
+const SLING_GROUND_SPEED_FRAC = 0.22;  // 地面にいる間に操縦点（着地点）へ寄る速さ（maxSpeed比）。のそのそ寄るだけ
+const SLING_GROUND_MIN_FRAC   = 0.05;  // 地面で止まっていても残す速さ（0 にすると向きを見失う。跳ねていた頃の hopGroundFrac と同じ考え）
+
 const PATH_TRACE_IDLE_HOLD = 0.3;  // 弧が伸びないまま経った時間がこれを超えたら隊列を解いて操縦点へ戻る
 // 輪を何列ぶんまで詰め込んでよいか。1=きれいな1本の輪だが群れが増えると輪が巨大化して
 // 縦持ち390pxの画面から溢れる。3 なら 80体でも半径119px＝直径238pxに収まり、
@@ -1050,8 +1080,8 @@ function simStep(dt) {
   updateSoulsActive();   // 案帳 DT-673: 迷わぬ魂（この歩で魂が飛ぶか）
   _simSpeedMult = effSpeedMult();
   hopClock += dt * _simSpeedMult;
-  if (stepEbb(dt)) tapPendingHoldCheck();   // v3.140.0（DT-417）: 退き潮で引き返している間は操縦点を来た道の上に置く（押さえたら線を描き始めるのは変えない）
-  else if (stepSpringTide(dt)) tapPendingHoldCheck();   // 案帳 DT-720: 大潮で押し流している間は操縦点を潮の道の上に置く
+  if (stepEbb(dt)) { tapPendingHoldCheck(); slingFlightT = 0; }   // v3.140.0（DT-417）: 退き潮で引き返している間は操縦点を来た道の上に置く（押さえたら線を描き始めるのは変えない）。DT-747: 蛙竜の跳躍はそこで終える（宙に浮いたまま流されない）
+  else if (stepSpringTide(dt)) { tapPendingHoldCheck(); slingFlightT = 0; }   // 案帳 DT-720: 大潮で押し流している間は操縦点を潮の道の上に置く
   else updateLeader(dt);
   // v3.29.0: 塊竜は群れの物理の代わりに玉を転がし、竜を表面に貼り付ける
   if (sp().wisp) {   // v3.36.0: 鬼火は群れの物理の代わりに灯を並べる
@@ -1093,6 +1123,8 @@ function simStep(dt) {
   // v0.37: 回り込み半径（0=無効）と跳躍サイクル。ループ外で1回だけ解決する。
   let   orbitR   = prof.orbitRadius * spreadK;   // v3.94.0: 回り込みの輪も広がりに合わせる
   const hopPer   = prof.hopPeriod;
+  const slingOn  = prof.controlScheme === "sling";   // DT-747: 蛙竜の引いて離して跳ぶ操作
+  const slingAir = slingOn && slingFlightT > 0;
   const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の斉射の足止め
   const cannonHoldMult = cannonSlowOn ? cannonHoldSpeedMult() : 1;   // DT-714 手直し: 進化前と攻城系は止まる・連砲系は低速
   const cannonSpreadOn = cannonSlowOn && cannonHoldMult === 0;   // DT-714 手直し3: 止まる間（進化前）だけ少し間隔をとる
@@ -1290,7 +1322,11 @@ function simStep(dt) {
     // 着地中は turnRate で向きを合わせ直すだけでほとんど進まない。
     // 滞空中の速さを 1/hopFlightFrac 倍にするので、平均速度は maxSpeed に一致する。
     let hopAirborne = false, hopSpeedMul = 1;
-    if (hopPer > 0) {
+    if (slingOn) {
+      // DT-747: 引いて離して跳ぶ蛙竜。跳んでいる間は群れ全員が同じ速度で弾道を飛ぶ（下で速度を差し替える）
+      hopAirborne = slingAir;
+      boidHopAir[i] = slingAir ? Math.sin((1 - slingFlightT / slingFlightDur) * Math.PI) : 0;
+    } else if (hopPer > 0) {
       const phase = ((hopClock + BOID_FLAP_PHASE[i] * HOP_PHASE_STAGGER * hopPer) % hopPer) / hopPer;
       hopAirborne = phase < prof.hopFlightFrac;
       hopSpeedMul = hopAirborne ? 1 / prof.hopFlightFrac : prof.hopGroundFrac;
@@ -1382,6 +1418,11 @@ function simStep(dt) {
     // v0.37: 跳躍の速度エンベロープは**最後に掛ける**（分離の下限より優先）。
     // ここより前に掛けると着地中も分離の下限速度でずるずる進んで「静止」に見えない。
     if (hopPer > 0) desiredSpeed *= hopSpeedMul;
+    if (slingOn && !slingAir) {
+      // DT-747: 地面ではのそのそ着地点へ寄るだけ。引いている間は跳ぶ向きへ体を向ける（向いた方へ舌も伸びる）
+      desiredSpeed = Math.max(maxSpI * SLING_GROUND_MIN_FRAC, desiredSpeed * SLING_GROUND_SPEED_FRAC);
+      if (slingAiming) desiredAngle = slingAimAngle;
+    }
     // DT-714 手直し（12/11 Shooter「全員止まって砲身が目的地を向いてから一斉射撃」）: 砲撃竜は斉射の間（旗を立ててから自分の最後の1発の後まで）止まる。
     // 下限も含めて落とす。連砲系（B）に進化した後は低速で動ける（DT-714 手直し5）。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
     if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= cannonHoldMult;
@@ -1403,8 +1444,9 @@ function simStep(dt) {
     else if (dSpd < -spdMax) dSpd = -spdMax;
     const newSpeed = curSpeed + dSpd;
 
-    const nvx = Math.cos(newAngle) * newSpeed;
-    const nvy = Math.sin(newAngle) * newSpeed;
+    let nvx = Math.cos(newAngle) * newSpeed;
+    let nvy = Math.sin(newAngle) * newSpeed;
+    if (slingAir) { nvx = slingVx; nvy = slingVy; }   // DT-747: 跳んでいる間は離したときの速度のまま（曲がれない）
     vx[i] = nvx; vy[i] = nvy;
 
     // v0.34.1: 外力（反動・ノックバック）は操舵で作った速度に**足して位置に効かせる**。
@@ -1443,6 +1485,12 @@ function simStep(dt) {
     if (ny < 10)         { ny = 10;         vy[i] = Math.abs(vy[i]) * 0.5; boidKickY[i] = 0; }
     else if (ny > WORLD_H - 10) { ny = WORLD_H - 10; vy[i] = -Math.abs(vy[i]) * 0.5; boidKickY[i] = 0; }
     px[i] = nx; py[i] = ny;
+  }
+  if (slingLandPending) {
+    // DT-747: 着地。群れの位置が決まったこの歩で、着いた所の周りを叩く（dragon-attacks.js）
+    slingLandPending = false;
+    slingSitT = SLING_SIT_S;
+    if (slingOn) slingLandingSlam(slingPower);
   }
   applySpringTideBand(dt);   // 案帳 DT-720: 大潮の帯（群れの物理の後に、帯に並んだ竜を持ち場へ寄せる）
 
@@ -1643,6 +1691,78 @@ function deflectVectorBearingAtWall() {
   }
 }
 
+/**
+ * 案帳 DT-747: 引っ張って離して飛ばす（蛙竜）。
+ *  引いている間 … 跳ばない。押した所→今の指の反対向きへ、引いた長さに応じた距離を予告する（群れはその向きへ体を向ける）
+ *  離した瞬間   … 群れの重心から予告どおりに群れごと跳ぶ。跳んでいる間は曲がれない。着地した歩で周りを叩く（slingLandingSlam）
+ *  タップ       … 群れの重心から触れた所へ、その距離だけ跳ぶ（タップを死に入力にしない。矢印操作と同じ考え）
+ * 操縦点は着地点に置いたまま動かさない＝地面では群れがそこへのそのそ寄って止まる。
+ */
+function updateLeaderSling(dt) {
+  if (slingSitT > 0) slingSitT = Math.max(0, slingSitT - dt);
+  if (slingFlightT > 0) {
+    slingFlightT = Math.max(0, slingFlightT - dt);
+    leader.x += slingVx * dt;
+    leader.y += slingVy * dt;
+    if (slingFlightT === 0) { slingLandPending = true; leader.vx = 0; leader.vy = 0; }
+  }
+
+  if (isDrawing && pathLen > 0) {
+    const a = pathGet(0), b = pathGet(pathLen - 1);
+    const dx = a.x - b.x, dy = a.y - b.y;   // 引いた向きの反対へ跳ぶ
+    const pull = Math.hypot(dx, dy);
+    slingAiming = true;
+    if (pull >= SLING_MIN_STROKE) {
+      slingAimAngle = Math.atan2(dy, dx);
+      slingAimPower = Math.min(1, pull / SLING_PULL_FULL);
+    } else {
+      slingAimAtPoint(b.x, b.y);
+    }
+  } else if (slingAiming) {
+    // 離した＝跳ぶ。跳んでいる最中・着地の直後なら、跳べるようになった歩で跳ぶ
+    slingAiming = false;
+    slingQueued = true;
+    slingQueuedAngle = slingAimAngle;
+    slingQueuedPower = slingAimPower;
+    pathClear();
+  }
+
+  if (slingQueued && slingFlightT === 0 && slingSitT === 0 && !slingLandPending) {
+    slingQueued = false;
+    slingLaunch(slingQueuedAngle, slingQueuedPower);
+  }
+  leader.x = Math.max(0, Math.min(WORLD_W, leader.x));
+  leader.y = Math.max(0, Math.min(WORLD_H, leader.y));
+}
+
+/** 跳ぶ距離（強さ 0..1 から） */
+function slingDistance(power) { return SLING_DIST_MIN + (SLING_DIST_MAX - SLING_DIST_MIN) * power; }
+
+/** 群れの重心から世界の点 (wx, wy) へ跳ぶように狙う（タップ・オートプレイ・計測の道具が使う） */
+function slingAimAtPoint(wx, wy) {
+  const c = calcFriendlyCentroid();
+  const tx = wx - c.x, ty = wy - c.y;
+  if (tx * tx + ty * ty > 1) slingAimAngle = Math.atan2(ty, tx);
+  const d = Math.hypot(tx, ty);
+  slingAimPower = Math.max(0, Math.min(1, (d - SLING_DIST_MIN) / (SLING_DIST_MAX - SLING_DIST_MIN)));
+}
+
+function slingLaunch(angle, power) {
+  const c = calcFriendlyCentroid();
+  const dist = slingDistance(power);
+  const speed = SLING_FLIGHT_SPEED * _simSpeedMult;
+  const dur = Math.max(SLING_FLIGHT_MIN_S, dist / speed);
+  slingVx = Math.cos(angle) * dist / dur;
+  slingVy = Math.sin(angle) * dist / dur;
+  slingFlightT = dur;
+  slingFlightDur = dur;
+  slingPower = power;
+  // 操縦点は重心から一緒に跳ぶ（着いた所が次の寄り先）
+  leader.x = c.x; leader.y = c.y;
+  leader.vx = slingVx; leader.vy = slingVy;
+  hapticPulse(12);
+}
+
 function updateLeaderVector(dt, speed) {
   if (vectorCommitFx  > 0) vectorCommitFx  = Math.max(0, vectorCommitFx - dt);
   if (vectorShowTimer > 0) vectorShowTimer = Math.max(0, vectorShowTimer - dt);
@@ -1713,6 +1833,10 @@ function updateLeader(dt) {
   // 線を軌跡ではなく**向きの指定**として読む。指を離した瞬間に進路が確定する。
   if (prof.controlScheme === "vector") {
     updateLeaderVector(dt, speed);
+    return;
+  }
+  if (prof.controlScheme === "sling") {   // DT-747: 蛙竜の引いて離して跳ぶ操作
+    updateLeaderSling(dt);
     return;
   }
 

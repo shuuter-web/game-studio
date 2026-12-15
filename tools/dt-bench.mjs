@@ -61,6 +61,8 @@ const DART_EVERY_S = 4;
 // hold：指を置いている秒数と、次の線までの間隔
 const HOLD_S = 2.5;
 const HOLD_EVERY_S = 4;
+// 案帳 DT-747: 引っ張って離して跳ぶ竜種（蛙竜）を跳ばし直す間隔（跳んで着いて0.22秒座ってから、人が引き直して離すまで）
+const SLING_BENCH_EVERY_S = 1.2;
 // 倒れた建物を建て直すまでの秒数
 const REBUILD_S = Number(argValue("rebuild", "10"));
 const STROKE_STEP_PX = 24;
@@ -147,7 +149,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
       return { town: best.key, buildings: keep.size, spread: Math.round(spread), alive: countAliveBoids() };
     }, { species, special, dir, FLOCK, TOWN_MIN_BUILDINGS, TOWN_MAX_BUILDINGS, BRANCH, setupExpr });
 
-    const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S }) => {
+    const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, pattern, SLING_BENCH_EVERY_S, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S }) => {
       const B = window.__bench;
       if (B.strokeT === undefined) { B.strokeT = 0; B.total = 0; B.capped = 0; B.special = 0; B.kills = 0; B.aliveSum = 0; B.steps = 0; }
       const stroke = (pts) => {
@@ -160,6 +162,9 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
         for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
         if (pattern === "hold") B.releaseT = HOLD_S;   // 離すのは HOLD_S 秒後（下の歩のループ）
         else inputEnd();
+        // 案帳 DT-747: 引っ張って離して跳ぶ竜種（蛙竜）は線の形を使わず、引いた反対へ跳ぶ。どの線でも街の中心へ跳ぶように狙い、
+        // 人が着地のたびに引き直す速さ（SLING_BENCH_EVERY_S）で跳び続ける（線の種類による差は出ない）
+        if (mv().controlScheme === "sling") { slingAimAtPoint(B.cx, B.cy); slingAiming = true; B.strokeT = SLING_BENCH_EVERY_S; }
       };
       const drawNext = () => {
         const c = calcFriendlyCentroid();
@@ -219,7 +224,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
         if (measuring) { B.total += dealt; B.capped += capped; B.special += special; B.kills += kills; B.aliveSum += countAliveBoids(); B.steps++; }
       }
       return { total: B.total, capped: B.capped, special: B.special, kills: B.kills, alive: B.steps ? B.aliveSum / B.steps : 0, state: gameState };
-    }, { seconds, measuring, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S });
+    }, { seconds, measuring, pattern, SLING_BENCH_EVERY_S, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S });
 
     await run(WARMUP_S, false);
     // 長い evaluate は止まって見えるので 10 秒ずつ回す

@@ -54,6 +54,7 @@ const AUTO_BOSS_TOWN_GAP      = 600;   // 首都からこの距離より内の�
 const AUTO_BOSS_AVOID_R      = 1400;   // 首都を狙わないうちは、首都からこの距離の建物も狙わない
 const AUTO_STRONG_PENALTY    = 2600;   // 強い町の建物の点に足す距離（後回し）
 const AUTO_BOSS_AREA_PENALTY = 5000;   // 首都のそばの建物の点に足す距離
+const AUTO_SLING_STROKE_S    = 1.1;    // 案帳 DT-747: 引いて離して跳ぶ蛙竜は、跳んで着地するたびに引き直す（線を引き直す間隔のままだと3〜4秒に1跳びしかしない）
 const AUTO_RETREAT_STROKE_S  = 1.4;    // 退いている間は線を引き直す間隔を短くする
 const AUTO_BIG_AVOID_FLOCK   = 50;     // 群れがこれより小さいうちは、大きい動く敵（マンモス等）から離れる
 const AUTO_RAMPART_FLOCK     = 12;     // 群れがこれより小さいうちは、前哨堡（扇で撃つ砲台）のそばの建物を後回しにする
@@ -730,6 +731,12 @@ function autoplayStroke() {
   if (mv().controlScheme === "vector") {
     const gx = (t ? t.wx : plan.x) - c.x, gy = (t ? t.wy : plan.y) - c.y;
     if (gx * gx + gy * gy > 1) { vectorAimAngle = Math.atan2(gy, gx); vectorAiming = true; }
+  }
+  // 案帳 DT-747: 引っ張って離して跳ぶ竜種（蛙竜）は、線の形ではなく狙う所へ跳ぶ（引いた反対へ跳ぶので、群れから狙う所へ引いた線のままだと逆へ跳ぶ）
+  if (mv().controlScheme === "sling") {
+    slingAimAtPoint(t ? t.wx : plan.x, t ? t.wy : plan.y);
+    slingAiming = true;
+    autoplay.strokeWait = Math.min(autoplay.strokeWait, AUTO_SLING_STROKE_S);   // 人と同じく、着地するたびに引き直して跳び続ける
   }
   if (t && flockWeapon === "shell" && autoRandom() < AUTO_CANNON_FLAG_CHANCE) cannonPlantFlag(t.wx, t.wy);
 }

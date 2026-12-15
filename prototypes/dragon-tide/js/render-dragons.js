@@ -961,6 +961,45 @@ function drawVectorAim() {
   ctx.globalAlpha = 1;
 }
 
+/**
+ * 案帳 DT-747: 蛙竜の「引っ張って離して飛ばす」の予告。ワールド座標で、群れの重心から着地点まで山なりの点線と、
+ * 着地点に叩く円を出す（引いた線そのものは白の点線の軌跡で見えている。その反対へ跳ぶのをここで見せる）。
+ */
+const SLING_AIM_COLOR   = "#d8ff9a";
+const SLING_AIM_ARC_K   = 0.22;   // 山なりの高さ＝跳ぶ距離×これ（真上から見たときに跳ぶのが分かる程度の膨らみ）
+const SLING_AIM_SEGS    = 18;
+function drawSlingAim() {
+  if (mv().controlScheme !== "sling" || !slingAiming) return;
+  const c = calcFriendlyCentroid();
+  const dist = slingDistance(slingAimPower);
+  const ux = Math.cos(slingAimAngle), uy = Math.sin(slingAimAngle);
+  const ex = c.x + ux * dist, ey = c.y + uy * dist;
+  // 山なりは画面の上（-y）へ膨らませる（横から見た放物線を真上から見た絵に寄せる）
+  const lift = dist * SLING_AIM_ARC_K;
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = SLING_AIM_COLOR;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.setLineDash([6, 7]);
+  ctx.beginPath();
+  for (let k = 0; k <= SLING_AIM_SEGS; k++) {
+    const t = k / SLING_AIM_SEGS;
+    const x = c.x + ux * dist * t, y = c.y + uy * dist * t - Math.sin(t * Math.PI) * lift;
+    if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const r = SLING_SLAM_RADIUS * effWeaponRangeMult("tongue");
+  ctx.globalAlpha = 0.35 + 0.45 * slingAimPower;
+  ctx.lineWidth = 2 + 2 * slingAimPower;
+  ctx.beginPath();
+  ctx.arc(ex, ey, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
 function drawTouchRing() {
   if (!touchRing.active) return;
   ctx.strokeStyle = "rgba(200, 230, 255, 0.30)";

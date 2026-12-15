@@ -574,6 +574,35 @@ function updateTongueAttacks(dt) {
   }
 }
 
+// ---- 案帳 DT-747: 蛙竜の着地の一撃（引いて離して跳び、着いた所の周りを叩く）----
+// 当たり方はガーゴイルの落下叩きつけと同じ「自分の周りの円を叩いて押し退ける」（傷＋衝撃）。違うのは、勝手に一定の間隔で叩くのではなく、
+// 跳んで着地したときだけ叩くこと。強く引いて遠くへ跳んだほど強い（弱く引いた一跳びは半分）。舌撃（正面の線）はそのまま残る
+const SLING_SLAM_RADIUS     = 46;    // 叩く円の半径 px（落下叩きつけ56より狭い。群れごと着地するので円が重なり合う）
+const SLING_SLAM_DAMAGE     = 26;    // 一番強く跳んだときの傷（舌撃24と同じくらい。跳ぶ間隔は舌撃の0.7秒より長い）
+const SLING_SLAM_IMPACT     = 120;   // 押し退ける強さ（落下叩きつけと同じ）
+const SLING_SLAM_POWER_MIN  = 0.5;   // 一番弱く跳んだときの傷・押しの倍率
+const SLING_SLAM_FX_MAX     = 14;    // 一度の着地で出す衝撃の輪の上限（群れが大きいと輪だらけになって重い）
+const SLING_SLAM_COLOR      = "#b8f070";
+function slingLandingSlam(power) {
+  if (gameState !== "playing" || shellOn) return;   // 籠る殻の間は攻撃しない（ほかの攻撃と同じ）
+  const k = SLING_SLAM_POWER_MIN + (1 - SLING_SLAM_POWER_MIN) * power;
+  const radius = SLING_SLAM_RADIUS * effWeaponRangeMult("tongue");
+  const hit = { direct: SLING_SLAM_DAMAGE * effWeaponDmgMult("tongue") * k, impact: SLING_SLAM_IMPACT * k };
+  const targets = attackTargets();
+  let fx = 0;
+  for (let i = 0; i < N; i++) {
+    if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も叩く（当たりは弱い）。押されている間は攻撃しない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は体当たり一本（ほかの主攻撃と同じ）
+    const n = hitInRadius(px[i], py[i], radius, hit, targets);
+    // 輪は、何かに当たった竜と、空振りでも数匹ぶんだけ出す（着地したのが見えるように）
+    if ((n > 0 || fx < SLING_SLAM_FX_MAX / 2) && fx < SLING_SLAM_FX_MAX) {
+      shockwaveFxList.push({ x: px[i], y: py[i], maxR: radius, life: SHOCKWAVE_FX_DURATION, color: SLING_SLAM_COLOR });
+      fx++;
+    }
+    if (n > 0) { spawnCollisionParticles(px[i], py[i]); applyFireKick(i, Math.atan2(vy[i], vx[i])); }
+  }
+}
+
 // ---- v3.9.11: 甲羅弾（亀竜）: とても遅い大きな弾を、高い連射で撃つ（Shooter指示）----
 // v3.8.0 の震波（周りが周期的に爆ぜる）は爆竜と中身が被っていたので差し替えた。
 // 1発で1つの相手にだけ当たり（単体）、当たった相手を**押す**（衝撃つき）。

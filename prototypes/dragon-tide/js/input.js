@@ -131,6 +131,7 @@ function resetLeader() {
   vectorAiming    = false;
   vectorCommitFx  = 0;
   vectorShowTimer = 0;
+  resetSling();   // DT-747: 蛙竜の引いて離して跳ぶ操作
 }
 
 // -----------------------------------------------------------------

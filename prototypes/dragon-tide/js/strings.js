@@ -1106,7 +1106,7 @@ const SPECIES_DESC_EN = {
     comet:    "Traces your line while scattering stardust. Constant speed with no loss on turns. Leaves a long tail.",
     bomber:   "Charges in the traced direction; a wide area explodes behind it. Cannot turn or stop.",
     wayward:  "Fires homing lasers backward that arc around onto their targets. Steered by your line, but it never turns quite where you want.",
-    frog:     "Lashes its tongue straight ahead. Hops forward and cannot turn mid-air. Stops when you lift your finger.",
+    frog:     "Pull back and let go: the flock leaps the other way and slams where it lands. Cannot turn mid-air. Also lashes its tongue straight ahead.",
     shark:    "Never stops swimming. Builds a charging bite faster than any other species.",
     tortoise: "Very slow and heavy. Fires big, slow shell shots nonstop that push foes back.",
     thunder:  "Calls lightning on nearby foes, which jumps on to the next foe.",

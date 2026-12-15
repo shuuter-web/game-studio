@@ -529,7 +529,8 @@ const SPECIES_CATEGORIES = {
   ufo: ["shot", "impact"],                          // 突進あり
   tortoise: ["shot", "impact"], wyvern: ["shot", "impact"],   // 甲羅弾で押す／火炎弾＋体で押す
   crimson: ["direct", "impact"], shark: ["direct", "impact"],   // 突進あり
-  falcon: ["direct"], hornet: ["direct"], frog: ["direct"], magnet: ["direct"],
+  falcon: ["direct"], hornet: ["direct"], magnet: ["direct"],
+  frog: ["impact", "direct"],                       // DT-747: 跳んで着地の一撃（衝撃）が主・舌撃（爪牙）が2つ目
   gargoyle: ["impact"], ball: ["impact"],           // 落下叩きつけ・押し潰し
   flail: ["impact", "direct"],                      // 鉄球で砕く
   bomber: ["blast"], cannon: ["blast"], rifle: ["blast"], whale: ["blast"], mole: ["blast"],

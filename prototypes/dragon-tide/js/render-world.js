@@ -190,6 +190,7 @@ function render(now) {
   // これでドラゴンが実際に追う経路と一致し、地面に固定されたまま流れる。
   drawTrail(now);
   drawVectorAim();           // v0.38: 爆竜の進路矢印（ワールド座標）
+  drawSlingAim();            // 案帳 DT-747: 蛙竜の跳ぶ先の予告（ワールド座標）
   drawFlockMetricsWorld();   // v0.86: 群れの重心・速度矢印・広がりの楼円（デバッグ）
   if (!autoplayHidesUi()) drawDamageNumbers();       // v3.121.0: オートプレイは出さない。 v0.99: 敵に入ったダメージの数字（一番上）
 

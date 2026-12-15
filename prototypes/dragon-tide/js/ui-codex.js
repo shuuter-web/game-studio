@@ -1631,6 +1631,7 @@ function codexDragonMoveLabel(def) {
   else if (mv.minSpeed === 0) extra.push("止まれる");
   if (mv.hopPeriod > 0) extra.push("跳ねて進む");
   if (mv.controlScheme === "vector") extra.push("矢印で操る");
+  if (mv.controlScheme === "sling") extra.push("引っ張って離して跳ぶ");   // DT-747
   return `最高速 ${mv.maxSpeed} ／ ${turn}` + (extra.length ? " ／ " + extra.join("・") : "");
 }
 
@@ -1675,8 +1676,10 @@ function codexDragonMainAttackRaw(def) {
       return { power: { label, blast: BOMB_DAMAGE },
                stat: `半径 ${BOMB_RADIUS}px ／ 落として${BOMB_FUSE}秒後に炸裂 ／ ${BOMB_INTERVAL}秒ごと` };
     case "tongue":
-      return { power: { label, direct: TONGUE_DAMAGE },
-               stat: `正面まっすぐ ${TONGUE_RANGE}px ／ ${TONGUE_INTERVAL}秒ごと（跳躍1回に1度）` };
+      // DT-747: 蛙竜は引いて離して跳び、着地で叩く（衝撃）が主。舌撃は正面の線で残る
+      return { power: { label: "着地の一撃（一番強く跳んだとき）", direct: SLING_SLAM_DAMAGE, impact: SLING_SLAM_IMPACT },
+               stat: `引っ張って離すと反対へ ${SLING_DIST_MIN}〜${SLING_DIST_MAX}px 跳び、着いた所の半径${SLING_SLAM_RADIUS}pxを叩く（弱く引くと威力${Math.round(SLING_SLAM_POWER_MIN * 100)}%） ／ ` +
+                     `${label}：正面まっすぐ ${TONGUE_RANGE}px・威力${TONGUE_DAMAGE}・${TONGUE_INTERVAL}秒ごと` };
     // v3.8.0
     case "shell":      // v3.104.0（DT-174）
       return { power: { label: label + "（機銃の1発）", blast: CANNON_GUN_DAMAGE },
