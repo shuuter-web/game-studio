@@ -23,6 +23,7 @@ function drawCountrysideOnLayer(bctx, bounds) {
   // 畑：作物の色＋畝の筋＋畦の線。生け垣は長い辺の外側に濃い緑の粒を並べる
   for (const f of countrysideFields) {
     if (!layerBoundsHitCircle(bounds, f.x, f.y, Math.hypot(f.w, f.h) * 0.5 + 8)) continue;
+    if (swordWayOverlaps(f.x, f.y, Math.hypot(f.w, f.h) * 0.5)) continue;   // DT-751: 剣の道の国は太い道に畑を重ねない
     const hw = f.w / 2, hh = f.h / 2;
     bctx.save();
     bctx.translate(f.x, f.y);
@@ -647,23 +648,40 @@ function drawInterTownRoadsOnLayer(bctx) {
     const cx = midX + (-dy / len) * bulge;
     const cy = midY + (dx / len) * bulge;
 
-    // 広い土の道
-    bctx.globalAlpha = 0.50;
-    bctx.strokeStyle = roadBase;
-    bctx.lineWidth = 26;
-    bctx.beginPath();
-    bctx.moveTo(a.x, a.y);
-    bctx.quadraticCurveTo(cx, cy, b.x, b.y);
-    bctx.stroke();
-
-    // 中央の轍（明るい擦れ）
-    bctx.globalAlpha = 0.30;
-    bctx.strokeStyle = roadWorn;
-    bctx.lineWidth = 9;
-    bctx.beginPath();
-    bctx.moveTo(a.x, a.y);
-    bctx.quadraticCurveTo(cx, cy, b.x, b.y);
-    bctx.stroke();
+    // 広い土の道（0.50）と中央の轍（0.30）
+    const layers = [[0.50, roadBase, 26], [0.30, roadWorn, 9]];
+    if (worldShape === SHAPE_SWORD) {
+      // DT-750: 剣の道の国は、太い道（参道）に重なる区間を描かない（曲線を刻んで、参道の外の区間だけ引く）
+      const steps = Math.max(8, Math.ceil(len / 20));
+      const runs = [];
+      let run = null;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps, u = 1 - t;
+        const x = u * u * a.x + 2 * u * t * cx + t * t * b.x, y = u * u * a.y + 2 * u * t * cy + t * t * b.y;
+        if (swordWayOverlaps(x, y, 13)) { run = null; continue; }
+        if (!run) { run = []; runs.push(run); }
+        run.push({ x, y });
+      }
+      for (const [alpha, color, width] of layers) {
+        bctx.globalAlpha = alpha; bctx.strokeStyle = color; bctx.lineWidth = width;
+        for (const r of runs) {
+          if (r.length < 2) continue;
+          bctx.beginPath(); bctx.moveTo(r[0].x, r[0].y);
+          for (let k = 1; k < r.length; k++) bctx.lineTo(r[k].x, r[k].y);
+          bctx.stroke();
+        }
+      }
+      continue;
+    }
+    for (const [alpha, color, width] of layers) {
+      bctx.globalAlpha = alpha;
+      bctx.strokeStyle = color;
+      bctx.lineWidth = width;
+      bctx.beginPath();
+      bctx.moveTo(a.x, a.y);
+      bctx.quadraticCurveTo(cx, cy, b.x, b.y);
+      bctx.stroke();
+    }
   }
   bctx.restore();
 }
@@ -746,7 +764,10 @@ function drawTownBasesOnLayer(bctx, bounds) {
 
     // v0.10: 畑 — 縞模様の耕作地＋柵。「人が住み、耕している土地」の記号
     // v0.16: 区画ごとの作付けトーン（tone）で耕地・青作物・実りを混ぜる
-    for (const f of fields) drawFieldPlot(bctx, f);   // v3.68.0: 畑1区画の絵は小集落の畑（DT-490）と共通にした
+    for (const f of fields) {
+      if (swordWayOverlaps(f.x, f.y, Math.hypot(f.w, f.h) * 0.5)) continue;   // DT-751: 剣の道の国は太い道に畑を重ねない
+      drawFieldPlot(bctx, f);
+    }   // v3.68.0: 畑1区画の絵は小集落の畑（DT-490）と共通にした
 
     // v0.16: 静的装飾 — 井戸・干し草（人の営みの記号）
     for (const d of decor) {

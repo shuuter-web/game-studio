@@ -10,6 +10,13 @@ const SWORD_PATH_WIDTH      = 120;         // 参道の幅（px）
 const SWORD_PATH_COLOR      = "rgba(214,202,160,0.42)";
 const SWORD_PATH_EDGE       = "rgba(120,110,80,0.35)";
 
+/** 点（半径 r の物）が太い道（参道）に掛かるか。剣の道の国以外は常に false（DT-750・DT-751: 細い道・畑を参道に重ねない） */
+function swordWayOverlaps(x, y, r) {
+  if (worldShape !== SHAPE_SWORD || swordPath.length < 2) return false;
+  const reach = SWORD_PATH_WIDTH / 2 + 9 + r;   // 縁の帯（+18 の半分）まで含める
+  return swordPathDist2(x, y) < reach * reach;
+}
+
 /** 地面のタイルに竹林の帯と参道を焼く */
 function drawSwordwayOnLayer(bctx, bounds) {
   if (worldShape !== SHAPE_SWORD || swordPath.length < 2) return;
