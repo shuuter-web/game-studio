@@ -86,7 +86,7 @@ function installRecorder() {
       if (t() - prev.startT < 1000) rec.stages.pop();
       else rec.closeStage("switched");
     }
-    rec.stage = { ...stageInfo(), startT: t(), tierUpT: [], capitalT: null, endT: null, end: null, wipes: 0,
+    rec.stage = { ...stageInfo(), startT: t(), tierUpT: [], stepT: [], capitalT: null, endT: null, end: null, wipes: 0,
                   startFlock: flock(), startLevel: playerLevel, buildingsAtStart: aliveBuildings(),
                   lastProgressT: t(), lastBuildings: aliveBuildings() };
     rec.stages.push(rec.stage);
@@ -103,6 +103,12 @@ function installRecorder() {
     const before = powerTier; const r = orig.apply(self, a);
     if (powerTier !== before && rec.stage) rec.stage.tierUpT.push({ t: t(), tier: powerTier + 1 });
     return r;
+  });
+  // 案帳 DT-759: 経験値の段がたまった時刻（step は何段目か・levelUp はそれがレベルアップ＝竜の進化だったか）。古い版（--file）で LEVELUP_AT_STEPS が無ければ levelUp は null
+  wrap("queueLevelUp", (orig, self, a) => {
+    if (rec.stage) rec.stage.stepT.push({ t: t(), step: stageCardLevel,
+      levelUp: typeof LEVELUP_AT_STEPS !== "undefined" ? LEVELUP_AT_STEPS.includes(stageCardLevel) : null });
+    return orig.apply(self, a);
   });
   wrap("onCapitalFallen", (orig, self, a) => {
     if (rec.stage) { rec.stage.capitalT = t(); rec.closeStage("capital"); }
