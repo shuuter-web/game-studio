@@ -425,7 +425,7 @@ function autoplayBestCard(defs) {
 
 /** v3.298.0（案帳 DT-690）: 壊すと卵を落とす建物か（卵持ちの建物・穀倉・まだ開けていない竜檻。towns.js の落とす条件と同じ） */
 function autoplayEggHolder(b) {
-  return b.isEggBearer || b._townRole === "granary" || (b._townRole === "dragonCage" && !b._cageOpened);
+  return b.isEggBearer || b._heroEgg || b._townRole === "granary" || (b._townRole === "dragonCage" && !b._cageOpened);
 }
 
 /** v3.315.0（案帳 DT-696）: 小集落（開始地点のまわりの極小集落・地図に散らばる小集落）の建物か */

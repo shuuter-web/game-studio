@@ -1394,7 +1394,7 @@ function codexIntentHtml() {
     const need = STAGE_CARD_XP_BASE * Math.pow(STAGE_CARD_XP_GROWTH, k) * early;
     sum += need;
     const lvAt = LEVELUP_AT_STEPS.indexOf(k + 1);
-    xpRows.push([`${k + 1}段目`, fmt(need), fmt(sum), lvAt >= 0 ? `レベルアップ（竜の進化の${lvAt === 0 ? "分岐" : "型"}）` : "竜傑の三択"]);
+    xpRows.push([`${k + 1}段目`, fmt(need), fmt(sum), lvAt >= 0 ? `レベルアップ（竜の進化の${lvAt === 0 ? "分岐" : "型"}）` : "警戒度の数だけ（竜傑は竜傑の卵から・DT-758）"]);
   }
   html += box("経験値の段に要る経験値（ステージ1）",
     `元 ${STAGE_CARD_XP_BASE} × ${STAGE_CARD_XP_GROWTH}^段。最初の${STAGE_CARD_EARLY_CARDS}段は軽くする（1段目は×${STAGE_CARD_EARLY_MULT}）。ステージが1つ進むごとに×(1+${STAGE_CARD_XP_STAGE}×ステージ)。` +
@@ -2314,7 +2314,7 @@ function codexCardHtml() {
     // 案帳 DT-757・DT-759: レベルアップは竜の進化だけ（1ステージ2回）。進化はステージごとに戻る
     `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに${LEVELUP_AT_STEPS.length}回で、<b>竜の進化</b>だけを選ぶ（1回目は分岐、2回目は型）。` +
       `竜の進化はそのステージの中だけの強化で、次のステージの始めに基本の竜種へ戻り、分岐から選び直す。` +
-      `経験値の段（1ステージ約${STAGE_CARD_EXPECTED}段）のうち、レベルアップでない段では<b>竜傑</b>の三択（加える・進化・合成）が出る（選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。竜傑の進化・合成はランのあいだ残る。` +
+      `<b>竜傑</b>はレベルアップでは加わらず、街の建物に置かれた<b>竜傑の卵</b>から加わる（DT-758）。竜傑の卵はどのステージも${HERO_EGGS_PER_STAGE}個で、開始地点に近い街に${HERO_EGGS_EARLY_TOWNS}個・ほかはランダムな街にある。建物を壊すと卵が出て、拾うと竜傑の三択（加える・進化・合成。選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。取り逃した卵は、ステージクリアの結果の後に残った数だけ三択が出る。竜傑の進化・合成はランのあいだ残る。` +
       `ステージをクリアするたびに<b>王なる卵</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
     { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },

@@ -184,7 +184,7 @@ function applyFallenBits(packed) {
     const s = settlements[i];
     if (!fallenBitsCounts(s, withWalls)) continue;
     const on = (bin.charCodeAt(byteIdx) >> bit) & 1;
-    if (on) { s.fallen = true; s.hp = 0; applied++; }
+    if (on) { s.fallen = true; s.hp = 0; s._heroEgg = false; applied++; }   // 案帳 DT-758: 壊していた竜傑の卵の建物は、建て直っても卵を落とさない
     bit++;
     if (bit === 8) { bit = 0; byteIdx++; }
   }

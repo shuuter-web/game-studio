@@ -1804,6 +1804,10 @@ function generateStageLayout(stageIndex) {
     }
   }
 
+  // 案帳 DT-758: 竜傑の卵を置く街の建物（卵持ちを決めた後。卵持ちとは重ねない）
+  if (result.length > 0) assignHeroEggs(result, townCenters);
+  mapFingerprintMark("傑", result.filter(b => b._heroEgg));
+
   // --- (3) ボスと首都建物を配列に追加 ---
   result.push(boss);
   for (const b of capitalBuildings) result.push(b);
@@ -2047,7 +2051,7 @@ function generateStageLayout(stageIndex) {
     const fwCandidates = [];
     for (let i = 0; i < result.length; i++) {
       const b = result[i];
-      if (b.isBoss || b._isWall || b._isCapital || b.isEggBearer || b._townRole === "dragonCage") continue;
+      if (b.isBoss || b._isWall || b._isCapital || b.isEggBearer || b._heroEgg || b._townRole === "dragonCage") continue;   // DT-758: 竜傑の卵の建物も外す
       fwCandidates.push(i);
     }
     const fwCount = 1 + Math.floor(stageIndex / 3);   // stage1-3=1, 4-6=2, 7-8=3

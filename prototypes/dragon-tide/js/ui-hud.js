@@ -179,8 +179,10 @@ function updateHUD() {
   updateHUDEggs();
 }
 
+const hudHeroEggs  = document.getElementById("h-hero-eggs");   // 案帳 DT-758
 function updateHUDEggs() {
   hudEggs.textContent = totalEggCount;
+  hudHeroEggs.textContent = STRINGS.hudHeroEggs(heroEggsTaken, HERO_EGGS_PER_STAGE);   // 案帳 DT-758: 拾った竜傑の卵
 }
 
 function updateHUDStage() {

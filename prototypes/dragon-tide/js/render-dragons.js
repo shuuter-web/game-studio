@@ -871,10 +871,56 @@ function drawBoids() {
   }
 }
 
-function drawEggs() {
+// 案帳 DT-758: 竜傑の卵の見た目（最初の版）。ふつうの卵（金の丸・半径5）と見分けられるよう、竜傑のカードの紫（#c890ff）で
+// 縦長の卵の形にし、外に脈打つ輪を付ける。建物の上の目印（drawHeroEggMarkers）と落ちた卵で同じ絵を使う
+const HERO_EGG_DRAW = {
+  rx: 6, ry: 8,                 // 卵の横・縦の半径（ワールド px）
+  ringR: 13, ringW: 1.6,        // 脈打つ輪の半径と太さ
+  pulseS: 1.0,                  // 脈の周期（秒）
+  fill: "#b47cf0", rim: "#ead8ff", glow: "#c890ff", shine: "rgba(255,255,255,0.85)",
+  markerMinPx: 7,               // 建物の上の目印の、画面の上での最小の縦の半径（px。引いた画面でも見える）
+};
+/** 竜傑の卵を1つ描く。scale＝HERO_EGG_DRAW の大きさの何倍か。now はミリ秒（脈の位相） */
+function drawHeroEggShape(x, y, scale, now) {
+  const D = HERO_EGG_DRAW;
+  const pulse = 0.5 + 0.5 * Math.sin(now * 0.001 * Math.PI * 2 / D.pulseS);
+  ctx.globalAlpha = 0.25 + 0.35 * pulse;
+  ctx.strokeStyle = D.glow;
+  ctx.lineWidth = D.ringW * scale;
+  ctx.beginPath();
+  ctx.arc(x, y, D.ringR * scale * (0.85 + 0.25 * pulse), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.globalAlpha = 0.95;
+  ctx.fillStyle = D.fill;
+  ctx.strokeStyle = D.rim;
+  ctx.lineWidth = 1.2 * scale;
+  ctx.beginPath();
+  ctx.ellipse(x, y, D.rx * scale, D.ry * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = D.shine;
+  ctx.beginPath();
+  ctx.ellipse(x - D.rx * 0.35 * scale, y - D.ry * 0.4 * scale, D.rx * 0.28 * scale, D.ry * 0.22 * scale, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+/** 竜傑の卵の建物の上の目印（立っている間だけ。壊れると落ちた卵になる） */
+function drawHeroEggMarkers(now) {
+  const bounds = getViewBoundsWorld(60);
+  const scale = Math.max(1, HERO_EGG_DRAW.markerMinPx / cam.scale / HERO_EGG_DRAW.ry);
+  ctx.save();
+  for (const st of frameMarked.heroEggs) {
+    if (st.wx < bounds.minX || st.wx > bounds.maxX || st.wy < bounds.minY || st.wy > bounds.maxY) continue;
+    drawHeroEggShape(st.wx, st.wy, scale, now);
+  }
+  ctx.restore();
+}
+
+function drawEggs(now) {
   ctx.save();
   for (let e = 0; e < MAX_EGGS; e++) {
     if (!eggActive[e]) continue;
+    if (eggHero[e]) { drawHeroEggShape(eggWx[e], eggWy[e], 1, now); continue; }   // 案帳 DT-758
     // 案帳 DT-710: 親竜の呼び声で転がる卵の揺れ・点線はやめた（演出なしで寄ってくるだけ）
     ctx.fillStyle = "rgba(255, 200, 40, 0.90)";
     ctx.strokeStyle = "rgba(255, 240, 120, 0.60)";

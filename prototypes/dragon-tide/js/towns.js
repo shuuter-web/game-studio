@@ -454,6 +454,8 @@ function settlementFall(settlementIndex) {
   }
 
 
+  if (settlement._heroEgg) dropHeroEgg(settlement);   // 案帳 DT-758: 竜傑の卵
+
   // v0.78: 役割を持つ建物。穀倉は卵をまとめて吐き、鐘楼は町の加速を解く。
   if (settlement._townRole === "granary") {
     for (let k = 0; k < GRANARY_EGG_COUNT; k++) {

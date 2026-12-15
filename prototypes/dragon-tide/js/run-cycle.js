@@ -149,6 +149,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   applyValhallaBossRush();                 // v3.274.0（DT-642 6回目）: ヴァルハラのボスラッシュ（ヴァルハラの外では何もしない）
   updateStageCardTotal();                  // 警戒度の必要数（案帳 DT-717: 竜玉の町を無くし、経験値のレベルアップだけで数える）
   reapplyPermanentCards();                 // v3.65.0: 巨竜化・特殊個体の分身を新しいステージの群れに作り直す
+  grantOwedHeroEggsAtStageStart();         // 案帳 DT-758: つづきからで選び残した、前のステージの取り逃しの竜傑の卵
   stageStartTime = performance.now();
   gfxResetTiltCut();   // 案帳 DT-731: 前のステージで切ったジオラマのぼかしを、ステージの始まりで付け直す
   runMaxFlock = Math.max(runMaxFlock, countFlockNow());   // DT-622: 上限超えの竜も数える
@@ -201,6 +202,7 @@ function triggerStageCleared() {
   regionChoices = [];
   worldMapPending = true;
   stageClearArtifactPending = true;   // DT-742 手直し: アーティファクトを選ぶまでは「選んでいない」で保存する
+  settleHeroEggsAtStageClear();   // 案帳 DT-758: 取り逃した竜傑の卵の数（結果の後に三択を出す）
   void railwayJustOpened;
   snapshotRunSave();
   dismissLevelUpCards();
@@ -219,6 +221,9 @@ function triggerStageCleared() {
     `${STRINGS.statStageTime}: <span class="stat-value">${formatRunTime(stageTimeMs)}</span><br>` +
     `${STRINGS.statFlockNow}: <span class="stat-value">${countFlockNow()}</span><br>` +   // DT-622: HUD と同じ数（v3.281.0 DT-640: 「最大」ではないので見出しも合わせた）
     `${STRINGS.statLives}: <span class="stat-value">${runLives}</span><br>` +
+    // 案帳 DT-758: 拾った竜傑の卵と、この後に受け取る取り逃しの数
+    `${STRINGS.statHeroEggs}: <span class="stat-value">${heroEggsTaken}/${HERO_EGGS_PER_STAGE}</span>` +
+      (heroEggChoicesOwed > 0 ? ` <span class="result-best">${STRINGS.statHeroEggsRest(heroEggChoicesOwed)}</span>` : "") + `<br>` +
     // v3.68.0（DT-497）: ★4以上で上がる強化倍率を明示する
     `${STRINGS.statStarBoost}: <span class="stat-value">×${starBoostMult().toFixed(2)}</span>` +
       (starBoostFor(stars) > 0 ? ` <span class="result-best">${STRINGS.statStarBoostUp(starBoostFor(stars))}</span>` : "");
@@ -246,11 +251,19 @@ function proceedToNextStage() {
   if (gameState !== "stage-clear" || regionPicking || shopOpen) return;
   if (stageClearPhase === "clear" && stageResult) { showStageResult(); return; }   // v3.58.2: まずリザルトへ
   if (stageClearPhase === "artifact") return;   // v3.230.0（DT-645）: アーティファクトを選ぶまで待つ
+  if (stageClearPhase === "heroEggs" || stageClearPhase === "heroEggs-done") return;   // 案帳 DT-758: 取り逃した竜傑の卵を選ぶまで待つ
   if (!retryBtn.classList.contains("visible")) return;   // 数え上げの途中に押した指で店へ飛ばない
   overlayEl.classList.remove("visible", "result-mode");
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
   resultStatsEl.classList.remove("visible");
+  // 案帳 DT-758（Shooter「取り逃した卵はクリアの結果の画面で、残っていた数だけ三択」）: 結果の次に、取り逃した竜傑の卵の数だけ竜傑の三択。
+  // 選び終えたら continueStageClearHeroEggs が王なる卵へ進める
+  if (startStageClearHeroEggs()) return;
+  proceedToStageClearArtifact();
+}
+/** 結果（と取り逃した竜傑の卵）の次：王なる卵の三択。出せる物が無ければ国選びへ */
+function proceedToStageClearArtifact() {
   if (openStageClearArtifact()) return;   // v3.230.0（DT-645）: 結果の次にアーティファクトの三択。選んだら国選びへ
   finishStageClearArtifact();   // 出せるアーティファクトが無い
   showRegionPick();   // v3.65.0（DT-497）: 店（竜の巣）はやめた。リザルトから地域3択へ
@@ -519,6 +532,7 @@ function snapshotRunSave() {
     stageShards, stageCardXp, stageCardLevel, stageXpAtStart,   // v3.56.0: 経験値の強化カードの進み
     stageLevelUps, levelUpCats: levelUpCats.slice(), levelUpsSinceEvo,   // v3.65.0
     stageArtifactsGiven,   // DT-593
+    heroEggsTaken, heroEggChoicesDone, heroEggChoicesOwed,   // 案帳 DT-758: 竜傑の卵
   });
   runSaveLastMs = performance.now();
 }
@@ -616,6 +630,8 @@ function resumeRun() {
     updateHUDWeapon();
     updateXpHud();
     // アーティファクトの三択を選ぶ前に閉じていたら、まず三択を出し直す（選ばずに次のステージへ進ませない）
+    // 案帳 DT-758: 取り逃した竜傑の卵を選び終える前に閉じていたら、残りは次のステージの始めに出す（世界図の裏では群れを組めないため）
+    heroEggChoicesOwed = worldMapPending ? Math.max(0, save.heroEggChoicesOwed | 0) : 0;
     stageClearArtifactPending = worldMapPending && !!save.stageClearArtifactPending;
     if (stageClearArtifactPending) {
       titleOverlayEl.classList.remove("visible");
@@ -634,6 +650,7 @@ function resumeRun() {
   stageShards = save.stageShards | 0;   // v3.49.0
   stageCardXp = +save.stageCardXp || 0; stageCardLevel = save.stageCardLevel | 0; stageXpAtStart = +save.stageXpAtStart || runTotalXp;   // v3.56.0
   stageLevelUps = save.stageLevelUps | 0;   // v3.65.0
+  heroEggsTaken = save.heroEggsTaken | 0; heroEggChoicesDone = save.heroEggChoicesDone | 0;   // 案帳 DT-758（落ちていた卵は戻さない。拾っていない分はクリアの後に受け取る）
   // DT-593: 古いセーブには無い。無ければ、もう過ぎた回数の分は出したことにする（再開した直後にまとめて出さない）
   stageArtifactsGiven = save.stageArtifactsGiven != null ? save.stageArtifactsGiven | 0 : artifactMilestones().filter(m => stageLevelUps >= m).length;
   renderStageCardIcons();
@@ -740,6 +757,7 @@ function buildContinent(tier) {
   setTiledLayerKeepTight(false);   // 案帳 DT-742 手直し: 首都陥落の見せ場からの「見えている分だけ持つ」を戻す
   stageClearArtifactPending = false; stageClearResumePick = false;   // DT-742 手直し: 次のステージに入ったらアーティファクトの選び残しは無い
   totalEggCount   = 0;
+  resetHeroEggsForStage();   // 案帳 DT-758
   gameState       = "playing";
 
   currentStage = clampEra(runEra);   // 時代はランを通して固定

@@ -166,7 +166,8 @@ function stageCardNeed() { return stageStepNeed(stageCardLevel); }
 // レベルアップは1ステージに2回だけで、1回目が竜の進化の分岐、2回目が型（ステージの始めに基本の竜種へ戻る。resetDragonEvoForStage）。
 // 経験値の段（stageCardLevel。1ステージ約8段・必要量は今までの stageStepNeed のまま）はそのまま数え、
 // 段の数がここに届いたときだけレベルが上がる。警戒度は今までどおり段の数で上がるので、警戒度の速さは変わらない。
-// レベルアップでない段は竜傑の三択（加える・進化・合成）。竜傑が建物の「竜傑の卵」から加わる形（DT-758）が入るまでのつなぎ。
+// レベルアップでない段は警戒度に数えるだけ。前はこの段で竜傑の三択を出していた（DT-759 のつなぎ）が、
+// 案帳 DT-758（12/15 Shooter）で竜傑は建物の「竜傑の卵」からだけ加わるようにしたので外した（dragon-hero-eggs.js）。
 // 2段目・3段目にしたのは、動員（警戒度2）より前に型まで進化して「強くなって暴れる → 警戒度アップ」の順にするため（DT-593 の考え方）。
 // 前の版のオートプレイ（4竜種×2シード・クリアした37ステージの中央値）では、2段目 2.2分・3段目 3.7分・4段目 5.6分・動員 5.2分（1ステージ平均 9.1分）。
 // 前後の実測は案帳 DT-757・DT-759 の thread
@@ -236,21 +237,24 @@ function specialLevelOptions() {
   return out.filter(Boolean);
 }
 // v3.66.0 の「竜の進化は Lv20・40 で必ず」（EVO_LEVELS）は、案帳 DT-757・DT-759 で「そのステージの1回目・2回目のレベルアップ」（LEVELUP_AT_STEPS）に変えた
+// 案帳 DT-758: レベルアップでない段は "step"（警戒度に数えるだけ）。竜傑の三択は竜傑の卵から（dragon-hero-eggs.js）
 function rollLevelUpCategory(isLevelUp) {
-  if (isLevelUp && dragonEvoOptions().length > 0) return "evo";
-  if (specialLevelOptions().length > 0) return "special";   // DT-593: 強化カードの回は無い
-  return "fallback";
+  if (!isLevelUp) return "step";
+  if (dragonEvoOptions().length > 0) return "evo";
+  return "fallback";   // 竜の進化が済んでいる（DT-593: 強化カードの回は無い）
 }
-/** 経験値の段が1つたまった。段の数が LEVELUP_AT_STEPS に届いたらレベルアップ（竜の進化）、ほかは竜傑の三択（案帳 DT-759） */
+/** 経験値の段が1つたまった。段の数が LEVELUP_AT_STEPS に届いたらレベルアップ（竜の進化）、ほかは警戒度に数えるだけ（案帳 DT-759・DT-758） */
 function queueLevelUp() {
   const isLevelUp = LEVELUP_AT_STEPS.includes(stageCardLevel);
   if (isLevelUp) { levelUpsSinceEvo++; playerLevel++; }   // ランを通したレベル（案帳 DT-759 から1ステージ2つずつ上がる）
   const cat = rollLevelUpCategory(isLevelUp);
+  // 案帳 DT-758: 警戒度は今までどおり段の数で上がる（前は段ごとの竜傑の三択を選んだときに数えていた）。
+  // 画面には何も出さない（HUD のゲージはレベルアップからレベルアップまでなので、段の区切りは見えない）
+  if (cat === "step") { countStageLevelUp(); maybeAdvanceTier(true); return; }
   // 案帳 DT-400: 祝砲はゲージがたまった瞬間に鳴る（強化カードの三択はスローなのでスローの中で広がる）。
   // 竜の進化の画面は時間が止まるので、閉じて動き出したときに鳴らす（止まった画面の裏で鳴っても見えない）
   if (cat === "evo" || upgradeCardsVisible) saluteAfterEvo++; else fireSalute();
   if (cat === "fallback") { levelUpFallback(); return; }   // DT-593
-  if (cat === "special") { queuePerkOffer(-1, false, "special"); return; }   // スロー・ツリーなしの下の三択
   levelUpCats.push(cat);
   pendingCards++;
   maybeShowLevelUp();
@@ -296,6 +300,7 @@ function resetProgression() {
   initEvoForRun("fire");   // v3.5.0
   // v0.85: 加入済みの特殊個体もランごとにゼロへ（カードと同じ寿命）
   runSpecials.length = 0;
+  resetHeroEggsForRun();   // 案帳 DT-758
   clearStageCards();   // v3.43.0
   levelUpCats = []; levelUpsSinceEvo = 0;   // v3.65.0
   if (boidSpecial) boidSpecial.fill(SPECIAL_NONE);
@@ -536,7 +541,7 @@ function maybeShowLevelUp() {
   const opts = cat === "evo" ? dragonEvoOptions() : specialLevelOptions();
   if (opts.length === 0) {
     levelUpCats.shift(); pendingCards--; upgradeCardsVisible = false;
-    queuePerkOffer(-1, false, "special");   // DT-593: 強化カードの回は無いので特殊個体へ（それも無ければ竜晶）
+    levelUpFallback();   // DT-593: 強化カードの回は無い。案帳 DT-758: 竜傑の三択には回さない（竜傑は竜傑の卵からだけ）。Dコインにする
     if (pendingCards > 0) maybeShowLevelUp();
     return;
   }

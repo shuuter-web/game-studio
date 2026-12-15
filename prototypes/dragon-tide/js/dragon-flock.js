@@ -313,6 +313,8 @@ const eggWy     = new Float32Array(MAX_EGGS);
 const eggReadyIn = new Float32Array(MAX_EGGS);
 // 案帳 DT-725: 竜檻から出た卵（拾う音を間引かず、速い上り音階で鳴らす）
 const eggFromCage = new Uint8Array(MAX_EGGS);
+// 案帳 DT-758: 竜傑の卵（孵らずに竜傑の三択になる。dragon-hero-eggs.js）
+const eggHero = new Uint8Array(MAX_EGGS);
 
 function spawnEgg(wx, wy, readyIn = 0, fromCage = false) {
   for (let i = 0; i < MAX_EGGS; i++) {
@@ -322,6 +324,7 @@ function spawnEgg(wx, wy, readyIn = 0, fromCage = false) {
     eggWy[i] = wy;
     eggReadyIn[i] = readyIn;
     eggFromCage[i] = fromCage ? 1 : 0;
+    eggHero[i] = 0;   // 竜傑の卵は dropHeroEgg が後で印を付ける
     return i;
   }
   return -1;
@@ -432,6 +435,7 @@ function collectNearbyEggs(dt) {
       const dy = eggWy[e] - py[i];
       if (dx * dx + dy * dy < 60 * 60) {
         eggActive[e] = 0;
+        if (eggHero[e]) { eggHero[e] = 0; pickUpHeroEgg(eggWx[e], eggWy[e]); break; }   // 案帳 DT-758: 竜傑の卵は孵らずに竜傑の三択
         totalEggCount++;
         if (eggFromCage[e]) sfxCageEgg(eggWx[e]);   // 案帳 DT-725: 竜檻の卵は間引かず、速い上り音階で1個ずつ鳴らす
         else sfxEgg(eggWx[e]);   // v3.204.0（DT-624）: 続けて拾うほど音階を上る（左右は卵の位置）
@@ -2043,7 +2047,7 @@ function updateLeader(dt) {
 // v3.123.2（案帳 DT-542）: 目印を描く建物（卵持ち・穀倉・花火要塞・時代兵器と役割の建物・前哨堡・堰）を
 // 1フレームに1回だけ拾っておく。以前は描く関数ごとに全建物（6000棟前後）を頭から見ていた（1フレーム6周）。
 // 拾う条件は各関数が見ていた条件そのまま、順番も settlements のまま。描いている間に印は変わらない
-const frameMarked = { eggBearers: [], granaries: [], fireworks: [], emplacements: [], ramparts: [], dams: [] };
+const frameMarked = { eggBearers: [], heroEggs: [], granaries: [], fireworks: [], emplacements: [], ramparts: [], dams: [] };
 
 const shotImages = {};
 

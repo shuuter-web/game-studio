@@ -1201,7 +1201,7 @@ function buildBeachCrabs(buildings) {
 }
 /** 置けなかったら省いてよいヤドカリか（ふつうの家だけを背負っている。卵持ち・花火要塞・役割・時代兵器・名所などは必ず置く） */
 function beachCrabDroppable(crab) {
-  for (const b of crab.buildings) if (b.isEggBearer || b.isFirework || b._emplacement || b._townRole || b._landmark) return false;
+  for (const b of crab.buildings) if (b.isEggBearer || b._heroEgg || b.isFirework || b._emplacement || b._townRole || b._landmark) return false;
   return true;
 }
 /** ヤドカリを置ける砂浜か（地図の中・海と岩場から離れている） */
@@ -1379,7 +1379,7 @@ function generateBombFort(boss, stageIndex, result) {
     for (let p = 0; p < POWDER_COUNT; p++) {
       const a = base + p * Math.PI * 2 / POWDER_COUNT;
       const d = Math.min(H - 70, boss.radius + POWDER_RING);
-      const s = { ...tmpl, wx: anchor.wx + Math.cos(a) * d, wy: anchor.wy + Math.sin(a) * d, hp: tmpl.maxHp, fallen: false, isEggBearer: false,
+      const s = { ...tmpl, wx: anchor.wx + Math.cos(a) * d, wy: anchor.wy + Math.sin(a) * d, hp: tmpl.maxHp, fallen: false, isEggBearer: false, _heroEgg: false,
                   _powder: true, _breathParticleTimer: 0, attackTimer: Infinity, attackRadius: 0, projectileInterval: Infinity, projectileCount: 0 };
       delete s._townIndex; delete s._townMeta; delete s._attacker;
       out.push(s);

@@ -14,11 +14,12 @@ const DRAGON_CAGE_EGG_MARK_COLS   = 5;     // 屋根の卵の印の並べ方（5
 
 function collectFrameMarkedSettlements() {
   const f = frameMarked;
-  f.eggBearers.length = 0; f.granaries.length = 0; f.fireworks.length = 0;
+  f.eggBearers.length = 0; f.heroEggs.length = 0; f.granaries.length = 0; f.fireworks.length = 0;
   f.emplacements.length = 0; f.ramparts.length = 0; f.dams.length = 0;
   for (const st of settlements) {
     if (!st || st.fallen) continue;
     if (st.isEggBearer) f.eggBearers.push(st);
+    if (st._heroEgg) f.heroEggs.push(st);   // 案帳 DT-758
     if (st._townRole === "granary" || (st._townRole === "dragonCage" && !st._cageOpened)) f.granaries.push(st);   // v3.175.0: 竜檻も屋根に卵の印
     if (st.isFirework) f.fireworks.push(st);
     if (st._emplacement || st._townRole) f.emplacements.push(st);
@@ -70,7 +71,8 @@ function render(now) {
   drawSanctuaryWard();       // v1.4.0: 聖地の結界（祠から首都へ伸びる光と首都を包む輪）
 
   drawEggBearerMarkers(now);
-  drawEggs();
+  drawHeroEggMarkers(now);   // 案帳 DT-758
+  drawEggs(now);
   if (!forestActive) drawEmbers();   // v0.10: 燃える建物の火の粉・煙（建物の上・ユニットの下）。大樹海では樹冠の上で描く
   drawXpGems();              // v0.6: XPジェム（青白ダイヤ。金色の卵と区別）
   refreshOneShotHp();        // v3.80.0（DT-513）: 一発で落ちる体力をこのフレームぶん出す

@@ -70,6 +70,7 @@ const POSTFX_GLOW = {
   particleR:  8,   particleA:  0.40,   // 出現・やられ・斬撃の火花
   xpR:        10,  xpA:        0.50,   // 経験値の粒
   eggR:       8,   eggA:       0.22,   // 卵
+  heroEggR:   18,  heroEggA:   0.50,   // 案帳 DT-758: 竜傑の卵（紫で大きく。ふつうの卵と見分ける）
   fallSparkR: 10,  fallSparkA: 0.6,    // 陥落の光の粒
   laserR:     14,  laserA:     0.55,   // 追尾レーザーの先（尾の少し後ろにも小さく2つ置いて、線ににじみを引く）
 };
@@ -223,7 +224,8 @@ function postFxBuildGlowLayer(worldMatrix) {
   // 卵
   for (let i = 0; i < MAX_EGGS; i++) {
     if (!eggActive[i]) continue;
-    put(spr.egg, eggWx[i], eggWy[i], G.eggR, G.eggA);
+    if (eggHero[i]) put(spr.laser, eggWx[i], eggWy[i], G.heroEggR, G.heroEggA);   // 案帳 DT-758: 竜傑の卵は紫の光
+    else put(spr.egg, eggWx[i], eggWy[i], G.eggR, G.eggA);
   }
   // 陥落の光の粒は描くときに HUD への道筋を計算しているので、ここでは陥落の輪の中心だけ光らせる
   for (const f of fallFx) {

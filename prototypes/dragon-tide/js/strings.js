@@ -602,8 +602,13 @@ const STRINGS = {
   stageJoinDesc: (name, have, max) => `${name}がこのステージの間だけ加わる（加勢 ${have}/${max}・連れ歩きの枠とは別）`,
   stageCardListHead: "取った強化",
   levelUpEvo: "レベルアップ — 竜の進化",       // v3.65.0
-  // 案帳 DT-759: レベルアップは竜の進化だけになったので、経験値の段で出る竜傑の三択は「LEVEL UP」と呼ばない
-  levelUpSpecial: "竜傑",   // DT-502 手直し → DT-759
+  // 案帳 DT-759: レベルアップは竜の進化だけになったので、竜傑の三択は「LEVEL UP」と呼ばない。
+  // 案帳 DT-758: 竜傑の三択は竜傑の卵からだけ出るので、見出しも「竜傑の卵」
+  levelUpSpecial: "竜傑の卵",   // DT-502 手直し → DT-759 → DT-758
+  heroEggPicked: "竜傑の卵！",   // 案帳 DT-758: 拾った所に出す
+  hudHeroEggs: (got, total) => `竜傑の卵 ${got}/${total}`,
+  statHeroEggs: "竜傑の卵",
+  statHeroEggsRest: (n) => `取り逃した${n}個はこの後に受け取る`,
   levelUpFallback: (n) => `Dコイン +${n}`,   // DT-593: 選べる竜傑が無いとき
   statLevelUps: "このステージのレベルアップ",
   perkCards: {
@@ -728,7 +733,7 @@ const STRINGS_EN = {
   valhallaClear: "Cleared",
   valhallaDefeat: "Wiped out",
   valhallaRow: (result, nations, lv, flock, date) => `${result} · ${nations} nations · Lv.${lv} · flock ${flock} · ${date}`,
-  valhallaSpecials: (names) => `Paragons: ${names}`,
+  valhallaSpecials: (names) => `Heroes: ${names}`,
   valhallaSaved: "Your flock now rests in Valhalla",
   valhallaArenaLabel: { world: "Battlefield: 🌍 Roam the world", regions: "Battlefield: 🗺 Chosen regions" },
   valhallaArenaNote: {
@@ -883,20 +888,20 @@ const STRINGS_EN = {
   serpentGodFled: "The serpent god fled! The temple burns",
   shopMood: "The human nations are ash,\nand the dragons flourish as they please",
   shopTitleDragon: "Dragon evolution",
-  shopTitleSpecial: "Paragons",
+  shopTitleSpecial: "Heroes",
   shopWallet: (n) => `XP saved <b>${Math.floor(n).toLocaleString()}</b>`,
   shopSold: "Added",
-  shopJoinHead: (have, max) => `Add a paragon (${have}/${max})`,
+  shopJoinHead: (have, max) => `Add a hero (${have}/${max})`,
   shopReroll: (n) => `🎲 Reroll (✨${n.toLocaleString()})`,
   shopNoEvo: "No evolution available right now",
-  shopSpecialHead: "Evolve and fuse paragons",
-  shopNextSpecial: "Next (paragons)",
+  shopSpecialHead: "Evolve and fuse heroes",
+  shopNextSpecial: "Next (heroes)",
   shopBackDragon: "← Dragon evolution",
   shopNext: "Next (choose a region)",
   shopPickNode: "Tap a glowing form to see its details",
   shopPickOption: "Tap a choice to preview the lineup above",
   shopPickSlotJoin: "Tap a slot above to change where it goes (tap a filled slot to swap)",
-  shopPickSlotFull: "All slots are full. Tap the paragon to replace above",
+  shopPickSlotFull: "All slots are full. Tap the hero to replace above",
   shopConfirmEvo: (n) => `Evolve (✨${n.toLocaleString()})`,
   shopConfirmJoin: (n) => `Add (✨${n.toLocaleString()})`,
   shopConfirmSwap: (n) => `Swap (✨${n.toLocaleString()})`,
@@ -1040,17 +1045,17 @@ const STRINGS_EN = {
   speciesUnlocked: (name) => `🔓 ${name} unlocked (choose it from your next run)`,
   rerollButton: (n) => `🎲 Reroll (${n} left)`,
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
-  evoTag: (def) => def.tag === "fuse" ? "★ Paragon fusion"
-                 : def.tag === "cross" ? "★ Paragon mutation"
+  evoTag: (def) => def.tag === "fuse" ? "★ Hero fusion"
+                 : def.tag === "cross" ? "★ Hero mutation"
                  : def.tag === "branch" ? "★ Evolution ─ branch"
-                 : def.tag === "special" ? "Paragon evolution"
+                 : def.tag === "special" ? "Hero evolution"
                  : "Dragon evolution",
   evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${D_COIN_ICON}`,
   lockedSpeciesPair: (needText) => `Destroy a region with ${needText} in your flock`,
   unlockCondAnyRegion: (stars) => stars > 0 ? `destroy a region of difficulty ★${stars} or higher` : "destroy a region",
   unlockCondRegion: (name, stars) => `Destroy "${name}" at difficulty ★${stars} or higher`,
   unlockCondWith: (need, where) => `With ${need} in your flock, ${where}`,
-  unlockCondSpecials: (n) => `With ${n} paragons in your flock at once, `,
+  unlockCondSpecials: (n) => `With ${n} heroes in your flock at once, `,
   unlockCondNations: (n) => `Destroy ${n} regions in one run`,
   unlockCondComplete: (name) => `Finish a run with the ${name}`,
   unlockCondReachStage: (n) => `Reach stage ${n}`,
@@ -1058,7 +1063,7 @@ const STRINGS_EN = {
   unlockReadyToast: (names) => `🔓 You met the unlock conditions for ${names} (unlock it with D Coins from "Spend D Coins" on the title screen or the dragon select screen)`,
   unlockReadyLine: (cost) => `Unlock for ${D_COIN_ICON}${cost}`,
   unlockShortLine: (short) => `Not enough D Coins (${D_COIN_ICON}${short} more)`,
-  treeDragon: "Dragon evolution", treeSpecials: "Paragon evolution", treeJoin: "Paragon joins", treeOther: "Other",
+  treeDragon: "Dragon evolution", treeSpecials: "Hero evolution", treeJoin: "Hero joins", treeOther: "Other",
   treeMutation: "Mutation", treeFuse: "Fusion",
   treeNow: "Now",
   treePick: "Choose this",
@@ -1082,15 +1087,19 @@ const STRINGS_EN = {
   joinNth: (n) => `#${n}`,
   perkOfferTitleArtifact: "Royal Egg",
   perkOfferSubArtifact: "From the Royal Egg a new queen was born, and she gave the dragons power",
-  spOptionTag: (def) => def.specialJoin !== undefined ? "New paragon"
-                      : def.tag === "fuse" ? "★ Paragon fusion"
-                      : def.tag === "cross" ? "★ Paragon mutation"
-                      : "Paragon evolution",
+  spOptionTag: (def) => def.specialJoin !== undefined ? "New hero"
+                      : def.tag === "fuse" ? "★ Hero fusion"
+                      : def.tag === "cross" ? "★ Hero mutation"
+                      : "Hero evolution",
   stageJoinName: (name) => `${name} reinforcement`,
   stageJoinDesc: (name, have, max) => `${name} joins for this stage only (reinforcements ${have}/${max}, separate from your regular slots)`,
   stageCardListHead: "Upgrades taken",
   levelUpEvo: "LEVEL UP — Dragon evolution",
-  levelUpSpecial: "PARAGON",   // 案帳 DT-759
+  levelUpSpecial: "HERO EGG",   // 案帳 DT-759 → DT-758
+  heroEggPicked: "Hero egg!",
+  hudHeroEggs: (got, total) => `Hero eggs ${got}/${total}`,
+  statHeroEggs: "Hero eggs",
+  statHeroEggsRest: (n) => `${n} missed — you'll get them next`,
   levelUpFallback: (n) => `D Coins +${n}`,
   statLevelUps: "Level-ups this stage",
   assistModeLabel: { manual: "✋ Manual", semi: "🤝 Semi-auto", full: "🤖 Auto" },

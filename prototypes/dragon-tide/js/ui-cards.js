@@ -19,22 +19,29 @@ perkOfferEl.querySelector(".fo-title").textContent = STRINGS.perkOfferTitle;
 perkOfferEl.querySelector(".fo-sub").textContent   = STRINGS.perkOfferSub;
 
 function openNextPerkOffer() {
-  const clearArtifact = (gameState === "stage-clear" || stageClearResumePick) && stageClearPhase === "artifact";   // DT-742 手直し: つづきから出し直した三択も   // v3.230.0（DT-645）: ステージクリアの後の三択
+  const clearArtifact = ((gameState === "stage-clear" || stageClearResumePick) && stageClearPhase === "artifact") || inStageClearHeroEggs();   // 案帳 DT-758: 取り逃した竜傑の卵の三択も   // DT-742 手直し: つづきから出し直した三択も   // v3.230.0（DT-645）: ステージクリアの後の三択
   if ((gameState !== "playing" && !clearArtifact) || perkOfferQueue.length === 0) return;
   if (upgradeCardsVisible) return;   // v3.49.0: レベルアップを選んでいる間は待つ（閉じたら開く）
   if (!clearArtifact && evoShowHoldsPerkOffer()) return;   // 案帳 DT-723 手直し: 竜の進化の見せ場の間は待つ（終わったら updateEvoShow が開く）
   const { townIndex, rare, artifact, kind } = perkOfferQueue.shift();
   // v3.66.0（DT-497・Shooter指示「特殊個体の加入はスローでツリー表示なしのメニューに戻す」）: 特殊個体のレベルアップもこの下の三択で出す
   let picks;
-  if (kind === "special") {
+  perkOfferHeroEgg = kind === "heroEgg";   // 案帳 DT-758: 竜傑の卵の三択（中身は今までの竜傑の三択と同じ）
+  if (kind === "special" || kind === "heroEgg") {
     const opts = specialLevelOptions();
     picks = [];
     while (picks.length < 3 && opts.length > 0) picks.push(opts.splice(Math.floor(random() * opts.length), 1)[0]);
     // 選べる特殊個体が無くなっていたら竜晶（DT-593: 強化カードの回は無くした）
-    if (picks.length === 0) { levelUpFallback(); openNextPerkOffer(); return; }
+    if (picks.length === 0) {
+      if (!perkOfferHeroEgg) { levelUpFallback(); openNextPerkOffer(); return; }
+      heroEggFallback();
+      perkOfferHeroEgg = false;
+      if (noteHeroEggChoiceDone()) return;
+      openNextPerkOffer(); return;
+    }
   } else picks = pickPerkCards(rare, artifact);
   if (picks.length === 0) { openNextPerkOffer(); return; }
-  const isSpecialOffer = kind === "special" && picks.some(d => d.specialJoin !== undefined || d.evo);
+  const isSpecialOffer = (kind === "special" || kind === "heroEgg") && picks.some(d => d.specialJoin !== undefined || d.evo);
   // v3.109.0（DT-502）: 種類の札の下地の色（追加＝緑・進化＝紫・合成と突然変異＝金）
   const spOptionKindClass = (def) => def.specialJoin !== undefined ? "kind-join" : (def.tag === "fuse" || def.tag === "cross") ? "kind-fuse" : "kind-evo";
   perkOfferCardsEl.replaceChildren(...picks.map((def) => {
@@ -101,6 +108,7 @@ function openNextPerkOffer() {
 /** カードを選び終えたら閉じて、順番待ちの次を出す。 */
 function closePerkOffer() {
   perkOfferVisible = false;
+  perkOfferHeroEgg = false;
   perkOfferArtifact = false;
   perkOfferSlowmo = 0;
   perkOfferEl.classList.remove("visible", "artifact");

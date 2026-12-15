@@ -166,7 +166,7 @@ function clearRubbleUnder(x, y, r) {
 /** 里 v に、親の家 parent を写した家を (x, y) に生やす。生やした建物を返す */
 function spawnMushHouse(v, parent, x, y, color) {
   const def = color ? MUSH_COLOR_DEFS[color] : null;
-  const s = { ...parent, wx: x, wy: y, hp: parent.maxHp, fallen: false, isEggBearer: false,   // 卵は持たない（経験値だけ）
+  const s = { ...parent, wx: x, wy: y, hp: parent.maxHp, fallen: false, isEggBearer: false, _heroEgg: false,   // 卵は持たない（経験値だけ）
               _mushGrown: true, _breathParticleTimer: 0,
               attackTimer: random() * (parent.projectileInterval || 1),
               _sporeCd: MUSH_NEWBORN_TIME + random() * (def && def.every ? def.every : SPORE_EVERY) };
