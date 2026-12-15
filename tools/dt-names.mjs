@@ -3,7 +3,7 @@
 //
 //   node tools/dt-names.mjs [--file prototypes/dragon-tide/index.html] [--out docs/narrative/dragon-tide-names.md]
 //
-// ゲームを開いて、竜種・特殊個体・敵・強化カードとアーティファクト・地域の
+// ゲームを開いて、竜種・特殊個体・敵・強化カードと王なる卵の力・地域の
 // 「内部の名前（キー）・画面の名前・説明があるか・図鑑に載っているか」を1つの表に書き出す。
 // 図鑑に載っているかは、図鑑の各ページを実際に組み立てて、その文字の中に画面の名前があるかで見る
 // （図鑑の作り方を写して判定すると、図鑑の作りが変わったときに表だけ古くなるため）。
@@ -36,9 +36,9 @@ const OLD_NAMES = [
   { old: "指先竜", now: "狙い火", kind: "特殊個体", at: "v3.80.0" },
   { old: "呼び戻し竜", now: "還る槍", kind: "特殊個体", at: "v3.80.0" },
   { old: "押さえ竜", now: "口封じ", kind: "特殊個体", at: "v3.92.0" },
-  { old: "籠り竜", now: "籠る殻", kind: "特殊個体（今はアーティファクト）", at: "v3.92.0" },
-  { old: "束ね竜", now: "束ね陣", kind: "特殊個体（今はアーティファクト）", at: "v3.94.0" },
-  { old: "散らし竜", now: "広げ陣", kind: "特殊個体（今はアーティファクト）", at: "v3.94.0" },
+  { old: "籠り竜", now: "籠る殻", kind: "特殊個体（今は王なる卵の力）", at: "v3.92.0" },
+  { old: "束ね竜", now: "束ね陣", kind: "特殊個体（今は王なる卵の力）", at: "v3.94.0" },
+  { old: "散らし竜", now: "広げ陣", kind: "特殊個体（今は王なる卵の力）", at: "v3.94.0" },
   { old: "遠矢竜", now: "虹弓", kind: "特殊個体", at: "v3.95.0" },
   { old: "結界線竜", now: "結界線", kind: "特殊個体", at: "v3.96.0" },
   { old: "博打竜", now: "賽振り", kind: "特殊個体（今は強化カード「博打の賽」）", at: "v3.113.0" },
@@ -51,6 +51,7 @@ const OLD_NAMES = [
   { old: "盾兵", now: "鏡の盾兵", kind: "敵", at: "v3.225.0（デバッグの名札）", match: /(?<!鏡の)盾兵/g },
   { old: "甲鉄艦", now: "陸上甲鉄艦", kind: "敵", at: "v3.225.0（デバッグの名札）", match: /(?<!陸上)甲鉄艦/g },
   { old: "直撃の牙", now: "鋭い爪牙", kind: "強化カード", at: "v3.343.0（案帳 DT-717）" },
+  { old: "アーティファクト", now: "王なる卵（札は「王なる卵の力」）", kind: "強化カードの総称", at: "v3.383.0（案帳 DT-755）" },
 ];
 // 改名の経緯を書いた行（「旧」「→」「〜の名前は」「〜まで」など）と、案帳のチケット名の引用（「DT-184 遠矢竜」）は
 // 古い呼び名があってよいので数えない（その時の名前で書いておかないと、チケットや履歴と突き合わせられないため）
@@ -150,10 +151,10 @@ const data = await page.evaluate((oldNames) => {
     return { key, name, en: "", debug, desc: !!MOVER_DEFS[key].attack, codex: inCodex(name, "enemy"),
       debugDiffers: !!name && !!debug && debug !== name.replace(/[（(].*$/, "") };
   });
-  // 図鑑の「強化カード」ページに出るカード（通常・アーティファクト）
+  // 図鑑の「強化カード」ページに出るカード（通常・王なる卵の力）
   const perks = PERK_CARD_DEFS.map((c) => {
     const t = perkCardText(c.id) ?? {};
-    return { key: c.id, kind: c.artifact ? "アーティファクト" : "強化カード", name: t.name ?? "", desc: !!t.desc, codex: inCodex(t.name, "card") };
+    return { key: c.id, kind: c.artifact ? "王なる卵の力" : "強化カード", name: t.name ?? "", desc: !!t.desc, codex: inCodex(t.name, "card") };
   });
   // レベルアップの三択の元になるカード（CARD_DEFS。特殊個体を加える sp_* など）。図鑑はどのページに載っていてもよい
   const anyTab = (name) => tabs.some((t) => inCodex(name, t));
@@ -178,7 +179,7 @@ if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
 const mark = (b) => (b ? "○" : "**×**");
 const esc = (s) => String(s).replace(/\|/g, "\\|");
 const lines = [];
-lines.push("# Dragon Tide 名前の表（竜種・特殊個体・敵・強化カード・アーティファクト・地域）");
+lines.push("# Dragon Tide 名前の表（竜種・特殊個体・敵・強化カード・王なる卵の力・地域）");
 lines.push("");
 lines.push(`ゲームの版 ${data.version} から \`node tools/dt-names.mjs\` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。`);
 lines.push("「図鑑」は図鑑の各ページを組み立てて、その文字の中に画面の名前があるかで見ている。× は図鑑に載っていないもの。");
@@ -195,12 +196,12 @@ const table = (title, rows, cols) => {
 table("竜種", data.species, [["内部の名前", (r) => r.key], ["画面の名前", (r) => r.name], ["英語", (r) => r.en], ["説明", (r) => mark(r.desc)], ["英語の説明", (r) => mark(r.enDesc)], ["図鑑", (r) => mark(r.codex)]]);
 table("特殊個体", data.specials, [["内部の名前", (r) => r.key], ["画面の名前", (r) => r.name], ["説明", (r) => mark(r.desc)], ["図鑑", (r) => mark(r.codex)]]);
 table("敵", data.enemies, [["内部の名前", (r) => r.key], ["画面の名前（図鑑）", (r) => r.name], ["デバッグの名札", (r) => r.debug + (r.debugDiffers ? " ※違う" : "")], ["図鑑", (r) => mark(r.codex)]]);
-table("強化カード・アーティファクト（図鑑の強化カード）", data.perks, [["内部の名前", (r) => r.key], ["種類", (r) => r.kind], ["画面の名前", (r) => r.name], ["説明", (r) => mark(r.desc)], ["図鑑", (r) => mark(r.codex)]]);
+table("強化カード・王なる卵の力（図鑑の強化カード）", data.perks, [["内部の名前", (r) => r.key], ["種類", (r) => r.kind], ["画面の名前", (r) => r.name], ["説明", (r) => mark(r.desc)], ["図鑑", (r) => mark(r.codex)]]);
 table("レベルアップのカード（CARD_DEFS）", data.cards, [["内部の名前", (r) => r.key], ["種類", (r) => r.kind], ["画面の名前", (r) => r.name], ["説明", (r) => mark(r.desc)], ["図鑑", (r) => mark(r.codex)]]);
 table("地域", data.regions, [["内部の名前", (r) => r.key], ["画面の名前", (r) => r.name], ["英語", (r) => r.en], ["図鑑", (r) => mark(r.codex)]]);
 // 英語がまだ無い所（DT-633 で順に足す。表の英語の欄が空のもの）
 const noEnglish = [["竜種", data.species], ["地域", data.regions]].flatMap(([t, rows]) => rows.filter((r) => !r.en).map((r) => `${t}：${r.name}（${r.key}）`));
-lines.push("英語の名前は竜種と地域に入っている（DT-633 の1〜2回目）。特殊個体・敵・強化カード・アーティファクトの名前はまだ日本語だけ（英語で遊ぶと日本語のまま出る）。", "");
+lines.push("英語の名前は竜種と地域に入っている（DT-633 の1〜2回目）。特殊個体・敵・強化カード・王なる卵の力の名前はまだ日本語だけ（英語で遊ぶと日本語のまま出る）。", "");
 
 // 古い呼び名
 const oldScan = scanOldNames(path.join(path.dirname(file), "js"));

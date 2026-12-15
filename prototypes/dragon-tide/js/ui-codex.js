@@ -293,7 +293,7 @@ function codexPowerLegend(side) {
       `<span>属性。攻撃が何でできているか（カテゴリとは別）。地域の仕掛けが見る</span>`;
   }
   return html + `<span></span><span>/秒 は触れている間の毎秒。` +
-    `${side === "dragon" ? "アーティファクト前の1体ぶん" : "敵は文明と警戒度で強くなる前の基準値"}</span></div>`;
+    `${side === "dragon" ? "王なる卵の力を足す前の1体ぶん" : "敵は文明と警戒度で強くなる前の基準値"}</span></div>`;
 }
 
 /** 移動敵の攻撃の成分。 */
@@ -1357,7 +1357,7 @@ function codexIntentHtml() {
     capRows.push([`${i + 1}`, fmt(hp), `${Math.round(hp / a.dps)}秒`]);
   }
   html += box("首都と想定の群れ（DT-594）",
-    `想定の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃のアーティファクト${a.attackCards}枚・竜の進化${a.evo}。` +
+    `想定の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃を上げる王なる卵の力${a.attackCards}つ・竜の進化${a.evo}。` +
     `この群れが時代Iの首都に入れる傷は1秒あたり約${a.dps}（tools/dt-capital-bench.mjs で測った値）。` +
     `首都のHPは時代ごとの値 × 別格の硬さ×${FIXED_TIER_BOOST.hp} × 首都×${CAPITAL_POWER_MULT} × 想定の群れ合わせ×${CAPITAL_ASSUMED_SWARM_HP_MULT}。` +
     `目標は想定の群れで約${CAPITAL_TARGET_SECONDS}秒（首都だけを相手に撃たれずに測った秒数）。` +
@@ -1372,9 +1372,9 @@ function codexIntentHtml() {
   for (let t = 1; t < TIER_ADVANCE_CARD_RATIO.length; t++) {
     tierRows.push([`${TIER_NAMES[t - 1]}→${TIER_NAMES[t]}`, `${Math.round(TIER_ADVANCE_CARD_RATIO[t] * 100)}%`, `${codexTierQuotaExample(t)}回`]);
   }
-  html += box("警戒度とアーティファクト（DT-592・DT-593）",
+  html += box("警戒度と王なる卵（DT-592・DT-593）",
     `警戒度はこのステージで経験値の段がたまった回数（レベルアップと竜傑の三択を合わせた数）で上がる。必要数＝そのステージの段の見込み（${total}段）× 割合。` +
-    `アーティファクトはステージクリアの結果の次に1回だけ出る（DT-645。警戒度の回数には数えない）。目安：大陸・時代I・オートプレイで動員まで約4分`,
+    `王なる卵はステージクリアの結果の次に1回だけ出る（DT-645。警戒度の回数には数えない）。目安：大陸・時代I・オートプレイで動員まで約4分`,
     table(["段", "割合", "必要な回数"], tierRows));
 
   // 上限超えの竜（DT-594）
@@ -1546,7 +1546,7 @@ function codexAutoplayHtml() {
       `<li>砲撃竜は狙った建物に${pct(AUTO_CANNON_FLAG_CHANCE)}の割合で旗を立てる</li>` +
     `</ul></div>` +
     `<div class="cx-box"><div class="cx-name">三択の選び方</div><ul class="cx-bullets">` +
-      `<li>点の高いものを取る：合成 ${AUTO_CARD_SCORE.fuse}・突然変異 ${AUTO_CARD_SCORE.mutation}・竜の進化 ${AUTO_CARD_SCORE.evo}・アーティファクト ${AUTO_CARD_SCORE.ultra}・加入 ${AUTO_CARD_SCORE.join}・ステージ限定 ${AUTO_CARD_SCORE.rare}・そのほか ${AUTO_CARD_SCORE.base}</li>` +
+      `<li>点の高いものを取る：合成 ${AUTO_CARD_SCORE.fuse}・突然変異 ${AUTO_CARD_SCORE.mutation}・竜の進化 ${AUTO_CARD_SCORE.evo}・王なる卵の力 ${AUTO_CARD_SCORE.ultra}・加入 ${AUTO_CARD_SCORE.join}・ステージ限定 ${AUTO_CARD_SCORE.rare}・そのほか ${AUTO_CARD_SCORE.base}</li>` +
       `<li>すでに持っているカードは +${AUTO_CARD_SCORE.stackBonus}、どれにも 0〜${AUTO_CARD_SCORE.jitter} のくじを足す</li>` +
     `</ul></div>`;
 }
@@ -1884,7 +1884,7 @@ function codexFlockCountHtml() {
           (codexSpeciesNamesByKind("arc") ? `（${codexSpeciesNamesByKind("arc")}は2体で1組として数える）` : "") + `</li>` +
         `<li><b>襲撃隊</b>：竜が${RUSH_FLOCK_THRESHOLD}体以上のあいだ、${RUSH_INTERVAL}秒ごとに群れのまわり${RUSH_SPAWN_RADIUS}pxから敵が攻めてくる。` +
           `レイダー${RUSH_BASE_RAIDERS}体＋竜10体ごとに${RUSH_PER_10}体（最大${RUSH_MAX_RAIDERS}体）と衝撃兵${RUSH_HEAVY_COUNT}体。前の波が残っているうちは次は来ない</li>` +
-        `<li><b>アーティファクト「${STRINGS.perkCards.f_rage.name}」</b>：戦える竜が加わっている竜の${Math.round(RAGE_TRIGGER_FRAC * 100)}%を切ると咆哮（加わっている竜が${RAGE_MIN_PEAK}体以上のとき）</li>` +
+        `<li><b>王なる卵の力「${STRINGS.perkCards.f_rage.name}」</b>：戦える竜が加わっている竜の${Math.round(RAGE_TRIGGER_FRAC * 100)}%を切ると咆哮（加わっている竜が${RAGE_MIN_PEAK}体以上のとき）</li>` +
       `</ul>` +
     `</div>` +
     `<div class="cx-box">` +
@@ -2041,7 +2041,7 @@ function codexDragonFormsHtml(species) {
 function codexSpecialHtml() {
   let html =
     `<div class="tree-hint">ラン中の★カードで群れに1匹ずつ加わる。` +
-      `同時に連れ歩けるのは${SPECIAL_SLOTS_BASE}体まで。同じ種類も枠がいっぱいになるまで何体でも加えられる（ほかにアーティファクト「${STRINGS.perkCards.fsp_more.name}」でも増える）。` +
+      `同時に連れ歩けるのは${SPECIAL_SLOTS_BASE}体まで。同じ種類も枠がいっぱいになるまで何体でも加えられる（ほかに王なる卵の力「${STRINGS.perkCards.fsp_more.name}」でも増える）。` +
       `ダウン中は能力ごと消える。</div>` +
     codexPowerLegend("dragon") +
     `<div class="cx-list">`;
@@ -2161,7 +2161,7 @@ const CODEX_SPECIAL_DESC = {
     "<b>青白い残像を" + SPIRIT_IMAGE_DELAYS.length + "つ連れ、" + SPIRIT_BURN_INTERVAL + "秒ごとに本体と残像のまわりの相手を霊炎で焼く</b>（重なっていても1つの相手に1回）。" +
     "<b>ダウンしている竜（竜傑は除く）が多いほど、残像が大きくなり霊炎も強くなる</b>（" + SPIRIT_FULL_DOWNED + "体で育ちきる。本体の大きさは変わらない）。" +
     "<b>残像は通った道を少し遅れてなぞり、育つほど本体に寄る</b>（ダウン中の竜が" + Math.round(SPIRIT_FULL_DOWNED * SPIRIT_TIGHT_FULL_GROWTH) + "体で、いちばん前の残像が本体と重なり、あとは短い間隔でついてくる）。" +
-    "撃たれて群れが減るほど、霊体が膨らんでまわりの町を広く焼く。アーティファクト「" + STRINGS.perkCards.f_soul.name + "」の魂もダウン中の竜に数える。",
+    "撃たれて群れが減るほど、霊体が膨らんでまわりの町を広く焼く。王なる卵の力「" + STRINGS.perkCards.f_soul.name + "」の魂もダウン中の竜に数える。",
   [SPECIAL_BROADSIDE]:
     "<b>自分の進む向きの右側にだけ、強いブレスを扇に撃つ</b>（" + BROADSIDE_INTERVAL + "秒ごと・扇の中の相手それぞれに）。前・左・後ろには撃たない。" +
     "群れの竜種の攻撃は変わらない。竜の右に薄い扇が出ていて、そこに相手が入っている間だけ撃ち続ける。" +
@@ -2315,10 +2315,10 @@ function codexCardHtml() {
     `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに${LEVELUP_AT_STEPS.length}回で、<b>竜の進化</b>だけを選ぶ（1回目は分岐、2回目は型）。` +
       `竜の進化はそのステージの中だけの強化で、次のステージの始めに基本の竜種へ戻り、分岐から選び直す。` +
       `経験値の段（1ステージ約${STAGE_CARD_EXPECTED}段）のうち、レベルアップでない段では<b>竜傑</b>の三択（加える・進化・合成）が出る（選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。竜傑の進化・合成はランのあいだ残る。` +
-      `ステージをクリアするたびに<b>アーティファクト</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
+      `ステージをクリアするたびに<b>王なる卵</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
     { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },
-    { name: STRINGS.perkCardArtifact, hint: `強すぎるカード。ステージをクリアするたびに、結果の次にアーティファクトだけの三択が1回出る。どれも1回まで（重ねない）。効果はランのあいだずっと残る。`, pick: (d) => d.artifact },   // v3.230.0（DT-645）
+    { name: STRINGS.perkCardArtifact, hint: `王なる卵からは次の女王が生まれ、竜たちに力を与える（DT-755）。ステージをクリアするたびに、結果の次に王なる卵の力だけの三択が1回出る。どれも1回まで（重ねない）。効果はランのあいだずっと残る。`, pick: (d) => d.artifact },   // v3.230.0（DT-645）
   ];
   for (const g of groups) {
     const list = PERK_CARD_DEFS.filter((d) => !d.stageJoin && !d.retired && g.pick(d));

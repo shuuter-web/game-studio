@@ -78,7 +78,7 @@ function openNextPerkOffer() {
   if (perkOfferArtifact) sfxChime();   // v3.176.0（DT-075）: アーティファクトの三択
   perkOfferSlowmo = perkOfferArtifact ? 0 : SLOWMO_DURATION;
   perkOfferEl.querySelector(".fo-title").textContent = isSpecialOffer ? STRINGS.levelUpSpecial : perkOfferArtifact ? STRINGS.perkOfferTitleArtifact : rare ? STRINGS.perkOfferTitleRare : STRINGS.perkOfferTitleShard;
-  perkOfferEl.querySelector(".fo-sub").textContent = isSpecialOffer ? STRINGS.levelUpSpecialSub : STRINGS.perkOfferSub;
+  perkOfferEl.querySelector(".fo-sub").textContent = isSpecialOffer ? STRINGS.levelUpSpecialSub : perkOfferArtifact ? STRINGS.perkOfferSubArtifact : STRINGS.perkOfferSub;   // DT-755: 王なる卵の三択だけ一文を添える
   perkOfferEl.classList.toggle("rare", rare);
   perkOfferEl.classList.toggle("artifact", perkOfferArtifact);
   // 出てから PERK_OFFER_ARM_MS は押せない（ゲームが止まった瞬間に、まだ画面を触っている指で選んでしまわないように）

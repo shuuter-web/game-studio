@@ -585,10 +585,13 @@ const STRINGS = {
   perkOfferTitleShard: "LEVEL UP",   // DT-502 手直し（Shooter「『レベルアップ』も以前のアルファベットで。全てのレベルアップ画面で同様」）
   ebbReadyText: "退き潮 ◎",   // v3.140.0（DT-417）: 次の退き潮が使えるようになった知らせ
   springTideReadyText: "大潮 ◎",   // 案帳 DT-720: 潮が満ちた知らせ
-  perkCardArtifact: "アーティファクト",   // v3.124.0（案帳 DT-539）: 旧レア・旧激レア
+  perkCardArtifact: "王なる卵の力",   // v3.124.0（案帳 DT-539）: 旧レア・旧激レア。DT-755（Shooter「名称は王なる卵で良いです」）: 総称を「アーティファクト」から改名。札は卵が授ける力なので「の力」
   perkCardStageOnly: "ステージ限定",   // 案帳 DT-511
   joinNth: (n) => `${n}体目`,   // DT-689 手直し: 加入カードの右上。同じ種類の何体目として加わるか（回数の上限「2/3」の代わり）
-  perkOfferTitleArtifact: "アーティファクト",   // v3.124.0（DT-539）: 時間を止めて中央に出すときの見出し
+  perkOfferTitleArtifact: "王なる卵",   // v3.124.0（DT-539）: 時間を止めて中央に出すときの見出し。DT-755 で改名
+  // DT-755（Shooter「卵が割れる演出はない方がいい」「『王なる卵からは次の女王が生まれ、竜たちに力を与えた』くらいの説明で済ませましょう」）:
+  // 選ぶ前後の演出は付けず、この一文を見出しの下に出すだけにする（DT-502 で外した添え書きのうち、王なる卵の三択だけの例外）
+  perkOfferSubArtifact: "王なる卵からは次の女王が生まれ、竜たちに力を与えた",
   levelUpSpecialSub: "",   // DT-502 手直し: 選択肢の外の説明文はカット（種類はカードの中の札で出す）
   // DT-502 手直し（Shooter「選択肢の中にあった『特殊個体の追加』『特殊個体の進化』みたいな表示を戻して」）
   spOptionTag: (def) => def.specialJoin !== undefined ? "竜傑の追加"
@@ -1074,10 +1077,11 @@ const STRINGS_EN = {
   perkOfferTitleRare: "Recovered a dragon orb from an orb facility",
   ebbReadyText: "Ebb ◎",
   springTideReadyText: "Spring Tide ◎",
-  perkCardArtifact: "Artifact",
+  perkCardArtifact: "Royal Egg power",
   perkCardStageOnly: "This stage only",
   joinNth: (n) => `#${n}`,
-  perkOfferTitleArtifact: "Artifact",
+  perkOfferTitleArtifact: "Royal Egg",
+  perkOfferSubArtifact: "From the Royal Egg a new queen was born, and she gave the dragons power",
   spOptionTag: (def) => def.specialJoin !== undefined ? "New paragon"
                       : def.tag === "fuse" ? "★ Paragon fusion"
                       : def.tag === "cross" ? "★ Paragon mutation"

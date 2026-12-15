@@ -60,8 +60,11 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、リポジトリの依頼票でやり取りする。ChatGPT 向けの手順書は
 `prototypes/dragon-tide/assets/requests/README.md`（英語。ChatGPT がそのまま読んで動く）、書式は同じ場所の `TEMPLATE.md`。
 - **使い分け**：ゲームに入れる絵は、原則 ChatGPT に依頼票で頼む（Shooter の希望。Gemini の API ではなく ChatGPT の月額の枠を使うため）。
-  Gemini（`gen_sprite_cloud.py`）を使うのは、判定前の案の見本の絵（判定前の案はリポジトリに書かないので依頼票を置けない）・
-  ChatGPT に2回頼んでも使える絵が届かないとき・Shooter が Gemini を指定したときだけ
+  Gemini（`gen_sprite_cloud.py`）を使うのは、ChatGPT に2回頼んでも使える絵が届かないとき・Shooter が Gemini を指定したときだけ。
+  **見本の A・B・C も ChatGPT の依頼票で頼む**（「見本は Gemini、仕上げは ChatGPT」にしない）。判定前の案に絵が要るときは、絵を生成せず SVG の簡易図（`sketch`）で済ませ、採用後に依頼票で3通りを頼む。
+  Shooter が Gemini を許したとき（例：ChatGPT の制限が近い）は、Gemini で描いた絵をそのまま本採用できる仕上がりで描き、ChatGPT で描き直さない。
+  なぜ：DT-755 で「判定前なので見本は Gemini、採用後に ChatGPT で仕上げ」と書き、「Gemini の従量課金を避けるために ChatGPT にしたのに、なぜ先に Gemini を使うという判断に…？」
+  「現在は ChatGPT の方の制限が近いので Gemini でいいです。その場合 Gemini 本採用できるようにして下さい。ChatGPT をわざわざ使う必要はありません」と言われた（2026-12-15 Shooter）
 - **返答待ちで止まるのを避けるために、画像生成をやめてプログラム描きに逃げない**。絵が要る所（新しい絵・進化の段階の絵など）では、上の使い分けどおり依頼票か Gemini で画像生成する。
   依頼票を置いて返答待ちにするのは正しい手順で、逃げではない（なぜ：DT-656 で依頼票の返答待ちを避けて進化の絵をプログラムで塗り、報告にも書かなかった。2026-12-04 Shooter指示「本来使うべきところで使わないのは意図したところではない。無駄作業に逃げずに、ちゃんと使ってください」）
 - **頼む**：`TEMPLATE.md` を写して `requests/DT-xxx.md`（同じチケットで2回目は `DT-xxx-2.md`）を書く。見出し `## <ファイル名>` が1枚で、

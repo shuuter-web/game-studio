@@ -363,7 +363,7 @@ const DEBUG_ACTIONS = [
   { label: "⚡ ラッシュを起こす…",     run: () => { debugPage = "rush"; }, keepOpen: true },   // v3.16.1
   { label: "🗺 地域・時代を選んで始める…", run: () => { debugPage = "stage"; debugStageEra = runStageIndex; }, keepOpen: true },   // v3.18.2
   { label: "🐲 竜種を切り替える…",   run: () => { debugPage = "species"; }, keepOpen: true },   // v3.29.1
-  { label: "🃏 アーティファクトを取る…",   run: () => { debugPage = "cards"; }, keepOpen: true },   // 案帳 DT-513 手直し
+  { label: "🃏 王なる卵を取る…",   run: () => { debugPage = "cards"; }, keepOpen: true },   // 案帳 DT-513 手直し
   { label: "★ このステージをクリア", run: () => { if (gameState === "playing") onCapitalFallen(); } },
   { label: "🏁 ラン完了（即）",       run: () => { if (gameState === "playing") triggerRunComplete(); } },
   { label: "💀 全滅させる",           run: () => { if (gameState === "playing") debugDownAll(); } },

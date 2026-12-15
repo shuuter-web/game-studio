@@ -1,6 +1,6 @@
-# Dragon Tide 名前の表（竜種・竜傑・敵・強化カード・アーティファクト・地域）
+# Dragon Tide 名前の表（竜種・特殊個体・敵・強化カード・王なる卵の力・地域）
 
-ゲームの版 v3.374.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
+ゲームの版 v3.383.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
 「図鑑」は図鑑の各ページを組み立てて、その文字の中に画面の名前があるかで見ている。× は図鑑に載っていないもの。
 
 ## 竜種（28）
@@ -36,7 +36,7 @@
 | ray | 光線竜 | Laser Dragon | ○ | ○ | ○ |
 | bone | 屍竜 | Bone Dragon | ○ | ○ | ○ |
 
-## 竜傑（23）
+## 特殊個体（23）
 
 | 内部の名前 | 画面の名前 | 説明 | 図鑑 |
 |---|---|---|---|
@@ -166,42 +166,42 @@
 | caravan_guard | 行商の隊の護衛 | 行商の隊の護衛 | ○ |
 | eggconvoy | 竜卵の輸送隊 |  | ○ |
 
-## 強化カード・アーティファクト（図鑑の強化カード）（32）
+## 強化カード・王なる卵の力（図鑑の強化カード）（32）
 
 | 内部の名前 | 種類 | 画面の名前 | 説明 | 図鑑 |
 |---|---|---|---|---|
-| scale | アーティファクト | 硬鱗 | ○ | ○ |
-| tide | アーティファクト | 再生の潮 | ○ | ○ |
-| magnet | アーティファクト | 吸引域 | ○ | ○ |
-| resonance | アーティファクト | 竜鱗共鳴 | ○ | ○ |
-| cat_direct | アーティファクト | 鋭い爪牙 | ○ | ○ |
-| cat_shot | アーティファクト | 烈火の喉 | ○ | ○ |
-| cat_blast | アーティファクト | 爆ぜる心臓 | ○ | ○ |
-| cat_impact | アーティファクト | 砕きの角 | ○ | ○ |
-| fsp_direct | アーティファクト | 竜傑の牙 | ○ | ○ |
-| fsp_shot | アーティファクト | 竜傑の喉 | ○ | ○ |
-| fsp_impact | アーティファクト | 竜傑の膂力 | ○ | ○ |
-| fsp_hp | アーティファクト | 竜傑の鱗 | ○ | ○ |
-| fsp_revive | アーティファクト | 竜傑の再起 | ○ | ○ |
-| fsp_more | アーティファクト | 連れ合い | ○ | ○ |
-| f_rush | アーティファクト | 逆襲の血 | ○ | ○ |
-| f_egg_power | アーティファクト | 卵の力 | ○ | ○ |
-| f_fall_roar | アーティファクト | 陥落の咆哮 | ○ | ○ |
-| f_triumph | アーティファクト | 凱旋 | ○ | ○ |
-| f_egg_wave | アーティファクト | 孵化の衝撃 | ○ | ○ |
-| f_salute | アーティファクト | 祝砲 | ○ | ○ |
-| f_dice | アーティファクト | 博打の賽 | ○ | **×** |
-| f_giant | アーティファクト | 巨竜化 | ○ | ○ |
-| f_rage | アーティファクト | 逆鱗 | ○ | ○ |
-| f_lance | アーティファクト | 一番槍 | ○ | ○ |
-| f_call | アーティファクト | 親竜の呼び声 | ○ | ○ |
-| f_shell | アーティファクト | 籠る殻 | ○ | ○ |
-| f_bundle | アーティファクト | 束ね陣 | ○ | ○ |
-| f_scatter | アーティファクト | 広げ陣 | ○ | ○ |
-| f_ebb | アーティファクト | 退き潮 | ○ | ○ |
-| f_tide | アーティファクト | 大潮 | ○ | ○ |
-| f_heat | アーティファクト | いきり立つ血 | ○ | ○ |
-| f_soul | アーティファクト | 迷わぬ魂 | ○ | ○ |
+| scale | 王なる卵の力 | 硬鱗 | ○ | ○ |
+| tide | 王なる卵の力 | 再生の潮 | ○ | ○ |
+| magnet | 王なる卵の力 | 吸引域 | ○ | ○ |
+| resonance | 王なる卵の力 | 竜鱗共鳴 | ○ | ○ |
+| cat_direct | 王なる卵の力 | 鋭い爪牙 | ○ | ○ |
+| cat_shot | 王なる卵の力 | 烈火の喉 | ○ | ○ |
+| cat_blast | 王なる卵の力 | 爆ぜる心臓 | ○ | ○ |
+| cat_impact | 王なる卵の力 | 砕きの角 | ○ | ○ |
+| fsp_direct | 王なる卵の力 | 竜傑の牙 | ○ | ○ |
+| fsp_shot | 王なる卵の力 | 竜傑の喉 | ○ | ○ |
+| fsp_impact | 王なる卵の力 | 竜傑の膂力 | ○ | ○ |
+| fsp_hp | 王なる卵の力 | 竜傑の鱗 | ○ | ○ |
+| fsp_revive | 王なる卵の力 | 竜傑の再起 | ○ | ○ |
+| fsp_more | 王なる卵の力 | 連れ合い | ○ | ○ |
+| f_rush | 王なる卵の力 | 逆襲の血 | ○ | ○ |
+| f_egg_power | 王なる卵の力 | 卵の力 | ○ | ○ |
+| f_fall_roar | 王なる卵の力 | 陥落の咆哮 | ○ | ○ |
+| f_triumph | 王なる卵の力 | 凱旋 | ○ | ○ |
+| f_egg_wave | 王なる卵の力 | 孵化の衝撃 | ○ | ○ |
+| f_salute | 王なる卵の力 | 祝砲 | ○ | ○ |
+| f_dice | 王なる卵の力 | 博打の賽 | ○ | **×** |
+| f_giant | 王なる卵の力 | 巨竜化 | ○ | ○ |
+| f_rage | 王なる卵の力 | 逆鱗 | ○ | ○ |
+| f_lance | 王なる卵の力 | 一番槍 | ○ | ○ |
+| f_call | 王なる卵の力 | 親竜の呼び声 | ○ | ○ |
+| f_shell | 王なる卵の力 | 籠る殻 | ○ | ○ |
+| f_bundle | 王なる卵の力 | 束ね陣 | ○ | ○ |
+| f_scatter | 王なる卵の力 | 広げ陣 | ○ | ○ |
+| f_ebb | 王なる卵の力 | 退き潮 | ○ | ○ |
+| f_tide | 王なる卵の力 | 大潮 | ○ | ○ |
+| f_heat | 王なる卵の力 | いきり立つ血 | ○ | ○ |
+| f_soul | 王なる卵の力 | 迷わぬ魂 | ○ | ○ |
 
 ## レベルアップのカード（CARD_DEFS）（26）
 
@@ -215,24 +215,24 @@
 | cat_shot | レベルアップのカード | 烈火の喉 | ○ | ○ |
 | cat_blast | レベルアップのカード | 爆ぜる心臓 | ○ | ○ |
 | cat_impact | レベルアップのカード | 砕きの角 | ○ | ○ |
-| sp_rainbow | 竜傑を加える | 極光 | ○ | ○ |
-| sp_beacon | 竜傑を加える | 光剣 | ○ | ○ |
-| sp_heavy | 竜傑を加える | 止まらぬ鉄塊 | ○ | ○ |
-| sp_deflect | 竜傑を加える | 暴食 | ○ | ○ |
-| sp_mecha | 竜傑を加える | ロケットマン | ○ | ○ |
-| sp_wake | 竜傑を加える | 煽る風 | ○ | ○ |
-| sp_wedge | 竜傑を加える | 穿つ楔 | ○ | ○ |
-| sp_heal | 竜傑を加える | 癒し手 | ○ | ○ |
-| sp_frost | 竜傑を加える | 凍て霧 | ○ | ○ |
-| sp_chain | 竜傑を加える | 鉄鎖 | ○ | ○ |
-| sp_drum | 竜傑を加える | 軍鼓 | ○ | ○ |
-| sp_aim | 竜傑を加える | 狙い火 | ○ | ○ |
-| sp_recall | 竜傑を加える | 還る槍 | ○ | ○ |
-| sp_hush | 竜傑を加える | 口封じ | ○ | ○ |
-| sp_barrier | 竜傑を加える | 結界線 | ○ | ○ |
-| sp_skybow | 竜傑を加える | 虹弓 | ○ | ○ |
-| sp_broadside | 竜傑を加える | 右舷砲 | ○ | ○ |
-| sp_spirit | 竜傑を加える | 弔い火 | ○ | ○ |
+| sp_rainbow | 特殊個体を加える | 極光 | ○ | ○ |
+| sp_beacon | 特殊個体を加える | 光剣 | ○ | ○ |
+| sp_heavy | 特殊個体を加える | 止まらぬ鉄塊 | ○ | ○ |
+| sp_deflect | 特殊個体を加える | 暴食 | ○ | ○ |
+| sp_mecha | 特殊個体を加える | ロケットマン | ○ | ○ |
+| sp_wake | 特殊個体を加える | 煽る風 | ○ | ○ |
+| sp_wedge | 特殊個体を加える | 穿つ楔 | ○ | ○ |
+| sp_heal | 特殊個体を加える | 癒し手 | ○ | ○ |
+| sp_frost | 特殊個体を加える | 凍て霧 | ○ | ○ |
+| sp_chain | 特殊個体を加える | 鉄鎖 | ○ | ○ |
+| sp_drum | 特殊個体を加える | 軍鼓 | ○ | ○ |
+| sp_aim | 特殊個体を加える | 狙い火 | ○ | ○ |
+| sp_recall | 特殊個体を加える | 還る槍 | ○ | ○ |
+| sp_hush | 特殊個体を加える | 口封じ | ○ | ○ |
+| sp_barrier | 特殊個体を加える | 結界線 | ○ | ○ |
+| sp_skybow | 特殊個体を加える | 虹弓 | ○ | ○ |
+| sp_broadside | 特殊個体を加える | 右舷砲 | ○ | ○ |
+| sp_spirit | 特殊個体を加える | 弔い火 | ○ | ○ |
 
 ## 地域（20）
 
@@ -259,32 +259,32 @@
 | beach | 宿借りの浜 | Hermit Crab Beach | ○ |
 | beacon | 烽火の連なる丘陵 | Beacon Hills | ○ |
 
-英語の名前は竜種と地域に入っている（DT-633 の1〜2回目）。竜傑・敵・強化カード・アーティファクトの名前はまだ日本語だけ（英語で遊ぶと日本語のまま出る）。
+英語の名前は竜種と地域に入っている（DT-633 の1〜2回目）。特殊個体・敵・強化カード・王なる卵の力の名前はまだ日本語だけ（英語で遊ぶと日本語のまま出る）。
 
-## 古い呼び名（25）
+## 古い呼び名（26）
 
 改名した名前の古い呼び名が、画面の文（js/ の文字列・図鑑の各ページ）とコメントに残っていないか。改名の経緯を書いた行（「旧」「→」を含む行など）は数えない。
 
 | 古い呼び名 | 今の名前 | 種類 | 改めた版 | 画面の文 | 図鑑 | コメント |
 |---|---|---|---|---|---|---|
-| 虹竜 | 極光 | 竜傑 | v2.15.1 | なし | なし | なし |
-| 灯竜 | 光剣 | 竜傑 | v2.15.1 | なし | なし | なし |
-| 巌竜 | 止まらぬ鉄塊 | 竜傑 | v2.15.1 | なし | なし | なし |
-| 呑竜 | 暴食 | 竜傑 | v2.15.1 | なし | なし | なし |
-| 機竜 | ロケットマン | 竜傑 | v2.15.1 | なし | なし | なし |
-| 曳竜 | 煽る風 | 竜傑 | v2.15.1 | なし | なし | なし |
-| 楔竜 | 穿つ楔 | 竜傑 | v2.15.1 | なし | なし | なし |
-| 指先竜 | 狙い火 | 竜傑 | v3.80.0 | なし | なし | なし |
-| 呼び戻し竜 | 還る槍 | 竜傑 | v3.80.0 | なし | なし | なし |
-| 押さえ竜 | 口封じ | 竜傑 | v3.92.0 | なし | なし | なし |
-| 籠り竜 | 籠る殻 | 竜傑（今はアーティファクト） | v3.92.0 | なし | なし | なし |
-| 束ね竜 | 束ね陣 | 竜傑（今はアーティファクト） | v3.94.0 | なし | なし | なし |
-| 散らし竜 | 広げ陣 | 竜傑（今はアーティファクト） | v3.94.0 | なし | なし | なし |
-| 遠矢竜 | 虹弓 | 竜傑 | v3.95.0 | なし | なし | なし |
-| 結界線竜 | 結界線 | 竜傑 | v3.96.0 | なし | なし | なし |
-| 博打竜 | 賽振り | 竜傑（今は強化カード「博打の賽」） | v3.113.0 | なし | なし | なし |
-| 舷側竜 | 右舷砲 | 竜傑 | v3.142.0 | なし | なし | なし |
-| 片舷砲 | 右舷砲 | 竜傑 | v3.147.1 | なし | なし | なし |
+| 虹竜 | 極光 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 灯竜 | 光剣 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 巌竜 | 止まらぬ鉄塊 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 呑竜 | 暴食 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 機竜 | ロケットマン | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 曳竜 | 煽る風 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 楔竜 | 穿つ楔 | 特殊個体 | v2.15.1 | なし | なし | なし |
+| 指先竜 | 狙い火 | 特殊個体 | v3.80.0 | なし | なし | なし |
+| 呼び戻し竜 | 還る槍 | 特殊個体 | v3.80.0 | なし | なし | なし |
+| 押さえ竜 | 口封じ | 特殊個体 | v3.92.0 | なし | なし | なし |
+| 籠り竜 | 籠る殻 | 特殊個体（今は王なる卵の力） | v3.92.0 | なし | なし | なし |
+| 束ね竜 | 束ね陣 | 特殊個体（今は王なる卵の力） | v3.94.0 | なし | なし | なし |
+| 散らし竜 | 広げ陣 | 特殊個体（今は王なる卵の力） | v3.94.0 | なし | なし | なし |
+| 遠矢竜 | 虹弓 | 特殊個体 | v3.95.0 | なし | なし | なし |
+| 結界線竜 | 結界線 | 特殊個体 | v3.96.0 | なし | なし | なし |
+| 博打竜 | 賽振り | 特殊個体（今は強化カード「博打の賽」） | v3.113.0 | なし | なし | なし |
+| 舷側竜 | 右舷砲 | 特殊個体 | v3.142.0 | なし | なし | なし |
+| 片舷砲 | 右舷砲 | 特殊個体 | v3.147.1 | なし | なし | なし |
 | 団子竜 | 塊竜 | 竜種 | v3.30.0 | なし | なし | なし |
 | 号令竜 | 砲撃竜 | 竜種 | v3.104.0 | なし | なし | なし |
 | 号令弾 | 砲弾 | 竜種の弾 | v3.104.0 | なし | なし | なし |
@@ -292,14 +292,16 @@
 | 盾兵 | 鏡の盾兵 | 敵 | v3.225.0（デバッグの名札） | なし | なし | enemy-rush.js:54 |
 | 甲鉄艦 | 陸上甲鉄艦 | 敵 | v3.225.0（デバッグの名札） | なし | なし | なし |
 | 直撃の牙 | 鋭い爪牙 | 強化カード | v3.343.0（案帳 DT-717） | なし | なし | なし |
+| アーティファクト | 王なる卵（札は「王なる卵の力」） | 強化カードの総称 | v3.383.0（案帳 DT-755） | なし | なし | audio.js:591 audio.js:643 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:215 cards.js:216 cards.js:299 cards.js:300 cards.js:304 cards.js:309 cards.js:313 cards.js:313 cards.js:314 cards.js:314 cards.js:320 cards.js:328 cards.js:332 cards.js:390 cards.js:390 cards.js:409 cards.js:423 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:99 defs-cards.js:99 defs-cards.js:101 defs-cards.js:101 defs-cards.js:120 defs-cards.js:124 defs-cards.js:126 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:399 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1300 evolution.js:688 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:51 progression.js:192 progression.js:195 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:254 run-cycle.js:255 run-cycle.js:264 run-cycle.js:272 run-cycle.js:501 run-cycle.js:586 run-cycle.js:587 run-cycle.js:612 run-cycle.js:618 run-cycle.js:658 run-cycle.js:695 run-cycle.js:741 strings.js:610 strings.js:1179 strings.js:1180 strings.js:1180 strings.js:1199 strings.js:1213 strings.js:1214 strings.js:1246 ui-cards.js:75 ui-cards.js:78 ui-cards.js:142 ui-codex.js:1369 ui-codex.js:2312 ui-codex.js:2312 ui-run-screens.js:42 valhalla.js:37 |
 
 ## そろっていない所
 
-- 竜傑：籠る殻（shell）が図鑑に無い
-- 竜傑：束ね陣（bundle）が図鑑に無い
-- 竜傑：広げ陣（scatter）が図鑑に無い
-- 竜傑：賽振り（dice）が図鑑に無い
+- 特殊個体：籠る殻（shell）が図鑑に無い
+- 特殊個体：束ね陣（bundle）が図鑑に無い
+- 特殊個体：広げ陣（scatter）が図鑑に無い
+- 特殊個体：賽振り（dice）が図鑑に無い
 - 敵：（名前なし）（railgun_tail）に画面の名前が無い
 - 敵：（名前なし）（hero）に画面の名前が無い
-- 強化カード・アーティファクト（図鑑の強化カード）：博打の賽（f_dice）が図鑑に無い
+- 強化カード・王なる卵の力（図鑑の強化カード）：博打の賽（f_dice）が図鑑に無い
 - コメントに古い呼び名「盾兵」（今は「鏡の盾兵」）：enemy-rush.js:54
+- コメントに古い呼び名「アーティファクト」（今は「王なる卵（札は「王なる卵の力」）」）：audio.js:591 audio.js:643 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:215 cards.js:216 cards.js:299 cards.js:300 cards.js:304 cards.js:309 cards.js:313 cards.js:313 cards.js:314 cards.js:314 cards.js:320 cards.js:328 cards.js:332 cards.js:390 cards.js:390 cards.js:409 cards.js:423 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:99 defs-cards.js:99 defs-cards.js:101 defs-cards.js:101 defs-cards.js:120 defs-cards.js:124 defs-cards.js:126 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:399 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1300 evolution.js:688 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:51 progression.js:192 progression.js:195 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:254 run-cycle.js:255 run-cycle.js:264 run-cycle.js:272 run-cycle.js:501 run-cycle.js:586 run-cycle.js:587 run-cycle.js:612 run-cycle.js:618 run-cycle.js:658 run-cycle.js:695 run-cycle.js:741 strings.js:610 strings.js:1179 strings.js:1180 strings.js:1180 strings.js:1199 strings.js:1213 strings.js:1214 strings.js:1246 ui-cards.js:75 ui-cards.js:78 ui-cards.js:142 ui-codex.js:1369 ui-codex.js:2312 ui-codex.js:2312 ui-run-screens.js:42 valhalla.js:37
