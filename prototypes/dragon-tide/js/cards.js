@@ -188,9 +188,14 @@ function diceDropEggs(d, n) {
 function diceRestoreFlock() {
   for (let i = 0; i < N; i++) {
     if (boidDead[i]) continue;
-    if (boidDowned[i]) {
+    if (boidIsSoul(i)) {
+      // DT-673: 迷わぬ魂の魂は群れと一緒に飛んでいるので、いま居る所でそのまま体に戻す
       boidDowned[i] = 0; boidDownTimer[i] = 0; boidFadeTimer[i] = 0;
       boidReviveTimer[i] = BOID_REVIVE_DURATION;
+    } else if (boidDowned[i]) {
+      // 案帳 DT-765: 倒れた所（群れが去った後の遠く）で起こさず、ダウン明けと同じく群れの重心付近に出す
+      boidDownTimer[i] = 0;
+      reviveBoidNearFlock(i);
     }
     boidHp[i] = effBoidMaxHpFor(i);
   }

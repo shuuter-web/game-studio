@@ -915,6 +915,39 @@ function updateFlockNearestNeighbour() {
 let debugShowFlockMetrics = false;
 
 // -----------------------------------------------------------------
+// ダウンした竜を起こす（群れの重心付近にフェードインで出す）
+// -----------------------------------------------------------------
+// 案帳 DT-765: ダウンの時間が明けたときだけでなく、博打の賽の「ひと息」（3の目）ですぐ起こすときもここを通す。
+// 賽の側はダウンを外すだけで場所を動かしていなかったので、倒れた所（群れが去った後の遠く）で起き上がっていた。
+// v3.359.0（DT-737）で賽が町の陥落ごとに必ず振られるようになり、遠くで起きる竜が目立つようになった。
+function reviveBoidNearFlock(i) {
+  const centroid = calcFriendlyCentroid();
+  const angle    = random() * Math.PI * 2;
+  const scatter  = 40 + random() * 60;
+  px[i] = centroid.x + Math.cos(angle) * scatter;
+  py[i] = centroid.y + Math.sin(angle) * scatter;
+  // 群れ平均速度に乗せる
+  let avgVx = 0, avgVy = 0, cnt = 0;
+  for (let j = 0; j < N; j++) {
+    if (!boidDead[j] && !boidDowned[j]) { avgVx += vx[j]; avgVy += vy[j]; cnt++; }
+  }
+  if (cnt > 0) { avgVx /= cnt; avgVy /= cnt; }
+  else { avgVx = mv().minSpeed; avgVy = 0; }
+  vx[i] = avgVx + (random() - 0.5) * 30;
+  vy[i] = avgVy + (random() - 0.5) * 30;
+  // HP全回復・フラグリセット（v0.6: 硬鱗カード分も含めた実効最大HP。v0.22: 母竜は motherHp 込み）
+  boidHp[i]          = effBoidMaxHpFor(i);
+  boidDowned[i]      = 0;
+  boidDead[i]        = 0;
+  boidFadeTimer[i]   = 0;
+  boidReviveTimer[i] = BOID_REVIVE_DURATION;
+  // 尻尾角度履歴を現在の速度方向で初期化（NaN防止）
+  const initAngle = Math.atan2(vy[i], vx[i]);
+  const base = i * TAIL_SEGS;
+  for (let s = 0; s < TAIL_SEGS; s++) boidAngleHistory[base + s] = initAngle;
+}
+
+// -----------------------------------------------------------------
 // 消滅フェードタイマー更新 + 変更2: ダウンタイマー更新・復帰処理
 // -----------------------------------------------------------------
 function updateDeathTimers(dt) {
@@ -931,31 +964,7 @@ function updateDeathTimers(dt) {
         // DT-673: 迷わぬ魂の魂は、いま飛んでいる所でそのまま体に戻る（重心へ飛ばさない。乱数も引かない）
         boidHp[i] = effBoidMaxHpFor(i); boidDowned[i] = 0; boidFadeTimer[i] = 0; boidReviveTimer[i] = BOID_REVIVE_DURATION;
       } else if (boidDownTimer[i] <= 0 && boidReviveTimer[i] <= 0) {
-        // 復帰開始: 群れの重心付近にフェードインで出現
-        const centroid = calcFriendlyCentroid();
-        const angle    = random() * Math.PI * 2;
-        const scatter  = 40 + random() * 60;
-        px[i] = centroid.x + Math.cos(angle) * scatter;
-        py[i] = centroid.y + Math.sin(angle) * scatter;
-        // 群れ平均速度に乗せる
-        let avgVx = 0, avgVy = 0, cnt = 0;
-        for (let j = 0; j < N; j++) {
-          if (!boidDead[j] && !boidDowned[j]) { avgVx += vx[j]; avgVy += vy[j]; cnt++; }
-        }
-        if (cnt > 0) { avgVx /= cnt; avgVy /= cnt; }
-        else { avgVx = mv().minSpeed; avgVy = 0; }
-        vx[i] = avgVx + (random() - 0.5) * 30;
-        vy[i] = avgVy + (random() - 0.5) * 30;
-        // HP全回復・フラグリセット（v0.6: 硬鱗カード分も含めた実効最大HP。v0.22: 母竜は motherHp 込み）
-        boidHp[i]          = effBoidMaxHpFor(i);
-        boidDowned[i]      = 0;
-        boidDead[i]        = 0;
-        boidFadeTimer[i]   = 0;
-        boidReviveTimer[i] = BOID_REVIVE_DURATION;
-        // 尻尾角度履歴を現在の速度方向で初期化（NaN防止）
-        const initAngle = Math.atan2(vy[i], vx[i]);
-        const base = i * TAIL_SEGS;
-        for (let s = 0; s < TAIL_SEGS; s++) boidAngleHistory[base + s] = initAngle;
+        reviveBoidNearFlock(i);
       }
     }
 
