@@ -575,7 +575,7 @@ const SPECIAL_CROSS = {
 // ---- v3.10.0: 特殊個体の合成（Shooter指示）----
 // 材料 a・b を1体ずつ使って、合成個体 to を1体作る（連れ歩きの枠が1つ空く）。
 // 材料のどちらかが Lv10 以上になった次のレベルアップで「特殊個体の合成」画面を1回だけ出す。
-// 合成個体のレベルは材料2種類のレベルの合算（上限30）。材料の分岐は引き継がない。
+// 合成個体のレベルは材料2種類のレベルの合算（上限30）。材料の進化は引き継がない。
 // 竜種の解放の条件（SPECIES_PAIR_UNLOCKS）では、合成個体を材料2体ぶんに数える（FUSION_PARTS）。
 const FUSION_RECIPES = [
   { id: "beacon+rainbow", a: "beacon", b: "rainbow", to: "laser" },
@@ -792,7 +792,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
         label: `${def.ja}→【${b.name}】`, desc: () => "姿が変わる ／ " + (b.note ? b.note + "、" : "") + evoEffectText(b.eff, kind) });
       for (const o of tier2Options(sid, br)) {
         defineEvoCard(`evo.br.${sid}.${o.id}`, { sid, tier: 20, opt: o.id, parent: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
-          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => "型が決まる ／ " + (o.note ? o.note + "、" : "") + evoEffectText(o.eff, kind) });
+          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => "さらに姿が変わる ／ " + (o.note ? o.note + "、" : "") + evoEffectText(o.eff, kind) });
       }
     }
   }
@@ -832,7 +832,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     defineEvoCard(`evo.fuse.${r.id}`, { fuse: r, icon: "\u{1F52F}", rarity: "star", tag: "fuse", color: T.color,
       label: () => `${A.name}＋${B.name}→【${T.name}】`,
       desc: () => `竜傑の合成。${A.name}1体と${B.name}1体が、1体の${T.name}になる（連れ歩きの枠が1つ空く）。` +
-                  `強さは2体の合算・Lv1 から・材料の分岐は引き継がない` });
+                  `強さは2体の合算・Lv1 から・材料の進化は引き継がない` });
   }
 })();
 

@@ -24,7 +24,7 @@ const CHALLENGE_DEFS = [
   { id: "fw10",     name: "花火師",       desc: "花火要塞を累計 10 棟破壊",  reward: 60,
     done: () => (profile.fireworksDestroyed || 0) >= 10, cur: () => Math.min(profile.fireworksDestroyed || 0, 10), goal: 10 },
   // v3.4.0: 進化図鑑・踏破表
-  { id: "evo10",    name: "進化の探求者", desc: "進化図鑑に分岐を10種記録", reward: 80,
+  { id: "evo10",    name: "進化の探求者", desc: "進化図鑑に進化を10種記録", reward: 80,
     done: () => evoSeenCount() >= 10, cur: () => Math.min(evoSeenCount(), 10), goal: 10 },
   { id: "map20",    name: "踏破者",       desc: "踏破表を20マス埋める",     reward: 100,
     done: () => mapClearedCount() >= 20, cur: () => Math.min(mapClearedCount(), 20), goal: 20 },

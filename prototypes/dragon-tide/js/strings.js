@@ -58,7 +58,7 @@ const STRINGS = {
   clearRankByTier: (t) => `警戒度${t}で撃破`,
   hudLevel: (lv) => `Lv.${lv}`,   // v3.67.0: 数字はゲージの上（hudXpGauge）へ移した
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,   // v3.67.0（DT-497）
-  hudXpEvolved: (lv) => `Lv.${lv}　✨このステージの進化 済み`,   // 案帳 DT-759: このステージのレベルアップ（竜の進化の分岐・型）が済んだ
+  hudXpEvolved: (lv) => `Lv.${lv}　✨このステージの進化 済み`,   // 案帳 DT-759: このステージのレベルアップ（竜の進化1・進化2）が済んだ
   hudStarBoost: (mult) => `　⭐強化 ×${mult.toFixed(2)}`,   // v3.68.0（DT-497）: ★4以上で上がる強化倍率
   statStarBoost: "以降の強化倍率",   // 群れの攻撃・HP に掛かる（★4以上で上がる）
   statStarBoostUp: (add) => `+${Math.round(add * 100)}%`,
@@ -279,7 +279,8 @@ const STRINGS = {
   // v3.4.2: 進化カードの札
   evoTag: (def) => def.tag === "fuse" ? "★ 竜傑の合成"
                  : def.tag === "cross" ? "★ 竜傑の突然変異"
-                 : def.tag === "branch" ? "★ 進化 ─ 分岐"
+                 // 案帳 DT-759 手直し（Shooter「段・分岐・型の用語で進化の段階を示すのは紛らわしい。無ければ進化1と進化2で」）: 竜の進化は「進化1・進化2」と呼ぶ
+                 : def.tag === "branch" ? (def.tier === 20 ? "★ 竜の進化2" : def.tier === 10 ? "★ 竜の進化1" : "★ 竜傑の進化")
                  : def.tag === "special" ? "竜傑の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
                  : "竜の進化",
   evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${D_COIN_ICON}`,
@@ -1047,7 +1048,7 @@ const STRINGS_EN = {
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
   evoTag: (def) => def.tag === "fuse" ? "★ Hero fusion"
                  : def.tag === "cross" ? "★ Hero mutation"
-                 : def.tag === "branch" ? "★ Evolution ─ branch"
+                 : def.tag === "branch" ? (def.tier === 20 ? "★ Dragon evolution 2" : def.tier === 10 ? "★ Dragon evolution 1" : "★ Hero evolution")
                  : def.tag === "special" ? "Hero evolution"
                  : "Dragon evolution",
   evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${D_COIN_ICON}`,
