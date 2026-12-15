@@ -1828,14 +1828,22 @@ function drawMoverBlobShadow(x, y, radius) {
   ctx.restore();
 }
 
+const MOVER_CULL_RADIUS_MULT = 4;     // 案帳 DT-745: 画面の外の敵を描かない余白（敵の半径に掛ける）
+const MOVER_CULL_PAD         = 80;    // 同じく、半径によらず足す余白（ワールド px。影のずれ・持ち上げの拡大のぶん）
 function drawMovers() {
   if (skyCarrierFalls.length > 0) drawSkyCarrierFalls();   // v3.87.0: 落ちていく浮き砦（甲板の敵より下）
   // v3.23.0: 大都会は車が数千台あるので、画面の外の車・戦車・ヘリは描かない
   const metroVb = worldShape === SHAPE_METRO ? getViewBoundsWorld(140) : null;
   const flowerVb = worldShape === SHAPE_FLOWER ? getViewBoundsWorld(140) : null;   // 竜食い花の園は花と蜂が千近くあるので、画面の外は描かない
+  // 案帳 DT-745: どの地域でも、画面の外の敵は描かない。終盤は敵が500〜700体に溜まり（宿借りの浜・FINAL DOMINION で実測730体）、
+  // 画面に入っているのはその2〜3割なのに、全員の影・体・盾の弧・体力の帯を毎フレーム描いていた（描画の命令の約4割）。
+  // 余白は敵の絵のいちばん大きいもの（半径×3.6 の幅）と押す敵の輪（半径×2.1）が入る大きさ。見た目だけで状態には触らない
+  const viewVb = getViewBoundsWorld(0);
   for (const m of movers) {
     if (!m.alive) continue;
     const def = m.def;
+    const cullPad = def.radius * MOVER_CULL_RADIUS_MULT + MOVER_CULL_PAD;
+    if (m.wx < viewVb.minX - cullPad || m.wx > viewVb.maxX + cullPad || m.wy < viewVb.minY - cullPad || m.wy > viewVb.maxY + cullPad) continue;
     if (flowerVb && (def.flowerPlant || def.flowerBee) &&
         (m.wx < flowerVb.minX || m.wx > flowerVb.maxX || m.wy < flowerVb.minY || m.wy > flowerVb.maxY)) continue;
     if (def.hero) { drawMoverBlobShadow(m.wx, m.wy, def.radius); drawHero(m); continue; }   // v3.35.0。v3.313.0（DT-695）: 丸い影

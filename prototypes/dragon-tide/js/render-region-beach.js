@@ -303,6 +303,24 @@ function drawBeachSprite(cv, x, y, ang) {
   ctx.drawImage(cv, -w / 2, -w / 2, w, w);
   ctx.restore();
 }
+/**
+ * 案帳 DT-745: 倒れた家のヤドカリ（ふつうの家の1軒だけのヤドカリ）の廃墟を、建物の層のタイルに焼くか。
+ * 浜の建物はみんなヤドカリ（動く建物）なので建物の層は空のままで、7000軒近い家の廃墟まで毎フレーム1軒ずつ描いていた
+ *（終盤は画面の家の半分以上が廃墟になり、廃墟だけで描画の約4分の1）。倒れたヤドカリはもう歩かない・潜らないので、
+ * ほかの地域の廃墟と同じくタイルに1回だけ焼く。警戒度で建て直したら fallen が外れ、建物の層の焼き直し（run-era.js）で消える。
+ * 見た目だけの分け方で、当たりや動く建物の格子（isMovingBuilding）には触らない
+ */
+function beachRuinBaked(s) {
+  const crab = s && s._crab;
+  return !!crab && !!s.fallen && !crab.big && !(crab.sub > 0) && beachInRegion();
+}
+/** 案帳 DT-745: 倒れたばかりのヤドカリの廃墟を、もう焼いてあるタイルに描き足す（まだ焼いていないタイルは焼くときに描かれる） */
+function bakeBeachRuin(s) {
+  if (!buildingTiledLayer || !beachRuinBaked(s)) return;
+  const pad = settlementLayerPadding(s);
+  forEachLayerTileOverlapping(buildingTiledLayer, s.wx - pad, s.wy - pad, s.wx + pad, s.wy + pad,
+    (tile) => drawSettlementOnLayer(tile.ctx, s));
+}
 /** ヤドカリ・城ヤドカリの体・水しぶき・はさみの予告（建物の層。drawAsteroids の次・首都の城の絵の下） */
 function drawBeachCrabs() {
   if (!beachInRegion()) return;
@@ -321,6 +339,7 @@ function drawBeachCrabs() {
     const alive = beachCrabAlive(crab);
     if (!crab.big) {   // v3.182.0（DT-293 手直し2）: ふつうの家のヤドカリは体を描かない。家の下から脚（と、立ち止まったときの目・はさみ）だけ
       const b = crab.buildings[0];
+      if (beachRuinBaked(b)) continue;   // 案帳 DT-745: 廃墟は建物の層のタイルに焼いてある
       if (alive && (crab.legs > 0 || crab.peek > 0)) drawBeachHouseCrabLimbs(crab, b.radius);
       drawSettlementOnLayer(ctx, b);
       continue;

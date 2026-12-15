@@ -107,7 +107,8 @@ function paintBuildingTile(bctx, bounds) {
 
   for (let s = 0; s < settlements.length; s++) {
     const settlement = settlements[s];
-    if (isMovingBuilding(settlement)) continue;   // 動く建物は焼かない（毎フレーム自前で描く）
+    // 動く建物は焼かない（毎フレーム自前で描く）。案帳 DT-745: 宿借りの浜の倒れたヤドカリの廃墟だけは、もう動かないので焼く
+    if (isMovingBuilding(settlement) && !beachRuinBaked(settlement)) continue;
     if (!layerBoundsHitCircle(bounds, settlement.wx, settlement.wy,
                               settlementLayerPadding(settlement))) continue;
     drawSettlementOnLayer(bctx, settlement);

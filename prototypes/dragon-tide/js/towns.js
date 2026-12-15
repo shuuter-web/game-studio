@@ -538,6 +538,7 @@ function settlementFall(settlementIndex) {
         (tile) => paintSettlementScorchAndSprite(tile.ctx, s));
     }
   }
+  else if (stillListed) bakeBeachRuin(settlement);   // 案帳 DT-745: 宿借りの浜の倒れたヤドカリの廃墟はタイルに焼く（動く建物でもう描かない）
 
   markHUDBuildingsDirty();   // 案帳 DT-735: 残りの建物の数え直し（全部の建物をなめる）は1フレームに1回にまとめる
 
