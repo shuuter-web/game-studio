@@ -6,6 +6,10 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
+// 案帳 DT-753: 鏡の盾兵・大盾隊の盾の正面に当たった竜を押し返す距離（px）。案の目安 60〜80 の真ん中。
+// 竜1匹の分離半径（28）の2倍より長く、盾の列から1回で離れる距離にする（shieldPushBoid）
+const SHIELD_PUSH_DIST = 70;
+
 // 多パーツ敵の胴が「あるべき位置」へ戻るバネ。
 // 揺れは**位置そのものではなく「ずれ」**で持つ（下の updateMovers を参照）。
 // 戻す力がある＝連結が緩い、という手触りで、押しても編成が壊れない。
@@ -376,6 +380,7 @@ const MOVER_DEFS = {
     color: "#cfd8e8", glowColor: "#9fd8ff", moveType: "pingpong",
     // 正面 ±SHIELD_ARC の被弾を shieldBlock 倍にする（0 = 完全反射）
     shieldArc: 1.15, shieldBlock: 0.0,
+    shieldPushDist: SHIELD_PUSH_DIST,   // 案帳 DT-753: 盾の正面に当たった竜を押し返す（大盾隊と同じ扱い）
     attack: { type: "fan", interval: 1.9, count: 1, damage: 1.6, speed: 78, range: 360 },
   },
 
@@ -388,6 +393,7 @@ const MOVER_DEFS = {
     shieldLine: true,
     color: "#b8c6dc", glowColor: "#9fd8ff", moveType: "pingpong",
     shieldArc: 1.15, shieldBlock: 0.0,
+    shieldPushDist: SHIELD_PUSH_DIST,   // 案帳 DT-753: 鏡の盾兵と同じ押し返し
     attack: { type: "fan", interval: 2.4, count: 1, damage: 1.6, speed: 78, range: 340 },
   },
 
@@ -2590,6 +2596,23 @@ function moversNear(x, y, r) {
   return out;
 }
 
+/**
+ * 案帳 DT-753: 盾持ちの隊（鏡の盾兵・大盾隊。def.shieldPushDist を持つ敵）の盾の正面に体が当たった竜を、
+ * 盾の外へ数歩ぶん押し返す。傷は入れない（盾は撃ってくる弾で傷を出すので、押しは「近寄れない」だけにする）。
+ * 突進中の竜は押されない（突進は轢いて進むのが見せ場なので、盾の列で止めない）。
+ * 押しは衝撃（hitBoid の impact）で入れるので、重い竜は押されにくく、押されている間は攻撃が止まる（ノックバック硬直）。
+ * 盾を壊した一撃では押さない（壊れた盾は押せない）。
+ */
+function shieldPushBoid(m, i) {
+  const dist = m.def.shieldPushDist;
+  if (!dist || !m.alive || boidDowned[i] || boidChargeOn[i]) return;
+  if (!moverShieldFacing(m, px[i], py[i])) return;
+  const dx = px[i] - m.wx, dy = py[i] - m.wy;
+  const d = Math.sqrt(dx * dx + dy * dy) || 1;
+  hitBoid(i, { impact: impactFromPushDist(dist) }, dx / d, dy / d);
+  spawnShieldSpark(m, px[i], py[i]);
+}
+
 function updateMoverRams() {
   if (movers.length === 0) return;
   if (moleUnderground()) return;   // v3.29.0
@@ -2629,6 +2652,7 @@ function updateMoverRams() {
       // v2.5.0: 衝撃は通常ダメージとは別チャネル。受け手の耐衝撃性能と自由な軸で
       // ノックバックと追加ダメージに振り分けられる
       hitMover(m, { direct: ramDamage, impact: ramKnock }, px[i], py[i], boidSpecial[i] !== SPECIAL_NONE);
+      shieldPushBoid(m, i);   // 案帳 DT-753
       // v0.87: 突進中は止まらない。轢きながら進むのが突進の見せ場なので、
       // ここでヒットストップを入れると敵の列で群れが減速し、自分で突進を解除してしまう
       boidHitStopTimer[i]      = (boidChargeOn[i] && chg().plowThrough) ? 0 : HITSTOP_DURATION;

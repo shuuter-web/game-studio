@@ -835,6 +835,7 @@ function codexEnemyHtml() {
     if (def.packCount) tags.push(`${def.packCount}体の隊`);
     if (def.convoyCount) tags.push(`${def.convoyCount}台の車列`);
     if (def.shieldArc !== undefined) tags.push("正面を弾く");
+    if (def.shieldPushDist) tags.push("盾で竜を押し返す");   // 案帳 DT-753
     if (def.submerge) tags.push("潜る");
     if (def.splitInto) tags.push("分裂する");
     html +=
@@ -2745,7 +2746,7 @@ const CODEX_TOWN_KIND_DESC = {
            `／衝撃・爆発はふつう。素の街は真ん中の半分だけ石造り（町壁なし）`;
   },
   shield: "町の正面に大盾隊が横一列の盾の列で並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
-          "横・後ろへ回り込めば焼ける",
+          "盾の正面に当たった竜は押し返される（突進中は押されない）。横・後ろへ回り込めば焼ける",
 };
 const CODEX_GRADE_LABELS = { plain: "素の街", advanced: "格上の街", fortress: "要塞都市" };
 function codexTownKindsHtml() {
