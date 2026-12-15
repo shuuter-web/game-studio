@@ -594,6 +594,7 @@ function triggerShake(amplitude, duration) {
 
 // -----------------------------------------------------------------
 // v0.8: 緋竜の斬撃インパクトFX（体当たり命中時の深紅の斬閃）
+// 案帳 DT-754 からは緋竜・鮫竜の体当たりは下の爪痕（clawFxList）に替わり、この斬閃は隼竜の刃翼（銀）だけが使う
 // -----------------------------------------------------------------
 const MAX_SLASH_FX = 24;
 const slashFxList = [];
@@ -608,32 +609,36 @@ function pushSlashFx(wx, wy, angle, color) {
 }
 const SLASH_FX_DURATION = 0.22;
 
-function spawnMeleeImpactFx(wx, wy, angle) {
-  pushSlashFx(wx, wy, angle);
+// -----------------------------------------------------------------
+// 案帳 DT-754（12/15 Shooter「B で」「真ん中が太いだけで、爪エフェクト自体は3本ある形」）:
+// 体当たりの爪牙（攻撃の kind が melee＝緋竜・鮫竜）の一撃は、当たった所に3本の爪痕の筋を走らせるだけにする。
+// 真ん中の1本が太く長い三日月形、両脇の2本は細い。白い芯と竜種の色の縁。
+// 揺れ・振動・衝撃の輪は付けない（揺れがあると衝撃カテゴリの突進と見分けがつかなくなるため・Shooter）。
+// 群れで連続して当たると画面が筋で埋まるので、出ている数が多いときは当たった数のうち一部だけ出す（見た目だけなので fxRandom）。
+// -----------------------------------------------------------------
+const CLAW_FX_DURATION   = 0.3;    // 筋が走って消えるまで（秒。見本 B と同じ）
+const CLAW_FX_MAX        = 10;     // 同時に出す爪痕の上限（超えたら新しい当たりでは出さない）
+const CLAW_FX_THIN_FROM  = 3;      // これ以上出ているときは間引き始める
+const CLAW_FX_THIN_CHANCE = 0.3;   // 間引き中に出す割合
+const clawFxList = [];
 
-  // 深紅の火花（partType=3）を撒く
-  const count = 8 + Math.floor(fxRandom() * 5);
-  let spawned = 0;
-  for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
-    if (partActive[i]) continue;
-    partActive[i] = 1;
-    partType[i]   = 3;
-    partX[i] = wx + (fxRandom() - 0.5) * 10;
-    partY[i] = wy + (fxRandom() - 0.5) * 10;
-    // 斬撃方向を中心に扇状へ飛ぶ
-    const sparkAngle = angle + (fxRandom() - 0.5) * 1.8;
-    const speed = 120 + fxRandom() * 200;
-    partVx[i]   = Math.cos(sparkAngle) * speed;
-    partVy[i]   = Math.sin(sparkAngle) * speed;
-    partLife[i] = 0.22 + fxRandom() * 0.18;
-    spawned++;
-  }
+function spawnMeleeImpactFx(wx, wy, angle) {
+  const n = clawFxList.length;
+  if (n >= CLAW_FX_MAX) return;
+  if (n >= CLAW_FX_THIN_FROM && fxRandom() >= CLAW_FX_THIN_CHANCE) return;
+  const def = SPECIES_DEFS[flockSpecies];
+  clawFxList.push({ x: wx, y: wy, angle, life: CLAW_FX_DURATION, color: (def && def.color) || "#ff4030",
+                    flip: fxRandom() < 0.5 ? 1 : -1 });   // 右からか左からか（毎回同じ向きだと単調なので）
 }
 
 function updateSlashFx(dt) {
   for (let i = slashFxList.length - 1; i >= 0; i--) {
     slashFxList[i].life -= dt;
     if (slashFxList[i].life <= 0) slashFxList.splice(i, 1);
+  }
+  for (let i = clawFxList.length - 1; i >= 0; i--) {   // 案帳 DT-754: 爪痕も同じ場面で進める
+    clawFxList[i].life -= dt;
+    if (clawFxList[i].life <= 0) clawFxList.splice(i, 1);
   }
 }
 

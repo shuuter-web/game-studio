@@ -37,14 +37,10 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
-<section id="dt754"><h2>体当たりの爪牙の攻撃エフェクト：爪痕の筋だけ・揺れなし（12/15 DT-754。まだゲームに入れていません）</h2><p class="d">Shooter（12/15）「爪痕の筋のエフェクトだけで良いです。揺れや振動は衝撃カテゴリの突進と区別がつかなくなるので」。
-衝撃の輪・画面や絵の揺れは付けず、<strong>当たった所に爪痕の筋が出る</strong>だけの3通りです（緋竜の赤で見せています。ゲームでは竜種の色）。どれも見た目だけの乱数（<code>fxRandom</code>）で、群れの多いときは当たった数のうち数匹ぶんだけ出して間引く前提です。0.25秒で竜が当たり、約1.8秒で繰り返します。</p>
-<div class="row" id="dt754row">
-<figure><canvas data-v="A" width="300" height="220"></canvas><figcaption><strong>A 三本の爪痕</strong>：当たった瞬間に、平行な3本の斜めの筋が竜の進む向きにさっと走る（白い芯と竜の色の縁）。0.35秒で消える。いちばん「爪」と読める</figcaption></figure>
-<figure><canvas data-v="B" width="300" height="220"></canvas><figcaption><strong>B 一本の斬り筋</strong>：細く長い三日月形の太い1本の筋と、脇に細い筋が2本。両端が尖っていて鋭く、画面を占める面積はいちばん小さい。0.3秒で消える</figcaption></figure>
-<figure><canvas data-v="C" width="300" height="220"></canvas><figcaption><strong>C 残る爪痕</strong>：A と同じ3本の筋が走ったあと、暗い引っかき傷として当たった所に残り、1.2秒かけて薄れる。破片の粒が少し散る。群れで連続して当たると傷が重なっていく</figcaption></figure>
-</div>
-<p class="d" style="margin-top:8px"><strong>おすすめ：A</strong>。「爪牙」の名前とそのまま重なり、衝撃の輪や揺れが無くても当たったと分かります。B は群れが多い場面でいちばん邪魔になりませんが、爪より「刃」に見えます。C は残る分、群れが連続で当てると画面が汚れて重くなりやすいです。</p></section>
+<section id="dt754"><h2>体当たりの爪牙の攻撃エフェクト：B 3本の爪痕（真ん中が太い）に決まりました（12/15 DT-754。ゲームに入れました）</h2><p class="d">Shooter（12/15）「Bでお願いしたいですが、Bも3本ですよね？」「真ん中が太いだけで、爪エフェクト自体は3本ある形が良いです」。
+B は<strong>爪痕が3本</strong>（真ん中の1本が太く長い三日月形、両脇の2本は細い。白い芯と竜種の色の縁・0.3秒で消える）です。前の説明の「一本の斬り筋」は書き方の誤りでした。
+緋竜・鮫竜（体当たりが主の攻撃の竜種）が建物・動く敵に体当たりで当たったときに出ます。揺れ・振動・衝撃の輪は付けていません（衝撃カテゴリの突進と見分けがつくように）。群れで続けて当たったときは、出ている爪痕が多いほど一部だけ出して間引きます。
+選ばれなかった通り（A 三本の平行な爪痕・C 残る爪痕）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。</p></section>
 <section id="dt749"><h2>廃墟の描き直し：大陸で3通り（12/15 DT-749。まだゲームに入れていません）</h2><p class="d">Shooter（12/15）「対象は全地域です。とりあえず大陸をサンプルにしてもらって良いです。クオリティを上げる方向も見本は欲しいですが、もっと半透明にするなどして存在感を減らす方向の見本も見たいです」。
 下は大陸の地面（暗い緑）に、大きさの違う廃墟（半径 10・14・18・14・22）を並べた絵（ゲームの2倍）。左端は崩れる前の家で、大きさの比べ用です。選ばれたら、全地域ぶんを同じ方向で直します（首都の廃墟 <code>capital_*_ruin.png</code> は別。まず建物の廃墟だけ）。</p>
 <div class="row" id="dt749row">
@@ -84,79 +80,6 @@ function shadowEllipse(ctx, x, y, rx, ry, a) { ctx.save(); ctx.globalAlpha = a; 
 function sprite(ctx, img, x, y, w, rot, flip, alpha) { const h = w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width); ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(flip, 1); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore(); }
 const setup = (cv) => { const c = cv.getContext("2d"); cv.style.width = cv.width + "px"; cv.style.maxWidth = "100%"; cv.style.height = "auto"; cv.style.borderRadius = "6px"; return c; };
 
-// ---------------- DT-754 爪痕 ----------------
-(async () => {
-  const [dragon, house, tile] = await Promise.all([load("assets/dragon_crimson_body.png"), load("assets/building_small.png"), load("assets/ground_tile.jpg")]);
-  const cvs = [...document.querySelectorAll("#dt754row canvas")];
-  const HIT = 0.25, LOOP = 1.8;
-  const tx = 84, ty = 62;   // 当たる所（家の真ん中）
-  /** 細く尖った筋。from→to の弧。head/tail は 0〜1 の見える範囲 */
-  function slash(ctx, x0, y0, x1, y1, bend, wMax, tail, head, core, edge, glow) {
-    if (head <= tail) return;
-    const mx = (x0 + x1) / 2 - (y1 - y0) * bend, my = (y0 + y1) / 2 + (x1 - x0) * bend;
-    const pt = (u) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * x0 + b * mx + c * x1, a * y0 + b * my + c * y1]; };
-    const nrm = (u) => { const e = 0.01, p = pt(Math.max(0, u - e)), q = pt(Math.min(1, u + e)); const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
-    const N = 14, up = [], dn = [];
-    for (let i = 0; i <= N; i++) { const u = tail + (head - tail) * i / N, w = wMax * Math.pow(Math.sin(Math.PI * i / N), 0.9) / 2; const [px, py] = pt(u), [nx, ny] = nrm(u); up.push([px + nx * w, py + ny * w]); dn.push([px - nx * w, py - ny * w]); }
-    const fill = (scale, color, alpha) => { ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); up.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); for (let i = N; i >= 0; i--) ctx.lineTo(dn[i][0], dn[i][1]); ctx.closePath(); ctx.fill(); ctx.restore(); };
-    ctx.save(); if (glow) { ctx.shadowColor = edge; ctx.shadowBlur = 8; } fill(1, edge, 0.9); ctx.restore();
-    ctx.save(); ctx.translate(0, 0); const cx = (up[0][0] + dn[0][0]) / 2; ctx.globalAlpha = 1; ctx.restore();
-    // 白い芯：同じ形を細くして重ねる
-    const mid = up.map((p, i) => [(p[0] + dn[i][0]) / 2, (p[1] + dn[i][1]) / 2]);
-    ctx.save(); ctx.fillStyle = core; ctx.globalAlpha = 0.95; ctx.beginPath();
-    up.forEach((p, i) => { const q = [mid[i][0] + (p[0] - mid[i][0]) * 0.45, mid[i][1] + (p[1] - mid[i][1]) * 0.45]; i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
-    for (let i = N; i >= 0; i--) ctx.lineTo(mid[i][0] + (dn[i][0] - mid[i][0]) * 0.45, mid[i][1] + (dn[i][1] - mid[i][1]) * 0.45);
-    ctx.closePath(); ctx.fill(); ctx.restore();
-  }
-  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-  function frame(cv, v, t) {
-    const ctx = cv.getContext("2d"); const w = cv.width, h = cv.height;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ground(ctx, w, h, tile);
-    ctx.setTransform(S, 0, 0, S, 0, 0);
-    // 家
-    if (house) sprite(ctx, tinted(house, "h", atop("#c8955a", 0.55)), tx, ty - 6, 50, 0, 1, 1);
-    // 竜：左から突っ込み、当たったところで止まって戻る（揺れなし）
-    const dt = t - HIT; let dx;
-    if (dt < 0) dx = -40 * Math.pow(1 - t / HIT, 2) * 1; else dx = -ease(Math.min(1, dt / 0.6)) * 26;
-    const dragonX = tx - 38 + dx + (dt < 0 ? 0 : 0), dragonY = ty - 4;
-    if (dragon) { ctx.save(); ctx.translate(dragonX, dragonY); ctx.rotate(Math.PI / 2); const dh = 30, dw = dh * dragon.naturalWidth / dragon.naturalHeight; ctx.drawImage(dragon, -dw / 2, -dh / 2, dw, dh); ctx.restore(); }
-    if (dt < 0) return;
-    const RED = "#e0402e", WHITE = "#fff6e0";
-    const ox = tx - 14, oy = ty - 28;   // 筋の起点（右下へ向かう斜め）
-    if (v === "A") {
-      const p = dt / 0.35; if (p > 1) return;
-      const head = ease(p * 2.2), tail = ease((p - 0.35) * 1.6), fade = 1 - Math.max(0, (p - 0.5) * 2);
-      ctx.save(); ctx.globalAlpha = Math.max(0, fade);
-      for (let k = -1; k <= 1; k++) slash(ctx, ox + k * 11, oy + k * -4, ox + 30 + k * 11, oy + 56 + k * -4, 0.08, 4.5, tail, head, WHITE, RED, true);
-      ctx.restore();
-    } else if (v === "B") {
-      const p = dt / 0.3; if (p > 1) return;
-      const head = ease(p * 2.4), tail = ease((p - 0.3) * 1.5), fade = 1 - Math.max(0, (p - 0.5) * 2);
-      ctx.save(); ctx.globalAlpha = Math.max(0, fade);
-      slash(ctx, ox - 6, oy - 10, ox + 42, oy + 64, 0.22, 9, tail, head, WHITE, RED, true);
-      slash(ctx, ox + 14, oy - 6, ox + 50, oy + 50, 0.2, 3, tail, head, WHITE, RED, false);
-      slash(ctx, ox - 20, oy + 4, ox + 18, oy + 60, 0.2, 3, tail, head, WHITE, RED, false);
-      ctx.restore();
-    } else {
-      const p = dt / 0.35, head = ease(p * 2.2), tail = ease((p - 0.35) * 1.6);
-      if (p < 1) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (p - 0.5) * 2)); for (let k = -1; k <= 1; k++) slash(ctx, ox + k * 11, oy + k * -4, ox + 30 + k * 11, oy + 56 + k * -4, 0.08, 4.5, tail, head, WHITE, RED, true); ctx.restore(); }
-      // 残る傷：暗い細い筋。1.2秒で薄れる
-      const keep = Math.max(0, 1 - (dt - 0.1) / 1.2);
-      ctx.save(); ctx.globalAlpha = keep * 0.8;
-      for (let k = -1; k <= 1; k++) slash(ctx, ox + k * 11, oy + k * -4, ox + 30 + k * 11, oy + 56 + k * -4, 0.08, 2.6, 0, Math.min(1, head), "#1a0d08", "#3b1810", false);
-      ctx.restore();
-      // 破片：見た目だけの乱数（固定列）
-      const r = rngOf(754); ctx.save(); ctx.fillStyle = "#e8c9a0";
-      for (let i = 0; i < 9; i++) { const a = -0.3 + r() * 1.6, sp = 30 + r() * 50, life = Math.max(0, 1 - dt / (0.35 + r() * 0.2)); ctx.globalAlpha = life; const d = ease(dt / 0.5) * sp; ctx.fillRect(ox + 14 + Math.cos(a) * d, oy + 28 + Math.sin(a) * d, 2, 2); }
-      ctx.restore();
-    }
-  }
-  cvs.forEach(setup);
-  const t0 = performance.now();
-  const loop = (now) => { const t = ((now - t0) / 1000) % LOOP; for (const cv of cvs) frame(cv, cv.dataset.v, t); requestAnimationFrame(loop); };
-  requestAnimationFrame(loop);
-})();
-
 // ---------------- DT-749 廃墟 ----------------
 (async () => {
   const [ruin, house, tile] = await Promise.all([load("assets/building_ruin.png?v=2"), load("assets/building_small.png"), load("assets/ground_tile.jpg")]);
@@ -167,7 +90,7 @@ const setup = (cv) => { const c = cv.getContext("2d"); cv.style.width = cv.width
   function drawRuin(ctx, v, x, y, r, seed) {
     const rng = rngOf(seed * 977 + 13), rot = (seed % 4) * Math.PI / 2, flip = seed % 2 ? 1 : -1;
     if (v === "now") { sprite(ctx, ruin, x, y, r * 2.2, rot, flip, 0.95); return; }
-    if (v === "C") { sprite(ctx, tinted(ruin, "gray", (c, w, h) => { const d = c.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const g = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i] = g * 1.0 + 6; p[i + 1] = g * 0.98 + 8; p[i + 2] = g * 0.9 + 4; } c.putImageData(d, 0, 0); }), x, y, r * 1.9, rot, flip, 0.42); return; }
+    if (v === "C") { sprite(ctx, tinted(ruin, "gray", (c, w, h) => { c.globalCompositeOperation = "saturation"; c.fillStyle = "#808080"; c.fillRect(0, 0, w, h); c.globalCompositeOperation = "destination-in"; c.drawImage(ruin, 0, 0); }), x, y, r * 1.9, rot, flip, 0.42); return; }
     ctx.save(); ctx.translate(x, y);
     if (v === "A") {
       shadowEllipse(ctx, r * 0.28, r * 0.4, r * 0.95, r * 0.78, 0.32);

@@ -726,6 +726,73 @@ function drawSlashFx() {
     ctx.restore();
   }
   ctx.globalAlpha = 1.0;
+  drawClawFx();   // 案帳 DT-754
+}
+
+// ---- 案帳 DT-754: 体当たりの爪牙の爪痕（3本・真ん中が太い）（続き。この節の説明は fx.js）----
+// 筋の形（ワールド px）。[横へのずれ, 前後のずれ, 長さ, 最大の太さ, しなり]。真ん中が太く長い三日月、両脇は細く短い
+const CLAW_STREAKS = [
+  [0,   0, 46, 5.0, 0.22],
+  [-8,  3, 34, 1.8, 0.20],
+  [8,  -3, 34, 1.8, 0.20],
+];
+const CLAW_TILT = 0.95;          // 進む向きから筋を傾ける角度（rad。見本と同じく斜めに裂く）
+const CLAW_SEGMENTS = 8;         // 1本の筋を何区切りの多角形で描くか（少ないと角張り、多いと重い）
+const CLAW_CORE = "rgba(255,246,224,0.95)";   // 白い芯
+const CLAW_CORE_RATIO = 0.45;    // 芯の太さ（縁に対する割合）
+const _clawUp = [], _clawDn = [];
+
+function clawEase(x) { const k = Math.min(1, Math.max(0, x)); return 1 - (1 - k) * (1 - k) * (1 - k); }
+
+/** 1本の筋（両端が尖った弧）を tail〜head（0〜1）の範囲だけ塗る。ctx はその爪痕の向きに回してある */
+function fillClawStreak(off, along, len, width, bend, tail, head, color) {
+  if (head <= tail) return;
+  const x0 = along - len / 2, x1 = along + len / 2, sag = len * bend;
+  for (let k = 0; k <= CLAW_SEGMENTS; k++) {
+    const u = tail + (head - tail) * k / CLAW_SEGMENTS;
+    const x = x0 + (x1 - x0) * u, y = off + sag * 4 * u * (1 - u);   // 2次の弧
+    const slope = sag * 4 * (1 - 2 * u) / len;                         // 弧の傾き（法線を出すため）
+    const nl = Math.sqrt(1 + slope * slope);
+    const w = width * Math.pow(Math.sin(Math.PI * k / CLAW_SEGMENTS), 0.9) / 2;
+    _clawUp[k] = [x + slope / nl * w, y - w / nl];
+    _clawDn[k] = [x - slope / nl * w, y + w / nl];
+  }
+  const draw = (scale, fill) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (let k = 0; k <= CLAW_SEGMENTS; k++) {
+      const mx = (_clawUp[k][0] + _clawDn[k][0]) / 2, my = (_clawUp[k][1] + _clawDn[k][1]) / 2;
+      const px0 = mx + (_clawUp[k][0] - mx) * scale, py0 = my + (_clawUp[k][1] - my) * scale;
+      if (k === 0) ctx.moveTo(px0, py0); else ctx.lineTo(px0, py0);
+    }
+    for (let k = CLAW_SEGMENTS; k >= 0; k--) {
+      const mx = (_clawUp[k][0] + _clawDn[k][0]) / 2, my = (_clawUp[k][1] + _clawDn[k][1]) / 2;
+      ctx.lineTo(mx + (_clawDn[k][0] - mx) * scale, my + (_clawDn[k][1] - my) * scale);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
+  draw(1, color);
+  draw(CLAW_CORE_RATIO, CLAW_CORE);
+}
+
+/** 爪痕を描く。カメラ変換内（ワールド座標系）で呼ぶ。筋は先が走り（head）、少し遅れて根元から消える（tail） */
+function drawClawFx() {
+  if (clawFxList.length === 0) return;
+  for (const fx of clawFxList) {
+    const p = 1 - fx.life / CLAW_FX_DURATION;
+    const head = clawEase(p * 2.4), tail = clawEase((p - 0.3) * 1.5);
+    const alpha = Math.max(0, 1 - Math.max(0, (p - 0.5) * 2));
+    if (alpha <= 0) continue;
+    ctx.save();
+    ctx.translate(fx.x, fx.y);
+    ctx.rotate(fx.angle + CLAW_TILT * fx.flip);
+    if (fx.flip < 0) ctx.scale(1, -1);   // 向きを反転しても三日月の反りが爪の向きに合うように
+    ctx.globalAlpha = alpha;
+    for (const [off, along, len, width, bend] of CLAW_STREAKS) fillClawStreak(off, along, len, width, bend, tail, head, fx.color);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1.0;
 }
 
 // ---- v3.36.0: 陥落の手応え（案帳 DT-063）— ①守りが崩れる輪 ③警戒度へ飛ぶ光の粒（②逃げ出す住民は v3.…（続き。この節の説明は fx.js）----

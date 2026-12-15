@@ -2664,11 +2664,8 @@ function updateMoverRams() {
         triggerShake(1.6 + 1.6 * boidChargeLevelOf(i), 0.08);
         triggerChargeHitStop(i);   // v3.80.0（DT-506）
       }
-      // v0.8: 緋竜の斬閃演出（移動敵への体当たりも派手に）
-      if (isMelee) {
-        spawnMeleeImpactFx(m.wx, m.wy, Math.atan2(vy[i], vx[i]));
-        if (!boidDowned[i]) triggerShake(2.2, 0.09);   // DT-673: 魂の体当たりには手応えを出さない
-      }
+      // 案帳 DT-754: 体当たりの爪牙（緋竜・鮫竜）は動く敵にも3本の爪痕の筋だけを出す（揺れは外した・12/15 Shooter）
+      if (isMelee) spawnMeleeImpactFx(m.wx, m.wy, Math.atan2(vy[i], vx[i]));
       if (!boidDowned[i]) hapticPulse(15);
       if (!m.alive) break;
     }

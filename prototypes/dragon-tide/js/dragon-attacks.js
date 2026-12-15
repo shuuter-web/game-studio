@@ -190,11 +190,9 @@ function updateCollisionAttacks(dt) {
       spawnCollisionParticles(s.wx, s.wy);
       // v0.88: 突進が乗っている一撃は専用の衝撃エフェクトにする（通常の体当たりと見分ける）
       if (boidChargeOn[i]) { spawnChargeHitFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]), boidChargeLevelOf(i)); triggerChargeHitStop(i); }   // v3.80.0: ヒットストップ（DT-506）
-      // v0.8: 緋竜は深紅の斬閃＋火花＋画面シェイクで一撃の重さを出す
-      if (isMelee) {
-        spawnMeleeImpactFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]));
-        if (!boidDowned[i]) triggerShake(2.2, 0.09);   // DT-673: 迷わぬ魂の魂の体当たりには手応え（揺れ）を出さない
-      }
+      // 案帳 DT-754: 体当たりの爪牙（緋竜・鮫竜）は3本の爪痕の筋だけを出す。
+      // v0.8 からの画面の揺れは外した（揺れがあると衝撃カテゴリの突進と見分けがつかなくなる・12/15 Shooter）
+      if (isMelee) spawnMeleeImpactFx(s.wx, s.wy, Math.atan2(vy[i], vx[i]));
       // v0.85: 止まらぬ鉄塊の一撃は「押し潰した」と読めるよう衝撃波と揺れを出す
       if (isHeavy) {
         emitShockwave(s.wx, s.wy, 34 * boidBodyScale(i), { impact: impactFromPushDist(26) });
