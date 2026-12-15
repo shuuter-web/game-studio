@@ -37,6 +37,15 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<section id="dt746"><h2>新しい竜種「黒毛和牛」の見た目：3通り（12/15 DT-746。まだゲームに入れていません）</h2><p class="d">Shooter の「ちっちゃい翼」のとおり、どの通りも翼はふつうの竜の3分の1の幅で組んでいます（ゲームと同じ組み方：胴の高さ 27・翼の付け根は肩甲骨の所・尻尾はゲームが描く5節。尻尾の色は仮の暗い灰色）。
+ChatGPT に依頼票 <code>assets/requests/DT-746.md</code> で頼んだ絵です。右端の小さい絵がゲームに近い大きさです。選ばれた通りだけをゲームに入れ、ほかの通りの絵は消します。</p>
+<div class="row">
+<figure><img src="assets/design_candidates/preview_wagyu_A.png" alt="黒毛和牛 A"><figcaption><b>A 黒い雄牛</b>：肩の盛り上がった重い牛・短く太い象牙色の角・背骨に沿った鱗。翼はこうもりのような黒い膜</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_wagyu_B.png" alt="黒毛和牛 B"><figcaption><b>B 霜降りの和牛</b>：丸くて愛嬌のある牛・黒地にクリーム色の霜降り模様。翼はひよこのような羽（先がクリーム色）。顔だけ正面向きに描かれています</figcaption></figure>
+<figure><img src="assets/design_candidates/preview_wagyu_C.png" alt="黒毛和牛 C"><figcaption><b>C 闘牛</b>：細身で脚の長い速そうな牛・前へ大きく張った角と真鍮の鼻輪・背に赤い棘と肩の赤い模様。翼は赤い膜のとがった小さな翼</figcaption></figure>
+<figure class="tiny"><div><img src="assets/design_candidates/preview_wagyu_A.png" alt=""><img src="assets/design_candidates/preview_wagyu_B.png" alt=""><img src="assets/design_candidates/preview_wagyu_C.png" alt=""></div><figcaption>ゲームに近い大きさ（左から A・B・C）</figcaption></figure></div>
+<div class="parts"><img src="assets/dragon_wagyu_body_A.png" alt=""><img src="assets/dragon_wagyu_wing_A.png" alt=""><img src="assets/dragon_wagyu_body_B.png" alt=""><img src="assets/dragon_wagyu_wing_B.png" alt=""><img src="assets/dragon_wagyu_body_C.png" alt=""><img src="assets/dragon_wagyu_wing_C.png" alt=""></div>
+<p class="d">並べた絵は <code>tools/compose_design_preview.py wagyu:A wagyu:B wagyu:C</code>（肩の位置は <code>SHOULDER_FIX</code> の <code>wagyu:*</code>）。</p></section>
 <section id="dt754"><h2>体当たりの爪牙の攻撃エフェクト：B 3本の爪痕（真ん中が太い）に決まりました（12/15 DT-754。ゲームに入れました）</h2><p class="d">Shooter（12/15）「Bでお願いしたいですが、Bも3本ですよね？」「真ん中が太いだけで、爪エフェクト自体は3本ある形が良いです」。
 B は<strong>爪痕が3本</strong>（真ん中の1本が太く長い三日月形、両脇の2本は細い。白い芯と竜種の色の縁・0.3秒で消える）です。前の説明の「一本の斬り筋」は書き方の誤りでした。
 緋竜・鮫竜（体当たりが主の攻撃の竜種）が建物・動く敵に体当たりで当たったときに出ます。揺れ・振動・衝撃の輪は付けていません（衝撃カテゴリの突進と見分けがつくように）。群れで続けて当たったときは、出ている爪痕が多いほど一部だけ出して間引きます。

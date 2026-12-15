@@ -38,7 +38,14 @@ SCALE = 320 / BODY_DRAW_H   # 胴の高さが 320px になる倍率（ほかの�
 SS = 2                      # 尻尾の線を滑らかにする描き込みの倍率
 
 
+# DT-746（12/15）: ゲームにまだ無い新しい竜種。SPECIES_DEFS に無いので尻尾の有無・色をここに書き、
+# 通りの絵は依頼票の名前のまま assets/ に置いたものを読む。翼は「ちっちゃい翼」なのでふつうの竜の3分の1の幅で描く
+NEW_SPECIES = {"wagyu": dict(noTail=False, tail=(70, 62, 58, 255), dir=os.path.join(GAME, "assets"), wingDrawW=WING_DRAW_W / 3)}
+
+
 def species_def(species):
+    if species in NEW_SPECIES:
+        return {"tint": None, "noTail": NEW_SPECIES[species]["noTail"]}
     m = re.search(r"\n  " + species + r": \{(.*?)\n  \},", SRC[SRC.index("const SPECIES_DEFS"):], re.S)
     block = m.group(1)
     tint = re.search(r'spriteTint: "(#[0-9a-f]{6})"', block)
@@ -82,6 +89,8 @@ SHOULDER_FIX = {
     # 12/3 Shooter が C を選んだ（A・B の見本は消した）。同じ日の「翼は肩甲骨のところから」で、肩を首の付け根の後ろ（29, 66, y157）から
     # 前脚の後ろの背の左右の板（肩甲骨）へ下げた。ゲームの DRAGON_PART_SPRITES.twin の肩もこの値
     "twin:C": (29, 62, 185),
+    # DT-746（黒毛和牛 A・B・C）: 前脚の後ろの背の肩甲骨の所。自動の値は前脚の先（絵の左右の端）に付く
+    "wagyu:A": (62, 175, 118), "wagyu:B": (62, 183, 165), "wagyu:C": (58, 139, 118),
 }
 
 # DT-663（11/28 Shooter「ずんぐりデカい体に砲塔が乗るかたちで。砲塔はパーツ分けして回転できるように」）: 砲塔は別の絵を胴の台座に重ねる。
@@ -96,10 +105,12 @@ WING_DRAW_W_VARIANT = {"magnet:B": 22}
 
 
 def new_parts(species, variant=None):
-    bp, wp = (os.path.join(CAND, f"dragon_{species}_{p}.png") for p in ("body", "wing"))
+    base = NEW_SPECIES.get(species, {}).get("dir", CAND)
+    draw_w = NEW_SPECIES.get(species, {}).get("wingDrawW", WING_DRAW_W)
+    bp, wp = (os.path.join(base, f"dragon_{species}_{p}.png") for p in ("body", "wing"))
     if variant:   # 見比べの通り（胴だけ dragon_<竜種>_body_<通り>.png。翼は共通）
-        bp = os.path.join(CAND, f"dragon_{species}_body_{variant}.png")
-        wv = os.path.join(CAND, f"dragon_{species}_wing_{variant}.png")
+        bp = os.path.join(base, f"dragon_{species}_body_{variant}.png")
+        wv = os.path.join(base, f"dragon_{species}_wing_{variant}.png")
         if os.path.exists(wv):   # 翼も通りごとに描いた竜種（DT-658 4回目の念竜）
             wp = wv
         species = f"{species}:{variant}"
@@ -108,7 +119,7 @@ def new_parts(species, variant=None):
         b["shoulder_l"], b["shoulder_r"], b["shoulder_y"] = SHOULDER_FIX[species]
     return dict(new=True, body=bp, wing=wp, cx=b["cx"], cy=b["cy"], sl=(b["shoulder_l"], b["shoulder_y"]),
                 sr=(b["shoulder_r"], b["shoulder_y"]), ax=wg["anchor_x"], ay=wg["anchor_y"],
-                wingDrawW=WING_DRAW_W_VARIANT.get(species, WING_DRAW_W), bodyDrawH=BODY_DRAW_H, meta=(b, wg))
+                wingDrawW=WING_DRAW_W_VARIANT.get(species, draw_w), bodyDrawH=BODY_DRAW_H, meta=(b, wg))
 
 
 # 新しいデザインで色が変わる竜種の尻尾の色（ゲームの DRAGON_ELEMENT_COLORS は入れるときに合わせる。見本の「新」だけに使う）
@@ -116,6 +127,8 @@ NEW_TAIL_COLOR = {"magnet": (244, 166, 200, 255)}   # DT-658: 紫からピンク
 
 
 def tail_color(species, new=False):
+    if species in NEW_SPECIES:
+        return NEW_SPECIES[species]["tail"]
     if new and species in NEW_TAIL_COLOR:
         return NEW_TAIL_COLOR[species]
     blk = SRC[SRC.index("const DRAGON_ELEMENT_COLORS"):]
