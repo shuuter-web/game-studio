@@ -1373,7 +1373,7 @@ function codexIntentHtml() {
     tierRows.push([`${TIER_NAMES[t - 1]}→${TIER_NAMES[t]}`, `${Math.round(TIER_ADVANCE_CARD_RATIO[t] * 100)}%`, `${codexTierQuotaExample(t)}回`]);
   }
   html += box("警戒度とアーティファクト（DT-592・DT-593）",
-    `警戒度はこのステージで取ったレベルアップの回数で上がる。必要数＝そのステージで経験値から取れる見込み（${total}回）× 割合。` +
+    `警戒度はこのステージで経験値の段がたまった回数（レベルアップと竜傑の三択を合わせた数）で上がる。必要数＝そのステージの段の見込み（${total}段）× 割合。` +
     `アーティファクトはステージクリアの結果の次に1回だけ出る（DT-645。警戒度の回数には数えない）。目安：大陸・時代I・オートプレイで動員まで約4分`,
     table(["段", "割合", "必要な回数"], tierRows));
 
@@ -1393,11 +1393,13 @@ function codexIntentHtml() {
     const early = STAGE_CARD_EARLY_MULT + (1 - STAGE_CARD_EARLY_MULT) * Math.min(k, STAGE_CARD_EARLY_CARDS) / STAGE_CARD_EARLY_CARDS;
     const need = STAGE_CARD_XP_BASE * Math.pow(STAGE_CARD_XP_GROWTH, k) * early;
     sum += need;
-    xpRows.push([`${k + 1}回目`, fmt(need), fmt(sum)]);
+    const lvAt = LEVELUP_AT_STEPS.indexOf(k + 1);
+    xpRows.push([`${k + 1}段目`, fmt(need), fmt(sum), lvAt >= 0 ? `レベルアップ（竜の進化の${lvAt === 0 ? "分岐" : "型"}）` : "竜傑の三択"]);
   }
-  html += box("レベルアップに要る経験値（ステージ1）",
-    `元 ${STAGE_CARD_XP_BASE} × ${STAGE_CARD_XP_GROWTH}^回数。最初の${STAGE_CARD_EARLY_CARDS}回は軽くする（1回目は×${STAGE_CARD_EARLY_MULT}）。ステージが1つ進むごとに×(1+${STAGE_CARD_XP_STAGE}×ステージ)`,
-    table(["", "その回に要る量", "累計"], xpRows));
+  html += box("経験値の段に要る経験値（ステージ1）",
+    `元 ${STAGE_CARD_XP_BASE} × ${STAGE_CARD_XP_GROWTH}^段。最初の${STAGE_CARD_EARLY_CARDS}段は軽くする（1段目は×${STAGE_CARD_EARLY_MULT}）。ステージが1つ進むごとに×(1+${STAGE_CARD_XP_STAGE}×ステージ)。` +
+    `レベルアップは ${LEVELUP_AT_STEPS.join("・")} 段目だけ（DT-759）`,
+    table(["", "その段に要る量", "累計", "出るもの"], xpRows));
 
   // 地域の建物数（いまのステージ）
   if (settlements.length > 0) {
@@ -1426,7 +1428,7 @@ function codexTierTableHtml() {
   const x = (v, d) => "×" + v.toFixed(d);
   return `<table class="cx-table"><thead><tr><th></th>${head}</tr></thead><tbody>` +
     // v3.84.1: v3.65.0 から警戒度は「このステージで取ったレベルアップの回数」で進む（alertCount）。図鑑が竜玉のままだったので合わせる
-    row("上がる条件", "このステージのレベルアップの回数",
+    row("上がる条件", "このステージの経験値の段の数",
         i => i === 0 ? "開始時" : `${codexTierQuotaExample(i)}回`) +
     row("建物の硬さ", "", i => x(POWER_TIER_BOOST[i].hp, 2)) +
     row("建物の弾の威力", "", i => x(POWER_TIER_BOOST[i].dmg, 2)) +
@@ -1456,8 +1458,8 @@ function codexMiscHtml() {
         `今の段階は画面上の「警戒度N」、次の段階までは下の目盛り。</div>` +
       `<ul class="cx-bullets">` +
         `<li><b>町の陥落</b>＝その町の建物の${surrender}割が壊れたとき。陥落した町の残りは撃つのをやめる（壊すことはできる）</li>` +
-        `<li><b>上がる条件</b>＝そのステージで取ったレベルアップの回数。経験値が貯まったときの三択（竜傑・竜の進化のどれを選んでも1回）を数える</li>` +
-        `<li>そのステージで経験値から取れる見込みの回数（${STAGE_CARD_EXPECTED}回）の ${steps.join("・")} に届くと段階が上がる（${[1, 2, 3].map(codexTierQuotaExample).join("・")}回）。町の陥落そのものでは上がらない</li>` +
+        `<li><b>上がる条件</b>＝そのステージで経験値の段がたまった回数。段ごとの選択（レベルアップの竜の進化・竜傑の三択のどれを選んでも1回）を数える</li>` +
+        `<li>そのステージの段の見込み（${STAGE_CARD_EXPECTED}段）の ${steps.join("・")} に届くと段階が上がる（${[1, 2, 3].map(codexTierQuotaExample).join("・")}段）。町の陥落そのものでは上がらない</li>` +
         `<li>ステージが変わると数え直す</li>` +
       `</ul>` +
     `</div>` +
@@ -2309,8 +2311,10 @@ function codexSpecialSceneHtml(kind) {
 function codexCardHtml() {
   // v3.66.0（案帳 DT-497）: レベルアップで出る強化カード（永続）の一覧。v3.124.0（DT-539）: 通常・ステージ限定・アーティファクト（まれにアーティファクトだけの三択）
   let html =
-    `<div class="tree-hint">経験値がたまるとレベルアップ。1回ごとに<b>竜傑</b>（加える・進化・合成）か` +
-      `<b>竜の進化</b>（Lv${EVO_LEVELS.join("・")}で必ず。分岐と型）から選ぶ（選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。` +
+    // 案帳 DT-757・DT-759: レベルアップは竜の進化だけ（1ステージ2回）。進化はステージごとに戻る
+    `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに${LEVELUP_AT_STEPS.length}回で、<b>竜の進化</b>だけを選ぶ（1回目は分岐、2回目は型）。` +
+      `竜の進化はそのステージの中だけの強化で、次のステージの始めに基本の竜種へ戻り、分岐から選び直す。` +
+      `経験値の段（1ステージ約${STAGE_CARD_EXPECTED}段）のうち、レベルアップでない段では<b>竜傑</b>の三択（加える・進化・合成）が出る（選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。竜傑の進化・合成はランのあいだ残る。` +
       `ステージをクリアするたびに<b>アーティファクト</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
     { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },
