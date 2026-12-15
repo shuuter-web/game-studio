@@ -58,6 +58,7 @@ const STRINGS = {
   clearRankByTier: (t) => `警戒度${t}で撃破`,
   hudLevel: (lv) => `Lv.${lv}`,   // v3.67.0: 数字はゲージの上（hudXpGauge）へ移した
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,   // v3.67.0（DT-497）
+  hudXpEvolved: (lv) => `Lv.${lv}　✨このステージの進化 済み`,   // 案帳 DT-759: このステージのレベルアップ（竜の進化の分岐・型）が済んだ
   hudStarBoost: (mult) => `　⭐強化 ×${mult.toFixed(2)}`,   // v3.68.0（DT-497）: ★4以上で上がる強化倍率
   statStarBoost: "以降の強化倍率",   // 群れの攻撃・HP に掛かる（★4以上で上がる）
   statStarBoostUp: (add) => `+${Math.round(add * 100)}%`,
@@ -598,8 +599,9 @@ const STRINGS = {
   stageJoinDesc: (name, have, max) => `${name}がこのステージの間だけ加わる（加勢 ${have}/${max}・連れ歩きの枠とは別）`,
   stageCardListHead: "取った強化",
   levelUpEvo: "レベルアップ — 竜の進化",       // v3.65.0
-  levelUpSpecial: "LEVEL UP",   // DT-502 手直し
-  levelUpFallback: (n) => `LEVEL UP　Dコイン +${n}`,   // DT-593: 選べる特殊個体が無いときのレベルアップ
+  // 案帳 DT-759: レベルアップは竜の進化だけになったので、経験値の段で出る竜傑の三択は「LEVEL UP」と呼ばない
+  levelUpSpecial: "竜傑",   // DT-502 手直し → DT-759
+  levelUpFallback: (n) => `Dコイン +${n}`,   // DT-593: 選べる竜傑が無いとき
   statLevelUps: "このステージのレベルアップ",
   perkCards: {
     // DT-593（v3.162.0）: 通常の強化カードはアーティファクトになり、1回で前の何枚分も効く（NORMAL_TO_ARTIFACT）。説明の数字は1回分
@@ -856,6 +858,7 @@ const STRINGS_EN = {
   statStageXp: "XP earned this stage",
   clearRankByTier: (t) => `Cleared at alert ${t}`,
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,
+  hudXpEvolved: (lv) => `Lv.${lv}　✨Fully evolved this stage`,
   hudStarBoost: (mult) => `　⭐Boost ×${mult.toFixed(2)}`,
   statStarBoost: "Boost from now on",
   hudRoar: (name, pct, sec) => `📢 ${name} ATK +${pct}%　${sec}s`,
@@ -1083,6 +1086,8 @@ const STRINGS_EN = {
   stageJoinDesc: (name, have, max) => `${name} joins for this stage only (reinforcements ${have}/${max}, separate from your regular slots)`,
   stageCardListHead: "Upgrades taken",
   levelUpEvo: "LEVEL UP — Dragon evolution",
+  levelUpSpecial: "PARAGON",   // 案帳 DT-759
+  levelUpFallback: (n) => `D Coins +${n}`,
   statLevelUps: "Level-ups this stage",
   assistModeLabel: { manual: "✋ Manual", semi: "🤝 Semi-auto", full: "🤖 Auto" },
   assistModeNote: {

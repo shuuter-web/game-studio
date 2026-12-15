@@ -127,6 +127,7 @@ const runBanished   = new Set(); // 封印したカードid（そのランでは
 function startStage(shape, seedIndex = runStageNumber - 1) {
   soundStageStart();   // DT-624 手直し: ステージの始めは竜の主題を吹かない
   clearStageCards(true);   // v3.65.0（DT-497）: 強化カードは永続（ステージの宝・警戒度の数だけ戻す）
+  resetDragonEvoForStage();   // 案帳 DT-757: 竜の進化はステージの中だけ（群れを作り直す前に戻す）
   runShape      = clampShape(shape);
   runEra        = clampEra(runStageIndex);
   runWorldSeed  = stageWorldSeed(seedIndex);
