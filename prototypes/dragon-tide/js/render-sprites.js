@@ -118,6 +118,7 @@ const DRAGON_ELEMENT_COLORS = {
   bone:     { body: "rgba(206, 198, 182, 1.0)", wing: "rgba(110, 70, 160, 1.0)",  rim: "rgba(60, 40, 90, 0.0)" },   // v3.172.0（DT-290）: 白い骨・紫の膜
   ray:      { body: "rgba(96, 210, 235, 1.0)",  wing: "rgba(60, 160, 200, 1.0)",  rim: "rgba(30, 80, 110, 0.0)" },   // v3.150.0
   whale:    { body: "rgba(95, 143, 184, 1.0)",  wing: "rgba(70, 110, 150, 1.0)",  rim: "rgba(40, 60, 90, 0.0)" },   // v3.57.0
+  wagyu:    { body: "rgba(70, 62, 58, 1.0)",    wing: "rgba(46, 42, 40, 1.0)",    rim: "rgba(20, 18, 16, 0.0)" },   // 案帳 DT-746: 黒毛和牛（尻尾は見本と同じ暗い灰色）
   chain:    { body: "rgba(184, 188, 196, 1.0)", wing: "rgba(154, 160, 168, 1.0)", rim: "rgba(90, 94, 100, 0.0)" },
   drum:     { body: "rgba(208, 128, 64, 1.0)",  wing: "rgba(192, 112, 56, 1.0)",  rim: "rgba(110, 60, 25, 0.0)" },
   aim:      { body: "rgba(255, 106, 58, 1.0)",  wing: "rgba(220, 80, 40, 1.0)",   rim: "rgba(120, 40, 20, 0.0)" },   // v3.64.0
@@ -1369,6 +1370,18 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 30,
     wingScaleRight: 0.6,   // 右（相方の側）の翼だけ小さく描く倍率。付け根は肩のまま
+  },
+  // 案帳 DT-746: 黒毛和牛。頭・角・翼は ChatGPT の依頼票 DT-746 の A（黒い雄牛）、胴はマンモスと同じく足の見えない形に描き直した DT-746-2。
+  // 翼は「ちっちゃい翼」なので、ふつうの竜（wingDrawW 25）の3分の1の幅（12/16 Shooter「翼のサイズ良い感じです」＝見本と同じ幅）。
+  // 肩は肩の盛り上がりの横（見本の A と同じ所）。tools/sprite_meta.py の自動の肩は胴の横の端に付く
+  wagyu: {
+    body: "assets/dragon_wagyu_body.png",
+    wing: "assets/dragon_wagyu_wing.png",
+    bodyPivot:  { cx: 83.0, cy: 166.0, w: 167, h: 320 },
+    shoulder:   { left: { x: 27, y: 118 }, right: { x: 139, y: 118 } },
+    wingAnchor: { x: 319, y: 84.4 },
+    bodyDrawH: 27,
+    wingDrawW: 8.3,
   },
   // DT-659（12/4 Shooter「素敵な竜になりました。続きをお願いします」・12/5「これ画像生成ありで進めて下さい」）: 双子竜の宝石の3段階。
   // 体はカナリー・ダイヤモンド、三日月の角はムーンストーン。原石・全身カットの胴と翼、2回目の妖精の翅・尾の先の三日月は ChatGPT に依頼票

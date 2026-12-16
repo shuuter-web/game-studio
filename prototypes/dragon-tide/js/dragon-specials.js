@@ -945,6 +945,7 @@ function applySpringTideBand(dt) {
     py[i] = Math.max(10, Math.min(WORLD_H - 10, py[i] + (gy - py[i]) * k));
     vx[i] = tx * spd; vy[i] = ty * spd;
     boidKickX[i] = 0; boidKickY[i] = 0;
+    boidDriftX[i] = 0; boidDriftY[i] = 0;   // DT-746: 黒毛和牛の滑りも潮の向きに揃える
   }
   const half = springTideWidth / 2;
   // 建物：帯の下に入ったら1回だけ潮の一撃

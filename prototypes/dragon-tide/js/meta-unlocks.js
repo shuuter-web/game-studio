@@ -35,6 +35,7 @@ const SPECIES_PAIR_UNLOCKS = [
   { to: "cannon",   needs: { drum: 1, aim: 1 },      from: "any" },
   { to: "ray",      needs: { beacon: 1, mecha: 1 },  from: "any" },
   { to: "rifle",    needs: { aim: 1, broadside: 1 }, from: "any" },   // DT-714 手直し: 狙い火（指した所へ撃つ）＋右舷砲（横へまっすぐ撃つ）＝旗へまっすぐ撃つ
+  { to: "wagyu",    needs: { heavy: 1, wake: 1 },    from: "any" },   // 案帳 DT-746: 止まらぬ鉄塊（重さで押す）＋煽る風（速さ）＝重くて速い角の突進
   { to: "bone",     needs: { heal: 1, frost: 1 },    from: "any" },   // v3.172.0（DT-290）: 癒し手（命を戻す）＋凍て霧（冷たい霧）＝霧の中で瓦礫の骨を起こす   // v3.150.0（DT-581）: 光剣（光の刃）＋ロケットマン（前へ撃ち出す）＝前へ光を撃ち続ける   // v3.104.0（DT-174）: 軍鼓（群れへの合図）＋狙い火（指した所へ撃つ）＝たたいた所へ一斉砲撃
 ];
 
@@ -77,7 +78,7 @@ const SPECIES_UNLOCK_TIERS = {
 const SPECIES_UNLOCK_PLAN = {
   shadow: { tier: 1 }, swallow: { tier: 1 }, falcon: { tier: 1 }, gargoyle: { tier: 1 }, frog: { tier: 1 }, crimson: { tier: 1 },
   ice: { tier: 1, nations: 3 },                       // 1ランで地域を3つ滅ぼす
-  bomber: { tier: 2 }, tortoise: { tier: 2 }, twin: { tier: 2 }, flail: { tier: 2 },
+  bomber: { tier: 2 }, tortoise: { tier: 2 }, twin: { tier: 2 }, flail: { tier: 2 }, wagyu: { tier: 2 },   // 案帳 DT-746
   hornet: { tier: 2, specials: 3 },                   // 特殊個体を3体同時に連れて
   shark: { tier: 2, region: SHAPE_RIVERLINE }, mole: { tier: 2, region: SHAPE_FRONTLINE }, ball: { tier: 2, region: SHAPE_CITADEL },
   magnet: { tier: 2, region: SHAPE_METRO }, comet: { tier: 2, region: SHAPE_ASTEROIDS },

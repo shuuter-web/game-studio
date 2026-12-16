@@ -731,10 +731,24 @@ function wyvernRamForm() {
   const br = wyvernBranch();
   return WYVERN_RAM_FORMS[br.t20] || WYVERN_RAM_FORMS[br.t10] || WYVERN_RAM_FORMS.base;
 }
-/** 体当たりの衝撃（押す力）。飛竜だけ。突進の弾き飛ばしとは別に足す */
-function speciesRamImpact() { const f = wyvernRamForm(); return f ? WYVERN_RAM_IMPACT * f.impact : 0; }
-/** 体当たりの威力の倍率。飛竜の突進系だけ */
-function speciesRamDmgMult() { const f = wyvernRamForm(); return f ? f.dmg : 1; }
+// 案帳 DT-746: 黒毛和牛の角撃。突進していなくても、角で当てた相手を押し退ける（衝撃）。
+// 分岐 A（角を太く）に進むと押す力と威力が伸びる。分岐 B（速さ）は角は変えず、最高速と突進の溜まりで伸びる（SPECIES_EVO_SPEC.wagyu）
+const WAGYU_RAM_IMPACT = 150;
+const WAGYU_RAM_FORMS  = { base: { dmg: 1, impact: 1 }, A: { dmg: 1.25, impact: 1.6 }, A1: { dmg: 1.5, impact: 1.9 }, A2: { dmg: 1.3, impact: 2.4 } };
+function wagyuRamForm() {
+  if (flockSpecies !== "wagyu") return null;
+  const br = (runSpeciesBranch && runSpeciesBranch.wagyu) || {};
+  return WAGYU_RAM_FORMS[br.t20] || WAGYU_RAM_FORMS[br.t10] || WAGYU_RAM_FORMS.base;
+}
+/** 体当たりの衝撃（押す力）。飛竜と黒毛和牛だけ。突進の弾き飛ばしとは別に足す */
+function speciesRamImpact() {
+  const f = wyvernRamForm();
+  if (f) return WYVERN_RAM_IMPACT * f.impact;
+  const w = wagyuRamForm();
+  return w ? WAGYU_RAM_IMPACT * w.impact : 0;
+}
+/** 体当たりの威力の倍率。飛竜の突進系と黒毛和牛の角を太くした形だけ */
+function speciesRamDmgMult() { const f = wyvernRamForm() || wagyuRamForm(); return f ? f.dmg : 1; }
 /** v3.105.0（DT-174 手直し）: 竜種ごとの体当たりの倍率（SPECIES_DEFS の ramDmgMult）。特殊個体の体当たりには掛けない */
 function speciesBodyRamMult(i) {
   if (boidSpecial[i] !== SPECIAL_NONE) return 1;

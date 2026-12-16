@@ -1626,6 +1626,7 @@ function codexDragonMoveLabel(def) {
   if (mv.hopPeriod > 0) extra.push("跳ねて進む");
   if (mv.controlScheme === "vector") extra.push("矢印で操る");
   if (mv.controlScheme === "sling") extra.push("引っ張って離して跳ぶ");   // DT-747
+  if (mv.driftGrip > 0) extra.push("曲がると滑る（ドリフト）");   // DT-746
   return `最高速 ${mv.maxSpeed} ／ ${turn}` + (extra.length ? " ／ " + extra.join("・") : "");
 }
 
@@ -1652,6 +1653,11 @@ function codexDragonMainAttackRaw(def) {
                         blast: MISSILE_DAMAGE * MISSILE_AOE_FACTOR, note: "爆発は建物だけ" },
                stat: `射程 ${MISSILE_RANGE} ／ ${MISSILE_INTERVAL}秒ごと ／ 追尾する ／ 爆発半径 ${MISSILE_AOE}${arc}` };
     case "melee":
+      if (def.attack === "hornram") {   // 案帳 DT-746: 黒毛和牛の角撃はいつも押し退ける（衝撃）
+        return { power: { label: label + "（体当たり）", direct: MELEE_COLLISION_DAMAGE, impact: WAGYU_RAM_IMPACT },
+                 stat: `${MELEE_COLLISION_COOLDOWN}秒ごと ／ 突進していなくても当てた相手を押し退ける（衝撃${WAGYU_RAM_IMPACT}・角を太くすると最大×${WAGYU_RAM_FORMS.A2.impact}） ／ ブレスなし ／ ` +
+                       `加速が遅い（${def.move.accel}） ／ 弾で押されない ／ HP ×${MELEE_HP_MULT}` };
+      }
       return { power: { label: label + "（体当たり）", direct: MELEE_COLLISION_DAMAGE },
                stat: `${MELEE_COLLISION_COOLDOWN}秒ごと ／ 遠隔攻撃なし ／ 弾で押されない ／ HP ×${MELEE_HP_MULT}` };
     case "blade":
@@ -1803,7 +1809,7 @@ function codexDragonHtml() {
     const powers = [];
     if (main.power) powers.push(main.power);
     if (!melee) powers.push({ label: "体当たり", direct: COLLISION_DAMAGE * ramK });
-    powers.push({ label: "突進（最大溜め）", direct: ram * ch.damageMult, impact: ch.knockback });
+    powers.push({ label: "突進（最大溜め）", direct: ram * ch.damageMult, impact: ch.knockback + (def.attack === "hornram" ? WAGYU_RAM_IMPACT : 0) });   // DT-746: 角撃の押す力も乗る
     html +=
       `<div class="cx-row" style="border-color:${def.color}66">` +
         `<div class="cx-dr-slot" data-species="${species}"></div>` +

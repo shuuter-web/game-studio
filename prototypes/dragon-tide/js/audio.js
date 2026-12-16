@@ -686,6 +686,7 @@ const SPECIES_CHOICES = [
   { species: "rifle" },  // 案帳 DT-714 手直し: 射撃竜
   { species: "ray" },    // v3.150.0: 案帳 DT-581
   { species: "bone" },   // v3.172.0: 案帳 DT-290
+  { species: "wagyu" },  // 案帳 DT-746: 黒毛和牛
 ];
 let speciesSelecting = false;
 

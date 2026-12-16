@@ -388,6 +388,17 @@ SPECIES_EVO_SPEC.wayward = {
   B: { name: "気まぐれな雲", tint: "#f0c8ff", scale: 1.0, eff: { rate: 0.25 },
        next: [["遠回りの光", { range: 0.20 }], ["絶え間ない光", { rate: 0.18, dmg: 0.15 }]] },
 };
+// 案帳 DT-746: 黒毛和牛。分岐 A＝角を太く（角撃の押す力と威力。WAGYU_RAM_FORMS）、B＝速さ（最高速と突進の溜まり）。
+// 12/16 の thread のおすすめどおり（Shooter から別の指定は無かった）
+SPECIES_EVO_SPEC.wagyu = {
+  L: [["硬い角", { dmg: 0.15 }], ["突進の角", { chgDmg: 0.35 }], ["硬い角・二", { dmg: 0.15 }], ["厚い肉", { hp: 0.20 }]],
+  A: { name: "剛角牛", tint: "#e8d0a0", scale: 1.2, eff: { chgDmg: 0.35, dmg: 0.15 }, note: "角を太く（角撃の威力 ×1.25・押す力 ×1.6）",
+       next: [["鋼の角", { chgDmg: 0.35 }, "角撃の威力がさらに上がる（×1.5）"],
+              ["大角", { hp: 0.30, chgReach: 0.30 }, "角撃で押す力がさらに強くなる（×2.4）"]] },
+  B: { name: "疾風牛", tint: "#c04030", scale: 1.0, eff: { speed: 0.10, chgRamp: 0.25 }, note: "速さ（最高速が上がり、突進が早く溜まる）",
+       next: [["韋駄天", { speed: 0.10 }, "最高速がさらに上がる"],
+              ["猛進", { chgRamp: 0.20, chgDmg: 0.35 }, "突進がさらに早く溜まり、強く当たる"]] },
+};
 
 /** v3.197.0（DT-618）: その竜種の解放の条件の文（「ロケットマン×2 を連れてステージをクリア」）。組み合わせで解放する竜種でなければ ""。 */
 function speciesPairUnlockText(sid) {
@@ -529,6 +540,7 @@ const SPECIES_CATEGORIES = {
   ufo: ["shot", "impact"],                          // 突進あり
   tortoise: ["shot", "impact"], wyvern: ["shot", "impact"],   // 甲羅弾で押す／火炎弾＋体で押す
   crimson: ["direct", "impact"], shark: ["direct", "impact"],   // 突進あり
+  wagyu: ["impact"],                                // 案帳 DT-746: 角で撥ね飛ばす体当たり（いつも押す・突進あり）。爪牙の体当たりの緋竜・鮫竜と分ける
   falcon: ["direct"], hornet: ["direct"], magnet: ["direct"],
   frog: ["impact", "direct"],                       // DT-747: 跳んで着地の一撃（衝撃）が主・舌撃（爪牙）が2つ目
   gargoyle: ["impact"], ball: ["impact"],           // 落下叩きつけ・押し潰し

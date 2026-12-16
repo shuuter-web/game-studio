@@ -97,6 +97,8 @@ const MAX_BOIDS = 150;
 // v0.37: 跳躍（hopPeriod>0 の竜種）の滞空度 0..1。simStep が書き、drawBoids が
 // 「跳ねて見える」大きさに使う。跳ばない竜種では常に0。
 let boidHopAir;
+// 案帳 DT-746: 黒毛和牛のドリフト。体の向きの速度（vx/vy）とは別に、まだ残っている前の勢い（px/s）。位置にだけ足して driftGrip で減らす
+let boidDriftX, boidDriftY;
 
 // 群れの前を飛ぶ特殊個体（整列・結合を切って操縦点を追い、少し速い）。バフの煽る風・デバフの穿つ楔、
 // v3.125.1（案帳 DT-163 手直し・Shooter「他のバフ、デバフ系の特殊個体と同じく群れの前に出るように」）で口封じも足した
@@ -120,6 +122,8 @@ function initBoids() {
   boidKickX             = new Float32Array(MAX_BOIDS);
   boidKickY             = new Float32Array(MAX_BOIDS);
   boidHopAir            = new Float32Array(MAX_BOIDS);
+  boidDriftX            = new Float32Array(MAX_BOIDS);
+  boidDriftY            = new Float32Array(MAX_BOIDS);
   boidCollisionCooldown = new Float32Array(MAX_BOIDS);
   // 変更2: ダウン/復帰モデル配列
   boidDowned            = new Uint8Array(MAX_BOIDS);
@@ -160,6 +164,8 @@ function initBoids() {
     boidKnockStun[i]         = 0;
     boidKickX[i]             = 0;
     boidKickY[i]             = 0;
+    boidDriftX[i]            = 0;
+    boidDriftY[i]            = 0;
     boidHopAir[i]            = 0;
     boidCollisionCooldown[i] = 0;
     boidDowned[i]            = 0;
@@ -227,6 +233,8 @@ function resetBoidsForStageStart(initialCount = BOIDS_INITIAL) {
     boidKnockStun[i]         = 0;
     boidKickX[i]             = 0;
     boidKickY[i]             = 0;
+    boidDriftX[i]            = 0;
+    boidDriftY[i]            = 0;
     boidHopAir[i]            = 0;
     boidCollisionCooldown[i] = 0;
     boidDowned[i]            = 0;
@@ -517,6 +525,8 @@ function spawnBoidAtEgg(wx, wy) {
   boidKnockStun[idx]        = 0;
   boidKickX[idx]            = 0;
   boidKickY[idx]            = 0;
+  boidDriftX[idx]           = 0;   // DT-746: 前の竜の滑りを引き継がない
+  boidDriftY[idx]           = 0;
   boidCollisionCooldown[idx] = 0;
   boidFireSlowT[idx]        = 0;   // DT-714: 前の竜の足止めを引き継がない
   boidVolleyLeft[idx]       = 0;   // DT-714 手直し: 前の竜の斉射を引き継がない
@@ -582,6 +592,7 @@ const SPECIES_FLASH_COLOR = {
   rifle:   "rgba(140,160,80,0.6)",   // DT-714 手直し: 射撃竜（オリーブ緑）
   ray:     "rgba(122,247,255,0.6)",  // v3.150.0
   bone:    "rgba(170,110,240,0.6)",  // v3.172.0（DT-290）: 紫の灯
+  wagyu:   "rgba(232,208,160,0.6)",  // 案帳 DT-746: 黒い体は光らせても見えないので、角の象牙色
 };
 
 /**
@@ -1142,6 +1153,9 @@ function simStep(dt) {
   // v0.37: 回り込み半径（0=無効）と跳躍サイクル。ループ外で1回だけ解決する。
   let   orbitR   = prof.orbitRadius * spreadK;   // v3.94.0: 回り込みの輪も広がりに合わせる
   const hopPer   = prof.hopPeriod;
+  // 案帳 DT-746: 黒毛和牛のドリフト。毎歩、前の勢いのうち driftKeep の割合だけが残る
+  const driftOn   = prof.driftGrip > 0;
+  const driftKeep = driftOn ? Math.exp(-prof.driftGrip * dt) : 0;
   const slingOn  = prof.controlScheme === "sling";   // DT-747: 蛙竜の引いて離して跳ぶ操作
   const slingAir = slingOn && slingFlightT > 0;
   const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の斉射の足止め
@@ -1474,14 +1488,20 @@ function simStep(dt) {
     let nvx = Math.cos(newAngle) * newSpeed;
     let nvy = Math.sin(newAngle) * newSpeed;
     if (slingAir) { nvx = slingVx; nvy = slingVy; }   // DT-747: 跳んでいる間は離したときの速度のまま（曲がれない）
+    if (driftOn) {
+      // 案帳 DT-746: 向きを変えて減った分の勢いを滑りとして残し、少しずつ体の向きの速度へ寄せる。
+      // 実際に進む速度＝体の向きの速度＋滑り。vx/vy（体の向き・攻撃の向き・絵の向き）には混ぜない（外力の kick と同じ理由）
+      boidDriftX[i] = (boidDriftX[i] + vx[i] - nvx) * driftKeep;
+      boidDriftY[i] = (boidDriftY[i] + vy[i] - nvy) * driftKeep;
+    }
     vx[i] = nvx; vy[i] = nvy;
 
     // v0.34.1: 外力（反動・ノックバック）は操舵で作った速度に**足して位置に効かせる**。
     // vx/vy 自体には混ぜない＝次フレームの操舵計算を汚さないため。
     // 加算したあと指数減衰させるので「押されて、じわっと収まる」動きになる。
     // v3.16.0: 強風も同じく位置にだけ足す（操舵の速度を汚さない）
-    let nx = xi + (nvx + boidKickX[i] + tierRush.windX) * dt;
-    let ny = yi + (nvy + boidKickY[i] + tierRush.windY) * dt;
+    let nx = xi + (nvx + boidKickX[i] + tierRush.windX + (driftOn ? boidDriftX[i] : 0)) * dt;
+    let ny = yi + (nvy + boidKickY[i] + tierRush.windY + (driftOn ? boidDriftY[i] : 0)) * dt;
     if (cannonHeld && (spreadX !== 0 || spreadY !== 0)) {
       // DT-714 手直し3: 旗へ近づく成分を捨ててから、上限の速さで位置に足す（何匹いても旗より前へ押し出さない）
       const fdx = cannon.x - xi, fdy = cannon.y - yi;
@@ -1507,10 +1527,10 @@ function simStep(dt) {
     const kickDecay = Math.exp(-KICK_DECAY_PER_SEC * dt);
     boidKickX[i] *= kickDecay;
     boidKickY[i] *= kickDecay;
-    if (nx < 10)         { nx = 10;         vx[i] = Math.abs(vx[i]) * 0.5; boidKickX[i] = 0; }
-    else if (nx > WORLD_W - 10) { nx = WORLD_W - 10; vx[i] = -Math.abs(vx[i]) * 0.5; boidKickX[i] = 0; }
-    if (ny < 10)         { ny = 10;         vy[i] = Math.abs(vy[i]) * 0.5; boidKickY[i] = 0; }
-    else if (ny > WORLD_H - 10) { ny = WORLD_H - 10; vy[i] = -Math.abs(vy[i]) * 0.5; boidKickY[i] = 0; }
+    if (nx < 10)         { nx = 10;         vx[i] = Math.abs(vx[i]) * 0.5; boidKickX[i] = 0; boidDriftX[i] = 0; }
+    else if (nx > WORLD_W - 10) { nx = WORLD_W - 10; vx[i] = -Math.abs(vx[i]) * 0.5; boidKickX[i] = 0; boidDriftX[i] = 0; }
+    if (ny < 10)         { ny = 10;         vy[i] = Math.abs(vy[i]) * 0.5; boidKickY[i] = 0; boidDriftY[i] = 0; }
+    else if (ny > WORLD_H - 10) { ny = WORLD_H - 10; vy[i] = -Math.abs(vy[i]) * 0.5; boidKickY[i] = 0; boidDriftY[i] = 0; }
     px[i] = nx; py[i] = ny;
   }
   if (slingLandPending) {

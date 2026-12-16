@@ -376,6 +376,8 @@ function finishWipe() {
     boidKnockStun[i]   = 0;
     boidKickX[i]       = 0;
     boidKickY[i]       = 0;
+    boidDriftX[i]      = 0;   // DT-746
+    boidDriftY[i]      = 0;
     boidHp[i]          = effBoidMaxHpFor(i);
     const base = i * TAIL_SEGS;
     for (let s = 0; s < TAIL_SEGS; s++) boidAngleHistory[base + s] = ang;

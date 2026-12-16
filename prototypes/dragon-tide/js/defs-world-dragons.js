@@ -232,6 +232,8 @@ const MOVE_PROFILE_DEFAULT = {
   controlScheme: "path",
   // v3.295.0（DT-687）: true で群れの数に応じて基本の広がりを広げる（crowdSpreadBase。大きい群れが団子にならないように）
   crowdSpread:   true,
+  // 案帳 DT-746: >0 で、進む勢いが体の向きへ追いつく速さ（1/秒）。向きを変えた直後は前の勢いが残って横へ滑る（黒毛和牛のドリフト）。0＝滑らない
+  driftGrip:     0,
 };
 
 // -----------------------------------------------------------------
@@ -320,6 +322,10 @@ const ATTACK_DEFS = {
   wispfire:       { ja: "取り憑き火", en: "Haunting Flame",    kind: "wisp",      recoilDist: 0,  fireStun: 0,   attribute: ATTRIBUTE_FIRE },   // v3.36.0
   // v3.31.0: 双子竜。2列の間に張る雷のアーチ（ブレス）
   twinarc:        { ja: "雷の橋",     en: "Twin Arc",          kind: "arc",       recoilDist: 0,  fireStun: 0,    attribute: ATTRIBUTE_THUNDER },
+  // 案帳 DT-746: 黒毛和牛。角で撥ね飛ばす体当たり（kind melee＝体当たりの威力・HP の上乗せは緋竜と同じ）。
+  // 突進していなくても当てた相手を押し退ける（衝撃。dragon-attacks.js の WAGYU_RAM_IMPACT）ので、爪牙の体当たり（緋竜・鮫竜）と分ける。
+  // 硬直は持たない（突進が当たった瞬間の画面のヒットストップを出す・progression.js の triggerChargeHitStop）
+  hornram:        { ja: "角撃",       en: "Horn Ram",          kind: "melee",     recoilDist: 0,  fireStun: 0 },
 };
 
 // -----------------------------------------------------------------
@@ -619,6 +625,19 @@ const SPECIES_DEFS = {
     attack: "gravemist", breathArcDeg: 120,
     desc: "紫の濃い霧を吐く。霧はしばらく残り、中の建物を蝕む。落とした建物の瓦礫から骨の兵が起き上がり、いちばん近い別の町へ歩いて叩く。標準の動き",
     move: {},
+  },
+  // ---- 案帳 DT-746: 黒毛和牛（12/15 Shooter「突進付き。最高速は早いが加速が遅い。方向転換はすごく早い。加速が遅いので常にドリフト走行してる感じ」「ブレスは無し」）----
+  // 体の向きはすぐ変わる（turnRate が大きい）が、進む勢いは driftGrip でゆっくりしか向きに追いつかないので、曲がるたびに横へ滑る（dragon-flock.js の boidDriftX）。
+  // 攻撃は角で撥ね飛ばす体当たり（角撃・衝撃）。絵は ChatGPT の依頼票 DT-746（A 黒い雄牛の頭・角・小さな翼）と DT-746-2（足の見えない胴）
+  wagyu: {    // 旋回半径 36（体の向き）。進む向きは driftGrip のぶん遅れて大きく膨らむ
+    ja: "黒毛和牛", en: "Kuroge Wagyu", icon: "\u{1F402}", color: "#a8988a", element: "wagyu",
+    attack: "hornram",
+    desc: "ブレスは吐かず、角で撥ね飛ばす体当たりで押し退ける。最高速は高いが加速が遅く、向きはすぐ変わるが勢いが残って滑る。揃って走ると突進する",
+    // driftGrip＝進む勢いが体の向きへ追いつく速さ（1/秒。小さいほど長く滑る）。0 はほかの竜種（滑らない）
+    move: { maxSpeed: 250, accel: 150, turnRate: 7.0, leaderSpeed: 280, pathEndMode: "straight", driftGrip: 2.4 },
+    // 加速が遅いぶん最高速に揃うまでが長いので、入りのしきい値は鮫竜と同じく低め。溜まりは鮫竜より遅い（分岐 B で速くなる）
+    charge: { enterSpeedFrac: 0.97, exitSpeedFrac: 0.955, rampSeconds: 1.6, damageMult: 3.6,
+              reachBonus: 26, knockback: 300, fxScale: 1.3 },
   },
 };
 

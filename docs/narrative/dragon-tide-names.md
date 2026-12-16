@@ -1,9 +1,9 @@
 # Dragon Tide 名前の表（竜種・特殊個体・敵・強化カード・王なる卵の力・地域）
 
-ゲームの版 v3.383.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
+ゲームの版 v3.388.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
 「図鑑」は図鑑の各ページを組み立てて、その文字の中に画面の名前があるかで見ている。× は図鑑に載っていないもの。
 
-## 竜種（28）
+## 竜種（29）
 
 | 内部の名前 | 画面の名前 | 英語 | 説明 | 英語の説明 | 図鑑 |
 |---|---|---|---|---|---|
@@ -35,6 +35,7 @@
 | rifle | 射撃竜 | Rifle Dragon | ○ | ○ | ○ |
 | ray | 光線竜 | Laser Dragon | ○ | ○ | ○ |
 | bone | 屍竜 | Bone Dragon | ○ | ○ | ○ |
+| wagyu | 黒毛和牛 | Kuroge Wagyu | ○ | ○ | ○ |
 
 ## 特殊個体（23）
 
@@ -291,7 +292,7 @@
 | 盾兵 | 鏡の盾兵 | 敵 | v3.225.0（デバッグの名札） | なし | なし | enemy-rush.js:54 |
 | 甲鉄艦 | 陸上甲鉄艦 | 敵 | v3.225.0（デバッグの名札） | なし | なし | なし |
 | 直撃の牙 | 鋭い爪牙 | 強化カード | v3.343.0（案帳 DT-717） | なし | なし | なし |
-| アーティファクト | 王なる卵（札は「王なる卵の力」） | 強化カードの総称 | v3.383.0（案帳 DT-755） | なし | なし | audio.js:591 audio.js:643 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:215 cards.js:216 cards.js:299 cards.js:300 cards.js:304 cards.js:309 cards.js:313 cards.js:313 cards.js:314 cards.js:314 cards.js:320 cards.js:328 cards.js:332 cards.js:390 cards.js:390 cards.js:409 cards.js:423 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:99 defs-cards.js:99 defs-cards.js:101 defs-cards.js:101 defs-cards.js:120 defs-cards.js:124 defs-cards.js:126 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:399 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1300 evolution.js:688 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:51 progression.js:192 progression.js:195 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:254 run-cycle.js:255 run-cycle.js:264 run-cycle.js:272 run-cycle.js:501 run-cycle.js:586 run-cycle.js:587 run-cycle.js:612 run-cycle.js:618 run-cycle.js:658 run-cycle.js:695 run-cycle.js:741 strings.js:610 strings.js:1179 strings.js:1180 strings.js:1180 strings.js:1199 strings.js:1213 strings.js:1214 strings.js:1246 ui-cards.js:75 ui-cards.js:78 ui-cards.js:142 ui-codex.js:1369 ui-codex.js:2312 ui-codex.js:2312 ui-run-screens.js:42 valhalla.js:37 |
+| アーティファクト | 王なる卵（札は「王なる卵の力」） | 強化カードの総称 | v3.383.0（案帳 DT-755） | なし | なし | audio.js:591 audio.js:643 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:220 cards.js:221 cards.js:304 cards.js:305 cards.js:309 cards.js:314 cards.js:318 cards.js:318 cards.js:319 cards.js:319 cards.js:325 cards.js:333 cards.js:337 cards.js:395 cards.js:395 cards.js:414 cards.js:428 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:79 defs-cards.js:102 defs-cards.js:102 defs-cards.js:104 defs-cards.js:104 defs-cards.js:123 defs-cards.js:127 defs-cards.js:129 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:410 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1301 evolution.js:700 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:52 progression.js:195 progression.js:198 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:267 run-cycle.js:268 run-cycle.js:277 run-cycle.js:285 run-cycle.js:516 run-cycle.js:602 run-cycle.js:603 run-cycle.js:628 run-cycle.js:634 run-cycle.js:677 run-cycle.js:714 run-cycle.js:760 strings.js:616 strings.js:1189 strings.js:1190 strings.js:1190 strings.js:1209 strings.js:1223 strings.js:1224 strings.js:1256 ui-cards.js:82 ui-cards.js:85 ui-cards.js:153 ui-codex.js:1368 ui-codex.js:2317 ui-codex.js:2317 ui-run-screens.js:42 valhalla.js:37 |
 
 ## そろっていない所
 
@@ -303,4 +304,4 @@
 - 敵：（名前なし）（hero）に画面の名前が無い
 - 強化カード・王なる卵の力（図鑑の強化カード）：博打の賽（f_dice）が図鑑に無い
 - コメントに古い呼び名「盾兵」（今は「鏡の盾兵」）：enemy-rush.js:54
-- コメントに古い呼び名「アーティファクト」（今は「王なる卵（札は「王なる卵の力」）」）：audio.js:591 audio.js:643 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:215 cards.js:216 cards.js:299 cards.js:300 cards.js:304 cards.js:309 cards.js:313 cards.js:313 cards.js:314 cards.js:314 cards.js:320 cards.js:328 cards.js:332 cards.js:390 cards.js:390 cards.js:409 cards.js:423 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:99 defs-cards.js:99 defs-cards.js:101 defs-cards.js:101 defs-cards.js:120 defs-cards.js:124 defs-cards.js:126 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:399 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1300 evolution.js:688 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:51 progression.js:192 progression.js:195 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:254 run-cycle.js:255 run-cycle.js:264 run-cycle.js:272 run-cycle.js:501 run-cycle.js:586 run-cycle.js:587 run-cycle.js:612 run-cycle.js:618 run-cycle.js:658 run-cycle.js:695 run-cycle.js:741 strings.js:610 strings.js:1179 strings.js:1180 strings.js:1180 strings.js:1199 strings.js:1213 strings.js:1214 strings.js:1246 ui-cards.js:75 ui-cards.js:78 ui-cards.js:142 ui-codex.js:1369 ui-codex.js:2312 ui-codex.js:2312 ui-run-screens.js:42 valhalla.js:37
+- コメントに古い呼び名「アーティファクト」（今は「王なる卵（札は「王なる卵の力」）」）：audio.js:591 audio.js:643 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:220 cards.js:221 cards.js:304 cards.js:305 cards.js:309 cards.js:314 cards.js:318 cards.js:318 cards.js:319 cards.js:319 cards.js:325 cards.js:333 cards.js:337 cards.js:395 cards.js:395 cards.js:414 cards.js:428 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:79 defs-cards.js:102 defs-cards.js:102 defs-cards.js:104 defs-cards.js:104 defs-cards.js:123 defs-cards.js:127 defs-cards.js:129 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:410 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1301 evolution.js:700 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:52 progression.js:195 progression.js:198 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:267 run-cycle.js:268 run-cycle.js:277 run-cycle.js:285 run-cycle.js:516 run-cycle.js:602 run-cycle.js:603 run-cycle.js:628 run-cycle.js:634 run-cycle.js:677 run-cycle.js:714 run-cycle.js:760 strings.js:616 strings.js:1189 strings.js:1190 strings.js:1190 strings.js:1209 strings.js:1223 strings.js:1224 strings.js:1256 ui-cards.js:82 ui-cards.js:85 ui-cards.js:153 ui-codex.js:1368 ui-codex.js:2317 ui-codex.js:2317 ui-run-screens.js:42 valhalla.js:37

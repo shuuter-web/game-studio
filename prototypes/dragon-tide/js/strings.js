@@ -1139,6 +1139,7 @@ const SPECIES_DESC_EN = {
     cannon:   "Tap without drawing to plant a flag: the whole flock lobs shells at it for 3 seconds (every 8 seconds). Weak normal shots. Standard handling.",
     rifle:    "Tap without drawing to plant a flag: the whole flock halts and fires shells straight at it in turn. Shells burst on the first foe or wall in their path. Machine-guns otherwise. Standard handling.",
     ray:      "Fires long, thin laser bolts straight ahead without aiming. The bolts pierce foes. Standard handling.",
+    wagyu:    "No breath: rams foes with its horns and shoves them away. High top speed but slow to accelerate; it turns at once while its momentum carries on, so it drifts. Charges when the herd runs together.",
     bone:     "Breathes thick purple mist that lingers and eats away at buildings inside. Bone soldiers rise from the rubble and march on the nearest other town. Standard handling.",
 };
 const LANGS = ["ja", "en"];
