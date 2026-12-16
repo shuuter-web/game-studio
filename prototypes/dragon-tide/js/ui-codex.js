@@ -33,7 +33,6 @@ const CODEX_UNLOCK_ALL = true;   // ← アンロック制にするときはこ�
 const CODEX_SPECIAL_ERA = {
   raider:         "全文明 — 建物が尽きると首都から湧く",
   treasure:       "全文明 — 1体だけ漂う当たり枠",
-  eggconvoy:      "全文明 — 警戒度が上がったとき、首都へ逃げる隊列",
   caravan:        "全文明 — 町と町を結ぶ道を往復する（道の無い地域には出ない）",
   caravan_guard:  "全文明 — 行商の隊の前後",
   scythe_convoy:  "III 中世 / IV 近世 — 鎌付き戦車3台が前後に連なって追ってくる（強化版）",   // 案帳 DT-239 手直し
@@ -1561,7 +1560,6 @@ const CODEX_RUSH_DESC = {
   meteor:   () => `${TR_DURATION}秒間、予告の輪の場所に星が落ちる（竜に${TR_METEOR_DMG}・建物に${TR_METEOR_BLD_DMG}。誘い込めば町も壊せる）`,
   volley:   () => `町が群れを狙い、予告線のあと一斉に撃つ（${TR_VOLLEY_AT.length}回）`,
   firering: () => `群れを囲む炎の輪が縮んでくる。輪の上は毎秒${TR_RING_DPS}。隙間から抜けられる`,
-  convoy:   () => `竜卵を積んだ隊列${TR_CONVOY_COUNT}台が首都へ逃げる。倒すと経験値${TR_CONVOY_XP}と群れの回復`,
   elite:    () => `大型の精鋭が1体、${TR_ELITE_CHASE_TIME}秒間群れを追う（体力 ×${TR_ELITE_HP}、衝撃波を持つ大型なら ×${TR_ELITE_SHOCKWAVE_HP}・攻撃の苛烈さ ×${TR_ELITE_FEROCITY}）。倒すと群れの回復とDコイン。押し飛ばす大型（長牙のマンモスなど）は序盤ほど遅く・穏やか（追う速さ 時代I〜IV: ${TR_KNOCKBACK_CURVE.slice(0, 4).map(r => r.speed).join("・")}px/s、群れの巡航の ${TR_KNOCKBACK_CURVE.slice(0, 4).map(r => Math.round(r.cruiseFrac * 100)).join("・")}% まで。時代Vから ${TR_ELITE_MIN_SPEED}px/s）`,
   night:    () => `${TR_NIGHT_DUR}秒間、群れの周り（半径${TR_NIGHT_R}px）しか見えなくなる`,
   fortress: () => `四隅に砲台を積んだ大きな攻城塔が1台、ゆっくり群れを追う。砲台は1基ずつ狙いを付けて撃ってくる（<b>砲台は1基ずつ壊せる</b>。壊した砲台は撃たなくなる）。正面と横はとても硬く（受ける傷 ×${MOVER_DEFS.moving_fortress.shieldBlock}）、<b>後ろの扉だけ</b>がふつうに効く。${TR_FORTRESS_DUR}秒で去る`,

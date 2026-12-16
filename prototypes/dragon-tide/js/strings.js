@@ -203,7 +203,7 @@ const STRINGS = {
   // v3.16.0: 警戒度ラッシュ（{egg} は storyEgg で竜卵／星卵に置き換える）
   trNames: {
     haste: "猛進", siege: "大型包囲", horde: "小型の大軍", wind: "強風", meteor: "流星",
-    volley: "一斉射撃", firering: "火の輪", convoy: "{egg}の輸送隊", elite: "精鋭の追跡者", night: "暗夜", harpoon: "竜狩りの銛", fortress: "動く砦", gates: "湧き出る門", twinelite: "双頭の精鋭", titan: "巨人の行軍", ringride: "輪乗りの騎兵", blastrock: "爆ぜ岩の転がり",
+    volley: "一斉射撃", firering: "火の輪", elite: "精鋭の追跡者", night: "暗夜", harpoon: "竜狩りの銛", fortress: "動く砦", gates: "湧き出る門", twinelite: "双頭の精鋭", titan: "巨人の行軍", ringride: "輪乗りの騎兵", blastrock: "爆ぜ岩の転がり",
   },
   trWarn: {
     haste:    "人間たちが{egg}の力で奮い立つ",
@@ -213,7 +213,6 @@ const STRINGS = {
     meteor:   "空から星が降ってくる",
     volley:   "町が一斉に狙いを定める",
     firering: "炎の輪が群れを閉じ込める",
-    convoy:   "{egg}を積んだ隊列が首都へ逃げていく",
     elite:    "精鋭が群れを追ってくる",
     night:    "夜が辺りを覆う",
     harpoon:  "竜狩りの騎士が銛を構える",
@@ -224,7 +223,7 @@ const STRINGS = {
     ringride: "騎兵が群れを囲みに駆けてくる",
     blastrock: "ひびの光る岩が四方から転がってくる",
   },
-  trConvoyCaught: "{egg}を取り戻した", trConvoyEscaped: "逃げられた", trEliteDown: "精鋭を討った", trHarpoonTaken: "竜が奪われた", trHarpoonLeave: "騎士が引き揚げた", trGateClosed: "門が閉じた", trTwinRage: "怒り狂った", trTwinSync: "同時に討った", trFortressDown: "砦を落とした", trFortressTurretDown: "砲台を壊した", trTitanDown: "巨像を崩した", trTitanLeave: "巨像が去っていく", trRingBroken: "輪が崩れた", trBlastChain: (n) => `${n}連鎖！`,
+  trEliteDown: "精鋭を討った", trHarpoonTaken: "竜が奪われた", trHarpoonLeave: "騎士が引き揚げた", trGateClosed: "門が閉じた", trTwinRage: "怒り狂った", trTwinSync: "同時に討った", trFortressDown: "砦を落とした", trFortressTurretDown: "砲台を壊した", trTitanDown: "巨像を崩した", trTitanLeave: "巨像が去っていく", trRingBroken: "輪が崩れた", trBlastChain: (n) => `${n}連鎖！`,
   trAttackerMeteor: "流星", trAttackerRing: "火の輪",
   defeatTitle: "力尽きた",
   // v3.41.0（案帳 DT-129・Shooter指示「力尽きた時のメッセージにもほかと同じようにフレーバーを」）:
@@ -980,7 +979,7 @@ const STRINGS_EN = {
   attackerCapital: "Capital", attackerRailBoss: "Command Train", attackerSwordBoss: "Sword Demon", attackerMushBoss: "Great Cap", bombPowderBlast: "💥 Chain blast!", attackerQueenFlower: "Queen Flower", attackerCrabBoss: "Castle Crab", flowerSwallowed: (n) => `🌺 ${n} swallowed`, mushBossRain: "Spore rain", mushBossThread: "Mycelium thread", attackerBossNova: "Repulse shockwave",
   trNames: {
     haste: "Frenzy", siege: "Great Siege", horde: "Swarming Horde", wind: "Gale", meteor: "Meteor Shower",
-    volley: "Volley Fire", firering: "Ring of Fire", convoy: "Convoy of {egg}s", elite: "Elite Hunter", night: "Dark Night", harpoon: "Dragon-Hunter's Harpoon", fortress: "Moving Fortress", gates: "Spawning Gates", twinelite: "Twin Elites", titan: "March of the Titan", ringride: "Ring Riders", blastrock: "Rolling Blast Rocks",
+    volley: "Volley Fire", firering: "Ring of Fire", elite: "Elite Hunter", night: "Dark Night", harpoon: "Dragon-Hunter's Harpoon", fortress: "Moving Fortress", gates: "Spawning Gates", twinelite: "Twin Elites", titan: "March of the Titan", ringride: "Ring Riders", blastrock: "Rolling Blast Rocks",
   },
   trWarn: {
     haste:    "Humans rise up, empowered by {egg}s",
@@ -990,7 +989,6 @@ const STRINGS_EN = {
     meteor:   "Stars are falling from the sky",
     volley:   "The towns all take aim at once",
     firering: "A ring of fire traps the flock",
-    convoy:   "A convoy loaded with {egg}s flees toward the capital",
     elite:    "Elite soldiers chase the flock",
     night:    "Night falls over the land",
     harpoon:  "A dragon-hunting knight readies his harpoon",
@@ -1001,7 +999,7 @@ const STRINGS_EN = {
     ringride: "Cavalry gallop in to encircle the flock",
     blastrock: "Rocks glowing with cracks roll in from every side",
   },
-  trConvoyCaught: "Recovered the {egg}s", trConvoyEscaped: "It got away", trEliteDown: "Elite slain", trHarpoonTaken: "A dragon was taken", trHarpoonLeave: "The knight withdrew", trGateClosed: "Gate closed", trTwinRage: "Enraged!", trTwinSync: "Slain together", trFortressDown: "Fortress destroyed", trFortressTurretDown: "Turret destroyed", trTitanDown: "Colossus toppled", trTitanLeave: "The colossus walks away", trRingBroken: "Ring broken", trBlastChain: (n) => `${n} chain!`,
+  trEliteDown: "Elite slain", trHarpoonTaken: "A dragon was taken", trHarpoonLeave: "The knight withdrew", trGateClosed: "Gate closed", trTwinRage: "Enraged!", trTwinSync: "Slain together", trFortressDown: "Fortress destroyed", trFortressTurretDown: "Turret destroyed", trTitanDown: "Colossus toppled", trTitanLeave: "The colossus walks away", trRingBroken: "Ring broken", trBlastChain: (n) => `${n} chain!`,
   trAttackerMeteor: "Meteor", trAttackerRing: "Ring of fire",
   defeatTitle: "Fallen",
   storyEraDefeat: [

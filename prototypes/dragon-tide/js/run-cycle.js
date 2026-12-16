@@ -91,7 +91,7 @@ const CODEX_ENEMY_NAMES = {
   bomb_batter: "打ち返す兵", bomb_roller: "玉転がしの兵", bomb_ball: "爆弾玉",   // v3.146.0（案帳 DT-333）
   sword_militia: "足軽", sword_brute: "大太刀", sword_beast: "剣の巨獣",   // v3.126.0（DT-535 手直し）
   metro_car: "渋滞の車", metro_truck: "渋滞の箱バン", metro_police: "パトカー", metro_tank: "戦車", metro_heli: "攻撃ヘリ",
-  raider: "レイダー", treasure: "財宝馬車", eggconvoy: "竜卵の輸送隊",
+  raider: "レイダー", treasure: "財宝馬車",
   caravan: "行商の隊", caravan_guard: "行商の隊の護衛",
 };
 

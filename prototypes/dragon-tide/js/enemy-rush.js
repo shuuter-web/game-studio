@@ -7,7 +7,7 @@
 // -----------------------------------------------------------------
 
 // 剣の道の国で起こしてよい警戒度ラッシュ（撃つ・降らす・弾を出す敵を連れてくるものは起こさない）
-const SWORD_RUSH_KINDS = new Set(["haste", "siege", "horde", "wind", "night", "convoy", "blastrock"]);
+const SWORD_RUSH_KINDS = new Set(["haste", "siege", "horde", "wind", "night", "blastrock"]);
 
 // -----------------------------------------------------------------
 // v0.8: レイダー湧き — 通常建物が枯れてもXP/卵が尽きないための詰み防止。
@@ -129,13 +129,14 @@ const TR_ATTACKER_METEOR = { get name() { return STRINGS.trAttackerMeteor; }, to
 const TR_ATTACKER_RING   = { get name() { return STRINGS.trAttackerRing; },   tone: "fire" };
 // 流星は建物と城壁にだけ当てる（動く敵に当てると、敵を倒した報酬が流星から出てしまう）
 const TR_TARGETS_BUILDINGS = { building: TARGET_AIM, wall: TARGET_AIM, mover: TARGET_NONE };
-const TR_KINDS = ["haste", "siege", "horde", "wind", "meteor", "volley", "firering", "convoy", "elite", "night", "harpoon",   // v3.51.0: 竜狩りの銛
+const TR_KINDS = ["haste", "siege", "horde", "wind", "meteor", "volley", "firering", "elite", "night", "harpoon",   // v3.51.0: 竜狩りの銛
+                  // 竜卵の輸送隊（convoy）は案帳 DT-764 でカット（DT-760 で動く敵が卵を落とさなくなり、卵を運ぶ話が合わなくなったため）
                   "fortress", "gates", "twinelite",   // v3.54.0: 動く砦・湧き出る門・双頭の精鋭（案帳 DT-487〜489）
                   "titan",    // v3.74.0: 巨人の行軍（案帳 DT-484）
                   "ringride",    // v3.97.0: 輪乗りの騎兵（案帳 DT-207）
                   "blastrock"];  // v3.112.0: 爆ぜ岩の転がり（案帳 DT-168）
 // 敵を出す種類（全部倒すか時間切れで終わる）。それ以外は時間で終わる。
-const TR_UNIT_KINDS = new Set(["siege", "horde", "convoy", "elite", "harpoon", "fortress", "gates", "twinelite", "titan", "ringride", "blastrock"]);
+const TR_UNIT_KINDS = new Set(["siege", "horde", "elite", "harpoon", "fortress", "gates", "twinelite", "titan", "ringride", "blastrock"]);
 const TR_START_DELAY   = 2.4;   // 実時間。警戒度の帯（2.2秒）とスローが引いてから
 const TR_WARN_TIME     = 1.3;   // 予告の長さ（実時間）
 const TR_DURATION      = 12;    // 時間で区切る種類の長さ
@@ -211,7 +212,6 @@ const TR_RING_WIDTH    = 22;    // 片側の厚み
 const TR_RING_GAP      = 0.42;  // 隙間の半角(rad)
 const TR_RING_DPS      = 40;    // 輪の上に1.5秒居るとダウンする強さ（横切るだけなら軽い）
 const TR_RING_WARN     = 1.0;
-// 竜卵の輸送隊
 // v3.51.0（案帳 DT-476・Shooter判定）: 竜狩りの銛。騎士が銛を打ち込み、竜を綱で引きずっていく。
 // 騎士のもとまで引かれた竜はダウンではなく本当に減る。解放の方法は騎士を倒すことだけ（綱は切れない）。全部倒しても回復は無い
 const TR_HARPOON_COUNT    = [0, 4, 5, 6];   // 警戒度ごとの騎士の数
@@ -249,11 +249,6 @@ const TR_TWIN_SHOCKWAVE_HP = TR_ELITE_SHOCKWAVE_HP * TR_TWIN_STRENGTH;
 const TR_TWIN_RAGE         = 1.5;     // 片方が倒れたとき、残りの速さと攻撃の倍率
 const TR_TWIN_SYNC         = 2.5;     // この秒数のうちに2体とも倒せば「同時」（怒らない・経験値が倍。案帳 DT-760 の前は卵が倍）
 const TR_TWIN_DUR          = 60;
-const TR_CONVOY_COUNT  = 3;
-const TR_CONVOY_XP     = 300;
-const TR_CONVOY_HEAL   = 0.4;
-const TR_CONVOY_ESCAPE = 140;   // 首都のこの距離まで逃げ込まれたら終わり
-const TR_CONVOY_DUR    = 35;
 // 暗夜
 const TR_NIGHT_DUR     = 14;
 
@@ -332,7 +327,7 @@ function toughenTrMover(m) {
   return m;
 }
 
-/** 群れ全体を回復する（輸送隊・精鋭の報酬）。 */
+/** 群れ全体を回復する（精鋭の報酬など）。 */
 function healFlock(frac) {
   for (let j = 0; j < N; j++) {
     if (boidDead[j] || boidDowned[j]) continue;
@@ -350,8 +345,7 @@ function trName(kind) { return storyEgg(STRINGS.trNames[kind] ?? kind); }
 
 /** 警戒度が上がったときに1つ予約する（triggerTierAdvance の最後）。 */
 function scheduleTierRush() {
-  const boss = bossSettlementIdx >= 0 ? settlements[bossSettlementIdx] : null;
-  const pool = TR_KINDS.filter(k => !tierRush.used.has(k) && (k !== "convoy" || (boss && !boss.fallen))
+  const pool = TR_KINDS.filter(k => !tierRush.used.has(k)
     && (k !== "titan" || wastelandAllowsMover("stone_titan"))
     && (k !== "ringride" || worldShape !== SHAPE_SKYLAND)
     && (k !== "blastrock" || worldShape !== SHAPE_SKYLAND)
@@ -436,25 +430,6 @@ function startTierRush() {
     case "firering":
       d.cx = c.x; d.cy = c.y; d.gapA = random() * Math.PI * 2; d.tick = 0; d.r = TR_RING_R0;
       break;
-    case "convoy": {
-      const boss = settlements[bossSettlementIdx];
-      tr.dur = TR_CONVOY_DUR;
-      const bx = boss.wx - c.x, by = boss.wy - c.y;
-      const bd = Math.sqrt(bx * bx + by * by) || 1;
-      const ux = bx / bd, uy = by / bd;
-      d.total = TR_CONVOY_COUNT;
-      let leader = null;
-      for (let k = 0; k < TR_CONVOY_COUNT; k++) {
-        const m = spawnTrMover(MOVER_DEFS.eggconvoy, c.x + ux * (300 + k * 55), c.y + uy * (300 + k * 55));
-        m._marching = false;
-        m._trGoal = boss;
-        m._trReward = "convoy";
-        m.xpValue = TR_CONVOY_XP;
-        if (!leader) leader = m;
-        else { m.waypoints = leader.waypoints; m.wpIdx = leader.wpIdx; m.wpDir = leader.wpDir; m.packId = leader.packId ?? (leader.packId = nextPackId++); }
-      }
-      break;
-    }
     case "elite": {
       const def = defs.large;
       const a = random() * Math.PI * 2;
@@ -553,13 +528,6 @@ function startTierRush() {
 
 function endTierRush() {
   const tr = tierRush;
-  if (tr.kind === "convoy") {
-    // 逃げ切られた（時間切れ）。失うものは無い
-    for (const m of movers) if (m.alive && m._trReward === "convoy") {
-      m.alive = false;
-      pushWorldText(m.wx, m.wy, STRINGS.trConvoyEscaped, "#ffd48a");
-    }
-  }
   // v3.54.0: 湧き出る門は時間で閉じる（壊していない門も消える。湧いた敵はふつうの敵として残る）
   if (tr.kind === "gates") for (const m of movers) if (m.alive && m._gate) { m.alive = false; pushWorldText(m.wx, m.wy, STRINGS.trGateClosed, "#d0a0ff"); }
   // v3.51.0: 竜狩りの騎士は時間切れで引き揚げる（引いていた竜は放される）
@@ -576,7 +544,7 @@ function endTierRush() {
   // v3.97.0: 輪乗りの騎兵は時間切れで輪を崩して逃げる
   if (tr.kind === "ringride") ringRideScatter(tr.d);
   // 時間切れで残った敵は、普通の敵として居残る（追跡だけやめる）
-  for (const m of movers) if (m._tr) { m._trChase = false; m._trGoal = null; }
+  for (const m of movers) if (m._tr) { m._trChase = false; }
   // 動く砦の砲台も時間切れで撃ち止める（v3.54.0 はラッシュの間だけ撃っていた）
   if (tr.kind === "fortress") for (const m of movers) if (m._fortress) m._fortress.silenced = true;
   tr.phase = "idle";
@@ -587,12 +555,7 @@ function endTierRush() {
 
 /** 倒したときの報酬（damageMover から）。 */
 function onTierRushKill(m) {
-  if (m._trReward === "convoy") {
-    healFlock(TR_CONVOY_HEAL);
-    pushWorldText(m.wx, m.wy, storyEgg(STRINGS.trConvoyCaught), "#ffe08a");
-    triggerFlash("rgba(255,210,80,0.30)", 0.25);
-    hapticPulse(120);
-  } else if (m._trReward === "fortress") {   // v3.54.0
+  if (m._trReward === "fortress") {   // v3.54.0
     pushWorldText(m.wx, m.wy, STRINGS.trFortressDown, "#ffe08a");
     triggerFlash("rgba(255,210,80,0.30)", 0.25);
     hapticPulse(160);
@@ -956,7 +919,7 @@ function blastRockExplode(x, y, chain, src) {
 
 function trAliveUnits() {
   let n = 0;
-  for (const m of movers) if (m.alive && m._tr && (m._trChase || m._trGoal)) n++;
+  for (const m of movers) if (m.alive && m._tr && m._trChase) n++;
   return n;
 }
 
@@ -1017,17 +980,6 @@ function updateTierRush(wdt, dt) {
     case "ringride": updateRingRide(d, wdt); break;   // v3.97.0（案帳 DT-207）
     case "volley": updateTrVolley(d); break;
     case "firering": updateTrFireRing(d, wdt); break;
-    case "convoy": {
-      const boss = settlements[bossSettlementIdx];
-      for (const m of movers) {
-        if (!m.alive || m._trReward !== "convoy") continue;
-        if (!boss || boss.fallen || dist2(m.wx, m.wy, boss.wx, boss.wy) < TR_CONVOY_ESCAPE * TR_CONVOY_ESCAPE) {
-          m.alive = false;
-          pushWorldText(m.wx, m.wy, STRINGS.trConvoyEscaped, "#ffd48a");
-        }
-      }
-      break;
-    }
   }
   if (tr.gen !== g || tr.phase !== "active") return;   // 処理中に打ち切られた（町が落ちて警戒度が上がった等）
 
@@ -1041,7 +993,7 @@ function updateTierRush(wdt, dt) {
     const gatesOnly = tr.kind === "gates";
     let hpLeft = 0;
     for (const m of movers) {
-      if (!m.alive || !(gatesOnly ? m._gate : (m._tr && (m._trChase || m._trGoal)))) continue;
+      if (!m.alive || !(gatesOnly ? m._gate : (m._tr && m._trChase))) continue;
       if (m.hp > 0 && Number.isFinite(m.hp)) hpLeft += m.hp;
     }
     if (pending > 0) hpLeft += pending * swordSubDef(d.def).hp * TR_UNIT_HP;   // 大軍のまだ出ていない列のぶん

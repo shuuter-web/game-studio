@@ -167,19 +167,19 @@ function drawRingRiderBody(m, angle) {
 }
 
 // ---- 描画 ----
-/** 敵の下：猛進の残像、精鋭・輸送隊の足元の輪。 */
+/** 敵の下：猛進の残像、精鋭の足元の輪。 */
 function drawTierRushUnder() {
   const tr = tierRush;
   const hasteVis = (tr.haste - 1) / (TR_HASTE - 1);
   let any = hasteVis > 0.05;
-  if (!any) for (const m of movers) if (m.alive && (m._trElite || m._trReward === "convoy")) { any = true; break; }
+  if (!any) for (const m of movers) if (m.alive && m._trElite) { any = true; break; }
   if (!any) return;
   const b = getViewBoundsWorld(60);
   let drawn = 0;
   for (const m of movers) {
     if (!m.alive || m.wx < b.minX || m.wx > b.maxX || m.wy < b.minY || m.wy > b.maxY) continue;
     const def = m.def;
-    if (m._trElite || m._trReward === "convoy") {
+    if (m._trElite) {
       const pulse = 0.5 + 0.5 * Math.sin(breathTime * 6);
       ctx.globalAlpha = 0.45 + 0.35 * pulse;
       ctx.strokeStyle = m._trElite ? "#ffd040" : "#ffe9a0";

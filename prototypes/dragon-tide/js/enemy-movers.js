@@ -841,15 +841,7 @@ const MOVER_DEFS = {
     attack: { type: "fan", interval: 2.0, count: 1, damage: 1, speed: 80, range: 300 },
   },
 
-  // v3.16.0 竜卵の輸送隊（警戒度ラッシュ）: 竜卵を積んで首都へ逃げる隊列。
-  // 財宝馬車の絵と金のオーラを流用。群れから逃げ回るのではなく首都へまっすぐ向かう
-  // （逃げ込まれたら終わり＝追いつけるかの勝負）。攻撃はしない。
-  eggconvoy: {
-    name: "eggconvoy", sprite: "treasure", turnRate: 1.6,
-    treasure: true, flying: true,
-    hp: 400, speed: 72, xp: 300, radius: 22,
-    color: "#b08020", glowColor: "#ffe9a0", moveType: "patrol",
-  },
+  // v3.16.0 の竜卵の輸送隊（eggconvoy）は案帳 DT-764 でラッシュごとカットした
 
 };
 
@@ -1707,12 +1699,7 @@ function updateMovers(dt) {
     // いなければ各自の経路（往復/巡回/外周）を回る。
     let targetX, targetY;
     let pursuing = false;
-    if (m._trGoal) {
-      // v3.16.0: 竜卵の輸送隊は首都へまっすぐ向かう（列車の首都は動くので毎回見る）
-      targetX = m._trGoal.wx;
-      targetY = m._trGoal.wy;
-      pursuing = true;
-    } else if (m._trChase || (!def.stayOnRoute && dist2(m.wx, m.wy, centroid.x, centroid.y) < MOVER_PURSUIT_RANGE * MOVER_PURSUIT_RANGE)) {   // v3.45.0: 道の上だけを行く敵は追わない
+    if (m._trChase || (!def.stayOnRoute && dist2(m.wx, m.wy, centroid.x, centroid.y) < MOVER_PURSUIT_RANGE * MOVER_PURSUIT_RANGE)) {   // v3.45.0: 道の上だけを行く敵は追わない
       // v3.16.0: ラッシュの敵は画面の外（反応距離より遠く）から来るので、距離によらず追う
       if (def.fleer) {
         // v0.25.1: 財宝馬車は群れから離れる方向へ逃げる（追いかける楽しさ）
@@ -2242,7 +2229,7 @@ function damageMover(m, damage, srcX, srcY) {
     if (m.def.elite) { profile.eliteKills = (profile.eliteKills || 0) + 1; saveProfile(); }
     // v0.8: ステージスケール済みXP（xpValue）。未設定の個体は基礎値
     spawnXpGems(m.wx, m.wy, moverKillXp(m));   // 案帳 DT-761: 動く敵の経験値は MOVER_XP_MULT 倍
-    if (m._trReward) onTierRushKill(m);   // v3.16.0: 輸送隊・精鋭の報酬
+    if (m._trReward) onTierRushKill(m);   // v3.16.0: ラッシュの敵（精鋭・動く砦など）の報酬
     // 案帳 DT-760: 動く敵は卵を落とさない（卵は建物からだけ）
     // v0.25.1: 財宝馬車は金色の大量スパーク＋竜晶ボーナス（当たり枠）
     if (m.def.treasureReward) {
