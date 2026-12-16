@@ -1371,15 +1371,15 @@ const DRAGON_PART_SPRITES = {
     wingDrawW: 30,
     wingScaleRight: 0.6,   // 右（相方の側）の翼だけ小さく描く倍率。付け根は肩のまま
   },
-  // 案帳 DT-746: 黒毛和牛。翼は ChatGPT の依頼票 DT-746 の A。胴は DT-746 手直しの依頼票 DT-746-3（ふつうに4本の足で立つ黒毛和牛を真上から・
-  // 角は象牙色で大きめ・尻尾は腰の後ろに垂れて見えない）。前の DT-746-2 は足を消して卵形に閉じた胴で「ネズミのよう」と言われた。
+  // 案帳 DT-746: 黒毛和牛。胴と翼は ChatGPT の依頼票 DT-746 の A（黒い雄牛。足を横へ広げた姿）。
+  // 足の見えない胴（DT-746-2）は「ネズミのよう」、ふつうに立つ牛（DT-746-3）は「イマイチ」と言われ、12/16 Shooter「やはり以前の候補Aに。手足はまあアリでいい」で A に戻した。
   // 翼は「ちっちゃい翼」なので、ふつうの竜（wingDrawW 25）の3分の1の幅（12/16 Shooter「翼のサイズ良い感じです」＝見本と同じ幅）。
-  // bodyPivot は tools/sprite_meta.py の実測。自動の肩は角の先（いちばん幅の広い行）に付くので、肩は首の後ろの肩の盛り上がりの横を手で測った値
+  // bodyPivot は tools/sprite_meta.py の実測。自動の肩は前脚の先（絵の左右の端）に付くので、肩は見本の A と同じ背の肩の盛り上がりの横（compose_design_preview.py の SHOULDER_FIX wagyu:A）
   wagyu: {
     body: "assets/dragon_wagyu_body.png",
     wing: "assets/dragon_wagyu_wing.png",
-    bodyPivot:  { cx: 62.5, cy: 157.7, w: 126, h: 320 },
-    shoulder:   { left: { x: 22, y: 120 }, right: { x: 103, y: 120 } },
+    bodyPivot:  { cx: 118.1, cy: 158.6, w: 237, h: 320 },
+    shoulder:   { left: { x: 62, y: 118 }, right: { x: 175, y: 118 } },
     wingAnchor: { x: 319, y: 84.4 },
     bodyDrawH: 27,
     wingDrawW: 8.3,

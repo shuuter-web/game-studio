@@ -628,7 +628,7 @@ const SPECIES_DEFS = {
   },
   // ---- 案帳 DT-746: 黒毛和牛（12/15 Shooter「突進付き。最高速は早いが加速が遅い。方向転換はすごく早い。加速が遅いので常にドリフト走行してる感じ」「ブレスは無し」）----
   // 体の向きはすぐ変わる（turnRate が大きい）が、進む勢いは driftGrip でゆっくりしか向きに追いつかないので、曲がるたびに横へ滑る（dragon-flock.js の boidDriftX）。
-  // 攻撃は角で撥ね飛ばす体当たり（角撃・衝撃）。絵は ChatGPT の依頼票 DT-746（A 黒い雄牛の頭・角・小さな翼）と DT-746-2（足の見えない胴）
+  // 攻撃は角で撥ね飛ばす体当たり（角撃・衝撃）。絵は ChatGPT の依頼票 DT-746 の A 黒い雄牛（胴・角・小さな翼。12/16 手直しで A に戻した）
   wagyu: {    // 旋回半径 36（体の向き）。進む向きは driftGrip のぶん遅れて大きく膨らむ
     ja: "黒毛和牛", en: "Kuroge Wagyu", icon: "\u{1F402}", color: "#a8988a", element: "wagyu",
     attack: "hornram",
@@ -638,8 +638,9 @@ const SPECIES_DEFS = {
     // DT-746 手直し（12/16 Shooter「加速する時に、土埃のエフェクトを出して」）: 加速している間、後ろ足のあたりに土埃を立てる（dragon-flock.js の spawnAccelDust）
     accelDust: true,
     // driftGrip＝進む勢いが体の向きへ追いつく速さ（1/秒。小さいほど長く滑る）。0 はほかの竜種（滑らない）
-    // accel: DT-746 手直し（12/16 Shooter「加速力はもう3割少なくていいです」）で 150 → 105
-    move: { maxSpeed: 250, accel: 105, turnRate: 7.0, leaderSpeed: 280, pathEndMode: "straight", driftGrip: 2.4 },
+    // accel: DT-746 手直し（12/16 Shooter「加速力はもう3割少なくていいです」）で 150 → 105、
+    // 2回目の手直し（12/16 Shooter「加速度はもっと落としても大丈夫そう。さらに半分に」）で 105 → 52.5
+    move: { maxSpeed: 250, accel: 52.5, turnRate: 7.0, leaderSpeed: 280, pathEndMode: "straight", driftGrip: 2.4 },
     // 加速が遅いぶん最高速に揃うまでが長いので、入りのしきい値は鮫竜と同じく低め。溜まりは鮫竜より遅い（分岐 B で速くなる）
     charge: { enterSpeedFrac: 0.97, exitSpeedFrac: 0.955, rampSeconds: 1.6, damageMult: 3.6,
               reachBonus: 26, knockback: 300, fxScale: 1.3 },
