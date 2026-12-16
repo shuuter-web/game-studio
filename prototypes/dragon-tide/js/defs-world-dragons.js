@@ -633,8 +633,13 @@ const SPECIES_DEFS = {
     ja: "黒毛和牛", en: "Kuroge Wagyu", icon: "\u{1F402}", color: "#a8988a", element: "wagyu",
     attack: "hornram",
     desc: "ブレスは吐かず、角で撥ね飛ばす体当たりで押し退ける。最高速は高いが加速が遅く、向きはすぐ変わるが勢いが残って滑る。揃って走ると突進する",
+    // DT-746 手直し（12/16 Shooter「尻尾はいらないです」）: 牛なので、ゲームが描く竜の尻尾は出さない
+    noTail: true,
+    // DT-746 手直し（12/16 Shooter「加速する時に、土埃のエフェクトを出して」）: 加速している間、後ろ足のあたりに土埃を立てる（dragon-flock.js の spawnAccelDust）
+    accelDust: true,
     // driftGrip＝進む勢いが体の向きへ追いつく速さ（1/秒。小さいほど長く滑る）。0 はほかの竜種（滑らない）
-    move: { maxSpeed: 250, accel: 150, turnRate: 7.0, leaderSpeed: 280, pathEndMode: "straight", driftGrip: 2.4 },
+    // accel: DT-746 手直し（12/16 Shooter「加速力はもう3割少なくていいです」）で 150 → 105
+    move: { maxSpeed: 250, accel: 105, turnRate: 7.0, leaderSpeed: 280, pathEndMode: "straight", driftGrip: 2.4 },
     // 加速が遅いぶん最高速に揃うまでが長いので、入りのしきい値は鮫竜と同じく低め。溜まりは鮫竜より遅い（分岐 B で速くなる）
     charge: { enterSpeedFrac: 0.97, exitSpeedFrac: 0.955, rampSeconds: 1.6, damageMult: 3.6,
               reachBonus: 26, knockback: 300, fxScale: 1.3 },

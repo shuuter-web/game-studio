@@ -100,6 +100,28 @@ let boidHopAir;
 // 案帳 DT-746: 黒毛和牛のドリフト。体の向きの速度（vx/vy）とは別に、まだ残っている前の勢い（px/s）。位置にだけ足して driftGrip で減らす
 let boidDriftX, boidDriftY;
 
+// DT-746 手直し（12/16 Shooter「加速する時に、土埃のエフェクトを出して下さい」）: 黒毛和牛（SPECIES_DEFS の accelDust）が加速している間の土埃。
+// 爆発の土煙（fx.js の explPut の種類3。竜の下に描く）を1匹ずつ後ろ足のあたりに小さく出す。見た目だけなので乱数は fxRandom()。
+// 爆発と同じ粒の置き場を使うので、置き場が ACCEL_DUST_POOL_CAP まで埋まっていたら出さない（爆発の炎・煙を上書きしないように）
+const ACCEL_DUST_MIN_FRAC  = 0.5;    // 速さの増え方がその歩の加速の上限のこの割合を超えている間を「加速している」とみなす
+const ACCEL_DUST_RATE      = 7;      // 1匹が1秒に出す土埃の数（平均）
+const ACCEL_DUST_POOL_CAP  = 160;    // 粒の置き場（EXPL_MAX 360）がこの数を超えていたら出さない
+const ACCEL_DUST_BACK      = 9;      // 竜の中心から後ろへずらす距離（後ろ足のあたり）
+const ACCEL_DUST_SIDE      = 6;      // 左右のばらつき
+const ACCEL_DUST_KICK      = 26;     // 後ろへ蹴り上げる速さ（px/秒。すぐ止まる）
+const ACCEL_DUST_LIFE      = 0.55;   // 残る秒数（＋ばらつき 0〜0.25）
+const ACCEL_DUST_R0        = 2.5;    // 出たときの半径
+const ACCEL_DUST_R1        = 9;      // 消えるときの半径
+const ACCEL_DUST_ALPHA     = 0.5;    // 濃さ
+function spawnAccelDust(x, y, angle, dt) {
+  if (explCount > ACCEL_DUST_POOL_CAP || fxRandom() >= ACCEL_DUST_RATE * dt) return;
+  const backX = -Math.cos(angle), backY = -Math.sin(angle);
+  const side = (fxRandom() - 0.5) * 2 * ACCEL_DUST_SIDE;
+  const kick = ACCEL_DUST_KICK * (0.6 + fxRandom() * 0.8);
+  explPut(3, x + backX * ACCEL_DUST_BACK - backY * side, y + backY * ACCEL_DUST_BACK + backX * side,
+          backX * kick, backY * kick, ACCEL_DUST_LIFE + fxRandom() * 0.25, ACCEL_DUST_R0, ACCEL_DUST_R1 * (0.8 + fxRandom() * 0.4), ACCEL_DUST_ALPHA, 0);
+}
+
 // 群れの前を飛ぶ特殊個体（整列・結合を切って操縦点を追い、少し速い）。バフの煽る風・デバフの穿つ楔、
 // v3.125.1（案帳 DT-163 手直し・Shooter「他のバフ、デバフ系の特殊個体と同じく群れの前に出るように」）で口封じも足した
 function isVanguardSpecial(k) { return k === SPECIAL_WAKE || k === SPECIAL_WEDGE || k === SPECIAL_HUSH; }
@@ -1156,6 +1178,7 @@ function simStep(dt) {
   // 案帳 DT-746: 黒毛和牛のドリフト。毎歩、前の勢いのうち driftKeep の割合だけが残る
   const driftOn   = prof.driftGrip > 0;
   const driftKeep = driftOn ? Math.exp(-prof.driftGrip * dt) : 0;
+  const accelDustOn = !!sp().accelDust;   // DT-746 手直し: 黒毛和牛は加速している間に土埃を立てる
   const slingOn  = prof.controlScheme === "sling";   // DT-747: 蛙竜の引いて離して跳ぶ操作
   const slingAir = slingOn && slingFlightT > 0;
   const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の斉射の足止め
@@ -1494,6 +1517,8 @@ function simStep(dt) {
       boidDriftX[i] = (boidDriftX[i] + vx[i] - nvx) * driftKeep;
       boidDriftY[i] = (boidDriftY[i] + vy[i] - nvy) * driftKeep;
     }
+    // DT-746 手直し: 加速の上限近くで速さを上げている間（＝走り出し・曲がって落ちた速さを取り戻す間）だけ土埃を立てる。見た目だけ
+    if (accelDustOn && spK === SPECIAL_NONE && dSpd > spdMax * ACCEL_DUST_MIN_FRAC) spawnAccelDust(xi, yi, newAngle, dt);
     vx[i] = nvx; vy[i] = nvy;
 
     // v0.34.1: 外力（反動・ノックバック）は操舵で作った速度に**足して位置に効かせる**。
