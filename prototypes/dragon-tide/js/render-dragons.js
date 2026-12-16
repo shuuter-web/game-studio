@@ -940,7 +940,7 @@ function drawTrail(now) {
     trailPoints.shift();
   }
   if (trailPoints.length < 2) return;
-  if (mv().controlScheme === "sling") return;   // 古い点を捨てた後で抜ける（捨てずに抜けると点がたまり続ける）。 DT-747 手直し: 蛙竜は引いた線の代わりに引いた量の点線（drawSlingBand）を出す
+  if (mv().controlScheme === "sling") return;   // 古い点を捨てた後で抜ける（捨てずに抜けると点がたまり続ける）。 DT-747 手直し: 蛙竜は引いた線の代わりに抽象化したパチンコ（drawSlingBand）を出す
 
   for (let i = 1; i < trailPoints.length; i++) {
     const p    = trailPoints[i];
@@ -1010,7 +1010,7 @@ function drawVectorAim() {
 
 /**
  * 案帳 DT-747: 蛙竜の「引っ張って離して飛ばす」の予告。ワールド座標で、群れの重心から着地点まで山なりの点線と、
- * 着地点に叩く円を出す。指の側には drawSlingBand で同じ点線の語彙の「引いた量」を出す（引いた線の軌跡は出さない）。
+ * 着地点に叩く円を出す。指の側には drawSlingBand で同じ色・点線の語彙の抽象化したパチンコ（Y 字の枠と2本のゴム）を出す（引いた線の軌跡は出さない）。
  */
 const SLING_AIM_COLOR   = "#d8ff9a";
 const SLING_AIM_ARC_K   = 0.22;   // 山なりの高さ＝跳ぶ距離×これ（真上から見たときに跳ぶのが分かる程度の膨らみ）
@@ -1050,13 +1050,17 @@ function drawSlingAim() {
 
 /**
  * 案帳 DT-747 手直し（12/15 Shooter「引っ張っている側の UI 表示が何か欲しい。パチンコのゴムを引っ張ってるみたいな」→
- * 12/16 Shooter「完全にパチンコが描かれているので、もっと抽象化して、飛ぶ側の軌道の描写と合ったものに」）:
- * 跳ぶ先の予告（drawSlingAim）と同じ色・同じ点線の語彙で、指の側に「引いた量」だけを出す。
- * 押した所に小さな円（跳ぶ先の叩く円と対になる留め具）、そこから指までまっすぐの点線、指の所に点。
- * 引くほど濃く・太く、点も大きくなる（跳ぶ先の円と同じ強まり方。張りつめたことを色ではなく濃さで見せる）。
- * 人が引いているときだけ出す（オートプレイ・タップでは出さない）
+ * 12/16 Shooter「完全にパチンコが描かれているので、もっと抽象化して、飛ぶ側の軌道の描写と合ったものに」→
+ * 12/16 Shooter「再度言いますが、パチンコをもっと抽象化したものに」）:
+ * 写実のパチンコ（木の枠・ゴムの帯・革）でも、ただの点線でもなく、**パチンコと分かる形だけを線にした記号**にする。
+ * 跳ぶ先の予告（drawSlingAim）と同じ薄い黄緑で、押した所に Y 字の枠（細い実線3本＝柄と2本の股）、
+ * 2本の股の先から指の所の点までゴム（跳ぶ先と同じ刻みの点線2本。V 字に指へ集まる）、指の所に丸い点（革の代わり）。
+ * 引くほどゴムと点が濃く・太く・大きくなる（跳ぶ先の叩く円と同じ強まり方。張りつめたことを色ではなく濃さで見せる）。
+ * 枠の柄は指と反対（跳ぶ向き）へ伸ばす（パチンコを構えた向き）。人が引いているときだけ出す（オートプレイ・タップでは出さない）
  */
-const SLING_PULL_ANCHOR_RADIUS   = 7;    // 押した所の円 px
+const SLING_PULL_FORK_HALF_WIDTH = 14;   // 股の先の、真ん中からの横の幅 px
+const SLING_PULL_FORK_DEPTH      = 12;   // 股の付け根（Y の分かれ目）が股の先より跳ぶ向きへ下がる量 px
+const SLING_PULL_HANDLE_LEN      = 16;   // 柄の長さ px
 const SLING_PULL_KNOB_RADIUS_MIN = 4;    // 指の所の点（ゆるいとき）px
 const SLING_PULL_KNOB_RADIUS_MAX = 7;    // 指の所の点（一番引いたとき）px
 function drawSlingBand() {
@@ -1065,25 +1069,35 @@ function drawSlingBand() {
   const pull = Math.hypot(a.x - b.x, a.y - b.y);
   if (pull < SLING_MIN_STROKE) return;   // タップ扱いの短い引きは出さない（群れから触れた所へ跳ぶ）
   const tension = Math.min(1, pull / SLING_PULL_FULL);
+  // dx,dy＝押した所から指へ（引く向き）。px,py＝それに直角（股の開く向き）
+  const dx = (b.x - a.x) / pull, dy = (b.y - a.y) / pull;
+  const px = -dy, py = dx;
+  const leftTipX  = a.x + px * SLING_PULL_FORK_HALF_WIDTH, leftTipY  = a.y + py * SLING_PULL_FORK_HALF_WIDTH;
+  const rightTipX = a.x - px * SLING_PULL_FORK_HALF_WIDTH, rightTipY = a.y - py * SLING_PULL_FORK_HALF_WIDTH;
+  const forkX = a.x - dx * SLING_PULL_FORK_DEPTH, forkY = a.y - dy * SLING_PULL_FORK_DEPTH;
+  const handleX = forkX - dx * SLING_PULL_HANDLE_LEN, handleY = forkY - dy * SLING_PULL_HANDLE_LEN;
   ctx.save();
   ctx.strokeStyle = SLING_AIM_COLOR;
   ctx.fillStyle = SLING_AIM_COLOR;
   ctx.lineCap = "round";
-  // 押した所 → 指：跳ぶ先の山なりの点線と同じ刻み（真上から見た引きなので山なりにはしない）
+  ctx.lineJoin = "round";
+  // ゴム：股の先2つ → 指。跳ぶ先の山なりの点線と同じ刻み
   ctx.globalAlpha = 0.35 + 0.45 * tension;
   ctx.lineWidth = 2 + tension;
   ctx.setLineDash([6, 7]);
   ctx.beginPath();
-  ctx.moveTo(b.x + (a.x - b.x) / pull * (pull - SLING_PULL_ANCHOR_RADIUS), b.y + (a.y - b.y) / pull * (pull - SLING_PULL_ANCHOR_RADIUS));   // 円の縁から（円の中に線を通さない）
-  ctx.lineTo(b.x, b.y);
+  ctx.moveTo(leftTipX, leftTipY);   ctx.lineTo(b.x, b.y);
+  ctx.moveTo(rightTipX, rightTipY); ctx.lineTo(b.x, b.y);
   ctx.stroke();
   ctx.setLineDash([]);
-  // 押した所の円（跳ぶ先の叩く円の小さい版）
-  ctx.lineWidth = 2;
+  // Y 字の枠：柄 → 分かれ目 → 股の先2つ（細い実線。形だけ）
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(a.x, a.y, SLING_PULL_ANCHOR_RADIUS, 0, Math.PI * 2);
+  ctx.moveTo(handleX, handleY);  ctx.lineTo(forkX, forkY);
+  ctx.moveTo(leftTipX, leftTipY); ctx.lineTo(forkX, forkY); ctx.lineTo(rightTipX, rightTipY);
   ctx.stroke();
-  // 指の所の点
+  // 指の所の点（革の代わり）
   ctx.globalAlpha = 0.55 + 0.4 * tension;
   ctx.beginPath();
   ctx.arc(b.x, b.y, SLING_PULL_KNOB_RADIUS_MIN + (SLING_PULL_KNOB_RADIUS_MAX - SLING_PULL_KNOB_RADIUS_MIN) * tension, 0, Math.PI * 2);
