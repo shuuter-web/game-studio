@@ -76,7 +76,10 @@ const GENERAL_CARD_IDS = new Set(["scale", "tide", "magnet", "resonance", "cat_d
 const STAGE_ONLY_CARD_IDS = new Set(["f_down_egg", "f_egg_twin", "f_sp_double", "f_gamble"]);
 // v3.65.0（案帳 DT-497・Shooter指示「強化カードの効果も永続に戻す。効果を2倍にしたやつは戻す」）: 上限も元のカードの上限に戻した
 const PERK_GENERAL_MAX = {};
-const STAGE_JOIN_MAX = 3;   // v3.58.0: 1ステージで加勢（ステージ限定の加入）できる特殊個体の数
+// 案帳 DT-755（12/16 Shooter「Bで」）: 王なる卵（もとアーティファクト）の絵。ステージ開始の文・三択の見出し・ミニマップの首都の標・図鑑で
+// 同じ1枚を使い、「首都に奪われた卵を取り戻すと力をくれる」筋を1つの絵でつなぐ
+const ROYAL_EGG_IMAGE_SRC = "assets/royal_egg.png";
+const STAGE_JOIN_MAX = 3;  // v3.58.0: 1ステージで加勢（ステージ限定の加入）できる特殊個体の数
 const stageSpecials = [];  // このステージで加勢した特殊個体の種類
 const PERK_CARD_DEFS = [
   // 効き目を倍にしたぶん、重ねすぎると壊れるものは上限を下げる（竜鱗共鳴2枚で被ダメ -40%、威力3枚で +72%、硬鱗3枚で HP +120%）

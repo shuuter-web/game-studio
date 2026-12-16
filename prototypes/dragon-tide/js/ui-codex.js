@@ -2317,12 +2317,14 @@ function codexCardHtml() {
       `ステージをクリアするたびに<b>王なる卵</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
     { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },
-    { name: STRINGS.perkCardArtifact, hint: `王なる卵からは次の女王が生まれ、竜たちに力を与える（DT-755）。ステージをクリアするたびに、結果の次に王なる卵の力だけの三択が1回出る。どれも1回まで（重ねない）。効果はランのあいだずっと残る。`, pick: (d) => d.artifact },   // v3.230.0（DT-645）
+    { name: STRINGS.perkCardArtifact, icon: ROYAL_EGG_IMAGE_SRC, hint: `王なる卵からは次の女王が生まれ、竜たちに力を与える（DT-755）。ステージをクリアするたびに、結果の次に王なる卵の力だけの三択が1回出る。どれも1回まで（重ねない）。効果はランのあいだずっと残る。`, pick: (d) => d.artifact },   // v3.230.0（DT-645）
   ];
   for (const g of groups) {
     const list = PERK_CARD_DEFS.filter((d) => !d.stageJoin && !d.retired && g.pick(d));
     if (list.length === 0) continue;
-    html += `<div class="cx-era">${g.name}</div><div class="tree-hint">${g.hint}</div><div class="cx-list">`;
+    // DT-755: 王なる卵の力の見出しには、ゲームの三択の見出しと同じ王なる卵の絵を添える（図鑑はゲームの中と同じ見た目）
+    const groupIcon = g.icon ? `<img class="cx-royal-egg" src="${g.icon}" alt="">` : "";
+    html += `<div class="cx-era">${groupIcon}${g.name}</div><div class="tree-hint">${g.hint}</div><div class="cx-list">`;
     for (const c of list) {
       const t = perkCardText(c.id);
       const need = PERK_CARD_NEEDS[c.id];

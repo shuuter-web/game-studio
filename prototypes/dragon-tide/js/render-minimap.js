@@ -303,6 +303,20 @@ function drawMinimapShrines(c) {
   }
 }
 
+// 案帳 DT-755（12/16 Shooter「Bで」）: 首都の標の中身を王なる卵の絵にする（首都に奪われた王なる卵を取り戻す筋。
+// ステージ開始の文・王なる卵の三択の見出しと同じ1枚）。読み終わるまで・ヘッドレス（Image が無い）は今までの菱形で描く
+const MINIMAP_ROYAL_EGG_HEIGHT = 13;   // ミニマップの上の卵の高さ（px）。暈（半径10）の中に収まり、街のドットより十分大きい
+const MINIMAP_ROYAL_EGG_BACKING_RADIUS = 8.5;   // 卵の下の暗い円盤と金の輪の半径（px）
+let minimapRoyalEggImage = null;
+function minimapRoyalEgg() {
+  if (typeof Image === "undefined") return null;
+  if (!minimapRoyalEggImage) {
+    minimapRoyalEggImage = new Image();
+    minimapRoyalEggImage.src = ROYAL_EGG_IMAGE_SRC;
+  }
+  return minimapRoyalEggImage.complete && minimapRoyalEggImage.naturalWidth > 0 ? minimapRoyalEggImage : null;
+}
+
 // 焼いた地図には載らない「動くボス」を毎フレーム足すための作業配列（使い回す）
 const _minimapBossBuf = [];
 
@@ -339,7 +353,21 @@ function drawMinimapBoss(c) {
     c.beginPath();
     c.arc(b.mx, b.my, 5.4, 0, Math.PI * 2);
     c.fill();
-    // ③ 本体。**菱形**にする（v1.0.1）。
+    // ③ 本体（DT-755）: 王なる卵の絵。地図の上でこの絵なのは首都だけなので、菱形と同じく形で見分けが付く
+    const royalEgg = minimapRoyalEgg();
+    if (royalEgg) {
+      const eggH = MINIMAP_ROYAL_EGG_HEIGHT;
+      const eggW = eggH * royalEgg.naturalWidth / royalEgg.naturalHeight;
+      // 紅の卵は赤い街の輪（強い町）と色が近いので、暗い円盤と金の輪の上に置いて沈まないようにする
+      c.fillStyle = "rgba(0,0,0,0.72)";
+      c.beginPath(); c.arc(b.mx, b.my, MINIMAP_ROYAL_EGG_BACKING_RADIUS, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "#ffd060";
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.drawImage(royalEgg, b.mx - eggW / 2, b.my - eggH / 2, eggW, eggH);
+      continue;
+    }
+    // ③' 絵が読めるまでは**菱形**（v1.0.1）。
     // 落とすべき建物も赤くしたので、色だけでは見分けが付かない。
     // 地図の上で菱形なのはボスだけなので、形が一番確実な目印になる。
     const R = 4.6;

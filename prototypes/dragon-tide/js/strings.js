@@ -170,7 +170,8 @@ const STRINGS = {
   // 開始は時代・竜種ごとの2段の文をやめ、1行だけにした。{eggIcon} はゲームの卵の見た目（金の丸）を文の中に描く印（run-story.js の renderStageStory）
   // DT-709 手直し（12/6 Shooter「テキストは「奪われた卵を取り戻せ」にして一番上に」）: 文を短くし、ステージ番号・時代・地域の塊の上に置く（index.html の #stage-overlay.stage-start）。
   // 「卵」は竜種で言い換えない（円盤の群れでもそのまま読める）
-  storyStageStart: "奪われた卵{eggIcon}を取り戻せ",
+  // DT-755（12/16 Shooter「開始時テキストにはカッコをつけて 奪われた「王なる卵◎」を取り戻せ」）: 卵の絵を王なる卵（assets/royal_egg.png）にした
+  storyStageStart: "奪われた「王なる卵{royalEggIcon}」を取り戻せ",
   // ステージクリア＝竜の怒りを買った文明の滅亡（時代ごと）
   storyEraFall: [
     "石器の集落は炎に沈み、{egg}を囲んだ火は消えた。",
@@ -954,7 +955,7 @@ const STRINGS_EN = {
               "The ray of {k} cut {d} down"],
     unknown: ["Its strength spent, {d} fell, and the last wingbeat of the flock faded away"],
   },
-  storyStageStart: "Take back the stolen eggs {eggIcon}",
+  storyStageStart: "Take back the stolen \u201cRoyal Egg {royalEggIcon}\u201d",
   storyEraFall: [
     "The stone-age village sank into flames, and the fire around the {egg} went out.",
     "The temples crumbled, and those who spoke in the gods' name scattered.",

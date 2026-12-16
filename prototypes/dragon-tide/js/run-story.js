@@ -53,11 +53,14 @@ function renderStageStory(lines) {
   for (const l of lines) {
     const div = document.createElement("div");
     div.className = "story-line";
-    // v3.328.0（DT-709）: {eggIcon} はゲームの卵の見た目（drawEggs の金の丸）を文字の並びの中に描く。文字は textContent のまま入れる
-    l.split("{eggIcon}").forEach((part, index) => {
+    // v3.328.0（DT-709）: 卵の絵を文字の並びの中に描く。文字は textContent のまま入れる
+    // DT-755: 金の丸から王なる卵の絵（三択の見出し・ミニマップの首都の標と同じ1枚）に替えた
+    l.split("{royalEggIcon}").forEach((part, index) => {
       if (index > 0) {
-        const egg = document.createElement("span");
-        egg.className = "story-egg";
+        const egg = document.createElement("img");
+        egg.className = "story-royal-egg";
+        egg.src = ROYAL_EGG_IMAGE_SRC;
+        egg.alt = "";
         egg.setAttribute("aria-hidden", "true");
         div.append(egg);
       }

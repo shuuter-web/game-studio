@@ -88,6 +88,9 @@ function openNextPerkOffer() {
   perkOfferEl.querySelector(".fo-sub").textContent = isSpecialOffer ? STRINGS.levelUpSpecialSub : perkOfferArtifact ? STRINGS.perkOfferSubArtifact : STRINGS.perkOfferSub;   // DT-755: 王なる卵の三択だけ一文を添える
   perkOfferEl.classList.toggle("rare", rare);
   perkOfferEl.classList.toggle("artifact", perkOfferArtifact);
+  // DT-755: 見出しの上の王なる卵の絵（.artifact のときだけ CSS で出す）。絵の場所は defs-cards.js の1か所にまとめる
+  const royalEggEl = perkOfferEl.querySelector(".fo-royal-egg");
+  if (perkOfferArtifact && !royalEggEl.getAttribute("src")) royalEggEl.src = ROYAL_EGG_IMAGE_SRC;
   // 出てから PERK_OFFER_ARM_MS は押せない（ゲームが止まった瞬間に、まだ画面を触っている指で選んでしまわないように）
   perkOfferEl.classList.remove("armed");
   clearTimeout(perkOfferArmTimer);
