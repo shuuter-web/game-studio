@@ -52,96 +52,9 @@ B は<strong>爪痕が3本</strong>（真ん中の1本が太く長い三日月�
 選ばれなかった通り（A 三本の平行な爪痕・C 残る爪痕）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。</p></section>
 <section id="dt749"><h2>廃墟の描き直し：C 薄く控えめに決まりました（12/15 DT-749。ゲームに入れました）</h2><p class="d">Shooter（12/15）「cで」。全地域の建物の廃墟を、色を抜いた絵で濃さ 0.42・一回り小さく（半径×1.9。前は 0.95・×2.2）描くようにしました（首都の廃墟は地域ごとの首都の廃墟の絵のまま）。
 選ばれなかった通り（A 石積みの崩れ・B 焼け跡の間取り）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。</p></section>
-<section id="dt752"><h2>木・池・岩山を小さい木の質にそろえる：3通り（12/15 DT-752。まだゲームに入れていません）</h2><p class="d">あとから足した小さい木（町の裏手の木立・DT-706）が良く見える理由は、<strong>① 右下へ落ちる影　② 濃さが 0.55（元からの森・池・岩山は 0.40〜0.55 で薄い）　③ 小さな木を4〜7本重ねた固まり</strong>の3つです。それに池・岩山・元の森をそろえる3通りです。
-下は左から 池（半径38）・岩山（34）・森（28）・町の裏手の木立（比べ用。どの絵でも同じ）を大陸の地面に並べた絵（ゲームの2倍）。</p>
-<div class="row" id="dt752row">
-<figure style="flex-basis:100%"><canvas data-v="now" width="680" height="240"></canvas><figcaption><strong>参考：今のゲーム</strong>（池・岩山・森は影なしで薄い）</figcaption></figure>
-<figure style="flex-basis:100%"><canvas data-v="A" width="680" height="240"></canvas><figcaption><strong>A 作法だけそろえる</strong>：木立と同じ影（右下へ・濃さ 0.32）を岩山と森に付け、濃さを 0.15 上げる（岩山 0.70・池 0.70・森 0.55）。絵は今のまま。直すのはいちばん小さい</figcaption></figure>
-<figure style="flex-basis:100%"><canvas data-v="B" width="680" height="240"></canvas><figcaption><strong>B 小さな部品に割る</strong>：木立と同じく、岩山は大きい岩1つと小さい岩4つ、森は小さい木の絵を5〜6本の重なりにして、それぞれに影。池は縁に小さな岩と茂みを置く。ばらけた形になり、固まりとしての密度が出る</figcaption></figure>
-<figure style="flex-basis:100%"><canvas data-v="C" width="680" height="240"></canvas><figcaption><strong>C A に高さと質感を足す</strong>：A の影に加えて、岩山は左上に日の当たる明るみと右下の暗み、森は木ごとに明るさを3段階にばらす、池は水面に光の粒を足す</figcaption></figure>
-</div>
-<p class="d" style="margin-top:8px"><strong>おすすめ：C</strong>。A は影と濃さで一気に良くなりますが、絵が1枚のままなので「元の大きな塊」感は残ります。B は固まりとして見るとはいちばん木立に近いですが、岩と森の配置の乱数と焼き直しの量が増えます。C は絵の枚数も配置も変えずに（描き足しは影・明るみ・光の粒だけ）、木立に近い質感が出ます。</p></section>
-<script>
-(() => {
-const S = 2, GREEN = "#2c4524";
-const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-const rngOf = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const tintCache = new Map();
-/** 絵に色を重ねた写し（形は保つ）。mode: "atop" 塗る / "gray" 色を抜く */
-function tinted(img, key, fn) {
-  const k = img.src + key; if (tintCache.has(k)) return tintCache.get(k);
-  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const x = c.getContext("2d"); x.drawImage(img, 0, 0); fn(x, c.width, c.height); tintCache.set(k, c); return c;
-}
-const atop = (color, alpha) => (x, w, h) => { x.globalCompositeOperation = "source-atop"; x.globalAlpha = alpha; x.fillStyle = color; x.fillRect(0, 0, w, h); };
-function ground(ctx, w, h, tile) {
-  ctx.fillStyle = GREEN; ctx.fillRect(0, 0, w, h);
-  if (tile) { ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = ctx.createPattern(tile, "repeat"); ctx.fillRect(0, 0, w, h); ctx.restore(); }
-}
-function shadowEllipse(ctx, x, y, rx, ry, a) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); ctx.restore(); }
-function sprite(ctx, img, x, y, w, rot, flip, alpha) { const h = w * (img.naturalHeight || img.height) / (img.naturalWidth || img.width); ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(flip, 1); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore(); }
-const setup = (cv) => { const c = cv.getContext("2d"); cv.style.width = cv.width + "px"; cv.style.maxWidth = "100%"; cv.style.height = "auto"; cv.style.borderRadius = "6px"; return c; };
-
-// ---------------- DT-752 木・池・岩山 ----------------
-(async () => {
-  const [forest, lake, rock, tile] = await Promise.all([load("assets/terrain_forest.png"), load("assets/terrain_lake.png"), load("assets/terrain_rock.png"), load("assets/ground_tile.jpg")]);
-  if (!forest || !lake || !rock) return;
-  const ALPHA = { rock: 0.55, lake: 0.55, forest: 0.40 }, SH = { a: 0.32, dx: 0.30, dy: 0.42, sx: 1.0, sy: 0.85 };
-  const items = { lake: [42, 62, 38], rock: [128, 62, 34], forest: [206, 62, 28] };
-  const rot = (x, y) => Math.sin(x * 0.017 + y * 0.013) * 0.5;
-  const shadow = (ctx, x, y, r) => shadowEllipse(ctx, x + r * SH.dx, y + r * SH.dy, r * SH.sx * 0.8, r * SH.sy * 0.8, SH.a);
-  function grove(ctx) {   // 比べ用：町の裏手の木立（DT-706 と同じ作法）
-    const rng = rngOf(706), cx = 288, cy = 70, list = [];
-    for (let i = 0; i < 6; i++) { const a = rng() * 7, d = i ? Math.sqrt(rng()) * 30 : 0; list.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d, 11 + rng() * 7, rng() * 6]); }
-    for (const [x, y, r] of list) shadow(ctx, x, y, r);
-    for (const [x, y, r, a] of list) sprite(ctx, forest, x, y, r * 2.3, a, 1, 0.55);
-  }
-  function drawAt(ctx, v, key, x, y, r) {
-    const img = { lake, rock, forest }[key], scale = key === "rock" ? 2.3 : 2.15, fl = (Math.floor(x * 0.05) % 2 === 0) ? 1 : -1, rt = rot(x, y);
-    if (v === "now") { sprite(ctx, img, x, y, r * scale, rt, fl, ALPHA[key]); return; }
-    const rng = rngOf(Math.floor(x * 31 + y * 7 + 5));
-    if (v === "A" || v === "C") {
-      const al = key === "forest" ? 0.55 : 0.70;
-      if (key !== "lake") shadow(ctx, x, y, r * 1.05);
-      if (v === "C" && key === "forest") { const lv = [["d", "#06200a", 0.28], ["n", "#000", 0], ["l", "#d8ffb0", 0.22]][Math.floor((x * 0.37) % 3)]; sprite(ctx, tinted(img, lv[0], atop(lv[1], lv[2])), x, y, r * scale, rt, fl, al); }
-      else sprite(ctx, img, x, y, r * scale, rt, fl, key === "lake" ? 0.8 : al);
-      if (v === "C") {
-        if (key === "rock") { ctx.save(); ctx.globalCompositeOperation = "source-over"; let g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x - r * 0.35, y - r * 0.4, r * 0.9); g.addColorStop(0, "rgba(255,255,240,.30)"); g.addColorStop(1, "rgba(255,255,240,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 0.9, r * 0.82, 0, 0, 7); ctx.fill(); g = ctx.createRadialGradient(x + r * 0.4, y + r * 0.45, 1, x + r * 0.4, y + r * 0.45, r * 0.8); g.addColorStop(0, "rgba(10,12,20,.30)"); g.addColorStop(1, "rgba(10,12,20,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 0.9, r * 0.82, 0, 0, 7); ctx.fill(); ctx.restore(); }
-        if (key === "forest") { ctx.save(); const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, 1, x - r * 0.4, y - r * 0.45, r * 0.9); g.addColorStop(0, "rgba(220,255,170,.20)"); g.addColorStop(1, "rgba(220,255,170,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 0.95, r * 0.9, 0, 0, 7); ctx.fill(); ctx.restore(); }
-        if (key === "lake") {
-          ctx.save();
-          ctx.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 7; i++) { const a = rng() * 7, d = Math.sqrt(rng()) * r * 0.55; ctx.fillRect(x + Math.cos(a) * d - 2, y + Math.sin(a) * d * 0.8, 3.5, 0.9); }
-                    ctx.restore();
-        }
-      }
-      return;
-    }
-    // B：小さな部品に割る
-    if (key === "rock") {
-      const parts = [[0, 0, 0.62]]; for (let i = 0; i < 4; i++) { const a = i * 1.57 + rng() * 0.8; parts.push([Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.55, 0.3 + rng() * 0.12]); }
-      parts.sort((p, q) => p[1] - q[1]);
-      for (const [dx, dy, k] of parts) shadow(ctx, x + dx, y + dy, r * k * 1.1);
-      for (const [dx, dy, k] of parts) sprite(ctx, rock, x + dx, y + dy, r * 2.3 * k, rng() * 6, rng() < 0.5 ? 1 : -1, 0.72);
-    } else if (key === "forest") {
-      const parts = []; for (let i = 0; i < 6; i++) { const a = rng() * 7, d = i ? Math.sqrt(rng()) * r * 0.75 : 0; parts.push([Math.cos(a) * d, Math.sin(a) * d, (0.34 + rng() * 0.2) * (i ? 1 : 1.25), rng() * 6]); }
-      for (const [dx, dy, k] of parts) shadow(ctx, x + dx, y + dy, r * k * 1.05);
-      for (const [dx, dy, k, a] of parts) sprite(ctx, forest, x + dx, y + dy, r * 2.3 * k * 1.1, a, 1, 0.55);
-    } else {
-      sprite(ctx, lake, x, y, r * scale, rt, fl, 0.8);
-      const bank = []; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + rng() * 0.4; bank.push([x + Math.cos(a) * r * 0.98, y + Math.sin(a) * r * 0.8, a, i % 3]); }
-      for (const [bx, by, a, kind] of bank) { if (kind === 0) { shadow(ctx, bx, by, 4.5); sprite(ctx, rock, bx, by, 9.5, a, 1, 0.72); } else { shadow(ctx, bx, by, 4); sprite(ctx, forest, bx, by, 9, a * 3, 1, 0.55); } }
-    }
-  }
-  for (const cv of document.querySelectorAll("#dt752row canvas")) {
-    const ctx = setup(cv), v = cv.dataset.v;
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ground(ctx, cv.width, cv.height, tile);
-    ctx.setTransform(S, 0, 0, S, 0, 0);
-    for (const k of Object.keys(items)) drawAt(ctx, v, k, items[k][0] + 10, items[k][1] + 8, items[k][2]);
-    grove(ctx);
-  }
-})();
-})();
-</script>
+<section id="dt752"><h2>元からの森・岩山の描き直し：B 小さな部品に割る に決まりました（12/17 DT-752。ゲームに入れました）</h2><p class="d">Shooter（12/17）「小さい木のいいところは、荒い解像度で小さな絵をたくさん組み合わせているので、単調さを回避できている」「木と岩山はBでお願いします」。
+町の裏手の木立（DT-706）と同じ作法で、元からの森は小さな木（森の絵を小さく）を4〜7本ずつ固めた木立をいくつも重ねて（森の大きさに合わせて2〜9つ）、岩山は大きい岩1つとまわりの小さい岩4〜6つにして、部品ごとに右下へ影を落とします。岩山の当たりは前のままです。
+池は「この方法で改善は難しい」ので変えていません（別の改善案は DT-770）。選ばれなかった通り（A 作法だけそろえる・C A に高さと質感を足す）は消しました。ゲームでの見え方は、報告のプレビューリンク（ゲームそのもの）で見てください。</p></section>
 <section id="dt738"><h2>攻撃カテゴリのアイコン：衝撃は今のゲームの絵に決まりました（12/13 DT-738）</h2><p class="d">描き直し（依頼票 <code>assets/requests/DT-738-6.md</code>：鎚の頭を縦に立てて下の端の面で打つ）を今の絵と並べて選んでもらい、12/13 18:00 Shooter「いずれもよくないので現在のゲームのアイコンを採用」で今のゲームの絵に決まりました。描き直しの絵は消しました。ゲームは変えていません。</p><div class="row"><figure class="d738"><img src="assets/icon_cat_impact.png" width="128" height="128" alt="衝撃のアイコン（採用）"><div class="sz"><img src="assets/icon_cat_impact.png" width="40" height="40" alt=""><img src="assets/icon_cat_impact.png" width="16" height="16" alt=""></div><figcaption><b>採用：今のゲームの絵</b>（<code>icon_cat_impact.png</code>）</figcaption></figure></div></section>
 <section id="dt734"><h2>竜晶のアイコン → Dコイン：自前の小さなリボンの硬貨に決まりました（12/11 DT-734。ゲームに入れました）</h2><p class="d">Shooter（12/11）「自前のリボンちっちゃめがいいですが、このダイヤ型の形を止めようとしているのにデザインに含めてはいけませんよ」「名称は「Dコイン」にしましょうか」。
 通貨の名前を「竜晶」から「Dコイン」に変え、印は金の硬貨に小さな赤いリボン、真ん中は菱形ではなく D の刻印にしました（青い菱形の経験値の粒と形も色も重ならないように）。選ばれなかった通り（A 🏅・B 🎖・C 真ん中に青い石）は消しました。

@@ -217,25 +217,129 @@ const BOMB_GROUND_BG       = "#2c2a26";   // 火薬で煤けた乾いた土
 // -----------------------------------------------------------------
 const MUSHROOM_GROUND_BG      = "#2a2232";   // 暗い紫がかった土（ほかの地域の背景と同じ暗さ）
 
-/** v0.17: 森スプライトを地面レイヤーに焼く（当たり判定なし・純装飾）。 */
+// DT-752（B）: 元からの森と岩山を、町の裏手の木立（DT-706）と同じ作法で「小さな部品の寄せ集め」に描く。
+// 12/17 Shooter「小さい木のいいところは、荒い解像度で小さな絵をたくさん組み合わせているので、単調さを回避できている」。
+// 森＝小さな木（森の絵を小さく）を4〜7本ずつ固めた木立を、いくつも重ねる。岩山＝大きい岩1つ＋小さい岩をまわりに。どちらも部品ごとに右下へ影。
+// 並べ方は見た目専用の乱数（makeVisualRng。種は森・岩山の位置）で決める。ゲームの乱数を引かないのは、
+// 地面はタイルごとに何度も焼き直すうえ、ゲームの乱数を引くと後の敵の並びが変わるため（当たりは今のまま判定円）
+const TERRAIN_PARTS_DRAW = {
+  shadowAlpha: 0.32,             // 木立（BACKDROP_GROVE_DRAW）と同じ影
+  shadowShift: [0.30, 0.42],     // 影を右下へずらす量（部品の半径の割合。建物の影と同じ向き）
+  shadowScale: [1.0, 0.85],
+  partSpriteScale: 2.3,          // 部品1つの絵の幅＝部品の半径×これ（木立と同じ）
+  forestAlphaAdd: 0.15,          // 森の絵の濃さへの上乗せ（木立と同じ 0.55 にそろえる）
+  forestGroveArea: 1100,         // 森の半径²をこれで割った数だけ木立を重ねる（半径45で2つ・95で8つ）
+  forestGroves: [2, 9],          // 森1つの木立の数の下限・上限
+  forestGroveSpread: 0.75,       // 木立の真ん中を置く範囲（森の半径の割合。縁をでこぼこにする）
+  forestGroveR: [0.5, 34],       // 木立1つの広がり（森の半径の割合と、上限の px。上限は木立 DT-706 の clusterR）
+  forestTrees: [4, 7],           // 木立1つの木の数（DT-706 と同じ）
+  forestTreeR: [11, 18],         // 木1本の半径（DT-706 と同じ）
+  rockAlpha: 0.72,               // 岩の絵の濃さ（前の 1枚絵は 0.55 で薄く見えた）
+  rockBigK: 0.62,                // 真ん中の大きい岩の半径（岩山の判定半径の割合）
+  rockSmallK: [0.30, 0.42],      // まわりの小さい岩の半径（同）
+  rockSmallDist: [0.50, 0.76],   // 小さい岩を置く距離（同）
+  rockSmallTurnJitter: 0.5,      // 小さい岩の向きのずれ（ラジアン。等間隔の十字に見えないように）
+  rockSmallSquash: 0.9,          // 小さい岩の輪を上下につぶす割合（真上から見て少し奥行きを出す）
+  rockSmallCount: [4, 6],        // 小さい岩の数（判定半径 40〜85 に合わせて増やす）
+  rockSmallCountStep: 18,        // 判定半径 45 からこの px ごとに1つ増やす
+};
+// 部品の並べ方は森・岩山ごとに1回だけ決めて覚える（地面はタイルごとに焼くので、毎回作り直さない）。
+// 森・岩山の物には書き込まない（ヘッドレスの指紋に余計な項目を混ぜないため）
+const terrainPartsCache = new WeakMap();
+
+function terrainPartsSeed(wx, wy, salt) {
+  return (Math.floor(wx) * 73856093) ^ (Math.floor(wy) * 19349663) ^ salt;
+}
+
+/** 森1つの木（{x, y, r, rot}）。下にある木ほど後に描く（手前の木が奥の木に重なる） */
+function forestTreeParts(fo) {
+  let parts = terrainPartsCache.get(fo);
+  if (parts) return parts;
+  const D = TERRAIN_PARTS_DRAW, rng = makeVisualRng(terrainPartsSeed(fo.wx, fo.wy, 0x752F));
+  const range = (lo, hi) => lo + rng() * (hi - lo);
+  const groves = Math.max(D.forestGroves[0], Math.min(D.forestGroves[1], Math.round(fo.radius * fo.radius / D.forestGroveArea)));
+  const groveR = Math.min(D.forestGroveR[1], fo.radius * D.forestGroveR[0]);
+  parts = [];
+  for (let g = 0; g < groves; g++) {
+    const ga = rng() * Math.PI * 2, gd = g === 0 ? 0 : Math.sqrt(rng()) * fo.radius * D.forestGroveSpread;
+    const gx = fo.wx + Math.cos(ga) * gd, gy = fo.wy + Math.sin(ga) * gd;
+    const trees = D.forestTrees[0] + Math.floor(rng() * (D.forestTrees[1] - D.forestTrees[0] + 1));
+    for (let i = 0; i < trees; i++) {
+      const a = rng() * Math.PI * 2, d = i === 0 ? 0 : Math.sqrt(rng()) * groveR;
+      parts.push({ x: gx + Math.cos(a) * d, y: gy + Math.sin(a) * d, r: range(D.forestTreeR[0], D.forestTreeR[1]), rot: rng() * Math.PI * 2 });
+    }
+  }
+  parts.sort((p, q) => p.y - q.y);
+  terrainPartsCache.set(fo, parts);
+  return parts;
+}
+
+/** 岩山1つの岩（{x, y, r, rot, flip}）。大きい岩1つ＋まわりに小さい岩 */
+function rockParts(ob) {
+  let parts = terrainPartsCache.get(ob);
+  if (parts) return parts;
+  const D = TERRAIN_PARTS_DRAW, rng = makeVisualRng(terrainPartsSeed(ob.wx, ob.wy, 0x752A));
+  const range = (lo, hi) => lo + rng() * (hi - lo);
+  const flip = () => (rng() < 0.5 ? 1 : -1);
+  parts = [{ x: ob.wx, y: ob.wy, r: ob.radius * D.rockBigK, rot: rng() * Math.PI * 2, flip: flip() }];
+  const count = Math.max(D.rockSmallCount[0], Math.min(D.rockSmallCount[1],
+    D.rockSmallCount[0] + Math.floor((ob.radius - 45) / D.rockSmallCountStep)));
+  const turn = rng() * Math.PI * 2;
+  for (let i = 0; i < count; i++) {
+    const a = turn + (i / count) * Math.PI * 2 + range(-D.rockSmallTurnJitter, D.rockSmallTurnJitter), d = ob.radius * range(D.rockSmallDist[0], D.rockSmallDist[1]);
+    parts.push({ x: ob.wx + Math.cos(a) * d, y: ob.wy + Math.sin(a) * d * D.rockSmallSquash,
+      r: ob.radius * range(D.rockSmallK[0], D.rockSmallK[1]), rot: rng() * Math.PI * 2, flip: flip() });
+  }
+  parts.sort((p, q) => p.y - q.y);
+  terrainPartsCache.set(ob, parts);
+  return parts;
+}
+
+/** 部品の影をまとめて1つの道に足す（木立と同じ楕円）。塗るのは呼んだ側 */
+function addTerrainPartShadows(bctx, parts) {
+  const D = TERRAIN_PARTS_DRAW;
+  for (const p of parts) {
+    const sx = p.x + p.r * D.shadowShift[0], sy = p.y + p.r * D.shadowShift[1];
+    bctx.moveTo(sx + p.r * D.shadowScale[0], sy);
+    bctx.ellipse(sx, sy, p.r * D.shadowScale[0], p.r * D.shadowScale[1], 0, 0, Math.PI * 2);
+  }
+}
+
+function drawTerrainPartSprites(bctx, img, parts, alpha) {
+  const ratio = img.naturalHeight / img.naturalWidth;
+  for (const p of parts) {
+    const dw = p.r * TERRAIN_PARTS_DRAW.partSpriteScale, dh = dw * ratio;
+    bctx.save();
+    bctx.globalAlpha = alpha;
+    bctx.translate(p.x, p.y);
+    bctx.rotate(p.rot);
+    if (p.flip === -1) bctx.scale(-1, 1);
+    bctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    bctx.restore();
+  }
+}
+
+/** v0.17: 森を地面レイヤーに焼く（当たり判定なし・純装飾）。DT-752（B）: 1枚絵をやめ、小さな木の木立の重なりに */
 function drawForestsOnLayer(bctx, bounds) {
   const img = terrainImages.forest;
   if (!img) return;   // 画像が読めないときは森を描かない（ベクター林は用意しない）
+  const D = TERRAIN_PARTS_DRAW;
+  const shown = [];
   for (const fo of forestClusters) {
-    // v0.49: スプライトは半径の2.3倍まで広がるので、判定もその外接円で行う
-    if (!layerBoundsHitCircle(bounds, fo.wx, fo.wy, fo.radius * 2.3)) continue;
-    const drawW = fo.radius * 2.3;
-    const drawH = drawW * (img.naturalHeight / img.naturalWidth);
-    const rot   = Math.sin(fo.wx * 0.011 + fo.wy * 0.019) * 0.6;
-    const flip  = (Math.floor(fo.wy * 0.05) % 2 === 0) ? 1 : -1;
-    bctx.save();
-    bctx.globalAlpha = TERRAIN_SPRITE_ALPHA.forest;   // v0.17.1: 背景に馴染ませる
-    bctx.translate(fo.wx, fo.wy);
-    bctx.rotate(rot);
-    bctx.scale(flip, 1);
-    bctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-    bctx.restore();
+    // 木立の真ん中は半径×forestGroveSpread まで、木はそこから木立の広がり（34px まで）＋木の絵と影の分まで広がる
+    if (layerBoundsHitCircle(bounds, fo.wx, fo.wy, fo.radius * D.forestGroveSpread + D.forestGroveR[1] + D.forestTreeR[1] * D.partSpriteScale)) shown.push(forestTreeParts(fo));
   }
+  if (shown.length === 0) return;
+  bctx.save();
+  // 影を先に全部敷く（隣の木の上に影が乗らないように。木立と同じ）
+  bctx.globalAlpha = D.shadowAlpha;
+  bctx.fillStyle = "#000000";
+  bctx.beginPath();
+  for (const parts of shown) addTerrainPartShadows(bctx, parts);
+  bctx.fill();
+  for (const parts of shown) drawTerrainPartSprites(bctx, img, parts, TERRAIN_SPRITE_ALPHA.forest + D.forestAlphaAdd);
+  bctx.restore();
+  bctx.globalAlpha = 1;
 }
 
 // -----------------------------------------------------------------
@@ -967,7 +1071,22 @@ function drawTerrainOnLayer(bctx, bounds) {
     // v0.49: 岩・湖のスプライトは判定円の 2.3 倍まではみ出す
     if (!layerBoundsHitCircle(bounds, ob.wx, ob.wy, ob.radius * 2.3)) continue;
     const img = terrainImages[ob.type];
+    if (img && ob.type === "rock") {
+      // DT-752（B）: 岩山は大きい岩1つ＋小さい岩の寄せ集めに、部品ごとの影（町の裏手の木立と同じ作法）。当たりは今のまま判定円
+      const parts = rockParts(ob);
+      bctx.save();
+      bctx.globalAlpha = TERRAIN_PARTS_DRAW.shadowAlpha;
+      bctx.fillStyle = "#000000";
+      bctx.beginPath();
+      addTerrainPartShadows(bctx, parts);
+      bctx.fill();
+      drawTerrainPartSprites(bctx, img, parts, TERRAIN_PARTS_DRAW.rockAlpha);
+      bctx.restore();
+      bctx.globalAlpha = 1;
+      continue;
+    }
     if (img) {
+      // 湖（DT-752 では変えない。12/17 Shooter「池はこの方法で改善は難しい」）
       // v0.17: セル調スプライト（建物と画風を統一）。当たり判定円(radius)を
       // 少し超える大きさで描き、岩肌・水面が判定縁まで満ちるようにする。
       // 個体ごとに座標由来の決定的な回転・左右反転で「同じ画像の並び」感を消す。

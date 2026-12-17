@@ -794,6 +794,7 @@ let terrainObstacles = [];
 
 // v0.17.1: 地形・森スプライトの不透明度（背景要素なのでトーンを落として主張を抑える）。
 // 低いほど暗い地面が透けて背景に馴染む。ここだけ変えれば見え方を調整できる。
+// DT-752: 岩山の絵は部品に割って TERRAIN_PARTS_DRAW.rockAlpha で描くので、ここの rock はもう使っていない。森の木は forest＋0.15（render-ground.js）
 const TERRAIN_SPRITE_ALPHA = { rock: 0.55, lake: 0.55, forest: 0.40 };
 
 // v0.17: 森クラスタ（非ブロッキングの自然装飾。竜も敵も上を飛び越える＝当たり判定なし）。
