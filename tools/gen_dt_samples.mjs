@@ -630,11 +630,18 @@ const SMASH_MATERIALS = {
 };
 const SMASH_SIZES = {
   //  len＝長さ（秒）、bodyHz＝胴の高さ、bodyDecay＝胴の減り、bodyGain、breaks＝崩れの時刻、debris＝瓦礫の粒の数、debrisSpan＝瓦礫が続く秒数、rumble＝大きい建物の地鳴り
-  s: { len: 0.55, bodyHz: 110, bodyDecay: 22, bodyGain: 0.55, crackGain: 1.0, breaks: [], debris: 14, debrisSpan: 0.3, rumble: 0 },
-  l: { len: 1.2, bodyHz: 62, bodyDecay: 9, bodyGain: 0.7, crackGain: 1.0, breaks: [0.08, 0.18, 0.3], debris: 40, debrisSpan: 0.85, rumble: 0.35 },
+  // 割れの丸め（DT-624 手直し13・12/17 Shooter「破裂音に聞こえるくらいタイト。もう少しだけマイルドに。特に一番小さい建物。おそらく割れの部分」）：
+  //   crackAttack＝割れの粒の立ち上がり（秒。前は 0.5ms で「パンッ」と弾けた）、crackLowHz＝割れだけにかける低域通過（高い所の「チッ」を削る）、
+  //   crackBand＝割れの帯域の倍率（少し低く）、crackDecayMul＝割れの粒の減り方の倍率（少しだけ尾を伸ばして角を取る）。
+  //   bodyAttack＝胴の「ドスッ」の立ち上がり（前は 2ms。小ではこれも「パンッ」の一因）。小は胴の減り（bodyDecay）も 22→17 にして少しだけ尾を残す。
+  //   小さい建物は割れが音の大半を占める（胴も瓦礫も小さい）ので、小の方を強めに丸める
+  s: { len: 0.55, bodyHz: 110, bodyDecay: 17, bodyAttack: 0.007, bodyGain: 0.55, crackGain: 0.6, crackAttack: 0.004, crackLowHz: 2600, crackBand: 0.8, crackDecayMul: 0.7,
+       breaks: [], debris: 14, debrisSpan: 0.3, rumble: 0 },
+  l: { len: 1.2, bodyHz: 62, bodyDecay: 9, bodyAttack: 0.004, bodyGain: 0.7, crackGain: 0.8, crackAttack: 0.003, crackLowHz: 3400, crackBand: 0.9, crackDecayMul: 0.8,
+       breaks: [0.08, 0.18, 0.3], debris: 40, debrisSpan: 0.85, rumble: 0.35 },
 };
 /** 帯域通過（biquad）で雑音の粒を作って足す。粒は at 秒から始まり、decay（1秒あたり）で数十ミリ秒のうちに消える */
-function addNoiseGrain(out, rate, rnd, at, amp, centerHz, q, decay) {
+function addNoiseGrain(out, rate, rnd, at, amp, centerHz, q, decay, attack = 0.0005) {
   const i0 = Math.floor(at * rate);
   if (i0 >= out.length) return;
   const n = Math.min(out.length - i0, Math.floor(rate * Math.min(0.6, 6 / decay)));
@@ -643,7 +650,7 @@ function addNoiseGrain(out, rate, rnd, at, amp, centerHz, q, decay) {
   let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
   for (let i = 0; i < n; i++) {
     const t = i / rate;
-    const x = (rnd() * 2 - 1) * Math.min(1, t / 0.0005) * Math.exp(-t * decay);
+    const x = (rnd() * 2 - 1) * Math.min(1, t / attack) * Math.exp(-t * decay);
     const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
     x2 = x1; x1 = x; y2 = y1; y1 = y;
     out[i0 + i] += amp * y * 2.5;
@@ -667,20 +674,24 @@ function smash(rate, material, size, seed) {
   const rnd = makeRandom(seed);
   const len = Math.floor(rate * z.len), out = new Float32Array(len);
   const bandScale = size === "l" ? 0.8 : 1;   // 大きい建物は割れも少し低く太く
-  // 1. 割れ：短い粒を数ミリ秒ずらして重ねる（1発だと「パチッ」、ずらすと「バキッ」）
+  // 1. 割れ：短い粒を数ミリ秒ずらして重ねる（1発だと「パチッ」、ずらすと「バキッ」）。
+  //    手直し13：割れだけ別に作って低域通過をかけてから足す（立ち上がりを数ms にし、高い所を削って破裂音の角を取る）
+  const crack = new Float32Array(len);
   m.crack.forEach(([hz, q, dec], k) => {
-    addNoiseGrain(out, rate, rnd, k * 0.004 + rnd() * 0.003, z.crackGain * (1 - k * 0.15), hz * bandScale, q, dec);
-    addNoiseGrain(out, rate, rnd, 0.012 + k * 0.006 + rnd() * 0.006, z.crackGain * 0.5, hz * bandScale * (0.8 + rnd() * 0.3), q, dec * 1.2);
+    addNoiseGrain(crack, rate, rnd, k * 0.004 + rnd() * 0.003, z.crackGain * (1 - k * 0.15), hz * bandScale * z.crackBand, q, dec * z.crackDecayMul, z.crackAttack);
+    addNoiseGrain(crack, rate, rnd, 0.012 + k * 0.006 + rnd() * 0.006, z.crackGain * 0.5, hz * bandScale * z.crackBand * (0.8 + rnd() * 0.3), q, dec * 1.2 * z.crackDecayMul, z.crackAttack);
   });
+  onePoleLow(onePoleLow(crack, rate, z.crackLowHz * 1.5), rate, z.crackLowHz * 1.5);
+  for (let i = 0; i < len; i++) out[i] += crack[i] * 1.25;   // 2回の低域通過で減ったぶんを少し戻す（それでも前より控えめ）
   // 2. 胴：高さが下がる低い正弦（すぐ止める）＋こもった雑音の塊
   let phase = 0;
   for (let i = 0; i < len; i++) {
     const t = i / rate;
     phase += (z.bodyHz * (1 + 1.5 * Math.exp(-t * 35))) / rate;
     // 2倍の音も短く足す：スマホのスピーカーは 200Hz より下がほとんど出ないので、低い基音が聞こえなくても「ドスッ」が分かるように
-    out[i] += z.bodyGain * Math.min(1, t / 0.002) * Math.exp(-t * z.bodyDecay) * (Math.sin(TAU * phase) + 0.5 * Math.sin(TAU * phase * 2) * Math.exp(-t * 18));
+    out[i] += z.bodyGain * Math.min(1, t / z.bodyAttack) * Math.exp(-t * z.bodyDecay) * (Math.sin(TAU * phase) + 0.5 * Math.sin(TAU * phase * 2) * Math.exp(-t * 18));
   }
-  addLowBurst(out, rate, rnd, 0, z.bodyGain * 0.9, m.thumpNoiseHz, 0.002, z.bodyDecay * 1.2);
+  addLowBurst(out, rate, rnd, 0, z.bodyGain * 0.9, m.thumpNoiseHz, z.bodyAttack, z.bodyDecay * 1.2);
   // 3. 崩れ（大きい建物だけ）：中低域の重い塊と、そのたびに瓦礫の粒を少し
   z.breaks.forEach((at, k) => {
     const t0 = at + rnd() * 0.025, g = 0.75 - k * 0.15;

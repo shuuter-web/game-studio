@@ -552,11 +552,12 @@ def build_field_song(song_id, s):
 
 # DT-624 手直し11（11/28 Shooter「建物が壊れる音が雑音ノイズみたいで気持ち良く無い。建物の大きさや種類ごとに差をつけつつ」）:
 # 壊れる音を材質（木・石・金属）× 大きさ（小・大）の6つのかけら（tools/gen_dt_samples.mjs の smash）に。
+# DT-624 手直し13（12/17 Shooter「破裂音に聞こえるくらいタイト。特に一番小さい建物」）: 極小は小の音を高くして鳴らすぶん詰まって聞こえたので +5 → +3
 # 材質は STAGE_CONFIGS の時代の順（石器＝木の小屋、古代〜近世＝石、産業〜＝金属）。城壁は石。首都の区画の建物は capital
 COLLAPSE = {
     "materialByStage": ["wood", "stone", "stone", "stone", "metal", "metal", "metal", "metal"],
     "wallMaterial": "stone",
-    "size": {"tiny": ["s", 5], "small": ["s", 0], "medium": ["l", 4], "large": ["l", 0], "capital": ["l", -3], "wall": ["l", 2]},
+    "size": {"tiny": ["s", 3], "small": ["s", 0], "medium": ["l", 4], "large": ["l", 0], "capital": ["l", -3], "wall": ["l", 2]},
     "gain": {"tiny": 0.12, "small": 0.15, "medium": 0.19, "large": 0.23, "capital": 0.27, "wall": 0.17},
     "jitter": [0, -1, 1, -0.5, 0.5, -1.5, 1.5],
     "minGapSec": {"s": 0.04, "l": 0.07},
@@ -611,7 +612,9 @@ def main():
                    "建物の崩壊（collapse）は曲に組み込まず、壊れる音をすぐ鳴らす。DT-624 手直し11（11/28）：材質（materialByStage＝時代ごと・城壁は wallMaterial）と"
                    "大きさ（size＝建物の大きさごとの [s か l, 高さのずらし]、gain）で smash_<材質>_<s|l> を選ぶ。jitter を順に回して同じ音の繰り返しを崩す（ゲームの乱数は使わない）。"
                    "minGapSec は小（s）と大（l）で別に数える（小屋が続いても大きい建物の音が消えないように）。"
-                   "DT-624 手直し12（12/17）：smash_* は楽器のような響きをやめ、短い雑音の粒で作るふつうの破壊音にした")
+                   "DT-624 手直し12（12/17）：smash_* は楽器のような響きをやめ、短い雑音の粒で作るふつうの破壊音にした。"
+                   "DT-624 手直し13（12/17）：破裂音のようにタイトだったので、割れの立ち上がりを数msにして高い所を削り、胴の立ち上がりも丸めた。"
+                   "極小（tiny）は小の音を高くして鳴らすぶん詰まって聞こえたので、高さのずらしを +5 から +3 に下げた")
     json.dump(out, open(MUSIC, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"songs {len(songs)} → {MUSIC}")
     for w in WARN:
