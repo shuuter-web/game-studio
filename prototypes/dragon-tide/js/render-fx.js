@@ -704,9 +704,12 @@ const CLAW_STREAKS = [
   [-8,  3, 34, 1.8, 0.20],
   [8,  -3, 34, 1.8, 0.20],
 ];
-const CLAW_TILT = 0.45;          // 相手への向きから筋を傾ける角度（rad）。手直し2: 始点を竜に寄せたので、前の 0.95 だと筋が横へ逸れて相手に届かない
+// 手直し4（12/17 Shooter「斬撃が若干横にズレて見える。終点がもう少し正面に来るような角度に」）:
+// 前は竜の真ん中を軸に 0.45rad 傾けてから前へずらしていたので、始点も終点も横へ逸れ、終点は正面から約28px 横だった。
+// 始点を正面（竜の真ん中から CLAW_ORIGIN_AHEAD 前）に置き、そこを軸に 0.2rad だけ傾けるように変え、終点の横ずれを約9px にした。
+const CLAW_TILT = 0.2;           // 始点を軸に、相手への向きから筋を傾ける角度（rad）。手直し2 で 0.95→0.45、手直し4 で 0.2（終点を正面へ寄せる）
 const CLAW_ORIGIN_AHEAD = 18;    // 竜の真ん中から筋の始まりまで（px）。手直し2 で 4（鼻先あたり）、手直し3（12/17 Shooter「さらに前に」）で 18（鼻先より前。竜の絵に重ならず見える）
-const CLAW_START_SHIFT = CLAW_ORIGIN_AHEAD + CLAW_STREAKS[0][2] / 2;   // 筋の真ん中を、始まりが鼻先に来る所まで前へずらす
+const CLAW_START_SHIFT = CLAW_STREAKS[0][2] / 2;   // 傾けた後に、筋の真ん中を始まりが軸（始点）に来る所まで前へずらす
 const CLAW_SEGMENTS = 8;         // 1本の筋を何区切りの多角形で描くか（少ないと角張り、多いと重い）
 const CLAW_CORE = "rgba(255,246,224,0.95)";   // 白い芯
 const CLAW_CORE_RATIO = 0.45;    // 芯の太さ（縁に対する割合）
@@ -756,8 +759,10 @@ function drawClawFx() {
     if (alpha <= 0) continue;
     ctx.save();
     ctx.translate(fx.x, fx.y);
-    ctx.rotate(fx.angle + CLAW_TILT * fx.flip);
-    ctx.translate(CLAW_START_SHIFT, 0);   // 手直し2: fx.x, fx.y は竜の位置。筋の始まりを竜の鼻先に置く
+    ctx.rotate(fx.angle);
+    ctx.translate(CLAW_ORIGIN_AHEAD, 0);  // fx.x, fx.y は竜の位置。手直し4: 始点を竜の正面に置いてから、そこを軸に傾ける
+    ctx.rotate(CLAW_TILT * fx.flip);
+    ctx.translate(CLAW_START_SHIFT, 0);
     if (fx.flip < 0) ctx.scale(1, -1);   // 向きを反転しても三日月の反りが爪の向きに合うように
     ctx.globalAlpha = alpha;
     for (const [off, along, len, width, bend] of CLAW_STREAKS) fillClawStreak(off, along, len, width, bend, tail, head, fx.color);
