@@ -567,12 +567,18 @@
        4
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "bass",
@@ -586,7 +592,10 @@
        16
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "counter",
@@ -612,7 +621,11 @@
       ]
      ],
      "band": 3,
-     "octave": 0
+     "octave": 0,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -620,7 +633,10 @@
      "inst": "choir",
      "gain": 0.077,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "drive",
@@ -670,7 +686,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -699,7 +718,10 @@
       7,
       0
      ],
-     "pitchFromRoot": -12
+     "pitchFromRoot": -12,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -2034,7 +2056,10 @@
       0.6,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -2049,7 +2074,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -2076,7 +2104,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -2133,7 +2164,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -2141,12 +2175,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_skindrum",
@@ -2165,7 +2205,10 @@
       0.7,
       0.8
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.16,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -2194,7 +2237,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -2221,7 +2267,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -2230,7 +2279,11 @@
      "part": "riff",
      "gain": 0.061,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -2272,7 +2325,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -2280,7 +2337,10 @@
      "inst": "brass",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -2295,7 +2355,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -2329,7 +2392,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -2347,7 +2414,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -2376,7 +2446,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -2404,7 +2477,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -2454,7 +2530,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -2475,7 +2554,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -3762,7 +3844,10 @@
       0.9,
       0.55
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -3777,7 +3862,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -3804,7 +3892,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -3879,7 +3970,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -3887,12 +3981,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_tom",
@@ -3915,7 +4015,10 @@
       5,
       3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -3944,7 +4047,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -3971,7 +4077,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -3980,7 +4089,11 @@
      "part": "riff",
      "gain": 0.061,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -4014,7 +4127,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -4022,7 +4139,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -4037,7 +4157,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -4071,7 +4194,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -4089,7 +4216,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -4118,7 +4248,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -4146,7 +4279,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -4196,7 +4332,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -4217,7 +4356,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -5430,7 +5572,10 @@
       1,
       0.85
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -5449,7 +5594,10 @@
       0.45,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -5476,7 +5624,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -5533,7 +5684,10 @@
        0.85
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -5541,12 +5695,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.07,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_timpani",
@@ -5566,7 +5726,10 @@
       0,
       0
      ],
-     "pitchFromRoot": -12
+     "pitchFromRoot": -12,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -5595,7 +5758,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -5622,7 +5788,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -5631,7 +5800,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -5673,7 +5846,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -5681,7 +5858,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -5696,7 +5876,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -5730,7 +5913,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -5748,7 +5935,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -5777,7 +5967,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -5805,7 +5998,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -5855,7 +6051,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -5876,7 +6075,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -7169,7 +7371,10 @@
       1,
       0.85
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -7188,7 +7393,10 @@
       0.45,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -7215,7 +7423,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -7272,7 +7483,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -7280,12 +7494,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_snare",
@@ -7304,7 +7524,10 @@
       0.35,
       0.45
      ],
-     "band": 1
+     "band": 1,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -7333,7 +7556,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -7360,7 +7586,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -7369,7 +7598,11 @@
      "part": "riff",
      "gain": 0.061,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -7411,7 +7644,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -7419,7 +7656,10 @@
      "inst": "brass",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -7434,7 +7674,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -7468,7 +7711,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -7486,7 +7733,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -7515,7 +7765,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -7543,7 +7796,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -7593,7 +7849,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -7614,7 +7873,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -8724,7 +8986,10 @@
       0.85,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "kick",
@@ -8739,7 +9004,10 @@
       0.7,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "rim",
@@ -8754,7 +9022,10 @@
       1,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -8781,7 +9052,10 @@
       0.7,
       0.35
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -8838,7 +9112,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -8846,12 +9123,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.11,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_rim",
@@ -8870,7 +9153,10 @@
       0.7,
       0.6
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -8899,7 +9185,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -8926,7 +9215,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -8935,7 +9227,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -8961,7 +9257,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -8969,7 +9269,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -8984,7 +9287,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -9018,7 +9324,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -9036,7 +9346,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -9065,7 +9378,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -9093,7 +9409,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -9143,7 +9462,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -9164,7 +9486,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -10372,7 +10697,10 @@
       0.95,
       0.85
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "clap",
@@ -10387,7 +10715,10 @@
       1,
       1
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "ehat",
@@ -10406,7 +10737,10 @@
       1,
       1
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -10463,7 +10797,10 @@
        1
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -10471,12 +10808,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.07,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_tom",
@@ -10499,7 +10842,10 @@
       5,
       3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -10528,7 +10874,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -10555,7 +10904,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -10564,7 +10916,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -10598,7 +10954,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -10606,7 +10966,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -10621,7 +10984,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -10655,7 +11021,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -10673,7 +11043,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -10702,7 +11075,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -10730,7 +11106,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -10780,7 +11159,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -10801,7 +11183,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -12051,7 +12436,10 @@
       0.8,
       0.5
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "brush",
@@ -12066,7 +12454,10 @@
       1,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "shaker",
@@ -12109,7 +12500,10 @@
       0.6,
       0.35
      ],
-     "band": 0
+     "band": 0,
+     "pan": -0.22,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -12166,7 +12560,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -12174,12 +12571,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_rim",
@@ -12198,7 +12601,10 @@
       0.7,
       0.6
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -12227,7 +12633,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -12254,7 +12663,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -12263,7 +12675,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -12305,7 +12721,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -12313,7 +12733,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -12328,7 +12751,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -12362,7 +12788,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -12380,7 +12810,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -12409,7 +12842,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -12437,7 +12873,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -12487,7 +12926,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -12508,7 +12950,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -13698,7 +14143,10 @@
       0.6,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -13713,7 +14161,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -13740,7 +14191,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -13797,7 +14251,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -13805,12 +14262,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.12,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_skindrum",
@@ -13829,7 +14292,10 @@
       0.7,
       0.8
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.16,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -13858,7 +14324,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -13885,7 +14354,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -13894,7 +14366,11 @@
      "part": "riff",
      "gain": 0.061,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -13928,7 +14404,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -13936,7 +14416,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -13951,7 +14434,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -13985,7 +14471,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -14003,7 +14493,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -14032,7 +14525,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -14060,7 +14556,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -14110,7 +14609,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -14131,7 +14633,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -15459,7 +15964,10 @@
       0.95,
       0.85
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "clap",
@@ -15474,7 +15982,10 @@
       1,
       1
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "ehat",
@@ -15493,7 +16004,10 @@
       1,
       1
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -15550,7 +16064,10 @@
        1
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -15558,12 +16075,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.07,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_clap",
@@ -15578,7 +16101,10 @@
       0.5,
       0.7
      ],
-     "band": 1
+     "band": 1,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -15607,7 +16133,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -15634,7 +16163,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -15643,7 +16175,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -15677,7 +16213,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -15685,7 +16225,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -15700,7 +16243,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -15734,7 +16280,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -15752,7 +16302,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -15781,7 +16334,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -15809,7 +16365,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -15859,7 +16418,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -15880,7 +16442,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -17012,7 +17577,10 @@
       0.9,
       0.55
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -17027,7 +17595,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -17054,7 +17625,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -17129,7 +17703,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -17137,12 +17714,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_tom",
@@ -17165,7 +17748,10 @@
       5,
       3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -17194,7 +17780,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -17221,7 +17810,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -17230,7 +17822,11 @@
      "part": "riff",
      "gain": 0.039,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -17272,7 +17868,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -17280,7 +17880,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -17295,7 +17898,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -17329,7 +17935,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -17347,7 +17957,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -17376,7 +17989,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -17404,7 +18020,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -17454,7 +18073,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -17475,7 +18097,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -18848,7 +19473,10 @@
       1,
       0.85
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -18867,7 +19495,10 @@
       0.45,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -18894,7 +19525,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -18951,7 +19585,10 @@
        0.85
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -18959,12 +19596,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.11,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_timpani",
@@ -18984,7 +19627,10 @@
       0,
       0
      ],
-     "pitchFromRoot": -12
+     "pitchFromRoot": -12,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -19013,7 +19659,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -19040,7 +19689,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -19049,7 +19701,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -19091,7 +19747,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -19099,7 +19759,10 @@
      "inst": "brass",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -19114,7 +19777,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -19148,7 +19814,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -19166,7 +19836,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -19195,7 +19868,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -19223,7 +19899,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -19273,7 +19952,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -19294,7 +19976,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -20324,7 +21009,10 @@
       0.85,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "kick",
@@ -20339,7 +21027,10 @@
       0.7,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "rim",
@@ -20354,7 +21045,10 @@
       1,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -20381,7 +21075,10 @@
       0.7,
       0.35
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -20438,7 +21135,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -20446,12 +21146,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.11,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_gong",
@@ -20466,7 +21172,10 @@
      ],
      "band": 1,
      "everyBars": 4,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -20495,7 +21204,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -20522,7 +21234,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -20531,7 +21246,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -20557,7 +21276,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -20565,7 +21288,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -20580,7 +21306,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -20614,7 +21343,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -20632,7 +21365,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -20661,7 +21397,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -20689,7 +21428,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -20739,7 +21481,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -20760,7 +21505,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -22085,7 +22833,10 @@
       0.6,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -22100,7 +22851,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -22127,7 +22881,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -22184,7 +22941,10 @@
        0.85
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -22192,12 +22952,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.07,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_ride",
@@ -22216,7 +22982,10 @@
       0.8,
       0.6
      ],
-     "band": 1
+     "band": 1,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -22245,7 +23014,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -22272,7 +23044,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -22281,7 +23056,11 @@
      "part": "riff",
      "gain": 0.061,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -22315,7 +23094,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -22323,7 +23106,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -22338,7 +23124,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -22372,7 +23161,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -22390,7 +23183,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -22419,7 +23215,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -22447,7 +23246,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -22497,7 +23299,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -22518,7 +23323,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -23628,7 +24436,10 @@
       0.6,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -23643,7 +24454,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -23670,7 +24484,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -23727,7 +24544,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -23735,12 +24555,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.11,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_skindrum",
@@ -23759,7 +24585,10 @@
       0.7,
       0.8
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.16,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -23788,7 +24617,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -23815,7 +24647,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -23824,7 +24659,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -23858,7 +24697,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -23866,7 +24709,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -23881,7 +24727,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -23915,7 +24764,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -23933,7 +24786,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -23962,7 +24818,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -23990,7 +24849,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -24040,7 +24902,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -24061,7 +24926,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -25111,7 +25979,10 @@
       0.85,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "kick",
@@ -25126,7 +25997,10 @@
       0.7,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "rim",
@@ -25141,7 +26015,10 @@
       1,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -25168,7 +26045,10 @@
       0.7,
       0.35
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -25225,7 +26105,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -25233,12 +26116,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_rim",
@@ -25257,7 +26146,10 @@
       0.7,
       0.6
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -25286,7 +26178,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -25313,7 +26208,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -25322,7 +26220,11 @@
      "part": "riff",
      "gain": 0.061,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -25348,7 +26250,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -25356,7 +26262,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -25371,7 +26280,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -25405,7 +26317,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -25423,7 +26339,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -25452,7 +26371,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -25480,7 +26402,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -25530,7 +26455,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -25551,7 +26479,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -26683,7 +27614,10 @@
       0.9,
       0.55
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -26698,7 +27632,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -26725,7 +27662,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -26782,7 +27722,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -26790,12 +27733,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.11,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_tom",
@@ -26818,7 +27767,10 @@
       5,
       3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -26847,7 +27799,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -26874,7 +27829,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -26883,7 +27841,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -26917,7 +27879,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -26925,7 +27891,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -26940,7 +27909,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -26974,7 +27946,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -26992,7 +27968,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -27021,7 +28000,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -27049,7 +28031,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -27099,7 +28084,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -27120,7 +28108,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -28373,7 +29364,10 @@
       1,
       0.85
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -28392,7 +29386,10 @@
       0.45,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -28419,7 +29416,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -28476,7 +29476,10 @@
        0.85
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -28484,12 +29487,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.08,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_snare",
@@ -28508,7 +29517,10 @@
       0.35,
       0.45
      ],
-     "band": 1
+     "band": 1,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -28537,7 +29549,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -28564,7 +29579,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -28573,7 +29591,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -28615,7 +29637,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -28623,7 +29649,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -28638,7 +29667,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -28672,7 +29704,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -28690,7 +29726,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -28719,7 +29758,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -28747,7 +29789,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -28797,7 +29842,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -28818,7 +29866,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -30033,7 +31084,10 @@
       0.6,
       0.9
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -30048,7 +31102,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -30075,7 +31132,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -30132,7 +31192,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -30140,12 +31203,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_shaker",
@@ -30188,7 +31257,10 @@
       0.5,
       0.3
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.22,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -30217,7 +31289,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -30244,7 +31319,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -30253,7 +31331,11 @@
      "part": "riff",
      "gain": 0.039,
      "octave": 0,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -30287,7 +31369,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -30295,7 +31381,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -30310,7 +31399,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -30344,7 +31436,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -30362,7 +31458,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -30391,7 +31490,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -30419,7 +31521,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -30469,7 +31574,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -30490,7 +31598,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -31617,7 +32728,10 @@
       0.9,
       0.55
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -31632,7 +32746,10 @@
       1,
       0.95
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -31659,7 +32776,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -31734,7 +32854,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -31742,12 +32865,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.12,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_rim",
@@ -31766,7 +32895,10 @@
       0.7,
       0.6
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -31795,7 +32927,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -31822,7 +32957,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -31831,7 +32969,11 @@
      "part": "riff",
      "gain": 0.055,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -31857,7 +32999,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -31865,7 +33011,10 @@
      "inst": "horn",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -31880,7 +33029,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -31914,7 +33066,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -31932,7 +33088,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -31961,7 +33120,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -31989,7 +33151,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -32039,7 +33204,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -32060,7 +33228,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   },
@@ -33268,7 +34439,10 @@
       1,
       0.85
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "snare",
@@ -33287,7 +34461,10 @@
       0.45,
       0.6
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "hat",
@@ -33314,7 +34491,10 @@
       0.8,
       0.45
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "bass",
@@ -33371,7 +34551,10 @@
        0.8
       ]
      ],
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "riff",
@@ -33379,12 +34562,18 @@
      "type": "part",
      "part": "riff",
      "gain": 0.1,
-     "band": 0
+     "band": 0,
+     "pan": -0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "theme",
      "type": "theme",
-     "band": 0
+     "band": 0,
+     "pan": 0,
+     "reverbSend": 0.12,
+     "echoSend": 0.045
     },
     {
      "name": "accent_skindrum",
@@ -33403,7 +34592,10 @@
       0.7,
       0.8
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.16,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "line",
@@ -33432,7 +34624,10 @@
        4
       ]
      ],
-     "band": 1
+     "band": 1,
+     "pan": -0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035
     },
     {
      "name": "push_hat",
@@ -33459,7 +34654,10 @@
       0.5,
       0.35
      ],
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "riff2",
@@ -33468,7 +34666,11 @@
      "part": "riff",
      "gain": 0.061,
      "octave": 12,
-     "band": 2
+     "band": 2,
+     "pan": 0.18,
+     "reverbSend": 0.07,
+     "echoSend": 0.02,
+     "melodyGain": 0.55
     },
     {
      "name": "counter",
@@ -33510,7 +34712,11 @@
       ]
      ],
      "band": 3,
-     "octave": -12
+     "octave": -12,
+     "pan": 0.24,
+     "reverbSend": 0.1,
+     "echoSend": 0.035,
+     "melodyGain": 0.6
     },
     {
      "name": "double",
@@ -33518,7 +34724,10 @@
      "inst": "brass",
      "gain": 0.07,
      "octave": -12,
-     "band": 4
+     "band": 4,
+     "pan": -0.16,
+     "reverbSend": 0.1,
+     "echoSend": 0.025
     },
     {
      "name": "full_crash",
@@ -33533,7 +34742,10 @@
      ],
      "band": 4,
      "everyBars": 8,
-     "barOffset": 0
+     "barOffset": 0,
+     "pan": 0.2,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "full_tom",
@@ -33567,7 +34779,11 @@
       -1,
       -3
      ],
-     "pitchFromRoot": 0
+     "pitchFromRoot": 0,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0,
+     "excludeAlertAt": 2
     },
     {
      "name": "alert1_kick",
@@ -33585,7 +34801,10 @@
       0.7
      ],
      "band": 0,
-     "alert": 1
+     "alert": 1,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "alert2_tom",
@@ -33614,7 +34833,10 @@
       1
      ],
      "pitchFromRoot": 0,
-     "alert": 2
+     "alert": 2,
+     "pan": 0.12,
+     "reverbSend": 0.035,
+     "echoSend": 0
     },
     {
      "name": "alert3_stab",
@@ -33642,7 +34864,10 @@
       ]
      ],
      "band": 0,
-     "alert": 3
+     "alert": 3,
+     "pan": 0.1,
+     "reverbSend": 0.08,
+     "echoSend": 0.02
     },
     {
      "name": "drive",
@@ -33692,7 +34917,10 @@
        1
       ]
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0,
+     "echoSend": 0
     },
     {
      "name": "driveDrum",
@@ -33713,7 +34941,10 @@
       0.6,
       0.8
      ],
-     "destroy": true
+     "destroy": true,
+     "pan": 0,
+     "reverbSend": 0.035,
+     "echoSend": 0
     }
    ]
   }
@@ -34047,7 +35278,7 @@
    "everySteps": 1
   }
  },
- "_mix": "同時に鳴らす効果音の数の上限を優先度ごとに（予告＞陥落＞卵＞崩壊＞息。上限に届いたら下の音から省く）",
+ "_mix": "SEとBGMは別の空間系統。mixは共通設定、tracksのpanは左右位置(-1〜1)、reverbSend・echoSendは各音から送る絶対量(0〜1)。低音は中央・残響なし。melodyGainは主旋律が鳴るフレーズの音量倍率、excludeAlertAtはその警戒度以上で省く層。重要SEのダッキングはBGMだけにかけ、SE自身の大きさを保つ",
  "voiceLimit": {
   "alert": 40,
   "fall": 36,
@@ -34055,5 +35286,17 @@
   "collapse": 24,
   "hit": 16,
   "breath": 12
+ },
+ "mix": {
+  "seReverb": 0.07,
+  "bgmReverb": 0.14,
+  "bgmEcho": 0.08,
+  "reverbSeconds": 0.85,
+  "reverbDecay": 3,
+  "echoFeedback": 0.2,
+  "duckDepth": 0.3,
+  "duckSeconds": 0.55,
+  "seLowpassHz": 10000,
+  "transitionSeconds": 0.18
  }
 }

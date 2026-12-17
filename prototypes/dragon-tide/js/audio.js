@@ -1,5 +1,8 @@
 "use strict";
 
+// v3.394.1: SE と BGM の空間を分離。現在の送信量・定位は music.json の mix / tracks が正本。
+// 下の版ごとの説明は経緯。破壊音と低音にはテンポエコーをかけず、重要SEではBGMだけを下げる。
+
 // -----------------------------------------------------------------
 // Dragon Tide の音（BGM・効果音）（案帳 DT-671 で役割ごとに並べ直した）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
@@ -45,17 +48,17 @@ const SOUND_DEFAULT_BGM     = 50;     // BGM の既定の音量（0〜100）
 const SOUND_DIR             = "assets/audio/";
 const SOUND_MUSIC_FILE      = "music.json";
 const SOUND_MUFFLE_HZ       = 5200;   // こもらせるローパス（16ビット機の低いサンプリングのこもり）
-const SOUND_REVERB_SECONDS  = 2.0;    // 残響の長さ
+const SOUND_REVERB_SECONDS  = 0.85;    // 残響の長さ
 const SOUND_REVERB_DECAY    = 3.0;    // 残響の減り方（大きいほど早く消える）
-const SOUND_REVERB_SEND     = 0.22;   // 残響へ送る量
+const SOUND_REVERB_SEND     = 0.14;   // 残響へ送る量
 const SOUND_ECHO_STEPS      = 3;      // エコーの遅れ（16分音符の数。付点8分）
-const SOUND_ECHO_FEEDBACK   = 0.28;   // エコーの返り
-const SOUND_ECHO_SEND       = 0.16;   // エコーへ送る量
+const SOUND_ECHO_FEEDBACK   = 0.20;   // エコーの返り
+const SOUND_ECHO_SEND       = 0.08;   // エコーへ送る量
 const SOUND_ECHO_LOWPASS_HZ = 2400;   // エコーの返りをこもらせる（返るたびに遠く聞こえる）
 const SOUND_SE_HEADROOM     = 0.9;    // 効果音の音量 100 のときの実際の大きさ
 const SOUND_BGM_HEADROOM    = 0.8;    // BGM の音量 100 のときの実際の大きさ
-const SOUND_DUCK_DEPTH      = 0.5;    // 陥落・鐘で他の音を下げる深さ
-const SOUND_DUCK_SECONDS    = 0.9;    // 下げてから戻るまで
+const SOUND_DUCK_DEPTH      = 0.30;    // 陥落・鐘で他の音を下げる深さ
+const SOUND_DUCK_SECONDS    = 0.55;    // 下げてから戻るまで
 const SOUND_SCHEDULE_MS     = 25;     // トラッカーが先読みし直す間隔
 const SOUND_LOOKAHEAD       = 0.12;   // 何秒先まで予約するか
 const SOUND_GRID_SAFETY     = 0.012;  // 格子に寄せるとき、これより近い格子は間に合わないので次へ
@@ -65,11 +68,15 @@ const SOUND_MELODY_STAGE_OPEN = 99;   // ステージの頭の印（主題を弾
 const SOUND_PAN_WIDTH       = 0.75;   // 画面の端の音をどこまで左右に振るか（1＝片側だけ）
 
 let soundCtx = null;
-let soundNodes = null;          // { seBus, bgmBus, bgmVol, duck, echoDelay }
+let soundNodes = null;          // SE/BGM の独立した dry・残響・音量、BGM 専用 duck・echo
 let soundMusic = null;          // music.json の共通の項目（楽器・効果音など）に、いま鳴らす曲（songs の1つ）を重ねたもの（読み終えるまで null）
 let soundMusicBase = null;      // music.json の中身そのまま
 let soundSongId = null;         // いま鳴らしている曲（STAGE_SHAPES の id か "title"）
 const soundBuffers = {};        // 楽器名 → AudioBuffer
+const soundSources = new Set(); // 終了時にノードを切断し、曲替えでは BGM だけを短くフェードする
+let soundTransitionAt = -Infinity;
+let soundLoading = false;
+let soundRetryAt = 0;
 let soundReady = false;         // かけらと譜面を読み終えた
 let soundTimer = null;
 let soundSongStart = 0;         // 曲の頭（16分音符の0番）の時刻（音の回路の時計）
@@ -97,6 +104,25 @@ const soundRun = {              // 続けて鳴らす効果音の今の位置（
   sectionCount: 0, phraseAlert: 0, capital: false, tempoMul: 1,
 };
 
+function soundMix(key, fallback) {
+  const value = soundMusicBase && soundMusicBase.mix && soundMusicBase.mix[key];
+  return Number.isFinite(value) ? value : fallback;
+}
+function soundFadeBgm() {
+  if (!soundCtx) return;
+  const now = soundCtx.currentTime;
+  const duration = soundMix("transitionSeconds", 0.18);
+  soundTransitionAt = now;
+  for (const voice of soundSources) {
+    if (!voice.bgm) continue;
+    const gain = voice.fade.gain;
+    if (gain.cancelAndHoldAtTime) gain.cancelAndHoldAtTime(now);
+    else { gain.cancelScheduledValues(now); gain.setValueAtTime(gain.value, now); }
+    gain.linearRampToValueAtTime(0, now + duration);
+    // 先読みで予約した旧曲の音は新しく鳴らさない。
+    voice.source.stop(voice.start > now ? now : now + duration);
+  }
+}
 function soundOptions() { return (profile && profile.options) || {}; }
 /** 音を鳴らすか（既定は鳴らす）。 */
 function soundOn() { return soundOptions().sound !== false; }
@@ -115,11 +141,17 @@ function soundWantedSongId() {
 /** 曲 id を共通の項目に重ねて soundMusic にする。曲の頭から始め直す（テンポも調も曲ごとに違うので、途中からはつなげない） */
 function soundApplySong(id) {
   if (!soundMusicBase) return;
+  soundFadeBgm();
+  soundRun.tempoMul = 1;
+  soundRun.duckUntilStep = -1;
   const song = soundMusicBase.songs[id] || soundMusicBase.songs[SOUND_TITLE_SONG];
   soundMusic = Object.assign({}, soundMusicBase, song);
   soundSongId = id;
   if (soundNodes) {
-    soundNodes.echoDelay.delayTime.value = soundStepSec() * SOUND_ECHO_STEPS;
+    const now = soundCtx.currentTime;
+    soundNodes.duck.gain.cancelScheduledValues(now);
+    soundNodes.duck.gain.setTargetAtTime(1, now, 0.05);
+    soundNodes.echoDelay.delayTime.setTargetAtTime(soundStepSec() * SOUND_ECHO_STEPS, now, 0.05);
     // 16ビット機のこもり（SOUND_MUFFLE_HZ）は曲ごとに muffleHz で開けられる（大都会・小惑星帯の電子の音を明るく）
     soundNodes.muffle.frequency.setTargetAtTime(soundMusic.muffleHz || SOUND_MUFFLE_HZ, soundCtx.currentTime, 0.05);
     soundApplyBgmEq();
@@ -154,18 +186,19 @@ function soundApplyVolume() {
 
 /** 残響の響き（減っていくノイズ）。見た目用の乱数で作る（ゲームの乱数列に触らない）。 */
 function soundMakeImpulse(ctx) {
-  const len = Math.floor(ctx.sampleRate * SOUND_REVERB_SECONDS);
+  const len = Math.floor(ctx.sampleRate * soundMix("reverbSeconds", SOUND_REVERB_SECONDS));
+  const decay = soundMix("reverbDecay", SOUND_REVERB_DECAY);
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = buf.getChannelData(ch);
-    for (let i = 0; i < len; i++) d[i] = (fxRandom() * 2 - 1) * Math.pow(1 - i / len, SOUND_REVERB_DECAY);
+    for (let i = 0; i < len; i++) d[i] = (fxRandom() * 2 - 1) * Math.pow(1 - i / len, decay);
   }
   return buf;
 }
 
 /** 初めて人が画面に触れたときに音の回路を作り、かけらと譜面を読む（ブラウザの決まりで、触れるまでは鳴らせない）。 */
 function soundInit() {
-  if (soundCtx) { soundApplyVolume(); return; }
+  if (soundCtx) { soundApplyVolume(); soundEnsureLoaded(); return; }
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   try { soundCtx = new Ctx(); } catch (err) { soundCtx = null; return; }
@@ -174,29 +207,25 @@ function soundInit() {
   comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5;
   comp.attack.value = 0.004; comp.release.value = 0.2;
   comp.connect(ctx.destination);
-  const duck = ctx.createGain(); duck.gain.value = 1;     // 陥落・鐘のときに一瞬下げる
+  // SE と BGM の空間を分ける。破壊音に音程のあるエコーを足さず、重要SE自身はダックしない。
+  const duck = ctx.createGain(); duck.gain.value = 1;
   const muffle = ctx.createBiquadFilter(); muffle.type = "lowpass"; muffle.frequency.value = SOUND_MUFFLE_HZ; muffle.Q.value = 0.5;
-  muffle.connect(duck); duck.connect(comp);
-  const reverb = ctx.createConvolver(); reverb.buffer = soundMakeImpulse(ctx);
-  const reverbSend = ctx.createGain(); reverbSend.gain.value = SOUND_REVERB_SEND;
-  muffle.connect(reverbSend); reverbSend.connect(reverb); reverb.connect(duck);
-  // エコー：遅れは曲の付点8分にそろえる（読み終えたらテンポから決め直す）。返りはこもらせて遠くする
+  const seMuffle = ctx.createBiquadFilter(); seMuffle.type = "lowpass"; seMuffle.frequency.value = 10000; seMuffle.Q.value = 0.5;
+  const seBus = ctx.createGain(); seBus.gain.value = 0;
+  seBus.connect(seMuffle); seMuffle.connect(comp);
+  const seReverb = ctx.createConvolver(); seReverb.connect(seBus);
+  const bgmVol = ctx.createGain(); bgmVol.gain.value = 0;
+  const bgmBus = ctx.createGain(); bgmBus.gain.value = 0;
+  const bgmEq = ctx.createBiquadFilter(); bgmEq.type = "peaking"; bgmEq.gain.value = 0;
+  bgmBus.connect(bgmEq); bgmEq.connect(muffle); muffle.connect(duck); duck.connect(bgmVol); bgmVol.connect(comp);
+  const bgmReverb = ctx.createConvolver(); bgmReverb.connect(bgmBus);
   const echoDelay = ctx.createDelay(2); echoDelay.delayTime.value = 0.4;
   const echoFeedback = ctx.createGain(); echoFeedback.gain.value = SOUND_ECHO_FEEDBACK;
   const echoLow = ctx.createBiquadFilter(); echoLow.type = "lowpass"; echoLow.frequency.value = SOUND_ECHO_LOWPASS_HZ;
-  const echoSend = ctx.createGain(); echoSend.gain.value = SOUND_ECHO_SEND;
-  muffle.connect(echoSend); echoSend.connect(echoDelay); echoDelay.connect(echoLow); echoLow.connect(echoFeedback);
-  echoFeedback.connect(echoDelay); echoLow.connect(duck);
-  const seBus = ctx.createGain(); seBus.gain.value = 0;
-  seBus.connect(muffle);
-  // BGM：音量 → 場面の大きさ（プレイ中・メニュー）→ 効果音と同じこもり・エコー・残響
-  const bgmVol = ctx.createGain(); bgmVol.gain.value = 0;
-  const bgmBus = ctx.createGain(); bgmBus.gain.value = 0;
-  const bgmEq = ctx.createBiquadFilter(); bgmEq.type = "peaking"; bgmEq.gain.value = 0;   // DT-766: 読み終えたら music.json の bgmEq で決める
-  bgmBus.connect(bgmEq); bgmEq.connect(bgmVol); bgmVol.connect(muffle);
-  soundNodes = { seBus, bgmBus, bgmVol, duck, echoDelay, muffle, bgmEq };   // DT-624 手直し4: muffle は曲ごとに開け閉めする
+  echoDelay.connect(echoLow); echoLow.connect(echoFeedback); echoFeedback.connect(echoDelay); echoLow.connect(bgmBus);
+  soundNodes = { seBus, seMuffle, seReverb, bgmBus, bgmVol, bgmReverb, duck, echoDelay, echoFeedback, muffle, bgmEq };
   soundApplyVolume();
-  soundLoad().catch((err) => console.warn("[sound] 音のかけらを読めなかった", err));
+  soundEnsureLoaded();
 }
 
 function soundDecode(arrayBuffer) {
@@ -205,14 +234,30 @@ function soundDecode(arrayBuffer) {
     if (p && p.then) p.then(resolve, reject);
   });
 }
+function soundEnsureLoaded() {
+  if (soundReady || soundLoading || soundCtx.currentTime < soundRetryAt) return;
+  soundLoading = true;
+  soundLoad().catch((error) => {
+    soundRetryAt = soundCtx.currentTime + 2;
+    console.warn("[sound] 音の読み込みに失敗。次の操作で再試行します", error);
+  }).finally(() => { soundLoading = false; });
+}
 async function soundLoad() {
-  const res = await fetch(SOUND_DIR + SOUND_MUSIC_FILE);
+  // JSだけ新しく、譜面の空間設定がキャッシュに残る組み合わせを避ける。
+  const res = await fetch(SOUND_DIR + SOUND_MUSIC_FILE, { cache: "no-cache" });
+  if (!res.ok) throw new Error("Music HTTP " + res.status);
   const music = await res.json();
   await Promise.all(Object.entries(music.instruments).map(async ([name, def]) => {
     const r = await fetch(SOUND_DIR + def.file);
+    if (!r.ok) throw new Error(def.file + " HTTP " + r.status);
     soundBuffers[name] = await soundDecode(await r.arrayBuffer());
   }));
   soundMusicBase = music;
+  const impulse = soundMakeImpulse(soundCtx);
+  soundNodes.seReverb.buffer = impulse;
+  soundNodes.bgmReverb.buffer = impulse;
+  soundNodes.seMuffle.frequency.value = soundMix("seLowpassHz", 10000);
+  soundNodes.echoFeedback.gain.value = soundMix("echoFeedback", SOUND_ECHO_FEEDBACK);
   soundApplySong(soundWantedSongId());   // DT-624 手直し8: いまの地域の曲（タイトルなら title）
   soundReady = true;
   soundTimer = setInterval(soundSchedule, SOUND_SCHEDULE_MS);
@@ -285,30 +330,47 @@ function soundPlay(bus, inst, midi, t, gain, opts = {}) {
   const def = soundMusic.instruments[inst];
   if (!buf || !def || gain <= 0) return 0;
   const ctx = soundCtx;
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  src.playbackRate.value = Math.pow(2, (midi - def.base) / 12);
-  const g = ctx.createGain();
-  const attack = opts.attack || 0;
-  const natural = buf.duration / src.playbackRate.value;
-  let end = t + natural;
-  if (attack > 0) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + attack); }
-  else g.gain.setValueAtTime(gain, t);
-  if (opts.len) {
-    const release = opts.release || 0.08;
-    const off = Math.min(t + opts.len, end - release);
-    g.gain.setValueAtTime(gain, Math.max(t + attack, off));
-    g.gain.linearRampToValueAtTime(0.0001, off + release);
-    end = off + release;
+  const start = Math.max(t, ctx.currentTime);
+  const source = ctx.createBufferSource(); source.buffer = buf;
+  source.playbackRate.value = Math.pow(2, (midi - def.base) / 12);
+  const natural = buf.duration / source.playbackRate.value;
+  const duration = opts.len ? Math.min(natural, opts.len + (opts.release ?? 0.08)) : natural;
+  const end = start + duration;
+  // 高音で短くなったサンプルでも attack → hold → release の時刻を逆転させない。
+  const attack = Math.min(Math.max(0, opts.attack || 0), duration * 0.4);
+  const release = Math.min(opts.len ? (opts.release ?? 0.08) : 0.005, duration * 0.5);
+  const envelope = ctx.createGain();
+  envelope.gain.setValueAtTime(attack ? 0 : gain, start);
+  if (attack) envelope.gain.linearRampToValueAtTime(gain, start + attack);
+  envelope.gain.setValueAtTime(gain, Math.max(start + attack, end - release));
+  envelope.gain.linearRampToValueAtTime(0, end);
+  const fade = ctx.createGain();
+  const bgm = bus === soundNodes.bgmBus;
+  const transition = soundMix("transitionSeconds", 0.18);
+  if (bgm && start < soundTransitionAt + transition) {
+    fade.gain.setValueAtTime(Math.max(0, (start - soundTransitionAt) / transition), start);
+    fade.gain.linearRampToValueAtTime(1, soundTransitionAt + transition);
   }
-  src.connect(g);
-  let out = g;
+  source.connect(envelope); envelope.connect(fade);
+  const nodes = [source, envelope, fade];
+  let output = fade;
   if (opts.pan && ctx.createStereoPanner) {
-    const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, opts.pan));
-    g.connect(p); out = p;
+    const pan = ctx.createStereoPanner(); pan.pan.value = Math.max(-1, Math.min(1, opts.pan));
+    output.connect(pan); output = pan; nodes.push(pan);
   }
-  out.connect(bus);
-  src.start(Math.max(t, ctx.currentTime));
-  src.stop(end + 0.02);
+  output.connect(bus);
+  const send = (target, amount) => {
+    if (!(amount > 0)) return;
+    const node = ctx.createGain(); node.gain.value = amount;
+    output.connect(node); node.connect(target); nodes.push(node);
+  };
+  send(bgm ? soundNodes.bgmReverb : soundNodes.seReverb,
+    opts.reverbSend ?? soundMix(bgm ? "bgmReverb" : "seReverb", bgm ? SOUND_REVERB_SEND : 0.07));
+  if (bgm) send(soundNodes.echoDelay, opts.echoSend ?? soundMix("bgmEcho", SOUND_ECHO_SEND));
+  const voice = { source, fade, start, bgm };
+  soundSources.add(voice);
+  source.onended = () => { soundSources.delete(voice); for (const node of nodes) node.disconnect(); };
+  source.start(start); source.stop(end);
   return end;
 }
 /** 効果音の同時に鳴らす数の上限（優先度ごと）。鳴らせるときだけ true */
@@ -334,13 +396,13 @@ function soundPanAt(wx) {
   const sx = (wx - cam.x) * cam.scale;
   return Math.max(-1, Math.min(1, sx / (viewW * 0.5))) * SOUND_PAN_WIDTH;
 }
-/** 大きい音のとき、ほかの音を一瞬下げて戻す */
+/** 大事な SE のため BGM だけを一瞬下げる（SE 自身の強さは保つ） */
 function sfxDuck(t) {
   const g = soundNodes.duck.gain;
-  g.cancelScheduledValues(t);
-  g.setValueAtTime(g.value, t);
-  g.linearRampToValueAtTime(1 - SOUND_DUCK_DEPTH, t + 0.04);
-  g.linearRampToValueAtTime(1, t + SOUND_DUCK_SECONDS);
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
+  else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
+  g.linearRampToValueAtTime(1 - soundMix("duckDepth", SOUND_DUCK_DEPTH), t + 0.04);
+  g.linearRampToValueAtTime(1, t + soundMix("duckSeconds", SOUND_DUCK_SECONDS));
 }
 
 // --- トラッカー（曲） ---
@@ -387,32 +449,34 @@ function soundPlayTracks(tracks, step, t, ducked, chord, barAbs, ph) {
     if (tr.type === "theme" && !ph.melody) continue;   // DT-624 手直し9: 主題（と重ね）は主題を弾くフレーズだけ
     if (tr.side && tr.side !== ph.side) continue;   // その側のフレーズだけ鳴らす層（竜の側の和音の床など）
     if ((tr.alert || 0) > ph.alert) continue;   // DT-766: 警戒度がまだ届いていない層
-    let mix = 1;
+    if (typeof tr.excludeAlertAt === "number" && ph.alert >= tr.excludeAlertAt) continue;
+    let mix = ph.melody ? (tr.melodyGain ?? 1) : 1;
+    const playTrack = (instrument, note, at, volume, options = {}) => soundPlay(bus, instrument, note, at, volume, { pan: tr.pan, reverbSend: tr.reverbSend, echoSend: tr.echoSend, ...options });
     if (tr.destroy) {   // 壊している間のパート：崩れている量で大きさが変わる（段に関係なく）
       if (destroy < (m.destroy.minLevel || 0)) continue;
-      mix = destroy;
+      mix *= destroy;
     } else if ((tr.band || 0) > ph.band) continue;   // 楽団の段がまだ届いていない層
     if (tr.type === "chord") {
-      if (s === 0) for (const n of chord.tones) soundPlay(bus, tr.inst, n + (tr.octave || 0), t, tr.gain * mix, { attack: tr.attack, len: spb * stepSec, release: tr.release });
+      if (s === 0) for (const n of chord.tones) playTrack(tr.inst, n + (tr.octave || 0), t, tr.gain * mix, { attack: tr.attack, len: spb * stepSec, release: tr.release });
     } else if (tr.type === "theme") {
       // 主題：そのフレーズを弾く側の主題（8小節）の前半・後半。inst を書いた層（band 4 の重ね）は別の楽器・高さで同じ節をなぞる
       const side = m[ph.side];
       const bar = side.theme[(ph.half * ph.bars + ph.barIn) % side.theme.length];
       const inst = tr.inst || side.lead, gain = tr.gain || side.gain;
-      for (const [at, midi, len] of bar) if (at === s) soundPlay(bus, inst, midi + (tr.octave || 0), t, gain * mix, { attack: 0.02, len: len * stepSec * 0.92, release: 0.15 });
+      for (const [at, midi, len] of bar) if (at === s) playTrack(inst, midi + (tr.octave || 0), t, gain * mix, { attack: 0.02, len: len * stepSec * 0.92, release: 0.15 });
     } else if (tr.type === "part") {
       // DT-766: 曲の顔のリフなど、その部（A・B）が持つ8小節の譜面（tr.part の名前の項目。[step, 高さ, 長さ]）を毎フレーズ弾く
       const part = m[ph.side][tr.part];
       if (!part) continue;
       const bar = part[(ph.half * ph.bars + ph.barIn) % part.length];
-      for (const [at, midi, len] of bar) if (at === s) soundPlay(bus, tr.inst, midi + (tr.octave || 0), t, tr.gain * mix, { len: len * stepSec * 0.9, release: 0.05 });
+      for (const [at, midi, len] of bar) if (at === s) playTrack(tr.inst, midi + (tr.octave || 0), t, tr.gain * mix, { len: len * stepSec * 0.9, release: 0.05 });
     } else if (tr.type === "line") {
       // v3.246.0（DT-624 手直し9・11/27 Shooter「単音で目立たせずにコード感のあるライン」）: 和音の音を根音から1つずつ、単音でたどる
-      for (const [at, idx, len] of tr.notes) if (at === s) soundPlay(bus, tr.inst, soundChordStack(chord, idx) + (tr.octave || 0), t, tr.gain * mix, { len: len * stepSec * 0.95, release: 0.2 });
+      for (const [at, idx, len] of tr.notes) if (at === s) playTrack(tr.inst, soundChordStack(chord, idx) + (tr.octave || 0), t, tr.gain * mix, { len: len * stepSec * 0.95, release: 0.2 });
     } else if (tr.type === "arp") {
-      for (const [at, idx, vel] of tr.notes) if (at === s) soundPlay(bus, tr.inst, soundChordNote(chord, idx) + (tr.octave || 0), t, tr.gain * mix * (vel ?? 1));
+      for (const [at, idx, vel] of tr.notes) if (at === s) playTrack(tr.inst, soundChordNote(chord, idx) + (tr.octave || 0), t, tr.gain * mix * (vel ?? 1));
     } else if (tr.type === "bass") {
-      for (const [at, semi, len, vel] of tr.notes) if (at === s) soundPlay(bus, tr.inst, chord.root + semi + (tr.octave || 0), t, tr.gain * mix * (vel ?? 1), { len: len * stepSec * 0.9, release: 0.05 });
+      for (const [at, semi, len, vel] of tr.notes) if (at === s) playTrack(tr.inst, chord.root + semi + (tr.octave || 0), t, tr.gain * mix * (vel ?? 1), { len: len * stepSec * 0.9, release: 0.05 });
     } else if (tr.type === "drum") {
       // everyBars 小節ごとに1回。鳴らす小節は barOffset（書かなければ組の最後の小節＝フィル）
       if (tr.everyBars && (barAbs % tr.everyBars) !== (typeof tr.barOffset === "number" ? tr.barOffset : tr.everyBars - 1)) continue;
@@ -421,7 +485,7 @@ function soundPlayTracks(tracks, step, t, ducked, chord, barAbs, ph) {
       const def = m.instruments[tr.inst];
       // pitchSteps＝和音の根音に合わせて高さを変える打楽器（ティンパニ・タムのフィル）。pitchFromRoot でオクターブをずらす
       const pitch = tr.pitchSteps ? chord.root + 12 + (tr.pitchFromRoot || 0) + tr.pitchSteps[k] : def.base;
-      soundPlay(bus, tr.inst, pitch, t, tr.gain * mix * (tr.accents ? tr.accents[k] : 1));   // accents＝その拍の強さ
+      playTrack(tr.inst, pitch, t, tr.gain * mix * (tr.accents ? tr.accents[k] : 1));   // accents＝その拍の強さ
     }
   }
 }

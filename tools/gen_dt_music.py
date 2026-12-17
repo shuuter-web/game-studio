@@ -127,6 +127,43 @@ FIELD_LOOP_SEC = (16, 30)
 CAPITAL_TEMPO_MUL = 1.05
 BGM_EQ = {"hz": 2000, "q": 0.7, "gainDb": -7}
 
+# 音の役割ごとに空間を分ける。低音と打撃の輪郭を残し、旋律だけを奥へ置く。
+AUDIO_MIX = {
+    "seReverb": 0.07, "bgmReverb": 0.14, "bgmEcho": 0.08,
+    "reverbSeconds": 0.85, "reverbDecay": 3, "echoFeedback": 0.2,
+    "duckDepth": 0.3, "duckSeconds": 0.55, "seLowpassHz": 10000,
+    "transitionSeconds": 0.18,
+}
+TRACK_SPACE = {
+    "bass": (0, 0, 0), "drive": (0, 0, 0),
+    "riff": (-0.10, 0.08, 0.02), "riff2": (0.18, 0.07, 0.02),
+    "line": (-0.24, 0.10, 0.035), "counter": (0.24, 0.10, 0.035),
+    "theme": (0, 0.12, 0.045), "double": (-0.16, 0.10, 0.025),
+}
+DRUM_PAN = {"hat": 0.18, "ehat": 0.18, "shaker": -0.22, "rim": -0.12,
+            "brush": -0.12, "tom": 0.12, "skindrum": -0.16, "crash": 0.20}
+
+
+def apply_track_mix(song):
+    """譜面の音数は保ちつつ、節目の主旋律とフィルに場所を空ける。"""
+    for track in song["tracks"]:
+        name, instrument = track["name"], track.get("inst", "")
+        space = TRACK_SPACE.get(name)
+        if space is None:
+            if instrument in ("kick", "kick808", "bass", "subbass", "upright"):
+                space = (0, 0, 0)
+            elif track["type"] == "drum":
+                space = (DRUM_PAN.get(instrument, 0), 0.035, 0)
+            else:
+                space = (0.10, 0.08, 0.02)
+        track["pan"], track["reverbSend"], track["echoSend"] = space
+        if name in ("riff2", "counter"):
+            track["melodyGain"] = 0.55 if name == "riff2" else 0.6
+        if name == "full_tom" and "sections" in song:
+            # 警戒度2からのタムと通常の節目フィルを同時に叩かない。
+            track["excludeAlertAt"] = 2
+    return song
+
 # リフの楽器：大きさと、リフの高さの真ん中の目安（MIDI。48＝ド3＝約130Hz。中低音に置く）
 RIFF_GAIN = {"brass": 0.10, "horn": 0.11, "pluck": 0.10, "organ": 0.07, "lute": 0.11, "lead": 0.07, "clav": 0.10,
              "marimba": 0.12, "epiano": 0.11, "accordion": 0.08, "bass": 0.11}
@@ -575,6 +612,8 @@ def main():
         keep["instruments"][name] = {"file": f"{name}.wav", "base": 60}
     songs = {sid: build_song(sid, s) for sid, s in SONGS.items()}
     songs.update({sid: build_field_song(sid, s) for sid, s in FIELD.items()})
+    for song in songs.values():
+        apply_track_mix(song)
     out = {
         "_about": ("Dragon Tide の曲と効果音の譜面（DT-624）。ゲームの小さなトラッカーが読む。音の高さは MIDI の番号（60＝ド4）。"
                    "step は16分音符の番号（1小節＝16）。songs は tools/gen_dt_music.py で書き出す（曲を作り直すときはそちらを直す）"),
@@ -606,6 +645,11 @@ def main():
         "destroy": {"windowSec": 1.5, "fullCount": 6, "minLevel": 0.25, "attackSec": 0.4, "releaseSec": 2.0},
     }
     out.update(keep)
+    out["mix"] = AUDIO_MIX
+    out["_mix"] = ("SEとBGMは別の空間系統。mixは共通設定、tracksのpanは左右位置(-1〜1)、"
+                   "reverbSend・echoSendは各音から送る絶対量(0〜1)。低音は中央・残響なし。"
+                   "melodyGainは主旋律が鳴るフレーズの音量倍率、excludeAlertAtはその警戒度以上で省く層。"
+                   "重要SEのダッキングはBGMだけにかけ、SE自身の大きさを保つ")
     # 崩壊は曲に組み込まない（11/27 Shooter「破壊音は破壊音で SE として」）。拍に寄せず、崩れる音をそのまま鳴らす
     out["sfx"]["collapse"] = COLLAPSE
     out["_sfx"] = ("効果音。要所の単発（陥落・警戒度・レベルアップのチャイム・卵）は次の16分音符の格子に寄せ、高さはその時の和音から選ぶ。"
