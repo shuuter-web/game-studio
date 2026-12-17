@@ -705,7 +705,7 @@ const CLAW_STREAKS = [
   [8,  -3, 34, 1.8, 0.20],
 ];
 const CLAW_TILT = 0.45;          // 相手への向きから筋を傾ける角度（rad）。手直し2: 始点を竜に寄せたので、前の 0.95 だと筋が横へ逸れて相手に届かない
-const CLAW_ORIGIN_AHEAD = 4;     // 竜の真ん中から筋の始まりまで（px）。手直し2: 竜の鼻先あたりから走り出す
+const CLAW_ORIGIN_AHEAD = 18;    // 竜の真ん中から筋の始まりまで（px）。手直し2 で 4（鼻先あたり）、手直し3（12/17 Shooter「さらに前に」）で 18（鼻先より前。竜の絵に重ならず見える）
 const CLAW_START_SHIFT = CLAW_ORIGIN_AHEAD + CLAW_STREAKS[0][2] / 2;   // 筋の真ん中を、始まりが鼻先に来る所まで前へずらす
 const CLAW_SEGMENTS = 8;         // 1本の筋を何区切りの多角形で描くか（少ないと角張り、多いと重い）
 const CLAW_CORE = "rgba(255,246,224,0.95)";   // 白い芯
