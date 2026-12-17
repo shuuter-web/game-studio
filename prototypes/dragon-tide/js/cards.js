@@ -131,15 +131,38 @@ function rollFallDice(townIndex) {
   if (gameState !== "playing") return;
   const st = townStats.get(townIndex);
   if (!st) return;
-  const weights = DICE_FACES.map(f => diceFaceWeight(f));
+  const faces = activeDiceFaces();
+  const weights = faces.map(f => diceFaceWeight(f));
   let total = 0;
   for (const w of weights) total += w;
-  let r = random() * total, face = DICE_FACES.length - 1;
-  for (let k = 0; k < DICE_FACES.length; k++) { r -= weights[k]; if (r < 0) { face = k; break; } }
-  diceLastFaceId = DICE_FACES[face].id;
+  let r = random() * total, face = faces.length - 1;
+  for (let k = 0; k < faces.length; k++) { r -= weights[k]; if (r < 0) { face = k; break; } }
+  diceLastFaceId = faces[face].id;
   // 陥落の文字（pushWorldText の pin）と同じ所に付く。文字の浮き上がりに合わせるため、文字の残り時間も控える
   const label = worldTextFx.find(fx => fx.pin && fx.x === st.cx && fx.y === st.cy);
   diceRolls.push({ x: st.cx, y: st.cy, townIndex, t: 0, face, shown: false, label: label || null, value: 0 });
+}
+/**
+ * 案帳 DT-763: いまの博打の賽の6面（並び＝面）。恒常強化「賽の目の入れ替え」で選んだ面（profile.diceFaces）を、
+ * 買った数（permaBuff.diceSwaps）までだけ並びの前から入れ替え、「磨いた賽」の段だけ面の印の数（pips）を増やす。
+ * 恒常強化が無ければ DICE_FACES と同じ並び・同じ重みなので、サイコロの乱数の使い方は前と変わらない
+ */
+function activeDiceFaces() {
+  const chosen = Array.isArray(profile.diceFaces) ? profile.diceFaces : [];
+  const power = permaBuff.dicePower;
+  let swapsLeft = permaBuff.diceSwaps;
+  return DICE_FACES.map((base, slot) => {
+    let f = base;
+    const want = chosen[slot];
+    if (swapsLeft > 0 && base.id !== "jackpot" && want && want !== base.id && DICE_SWAP_CHOICES.includes(want)) {
+      f = DICE_FACES.find(x => x.id === want);
+      swapsLeft--;
+    }
+    if (power <= 0) return f;
+    if (f.id === "bonus") return { ...f, pips: DICE_CRYSTALS_1 + DICE_POWER_PER_TIER.bonusCrystals * power };
+    if (f.id === "eggs")  return { ...f, pips: DICE_EGGS_2 + DICE_POWER_PER_TIER.eggs * power };
+    return f;
+  });
 }
 /** 面の出やすさ。おまけ（外れに近い面）は続けて出ない。大当たりは幸運の賽で出やすくなる */
 function diceFaceWeight(f) {
@@ -163,16 +186,17 @@ function updateDiceRolls(dt) {
   }
 }
 function applyDiceFace(d) {
-  switch (DICE_FACES[d.face].id) {
-    case "bonus": d.value = DICE_CRYSTALS_1; awardCrystals(DICE_CRYSTALS_1); break;   // おまけ（次はおまけが出ない）
-    case "eggs": d.value = DICE_EGGS_2 + DICE_BIG_EGGS * diceBig(); diceDropEggs(d, d.value); break;
+  const power = permaBuff.dicePower;   // 案帳 DT-763: 恒常強化「磨いた賽」の段
+  switch (activeDiceFaces()[d.face].id) {
+    case "bonus": d.value = DICE_CRYSTALS_1 + DICE_POWER_PER_TIER.bonusCrystals * power; awardCrystals(d.value); break;   // おまけ（次はおまけが出ない）
+    case "eggs": d.value = DICE_EGGS_2 + DICE_BIG_EGGS * diceBig() + DICE_POWER_PER_TIER.eggs * power; diceDropEggs(d, d.value); break;
     case "breather": diceRestoreFlock(); break;
     case "collapse": diceCollapseTown(d.townIndex); break;
-    case "momentum": d.value = diceAttackTimer = DICE_ATTACK_TIME + DICE_BIG_TIME * diceBig(); break;
+    case "momentum": d.value = diceAttackTimer = DICE_ATTACK_TIME + DICE_BIG_TIME * diceBig() + DICE_POWER_PER_TIER.momentumSec * power; break;
     case "jackpot":
-      d.value = DICE_EGGS_6 + 2 * DICE_BIG_EGGS * diceBig();
+      d.value = DICE_EGGS_6 + 2 * DICE_BIG_EGGS * diceBig() + DICE_POWER_PER_TIER.jackpotEggs * power;
       diceDropEggs(d, d.value);
-      awardCrystals(DICE_CRYSTALS_6);
+      awardCrystals(DICE_CRYSTALS_6 + DICE_POWER_PER_TIER.jackpotCrystals * power);
       triggerFlash("rgba(255,210,80,0.35)", 0.3);
       hapticPulse(180);
       break;
@@ -388,7 +412,7 @@ function updateStageCardEffects(dt) {
 }
 
 /** 候補から3枚。上限まで取ったものと、特殊個体がいないときの特殊個体向けは出さない。artifact＝アーティファクトだけの三択 */
-function pickPerkCards(rare, artifact = false) {
+function pickPerkCards(rare, artifact = false, exclude = null) {
   const catsAll = flockAttackCats(false), catsSp = flockAttackCats(true);
   const pool = PERK_CARD_DEFS.filter((d) => {
     if (d.retired) return false;   // 案帳 DT-737: もう出さないカード（博打の賽はいつも効く）
@@ -412,7 +436,8 @@ function pickPerkCards(rare, artifact = false) {
   if (joins.length > 1) { const keep = joins[Math.floor(random() * joins.length)]; for (let k = pool.length - 1; k >= 0; k--) if (pool[k].stageJoin && pool[k] !== keep) pool.splice(k, 1); }
   // DT-511 手直し: 竜玉施設（rare）の三択は、ステージ限定のカードを先に並べ、足りない分をふつうのカードで埋める
   // v3.124.0（DT-539）: レアのカードはアーティファクトに移ったので、ふつうの三択はふつうのカードだけ
-  const tiers = artifact ? [pool]
+  // 案帳 DT-763: 王なる転卵で引き直したときは、いま出していたカード（exclude）を後回しにする（残りが足りないときだけ混ぜる）
+  const tiers = artifact ? (exclude ? [pool.filter(d => !exclude.has(d.id)), pool.filter(d => exclude.has(d.id))] : [pool])
     : rare ? [pool.filter(d => d.stageOnly), pool.filter(d => !d.stageOnly)]
     : [pool];
   const picks = [];

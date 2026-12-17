@@ -17,11 +17,23 @@
 // 旧ノード（v3.2 まで）は id を変えたので効かなくなる（未サービスインのため返金・移行はしない）。
 const TREE_DEFS = [
   // ── 選択（三択への介入）──
-  { id: "v3_reroll1", cat: "choice", name: "迷いの爪",   desc: "三択を引き直せる（ステージごとに +1回）", cost: 80,  prereq: [],             effect: { type: "rerolls", value: 1 } },
-  { id: "v3_reroll2", cat: "choice", name: "迷いの爪・二", desc: "三択を引き直せる（ステージごとに +1回）", cost: 160, prereq: ["v3_reroll1"], effect: { type: "rerolls", value: 1 } },
-  { id: "v3_reroll3", cat: "choice", name: "迷いの爪・三", desc: "三択を引き直せる（ステージごとに +1回）", cost: 300, prereq: ["v3_reroll1"], effect: { type: "rerolls", value: 1 } },
-  { id: "v3_banish1", cat: "choice", name: "拒む牙",     desc: "三択のカード1枚を、そのランから消せる（+1回）", cost: 120, prereq: [],             effect: { type: "banishes", value: 1 } },
-  { id: "v3_banish2", cat: "choice", name: "拒む牙・二", desc: "三択のカード1枚を、そのランから消せる（+1回）", cost: 240, prereq: ["v3_banish1"], effect: { type: "banishes", value: 1 } },
+  // 案帳 DT-763（12/17 Shooter「迷いの爪は王なる卵の引き直しと竜傑の卵の引き直しに。二つは分ける。どっちも卵なので名称も変更」「拒む牙はカット」）:
+  // 前の「迷いの爪」（v3_reroll*）は DT-593 で強化カードの三択が無くなってから効いていなかった。王なる卵の三択と竜傑の卵の三択の引き直しに分け、
+  // 卵を転がし直す（孵卵の「転卵」）名前にした。前の「迷いの爪」「拒む牙」を買っていた分は、読み込み時に Dコインで返す（meta-save.js の RETIRED_TREE_REFUNDS）
+  { id: "v3_royal_turn1", cat: "choice", name: "王なる転卵",   desc: "王なる卵の三択を引き直せる（ステージごとに +1回）", cost: 80,  prereq: [],                 effect: { type: "royalRerolls", value: 1 } },
+  { id: "v3_royal_turn2", cat: "choice", name: "王なる転卵・二", desc: "王なる卵の三択を引き直せる（ステージごとに +1回）", cost: 160, prereq: ["v3_royal_turn1"], effect: { type: "royalRerolls", value: 1 } },
+  { id: "v3_royal_turn3", cat: "choice", name: "王なる転卵・三", desc: "王なる卵の三択を引き直せる（ステージごとに +1回）", cost: 300, prereq: ["v3_royal_turn1"], effect: { type: "royalRerolls", value: 1 } },
+  { id: "v3_hero_turn1",  cat: "choice", name: "竜傑の転卵",   desc: "竜傑の卵の三択を引き直せる（ステージごとに +1回）", cost: 80,  prereq: [],                effect: { type: "heroRerolls", value: 1 } },
+  { id: "v3_hero_turn2",  cat: "choice", name: "竜傑の転卵・二", desc: "竜傑の卵の三択を引き直せる（ステージごとに +1回）", cost: 160, prereq: ["v3_hero_turn1"], effect: { type: "heroRerolls", value: 1 } },
+  { id: "v3_hero_turn3",  cat: "choice", name: "竜傑の転卵・三", desc: "竜傑の卵の三択を引き直せる（ステージごとに +1回）", cost: 300, prereq: ["v3_hero_turn1"], effect: { type: "heroRerolls", value: 1 } },
+  // ── 竜傑（案帳 DT-763: 竜傑ごとの出やすさ。段の中身は defs-cards.js の HERO_PREF_LEVELS）──
+  { id: "v3_hero_pref1", cat: "hero", name: "竜傑の好み",   desc: "竜傑の卵の三択に加入で出る竜傑の出やすさを、竜傑ごとに「出にくい・ふつう・出やすい」から選べる（買った後、ここで選ぶ）", cost: 150, prereq: [],                effect: { type: "heroPrefTier", value: 1 } },
+  { id: "v3_hero_pref2", cat: "hero", name: "竜傑の好み・二", desc: "竜傑の好みに「出さない」「とても出やすい」も足す",                                                           cost: 300, prereq: ["v3_hero_pref1"], effect: { type: "heroPrefTier", value: 1 } },
+  // ── 博打の賽（案帳 DT-763: 町の陥落で振るサイコロの面の入れ替えと強化。DT-737「恒常強化でこの中身を強化・追加・入れ替え」）──
+  { id: "v3_dice_swap1",  cat: "dice", name: "賽の目の入れ替え",   desc: "博打の賽の面を1つ、ほかの面（Dコイン・卵・ひと息・一斉崩し・勢い）に入れ替えられる（買った後、ここで選ぶ）", cost: 150, prereq: [],                effect: { type: "diceSwaps", value: 1 } },
+  { id: "v3_dice_swap2",  cat: "dice", name: "賽の目の入れ替え・二", desc: "入れ替えられる面がもう1つ増える",                                                                   cost: 300, prereq: ["v3_dice_swap1"], effect: { type: "diceSwaps", value: 1 } },
+  { id: "v3_dice_power1", cat: "dice", name: "磨いた賽",   desc: "博打の賽の目の効き目が大きくなる（Dコイン +1・卵 +1個・勢い +5秒・大当たりは卵 +1個と Dコイン +2）", cost: 120, prereq: [],                 effect: { type: "dicePower", value: 1 } },
+  { id: "v3_dice_power2", cat: "dice", name: "磨いた賽・二", desc: "博打の賽の目の効き目がさらに大きくなる（磨いた賽と同じだけ足す）",                                     cost: 240, prereq: ["v3_dice_power1"], effect: { type: "dicePower", value: 1 } },
   // ── 地図（地域の選択）──
   { id: "v3_widemap", cat: "map", name: "広い地図", desc: "地域の選択肢が 3 → 4 つ", cost: 200, prereq: [], effect: { type: "regionExtra", value: 1 } },
   // ── 巣（数値寄り。実機で残すか判断する）──
@@ -39,6 +51,10 @@ function treeNodeState(id) {
   return ok ? "available" : "locked";
 }
 
+// 足し算で重ねる効果（ほかは掛け算）。案帳 DT-763 で回数・段の効果を足した
+const ADDITIVE_PERMA_BUFFS = new Set(["startFlock", "flockCap", "specialSlots", "chargeEase", "chargeGuard", "chargeStart", "regionExtra",
+  "royalRerolls", "heroRerolls", "heroPrefTier", "diceSwaps", "dicePower"]);
+
 // enabled かつ unlocked なノードの効果を集計して permaBuff を作り直す。
 function recomputePermaBuff() {
   const b = defaultPermaBuff();
@@ -46,10 +62,7 @@ function recomputePermaBuff() {
     const st = profile.tree[node.id];
     if (!st || !st.unlocked || !st.enabled) continue;
     const e = node.effect;
-    if (e.type === "startFlock" || e.type === "flockCap" || e.type === "specialSlots" ||
-        e.type === "chargeEase" || e.type === "chargeGuard" ||
-        e.type === "chargeStart" ||
-        e.type === "rerolls" || e.type === "banishes" || e.type === "regionExtra") b[e.type] += e.value;
+    if (ADDITIVE_PERMA_BUFFS.has(e.type)) b[e.type] += e.value;
     else b[e.type] *= e.value;
   }
   permaBuff = b;

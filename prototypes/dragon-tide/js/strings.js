@@ -274,7 +274,17 @@ const STRINGS = {
   unlockCondWithCost: (cond, cost) => `${cond}（${cost}）`,
   speciesUnlocked: (name) => `🔓 ${name} が解放された（次のランから選べる）`,
   speciesUnlockedNow: (name) => `🔓 ${name} を解放した`,
-  rerollButton: (n) => `🎲 引き直す（残り${n}）`,
+  // 案帳 DT-763: 王なる転卵・竜傑の転卵（三択の下の「引き直す」）と、恒常強化の木の中の設定
+  royalRerollButton: (n) => `🥚 王なる転卵：引き直す（残り${n}）`,
+  heroRerollButton: (n) => `🥚 竜傑の転卵：引き直す（残り${n}）`,
+  treeRefundToast: (n) => `やめた恒常強化（迷いの爪・拒む牙）の Dコイン ${n} を返しました`,
+  heroPrefHead: "竜傑ごとの出やすさ（竜傑の卵の三択の加入）",
+  heroPrefNone: "解放した竜傑がまだいない",
+  heroPrefLevelNames: { never: "出さない", rare: "出にくい", normal: "ふつう", often: "出やすい", most: "とても" },
+  diceSwapHead: (used, max) => `博打の賽の面（入れ替え ${used}/${max}）`,
+  diceSlotLabel: (n) => `${n}面目`,
+  diceFaceName: { bonus: "Dコイン", eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "大当たり" },
+  diceSwapFull: "入れ替えられる面の数に達している（ほかの面を元に戻すと選べる）",
   unlockedToast: (names) => `🔓 解放: ${names}`,
   // v3.4.2: 進化カードの札
   evoTag: (def) => def.tag === "fuse" ? "★ 竜傑の合成"
@@ -307,8 +317,6 @@ const STRINGS = {
   randomDragon: "ランダム",                                   // v3.47.0（案帳 DT-471）
   randomDragonDesc: "解放済みの竜からランダムに選ぶ",
   randomDragonLocked: "解放済みの竜が2種類以上になると選べる",
-  banishButton: (n) => `🚫 封印（残り${n}）`,
-  banishArmed: "封印するカードを選ぶ（やめる）",
   // v1.2.0: パネルの列（ステージの形）。順番は STAGE_SHAPES と同じ
   shapeNames: ["大陸", "大河の線状都市", "同心円の城塞都市", "長城の防衛線", "四方の祠の結界", "漂う岩塊の小惑星帯",
                "無人列車の走る軌道", "森に覆われた大樹海", "車列の流れる大都会", "光線の塔が立つ高原", "英雄が守る王国", "巨岩を拝む荒地",
@@ -1043,7 +1051,16 @@ const STRINGS_EN = {
   newBest: "New best",
   runPathNow: "Now",
   speciesUnlocked: (name) => `🔓 ${name} unlocked (choose it from your next run)`,
-  rerollButton: (n) => `🎲 Reroll (${n} left)`,
+  royalRerollButton: (n) => `🥚 Royal Egg Turn: reroll (${n} left)`,
+  heroRerollButton: (n) => `🥚 Hero Egg Turn: reroll (${n} left)`,
+  treeRefundToast: (n) => `Refunded ${n} D-coins for retired upgrades`,
+  heroPrefHead: "How often each hero appears (hero egg choices)",
+  heroPrefNone: "No heroes unlocked yet",
+  heroPrefLevelNames: { never: "Never", rare: "Rarely", normal: "Normal", often: "Often", most: "Very often" },
+  diceSwapHead: (used, max) => `Gambler's dice faces (swapped ${used}/${max})`,
+  diceSlotLabel: (n) => `Face ${n}`,
+  diceFaceName: { bonus: "D-coins", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Jackpot" },
+  diceSwapFull: "All swaps used (reset another face to change this one)",
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
   evoTag: (def) => def.tag === "fuse" ? "★ Hero fusion"
                  : def.tag === "cross" ? "★ Hero mutation"
@@ -1067,8 +1084,6 @@ const STRINGS_EN = {
   treeMutation: "Mutation", treeFuse: "Fusion",
   treeNow: "Now",
   treePick: "Choose this",
-  banishButton: (n) => `🚫 Banish (${n} left)`,
-  banishArmed: "Choose a card to banish (cancel)",
   shapeNames: ["Continent", "River Ribbon Towns", "Concentric Citadel", "Great Wall Frontier", "Ward of the Four Shrines", "Drifting Asteroid Belt",
                "Ghost Train Railway", "Great Forest Sea", "Gridlocked Metropolis", "Plateau of Beam Towers", "Hero's Kingdom", "Wasteland of Stone Worship",
                "Sky of Floating Castles", "Jungle of the Serpent God", "Land of the Sword Road", "Spreading Mushroom Village", "Land of Bomb Balls", "Dragon-Eater Garden", "Hermit Crab Beach", "Beacon Hills"],

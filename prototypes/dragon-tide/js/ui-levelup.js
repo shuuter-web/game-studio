@@ -210,7 +210,6 @@ function pickLevelUpCards() {
   // ラン中の初回4択は廃止し、レベルアップは純粋な強化のみ。
   const pool = CARD_DEFS.filter(def => {
     if (takenCount(def.id) >= def.max) return false;
-    if (runBanished.has(def.id)) return false;   // v3.3.0: 封印したカード
     // v0.31: 母竜ブレスの強化はラン中に「母なる吐息」を引いた後だけ出す（空振りカードを作らない）
 
     // v0.91: 突進の強化は解禁後だけ（空振りカードを作らない）
@@ -300,59 +299,17 @@ function renderLevelUpCards(picks, opts = {}) {
       `<span><div class="card-name">${text.name}${stack}</div>` +
       `<div class="card-desc">${text.desc}</div></span>`;
     bindCardRelease(btn, () => {
-      // v3.3.0: 封印を構えていたら、このカードを封印して引き直す（進化カードは封印できない）
-      if (banishArmed && !def.evo && def !== CARD_ORB) { banishCard(def); return; }
       if (opts.onPick) { opts.onPick(def, btn); return; }
       chooseCard(def);
     });
     cardListEl.appendChild(btn);
   }
-  // v3.3.0: 引き直し・封印（竜晶の強化を買っているときだけ出る）
-  if (!opts.branchScreen && (runRerollsLeft > 0 || runBanishesLeft > 0)) {
-    const row = document.createElement("div");
-    row.className = "card-tools";
-    if (runRerollsLeft > 0) {
-      const b = document.createElement("button");
-      b.className = "card-tool";
-      b.textContent = STRINGS.rerollButton(runRerollsLeft);
-      uiTap(b, (e) => { rerollCards(); });
-      row.appendChild(b);
-    }
-    if (runBanishesLeft > 0) {
-      const b = document.createElement("button");
-      b.className = "card-tool" + (banishArmed ? " armed" : "");
-      b.textContent = banishArmed ? STRINGS.banishArmed : STRINGS.banishButton(runBanishesLeft);
-      uiTap(b, (e) => {
-        e.stopPropagation(); e.preventDefault();
-        banishArmed = !banishArmed;
-        renderLevelUpCards(picks);
-      });
-      row.appendChild(b);
-    }
-    cardListEl.appendChild(row);
-  }
-}
-
-/** v3.3.0: 三択を引き直す（ステージごとの回数を1つ使う）。 */
-function rerollCards() {
-  if (!upgradeCardsVisible || runRerollsLeft <= 0) return;
-  runRerollsLeft--;
-  banishArmed = false;
-  renderLevelUpCards(pickLevelUpCards());
-}
-
-/** v3.3.0: カードをそのランから消して引き直す（ラン通しの回数を1つ使う）。 */
-function banishCard(def) {
-  if (runBanishesLeft <= 0) return;
-  runBanishesLeft--;
-  runBanished.add(def.id);
-  banishArmed = false;
-  renderLevelUpCards(pickLevelUpCards());
+  // 案帳 DT-763: 前はここに恒常強化「迷いの爪」「拒む牙」の引き直し・封印の列を出していた（DT-593 からどの三択にも出ていなかった）。
+  // 引き直しは王なる卵・竜傑の卵の三択（ui-cards.js）へ移し、封印はやめた
 }
 
 function chooseCard(def) {
   if (!upgradeCardsVisible) return;
-  banishArmed = false;   // v3.3.0
   levelupTitleEl.textContent = STRINGS.levelUp;
   const oldMaxHp = effBoidMaxHp();
   upgradeCounts[def.id] = takenCount(def.id) + 1;

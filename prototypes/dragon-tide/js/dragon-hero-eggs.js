@@ -159,3 +159,20 @@ function resetHeroEggsForRun() {
   heroEggChoicesOwed = 0;
   heroEggCarryPending = 0;
 }
+
+/**
+ * 案帳 DT-763: 恒常強化「竜傑の好み」で選んだ、竜傑の加入カード cardId（sp_…）の出やすさの段（HERO_PREF_LEVELS の1つ）。
+ * 好みを買っていない・切っているときは「ふつう」。買った段より上の段（出さない・とても出やすい）を選んだまま二を切ったときは、ふつうの側へ1つ寄せる
+ */
+function heroPrefLevel(cardId) {
+  const normal = HERO_PREF_LEVELS.findIndex(l => l.id === "normal");
+  const tier = permaBuff.heroPrefTier;
+  if (tier <= 0) return HERO_PREF_LEVELS[normal];
+  const chosen = profile.heroPrefs && profile.heroPrefs[cardId];
+  let k = HERO_PREF_LEVELS.findIndex(l => l.id === chosen);
+  if (k < 0) return HERO_PREF_LEVELS[normal];
+  while (HERO_PREF_LEVELS[k].tier > tier) k += k < normal ? 1 : -1;
+  return HERO_PREF_LEVELS[k];
+}
+/** 竜傑の卵の三択で、加入カード cardId を引く重み（ふつう＝1） */
+function heroPrefWeight(cardId) { return heroPrefLevel(cardId).weight; }

@@ -64,7 +64,28 @@ function defaultProfile() {
     fortressFallen: 0,   // 穿つ楔の解放条件
     // v3.4.0: 進化図鑑（見た分岐ノードid → true）
     evoSeen: {},
+    // 案帳 DT-763: 恒常強化「竜傑の好み」で選んだ出やすさ（加入カードid sp_… → HERO_PREF_LEVELS の id。無ければふつう）
+    heroPrefs: {},
+    // 案帳 DT-763: 恒常強化「賽の目の入れ替え」で選んだ面（並び＝博打の賽の面。null・元と同じ id は入れ替えない）
+    diceFaces: [],
+    // 案帳 DT-763: やめた恒常強化を返した Dコインのうち、まだ知らせていない分（強化の木を開いたときに知らせる）
+    treeRefundNotice: 0,
   };
+}
+
+// 案帳 DT-763（12/17 Shooter「拒む牙はカット」・迷いの爪は王なる転卵・竜傑の転卵に分けた）: やめた恒常強化と、買った値段。
+// 古いプロファイルで買ってあったら、読み込み時に外して同じだけ Dコインを返す（外すので2回は返らない）
+const RETIRED_TREE_REFUNDS = { v3_reroll1: 80, v3_reroll2: 160, v3_reroll3: 300, v3_banish1: 120, v3_banish2: 240 };
+function refundRetiredTreeNodes(p) {
+  let refund = 0;
+  for (const [id, cost] of Object.entries(RETIRED_TREE_REFUNDS)) {
+    if (!p.tree[id]) continue;
+    if (p.tree[id].unlocked) refund += cost;
+    delete p.tree[id];
+  }
+  if (refund <= 0) return;
+  p.crystals = (p.crystals | 0) + refund;
+  p.treeRefundNotice = (p.treeRefundNotice | 0) + refund;
 }
 
 // 旧ベスト2キーを profile.best へ吸収（存在すれば）。破壊はせず読むだけ。
@@ -98,6 +119,9 @@ function loadProfile() {
     p.eraStars = p.eraStars || {};
     p.unlocks = Object.assign({ species: {}, specials: {}, regions: {} }, p.unlocks || {});
     p.evoSeen = p.evoSeen || {};
+    if (!p.heroPrefs || typeof p.heroPrefs !== "object") p.heroPrefs = {};   // 案帳 DT-763
+    if (!Array.isArray(p.diceFaces)) p.diceFaces = [];
+    refundRetiredTreeNodes(p);
   }
   migratePanelUnlocks(p);   // v1.2.0
   p.version = PROFILE_VERSION;

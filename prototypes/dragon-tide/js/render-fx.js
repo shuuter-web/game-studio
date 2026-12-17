@@ -452,7 +452,7 @@ function drawDiceRolls() {
   for (const d of diceRolls) {
     const rolling = d.t < DICE_ROLL_TIME;
     const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
-    if (!rolling && DICE_FACES[d.face].id === "jackpot") {   // 大当たり：金の柱（町の上の地面から立つ）
+    if (!rolling && activeDiceFaces()[d.face].id === "jackpot") {   // 大当たり：金の柱（町の上の地面から立つ）
       const u = Math.min(1, (d.t - DICE_ROLL_TIME) / 0.3);
       const g = ctx.createLinearGradient(d.x, d.y - 220, d.x, d.y);
       g.addColorStop(0, "rgba(255,220,90,0)"); g.addColorStop(1, "rgba(255,220,90,0.55)");
@@ -474,8 +474,9 @@ function drawDiceOnTextLayer() {
     if (d.sx === undefined) continue;
     const rolling = d.t < DICE_ROLL_TIME;
     const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
-    const face = DICE_FACES[rolling ? Math.floor(fxRandom() * DICE_FACES.length) : d.face];
-    const shownFace = DICE_FACES[d.face];
+    const faces = activeDiceFaces();   // 案帳 DT-763: 恒常強化で入れ替え・磨いた面
+    const face = faces[rolling ? Math.floor(fxRandom() * faces.length) : d.face];
+    const shownFace = faces[d.face];
     // 陥落の文字（寄せた位置＋浮き上がり）の画面の位置
     const fx = d.label;
     const riseT = fx ? 1 - fx.life / (fx.dur ?? WORLD_TEXT_FX_DURATION) : Math.min(1, d.t / WORLD_TEXT_PIN_DURATION);

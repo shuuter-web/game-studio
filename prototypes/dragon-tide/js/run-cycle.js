@@ -114,10 +114,10 @@ let wipeGraceTimer = 0;
 const WIPE_SHOW_SECONDS = 3.0;
 
 let stageStartTime = 0;          // このステージを始めた時刻（★とアンロック条件に使う）
-// v3.3.0: 竜晶で買う「選択肢を広げる」強化の残り回数
-let runRerollsLeft  = 0;         // 三択の引き直し（ステージごとに戻る）
-let runBanishesLeft = 0;         // 三択の封印（ラン通し）
-const runBanished   = new Set(); // 封印したカードid（そのランでは二度と出ない）
+// 案帳 DT-763: Dコインで買う「王なる転卵」「竜傑の転卵」の残り回数（ステージごとに戻る）。
+// 前の「迷いの爪」（runRerollsLeft）と「拒む牙」（runBanishesLeft・runBanished）はやめた
+let runRoyalRerollsLeft = 0;     // 王なる卵の三択の引き直し
+let runHeroRerollsLeft  = 0;     // 竜傑の卵の三択の引き直し
 
 /**
  * runStageIndex のステージを地域 shape で始める（新規・次の時代の共通入口）。
@@ -137,7 +137,8 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   clearCapitalFallShow();   // 案帳 DT-713: 首都陥落の見せ場・カメラの寄りも持ち越さない
   clearEvoShow();   // 案帳 DT-723: 竜の進化の見せ場も持ち越さない
   stageEpitaphEl.textContent = "";   // v3.13.0
-  runRerollsLeft = permaBuff.rerolls;   // v3.3.0: 引き直しはステージごとに戻る
+  runRoyalRerollsLeft = permaBuff.royalRerolls;   // 案帳 DT-763: 引き直しはステージごとに戻る
+  runHeroRerollsLeft  = permaBuff.heroRerolls;
 
   overlayEl.classList.remove("visible");
   overlayTitle.classList.remove("show");
@@ -443,8 +444,6 @@ function beginRun(speciesId) {
   runWorldTarget = WORLD_MAP.world.eggRegionId;
   runHistory    = [];   // v3.12.0
   runLives      = RUN_LIVES;
-  runBanishesLeft = permaBuff.banishes;   // v3.3.0
-  runBanished.clear();
   runStartTime  = performance.now();
   runKills      = 0;
   runMaxFlock   = 0;
@@ -517,9 +516,7 @@ function snapshotRunSave() {
     runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars })),   // v3.12.0
     stageElapsedMs: performance.now() - stageStartTime,
     lastStageTimeMs: Number.isFinite(lastStageTimeMs) ? lastStageTimeMs : null,
-    runRerollsLeft,
-    runBanishesLeft,
-    runBanished:   [...runBanished],
+    runRoyalRerollsLeft, runHeroRerollsLeft,   // 案帳 DT-763
     // v3.5.0: 進化の形態
     // v3.6.0: 竜のレベル・特殊個体のレベル・分岐
     runSpeciesBranch: JSON.parse(JSON.stringify(runSpeciesBranch)), runFuseOffered: Object.assign({}, runFuseOffered),
@@ -616,10 +613,9 @@ function resumeRun() {
   runHistory = Array.isArray(save.runHistory)
     ? save.runHistory.map(h => ({ shape: clampShape((h && h.shape) | 0), stars: Math.max(0, Math.min(CLEAR_STARS_MAX, (h && h.stars) | 0)) }))
     : [];
-  runRerollsLeft  = save.runRerollsLeft | 0;
-  runBanishesLeft = save.runBanishesLeft | 0;
-  runBanished.clear();
-  if (Array.isArray(save.runBanished)) for (const id of save.runBanished) runBanished.add(id);
+  // 案帳 DT-763: 前の版の途中セーブの runRerollsLeft・runBanishesLeft・runBanished は読み捨てる（迷いの爪・拒む牙はやめた）
+  runRoyalRerollsLeft = Math.min(permaBuff.royalRerolls, save.runRoyalRerollsLeft | 0);
+  runHeroRerollsLeft  = Math.min(permaBuff.heroRerolls, save.runHeroRerollsLeft | 0);
 
   dismissSpeciesSelect();
   dismissLevelUpCards();

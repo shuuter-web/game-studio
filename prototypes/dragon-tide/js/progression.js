@@ -53,8 +53,10 @@ function defaultPermaBuff() {
     chargeStart: 0,
     // v0.89: 突進中の被ダメージ軽減（加算。0.15 で 15%カット）。
     chargeGuard: 0,
-    // v3.3.0: 選択肢を広げる強化（加算）。引き直し／ステージ、封印／ラン、地域の選択肢の追加
-    rerolls: 0, banishes: 0, regionExtra: 0,
+    // v3.3.0: 選択肢を広げる強化（加算）。地域の選択肢の追加
+    regionExtra: 0,
+    // 案帳 DT-763: 王なる卵・竜傑の卵の三択の引き直し（ステージごとの回数）、竜傑の好みの段、博打の賽の入れ替えられる面の数・磨いた段（すべて加算）
+    royalRerolls: 0, heroRerolls: 0, heroPrefTier: 0, diceSwaps: 0, dicePower: 0,
   };
 }
 let permaBuff = defaultPermaBuff();
@@ -210,7 +212,7 @@ function levelUpFallback() {
  *  DT-689 手直し: 同じ種類の回数の上限（max 3）もやめた（SPECIAL_JOIN_MAX_PICKS）。止めるのは枠だけ */
 function specialJoinPool() {
   if (runSpecials.length >= effSpecialSlots()) return [];
-  return CARD_DEFS.filter(d => d.specialJoin && takenCount(d.id) < d.max && !runBanished.has(d.id) && isSpecialUnlocked(d.specialJoin));
+  return CARD_DEFS.filter(d => d.specialJoin && takenCount(d.id) < d.max && isSpecialUnlocked(d.specialJoin));
 }
 let levelUpCats = [];        // 開くのを待っているレベルアップの種類（"special" / "evo"）
 
@@ -235,7 +237,22 @@ function specialLevelOptions() {
     }
   }
   const pool = specialJoinPool();
-  for (let k = 0; k < JOIN_OFFER_MAX && pool.length > 0; k++) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  // 案帳 DT-763: 恒常強化「竜傑の好み」で出やすさを変えた竜傑があるときだけ重みつきで引く。
+  // 変えていなければ前と同じ引き方（乱数の使い方も同じ＝ヘッドレスのランが変わらない）
+  const weights = pool.map(d => heroPrefWeight(d.id));
+  if (weights.every(w => w === 1)) {
+    for (let k = 0; k < JOIN_OFFER_MAX && pool.length > 0; k++) out.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  } else {
+    for (let k = pool.length - 1; k >= 0; k--) if (weights[k] <= 0) { pool.splice(k, 1); weights.splice(k, 1); }
+    for (let k = 0; k < JOIN_OFFER_MAX && pool.length > 0; k++) {
+      let total = 0;
+      for (const w of weights) total += w;
+      let r = random() * total, pick = pool.length - 1;
+      for (let j = 0; j < pool.length; j++) { r -= weights[j]; if (r < 0) { pick = j; break; } }
+      out.push(pool.splice(pick, 1)[0]);
+      weights.splice(pick, 1);
+    }
+  }
   return out.filter(Boolean);
 }
 // v3.66.0 の「竜の進化は Lv20・40 で必ず」（EVO_LEVELS）は、案帳 DT-757・DT-759 で「そのステージの1回目・2回目のレベルアップ」（LEVELUP_AT_STEPS）に変えた
@@ -294,10 +311,8 @@ function resetProgression() {
   wipeGraceTimer = 0;
   wipeShowTimer  = 0;   // v3.12.2
   lastDownBy = null; attackerNow = null; stageEpitaphEl.textContent = "";   // v3.13.0
-  runRerollsLeft = 0;
-  runBanishesLeft = 0;
-  runBanished.clear();
-  banishArmed    = false;
+  runRoyalRerollsLeft = 0;   // 案帳 DT-763
+  runHeroRerollsLeft  = 0;
   for (const key of Object.keys(upgradeCounts)) delete upgradeCounts[key];
   initEvoForRun("fire");   // v3.5.0
   // v0.85: 加入済みの特殊個体もランごとにゼロへ（カードと同じ寿命）
@@ -562,6 +577,5 @@ function maybeShowLevelUp() {
 
 const MELEE_HP_MULT            = 1.5;   // 個体最大HP倍率
 
-let banishArmed     = false;     // 「封印」を押した後、次に触ったカードを封印する
 
 let saluteAfterEvo = 0;   // 竜の進化の画面（時間が止まる）の間に上がったレベルの数。閉じて動き出した瞬間に鳴らす

@@ -15,6 +15,15 @@ const PERK_SP_THUMB_CROP = 0.2;   // 絵の四辺から落とす余白の割合
 const perkOfferCardsEl = document.getElementById("fo-cards");
 const stageCardsHudEl  = document.getElementById("hud-stagecards");
 
+// 案帳 DT-763: 王なる転卵・竜傑の転卵の「引き直す」。いま出している三択の出どころ（openNextPerkOffer に渡したもの）と、
+// 引き直した直後の三択で後回しにするカード（いま出しているもの）
+let perkOfferCurrent = null;
+let perkOfferExclude = null;
+// 三択のカードの下に置く「引き直す」の列（HTML に足さず、ここで1回だけ作る）
+const perkOfferToolsEl = document.createElement("div");
+perkOfferToolsEl.className = "fo-tools";
+perkOfferEl.appendChild(perkOfferToolsEl);
+
 perkOfferEl.querySelector(".fo-title").textContent = STRINGS.perkOfferTitle;
 perkOfferEl.querySelector(".fo-sub").textContent   = STRINGS.perkOfferSub;
 
@@ -23,14 +32,19 @@ function openNextPerkOffer() {
   if ((gameState !== "playing" && !clearArtifact) || perkOfferQueue.length === 0) return;
   if (upgradeCardsVisible) return;   // v3.49.0: レベルアップを選んでいる間は待つ（閉じたら開く）
   if (!clearArtifact && evoShowHoldsPerkOffer()) return;   // 案帳 DT-723 手直し: 竜の進化の見せ場の間は待つ（終わったら updateEvoShow が開く）
-  const { townIndex, rare, artifact, kind } = perkOfferQueue.shift();
+  const offer = perkOfferQueue.shift();
+  const { townIndex, rare, artifact, kind } = offer;
+  perkOfferCurrent = offer;
+  const exclude = perkOfferExclude;   // 案帳 DT-763: 引き直しのときだけ。いま出していたカードを後回しにする
+  perkOfferExclude = null;
   // v3.66.0（DT-497・Shooter指示「特殊個体の加入はスローでツリー表示なしのメニューに戻す」）: 特殊個体のレベルアップもこの下の三択で出す
   let picks;
   perkOfferHeroEgg = kind === "heroEgg";   // 案帳 DT-758: 竜傑の卵の三択（中身は今までの竜傑の三択と同じ）
   if (kind === "special" || kind === "heroEgg") {
     const opts = specialLevelOptions();
     picks = [];
-    while (picks.length < 3 && opts.length > 0) picks.push(opts.splice(Math.floor(random() * opts.length), 1)[0]);
+    const tiers = exclude ? [opts.filter(d => !exclude.has(d.id)), opts.filter(d => exclude.has(d.id))] : [opts];
+    for (const tier of tiers) while (picks.length < 3 && tier.length > 0) picks.push(tier.splice(Math.floor(random() * tier.length), 1)[0]);
     // 選べる特殊個体が無くなっていたら竜晶（DT-593: 強化カードの回は無くした）
     if (picks.length === 0) {
       if (!perkOfferHeroEgg) { levelUpFallback(); openNextPerkOffer(); return; }
@@ -39,7 +53,7 @@ function openNextPerkOffer() {
       if (noteHeroEggChoiceDone()) return;
       openNextPerkOffer(); return;
     }
-  } else picks = pickPerkCards(rare, artifact);
+  } else picks = pickPerkCards(rare, artifact, exclude);
   if (picks.length === 0) { openNextPerkOffer(); return; }
   const isSpecialOffer = (kind === "special" || kind === "heroEgg") && picks.some(d => d.specialJoin !== undefined || d.evo);
   // v3.109.0（DT-502）: 種類の札の下地の色（追加＝緑・進化＝紫・合成と突然変異＝金）
@@ -96,6 +110,7 @@ function openNextPerkOffer() {
   clearTimeout(perkOfferArmTimer);
   perkOfferArmTimer = setTimeout(() => perkOfferEl.classList.add("armed"), PERK_OFFER_ARM_MS);
   perkOfferEl.classList.add("visible");
+  renderPerkOfferTools(picks);
   // v3.121.0（DT-538 手直し）: オートプレイは押せるのを待たずに中で選ぶ（画面は隠れている）
   if (autoPicksCards()) {   // v3.190.0（DT-617）: 「オート」も同じ
     clearTimeout(perkOfferArmTimer);
@@ -108,9 +123,44 @@ function openNextPerkOffer() {
   hapticPulse(40);
 }
 
+/** 案帳 DT-763: いま出ている三択で使える引き直しの回数（王なる卵＝王なる転卵、竜傑の卵＝竜傑の転卵。ほかの三択は 0） */
+function perkOfferRerollsLeft() {
+  if (perkOfferArtifact) return runRoyalRerollsLeft;
+  if (perkOfferHeroEgg) return runHeroRerollsLeft;
+  return 0;
+}
+/** 案帳 DT-763: 三択の下の「引き直す」（回数が残っているときだけ） */
+function renderPerkOfferTools(picks) {
+  const left = perkOfferRerollsLeft();
+  if (left <= 0 || autoPicksCards()) { perkOfferToolsEl.replaceChildren(); return; }
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "card-tool fo-reroll";
+  btn.textContent = perkOfferArtifact ? STRINGS.royalRerollButton(left) : STRINGS.heroRerollButton(left);
+  uiRelease(btn, () => rerollPerkOffer(picks));
+  perkOfferToolsEl.replaceChildren(btn);
+}
+/** 案帳 DT-763: いまの三択を引き直す（同じ出どころの三択を、いま出しているカードを後回しにして出し直す）。乱数は random()（ゲームの流れ） */
+function rerollPerkOffer(picks) {
+  if (!perkOfferVisible || !perkOfferEl.classList.contains("armed") || !perkOfferCurrent) return;
+  if (perkOfferArtifact) {
+    if (runRoyalRerollsLeft <= 0) return;
+    runRoyalRerollsLeft--;
+  } else if (perkOfferHeroEgg) {
+    if (runHeroRerollsLeft <= 0) return;
+    runHeroRerollsLeft--;
+  } else return;
+  perkOfferExclude = new Set(picks.map(d => d.id));
+  perkOfferVisible = false;
+  perkOfferQueue.unshift(perkOfferCurrent);
+  openNextPerkOffer();
+}
+
 /** カードを選び終えたら閉じて、順番待ちの次を出す。 */
 function closePerkOffer() {
   perkOfferVisible = false;
+  perkOfferCurrent = null;
+  perkOfferToolsEl.replaceChildren();
   perkOfferHeroEgg = false;
   perkOfferArtifact = false;
   perkOfferSlowmo = 0;
@@ -170,6 +220,11 @@ document.addEventListener("keydown", (e) => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || autoplayPaused) return;
   const n = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : -1;
   if (perkOfferVisible) {
+    if (e.key === "r" || e.key === "R") {   // 案帳 DT-763: R で引き直す
+      const reroll = perkOfferToolsEl.querySelector(".fo-reroll");
+      if (reroll && perkOfferEl.classList.contains("armed")) { e.preventDefault(); pressByKey(reroll); }
+      return;
+    }
     if (n < 0 || !perkOfferEl.classList.contains("armed")) return;
     const card = perkOfferCardsEl.querySelectorAll(".fo-card")[n];
     if (card) { e.preventDefault(); pressByKey(card); }

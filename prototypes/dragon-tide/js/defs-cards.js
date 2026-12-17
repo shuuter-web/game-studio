@@ -150,3 +150,26 @@ const DICE_FACES = [
   { id: "momentum", icon: "\u{1F525}",        color: "#ff9a40", weight: 1 },   // 勢い：しばらく攻撃×1.5
   { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵とDコイン・金の柱
 ];
+
+// 案帳 DT-763（12/17 Shooter「街の陥落時のダイス効果の入れ替え、強化を恒常強化に」）: 博打の賽の恒常強化の中身。
+// 入れ替え（賽の目の入れ替え）で選べる面。大当たりは入れ替え先に選べず、大当たりの面も入れ替えられない（6面ぜんぶ大当たりにできないように）
+const DICE_SWAP_CHOICES = ["bonus", "eggs", "breather", "collapse", "momentum"];
+// 磨いた賽の1段ごとに足す量（面の id ごと）。個数のある面だけ。ひと息・一斉崩しは量が無いので変わらない
+const DICE_POWER_PER_TIER = {
+  bonusCrystals:   1,    // Dコインの面の Dコイン
+  eggs:            1,    // 卵の面の卵
+  momentumSec:     5,    // 勢いの秒数（勢い 20秒 → 25秒 → 30秒）
+  jackpotEggs:     1,    // 大当たりの卵
+  jackpotCrystals: 2,    // 大当たりの Dコイン
+};
+
+// 案帳 DT-763（12/17 Shooter「竜傑の個別の出やすさコントロール」）: 恒常強化「竜傑の好み」で竜傑ごとに選ぶ出やすさの段。
+// weight＝竜傑の卵の三択の加入カードを引くときの重み（ふつう＝1）。tier＝その段を選ぶのに要る「竜傑の好み」の段の数。
+// 並び＝画面のボタンの並び（左ほど出にくい）
+const HERO_PREF_LEVELS = [
+  { id: "never",  weight: 0,   tier: 2 },
+  { id: "rare",   weight: 0.5, tier: 1 },
+  { id: "normal", weight: 1,   tier: 0 },
+  { id: "often",  weight: 2,   tier: 1 },
+  { id: "most",   weight: 4,   tier: 2 },
+];
