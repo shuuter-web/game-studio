@@ -576,7 +576,6 @@ function mipChainBytes(sources) {
 // 岩山・湖・畑・森を建物と同じ画風に揃える。読めなかったものはベクター描画へフォールバック。
 const TERRAIN_IMAGE_SOURCES = {
   rock:   "assets/terrain_rock.png",
-  lake:   "assets/terrain_lake.png",
   field:  "assets/terrain_field.png",
   forest: "assets/terrain_forest.png",
   // v3.20.0: 大樹海の樹冠の房と、巨大樹に住む森の住人（案帳 DT-042。画像生成）
