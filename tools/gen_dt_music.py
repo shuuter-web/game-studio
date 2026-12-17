@@ -16,6 +16,9 @@ MIDI の番号と伴奏の譜面に展開する。ゲームは music.json だけ
     2＝刻み（打楽器）→ 3＝対旋律（分散和音）→ 4＝主題の重ね（別の楽器で）・節目のシンバル・フィル）。段はフレーズの頭でだけ変わる。
   ・壊している間のパート（destroy）：建物が続けて崩れている間だけ、刻みの弦（drive）と太鼓（driveDrum）がふくらむ。
   ・曲調：能天気にしない。文明の側も「攻め込まれる国の誇りと不安」を、その地域の楽器と旋法で。竜の側は同じ調で低く重く。
+
+案帳 DT-766（12/17）: 地域の曲（フィールドBGM）は「フィールドBGMの共通要素」8つで作り直した（下の FIELD と build_field_song）。
+上の文明と竜の綱引き（SONGS・build_song）はタイトルの曲だけに残っている。テンポ・旋法の決まりは tools/check.mjs でも見る。
 """
 import json
 import os
@@ -104,146 +107,159 @@ SONGS = {
                  theme="4:8 2:8 | 2:8 0:8 | 4:6 6:2 9:8 | 8:16 | 7:6 4:2 2:8 | 5:8 2:8 | 6:8 3:8 | 4:16"),
         dragon=dict(lead="horn", octave=-12, chords="0m 0m 5M 4M 0m 0m 5M 4M",
                     theme="0:8 4:8 | 2:8 0:8 | 5:8 2:8 | 1:8 4:8 | 0:4 2:4 4:8 | 7:16 | 5:6 4:2 2:8 | 4:16")),
-    "continent": dict(name="大陸", mood="平原の町々の古い民謡（ドリア）。笛は郷愁、竜は重い角笛", mode="dorian", tonic=62, tempo=100,
-        groove="folk", bass="rootfifth", counter="up8",
-        pal=dict(counter="lute", double="choir", doubleOctave=-12, bassInst="bass", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="flute", octave=12, chords="0m 6M 3M 0m 0m 6M 3M 4M",
-                 theme="7:4 4:4 2:4 4:4 | 6:6 3:2 1:8 | 5:6 3:2 0:8 | 2:4 1:4 0:8 | 7:4 4:4 2:4 4:4 | 6:4 7:4 8:8 | 7:6 5:2 3:8 | 4:12 r:4"),
-        dragon=dict(lead="horn", octave=-12, chords="0m 2M 6M 0m 0m b5M 6M 4M",
-                    theme="0:6 4:2 2:4 0:4 | 2:8 4:4 6:4 | 6:6 3:2 1:8 | 0:12 r:4 | 4:4 7:4 4:4 2:4 | 5-:8 2:4 0:4 | 1:4 3:4 6:8 | 4:8 1:8")),
-    "riverline": dict(name="大河の線状都市", mood="大河に沿った都の祈り。流れる竪琴と笛、竜は低い金管", mode="aeolian", tonic=57, tempo=92,
-        groove="river", bass="synco", counter="flow16",
-        pal=dict(counter="harp", double="strings", doubleOctave=12, bassInst="upright", drive="strings", driveDrum="timpani"),
-        civ=dict(lead="flute", octave=12, chords="0m 5M 2M 6M 0m 5M 3m 4M",
-                 theme="4:4 2:2 4:2 7:8 | 7:4 5:4 2:8 | 4:6 2:2 6:8 | 6:4 3:4 1:8 | 4:4 7:4 9:4 7:4 | 7:6 5:2 2:8 | 3:4 5:4 7:8 | 6+:4 4:4 r:8"),
-        dragon=dict(lead="brass", octave=0, chords="0m 0m 5M 4M 0m 3m 5M 4M",
-                    theme="0:4 0:2 2:2 4:8 | 7:6 6:2 4:8 | 5:4 4:4 2:8 | 4:12 r:4 | 4:4 7:4 4:4 2:4 | 3:6 5:2 7:8 | 5:8 2:8 | 6+:4 4:4 1:8")),
-    "citadel": dict(name="同心円の城塞都市", mood="鐘とオルガンの荘重な城塞（短調）。竜は低い金管で門を叩く", mode="aeolian", tonic=60, tempo=84,
-        groove="court", bass="rootfifth", counter="bells",
-        pal=dict(counter="harp", double="choir", doubleOctave=0, bassInst="bass", drive="strings", driveDrum="timpani"),
-        civ=dict(lead="organ", octave=12, chords="0m 5M 3m 4M 0m 2M 5M 4M",
-                 theme="7:8 4:4 2:4 | 5:8 7:4 5:4 | 3:8 5:4 3:4 | 6+:8 4:8 | 7:4 9:4 11:8 | 9:8 6:4 4:4 | 7:6 5:2 2:8 | 1:8 4:8"),
-        dragon=dict(lead="brass", octave=-12, chords="0m 0m 5M 6M 0m 3m 5M 4M",
-                    theme="0:4 2:4 4:8 | 7:6 6:2 4:8 | 5:8 0:8 | 6:8 3:4 1:4 | 4:4 7:4 4:4 2:4 | 3:8 5:8 | 2:8 0:8 | -1+:8 1:8")),
-    "frontline": dict(name="長城の防衛線", mood="長城を守る兵の緊張した軍楽（短調の行進）。竜は角笛で城壁に迫る", mode="aeolian", tonic=62, tempo=112,
-        groove="march", bass="root4", counter="up8",
-        pal=dict(counter="flute", double="choir", doubleOctave=-12, bassInst="bass", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="brass", octave=0, chords="0m 6M 5M 4M 0m 6M 5M 4M",
-                 theme="0:2 0:2 4:4 4:2 2:2 0:4 | 6:4 3:4 1:8 | 5:4 2:4 0:4 2:4 | 1:8 4:8 | 4:2 4:2 7:4 7:4 4:4 | 6:4 8:4 6:4 3:4 | 5:4 4:4 2:8 | 4:12 r:4"),
-        dragon=dict(lead="horn", octave=-12, chords="0m 0m 5M 5M 3m 3m 4M 4M",
-                    theme="0:6 2:2 4:8 | 7:6 6:2 4:8 | 5:6 4:2 2:8 | 0:8 2:8 | 3:6 5:2 7:8 | 5:4 3:4 0:8 | 1:6 4:2 6+:8 | 4:16")),
-    "sanctuary": dict(name="四方の祠の結界", mood="祠を結ぶ祈り（都節）。尺八のような笛、竜は低い合唱でにじり寄る", mode="in", tonic=64, tempo=76,
-        groove="ritual", bass="drone", counter="sparse",
-        pal=dict(counter="lute", double="strings", doubleOctave=0, bassInst="bass", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="flute", octave=12, chords="0p 1M 2m 0p 0p 2m 1M 0p",
-                 theme="0:6 1:2 0:8 | 1:8 2:4 4:4 | 2:6 4:2 5:8 | 3:4 1:4 0:8 | 5:6 4:2 3:8 | 2:8 4:4 2:4 | 1:6 2:2 4:8 | 0:16"),
-        dragon=dict(lead="choir", octave=0, chords="0p 0p 1M 1M 2m 2m 1M 0p",
-                    theme="0:8 0:4 1:4 | 3:8 0:8 | 1:8 2:8 | 4:8 2:8 | 2:4 4:4 5:8 | 4:8 2:8 | 1:8 4:8 | 0:16")),
-    "asteroids": dict(name="漂う岩塊の小惑星帯", mood="無重力の冷たい漂い。テルミンの文明の主題、竜はシンセのリード", mode="aeolian", tonic=59, tempo=90,
-        groove="space", bass="synco", counter="flow16", muffleHz=7000,
-        pal=dict(counter="fmbell", double="strings", doubleOctave=0, bassInst="subbass", drive="pluck", driveDrum="tom"),
-        civ=dict(lead="theremin", octave=12, chords="0m7 5M7 2M 6M 0m7 5M7 3m 4m",
-                 theme="4:12 2:4 | 4:8 0:8 | 2:8 6:8 | 1:12 r:4 | 7:8 6:4 4:4 | 7:4 4:4 2:8 | 3:8 5:8 | 4:16"),
-        dragon=dict(lead="lead", octave=0, chords="0m 0m 5M 4m 0m 0m 5M 6M",
-                    theme="0:4 4:4 7:8 | 7:4 4:4 2:8 | 5:8 7:8 | 4:8 1:8 | 7:4 9:4 11:8 | 9:8 7:8 | 5:4 4:4 2:8 | 6:8 1:8")),
-    "railway": dict(name="無人列車の走る軌道", mood="誰もいない列車の機械の反復と追走（ドリア）。クラビネットと金管", mode="dorian", tonic=55, tempo=120,
-        groove="train", bass="root8", counter="up8",
-        pal=dict(counter="marimba", double="strings", doubleOctave=12, bassInst="bass", drive="strings", driveDrum="snare"),
-        civ=dict(lead="clav", octave=12, chords="0m 0m 3M 3M 6M 6M 0m 4m",
-                 theme="4:2 4:2 2:2 0:2 4:4 2:4 | 7:4 4:4 2:8 | 3:2 3:2 5:4 7:8 | 5:4 3:4 0:8 | 6:2 6:2 8:4 6:8 | 3:4 1:4 -1:8 | 0:4 2:4 4:8 | 4:8 1:8"),
-        dragon=dict(lead="brass", octave=0, chords="0m 2M 3M 0m 0m 2M 6M 4M",
-                    theme="0:6 2:2 4:8 | 6:6 4:2 2:8 | 3:4 5:4 7:8 | 4:12 r:4 | 7:4 4:4 2:4 4:4 | 4:8 6:8 | 8:6 6:2 3:8 | 4:8 6+:8")),
-    "forest": dict(name="森に覆われた大樹海", mood="深い森の神秘と危うさ（ドリア）。マリンバと笛、竜は合唱で木々を揺らす", mode="dorian", tonic=64, tempo=96,
-        groove="forest", bass="synco", counter="roll",
-        pal=dict(counter="marimba", double="horn", doubleOctave=-12, bassInst="upright", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="flute", octave=12, chords="0m 6M 0m 3M 0m 6M 2M 4m",
-                 theme="4:4 2:4 0:8 | 1:6 6:2 3:8 | 2:4 4:4 7:8 | 5:8 3:8 | 7:4 9:4 7:4 4:4 | 6:6 8:2 6:8 | 4:8 2:8 | 1:8 4:8"),
-        dragon=dict(lead="choir", octave=0, chords="0m 0m 6M 6M 2M 2M 3M 4m",
-                    theme="0:8 4:8 | 2:6 4:2 7:8 | 6:8 3:8 | 1:16 | 2:8 4:8 | 6:4 4:4 2:8 | 3:8 5:8 | 4:16")),
-    "metro": dict(name="車列の流れる大都会", mood="夜の大都会の冷たい疾走（短調）。エレピの文明の主題、竜はシンセのリード", mode="aeolian", tonic=53, tempo=124,
-        groove="electro", bass="pulse", counter="flow16", muffleHz=9000,
-        pal=dict(counter="pluck", double="strings", doubleOctave=12, bassInst="subbass", drive="pluck", driveDrum="kick808"),
-        civ=dict(lead="epiano", octave=12, chords="0m7 5M7 2M 6M 0m7 5M7 3m7 4m7",
-                 theme="4:4 6:4 7:4 6:4 | 4:8 2:8 | 6:6 4:2 2:8 | 1:8 6:8 | 7:4 9:4 11:4 9:4 | 9:8 7:8 | 7:4 5:4 3:8 | 4:16"),
-        dragon=dict(lead="lead", octave=0, chords="0m 0m 5M 6M 0m 0m 3m 4M",
-                    theme="0:2 0:2 7:4 4:6 6:2 | 2:8 0:8 | 5:4 7:4 9:8 | 8:8 6:8 | 7:4 4:4 2:4 4:4 | 0:16 | 3:8 5:8 | 6+:8 4:8")),
-    "plateau": dict(name="光線の塔が立つ高原", mood="澄んだ高原と光線の塔の不穏な唸り（ドリア）。FM の鐘と金管", mode="dorian", tonic=57, tempo=108,
-        groove="pulse", bass="rootfifth", counter="up8",
-        pal=dict(counter="pluck", double="strings", doubleOctave=0, bassInst="bass", drive="strings", driveDrum="tom"),
-        civ=dict(lead="fmbell", octave=12, chords="0m 3M 6M 0m 0m 3M 2M 4m",
-                 theme="4:4 7:4 4:8 | 5:8 3:8 | 6:6 8:2 6:8 | 4:12 r:4 | 7:4 9:4 11:8 | 10:8 7:8 | 9:6 6:2 4:8 | 4:16"),
-        dragon=dict(lead="brass", octave=0, chords="0m 0m b5M 6M 0m 0m b5M 4M",
-                    theme="0:6 2:2 4:8 | 7:8 4:8 | 5-:8 0:8 | 6:8 1:8 | 4:4 7:4 9:8 | 7:16 | 9:8 7:4 5-:4 | 6+:8 4:8")),
-    "heroland": dict(name="英雄が守る王国", mood="英雄の国の気高い国歌（ヘ長調の響き）と、それを呑む竜のニ短調の合唱", mode="aeolian", tonic=62, tempo=96,
-        groove="court", bass="root4", counter="up8",
-        pal=dict(counter="harp", double="brass", doubleOctave=0, bassInst="bass", drive="strings", driveDrum="timpani"),
-        civ=dict(lead="horn", octave=0, chords="2M 6M 5M 2M 2M 5M 6M 2M",
-                 theme="2:4 4:4 6:4 9:4 | 8:8 6:8 | 7:6 5:2 2:8 | 4:12 r:4 | 9:4 8:4 9:4 11:4 | 12:8 9:8 | 8:6 6:2 3:8 | 2:16"),
-        dragon=dict(lead="choir", octave=0, chords="0m 5M 6M 0m 0m 5M 4M 4M",
-                    theme="0:4 2:4 4:8 | 5:8 2:8 | 3:8 6:8 | 4:6 2:2 0:8 | 7:6 4:2 2:8 | 5:8 7:8 | 6+:8 4:8 | 1:8 4:8")),
-    "wasteland": dict(name="巨岩を拝む荒地", mood="乾いた荒地の岩への祈り（フリギア）。合唱と和太鼓・金床、竜は角笛", mode="phrygian", tonic=60, tempo=80,
-        groove="heavy", bass="drone", counter="sparse",
-        pal=dict(counter="marimba", double="brass", doubleOctave=-12, bassInst="bass", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="choir", octave=0, chords="0p 1M 0p 6m 0p 1M 5M 0p",
-                 theme="0:6 1:2 0:8 | 1:8 3:8 | 4:8 4:4 2:4 | 6:8 1:8 | 7:8 4:8 | 8:8 5:8 | 7:6 5:2 2:8 | 0:16"),
-        dragon=dict(lead="horn", octave=-12, chords="0p 0p 1M 1M 6m 6m 1M 0p",
-                    theme="0:4 0:4 4:8 | 7:6 6:2 4:8 | 8:8 5:8 | 3:16 | 6:8 8:8 | 10:8 8:8 | 8:6 5:2 3:8 | 0:16")),
-    "skyland": dict(name="雲海に浮かぶ浮き城の空", mood="雲海に浮かぶ城の浮遊感と寂しさ（リディア）。オルゴールと竪琴、竜は弦で影を落とす", mode="lydian", tonic=65, tempo=88,
-        groove="airy", bass="rootfifth", counter="flow16",
-        pal=dict(counter="harp", double="choir", doubleOctave=-12, bassInst="bass", drive="strings", driveDrum="timpani"),
-        civ=dict(lead="musicbox", octave=12, chords="0M7 1M 0M7 1M 5m 1M 0M7 4M",
-                 theme="4:4 6:4 4:8 | 5:8 3:8 | 2:4 4:4 6:8 | 1:12 r:4 | 5:4 7:4 9:8 | 8:8 5:8 | 6:6 4:2 2:8 | 4:16"),
-        dragon=dict(lead="strings", octave=-12, chords="5m 2m 1M 5m 5m 2m 6m 1M",
-                    theme="5:8 2:8 | 2:6 4:2 6:8 | 1:8 5:8 | 5:16 | 9:8 7:8 | 6:8 4:8 | 6:8 3:8 | 1:16")),
-    "serpent": dict(name="蛇神を祀る密林の国", mood="蛇神の妖しさ（フリギア・ドミナント）。蛇使いの笛、竜は金管で絡みつく", mode="phrygdom", tonic=64, tempo=104,
-        groove="jungle", bass="synco", counter="roll",
-        pal=dict(counter="marimba", double="choir", doubleOctave=-12, bassInst="bass", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="flute", octave=12, chords="0M 1M 0M 1M 6m 3m 1M 0M",
-                 theme="0:2 1:2 2:4 4:4 2:4 | 3:6 1:2 5:8 | 4:4 2:4 0:8 | 1:12 r:4 | 6:4 8:4 10:8 | 7:6 5:2 3:8 | 1:6 3:2 5:8 | 0:16"),
-        dragon=dict(lead="brass", octave=-12, chords="0M 0M 1M 1M 3m 3m 1M 0M",
-                    theme="0:4 2:4 4:8 | 7:6 6:2 4:8 | 5:8 3:8 | 1:16 | 3:4 5:4 7:8 | 5:8 3:8 | 1:6 3:2 5:8 | 4:8 0:8")),
-    "swordway": dict(name="剣の道の国", mood="張りつめた剣気（都節）。笛と琴、和太鼓、竜は低い合唱", mode="in", tonic=57, tempo=92,
-        groove="taiko", bass="drone", counter="roll",
-        pal=dict(counter="lute", double="horn", doubleOctave=-12, bassInst="bass", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="flute", octave=12, chords="0p 1M 2m 0p 0p 2m 1M 0p",
-                 theme="0:6 1:2 0:8 | 1:8 2:8 | 2:6 4:2 5:8 | 3:8 0:8 | 5:6 4:2 3:8 | 4:8 2:8 | 1:6 2:2 4:8 | 0:16"),
-        dragon=dict(lead="choir", octave=0, chords="0p 0p 2m 2m 1M 1M 0p 0p",
-                    theme="0:8 3:8 | 5:8 3:8 | 2:8 4:8 | 5:8 2:8 | 1:8 4:8 | 6:8 4:8 | 5:8 3:8 | 0:16")),
-    "mushroom": dict(name="増えるキノコの里", mood="ひそかに増えるキノコの不思議と不気味さ（ドリア）。オルゴールとマリンバ、竜はシンセ", mode="dorian", tonic=59, tempo=100,
-        groove="hop", bass="synco", counter="roll",
-        pal=dict(counter="marimba", double="strings", doubleOctave=0, bassInst="upright", drive="marimba", driveDrum="tom"),
-        civ=dict(lead="musicbox", octave=12, chords="0m 3M 0m 3M 2M 6M 0m 4m",
-                 theme="4:4 2:4 0:4 2:4 | 3:4 5:4 7:8 | 4:6 7:2 4:8 | 5:12 r:4 | 6:4 4:4 2:8 | 8:8 6:8 | 7:4 4:4 2:8 | 4:16"),
-        dragon=dict(lead="lead", octave=0, chords="0m 0m 2M 3M 0m 0m 6M 4M",
-                    theme="0:4 0:4 4:8 | 7:8 4:8 | 6:8 2:8 | 5:8 3:8 | 4:4 2:4 0:8 | 2:16 | 6:8 1:8 | 6+:8 4:8")),
-    "bombland": dict(name="爆弾玉の国", mood="火薬の国の暗い行進（和声的短音階）。アコーディオンのずんちゃっ、竜は低い金管", mode="harmonic", tonic=62, tempo=116,
-        groove="oompah", bass="oompah", counter="up8",
-        pal=dict(counter="marimba", double="choir", doubleOctave=-12, bassInst="bass", drive="strings", driveDrum="tom"),
-        civ=dict(lead="accordion", octave=0, chords="0m 4M 0m 4M 3m 0m 4M 0m",
-                 theme="4:2 4:2 2:2 0:2 2:8 | 6:4 1:4 4:8 | 7:4 4:4 2:8 | 1:12 r:4 | 5:4 3:4 0:8 | 2:4 4:4 7:8 | 6:6 5:2 4:8 | 0:16"),
-        dragon=dict(lead="brass", octave=-12, chords="0m 0m 5M 4M 0m 3m 5M 4M",
-                    theme="0:4 4:4 7:8 | 7:4 4:4 2:8 | 5:8 2:8 | 4:4 6:4 8:8 | 7:6 4:2 2:8 | 3:8 5:8 | 5:4 4:4 2:8 | 1:8 4:8")),
-    "flowergarden": dict(name="竜食い花の園", mood="甘く妖しい罠の花園（和声的短音階）。オルゴールと竪琴、竜は合唱", mode="harmonic", tonic=57, tempo=84,
-        groove="gentle", bass="rootfifth", counter="flow16",
-        pal=dict(counter="harp", double="strings", doubleOctave=0, bassInst="bass", drive="strings", driveDrum="timpani"),
-        civ=dict(lead="musicbox", octave=12, chords="0m 5M 3m 4M 0m 5M 3m 4M",
-                 theme="4:4 7:4 9:8 | 7:4 5:4 2:8 | 5:6 3:2 0:8 | 6:8 4:8 | 9:4 11:4 9:8 | 7:6 5:2 2:8 | 3:4 5:4 7:8 | 4:16"),
-        dragon=dict(lead="choir", octave=0, chords="0m 0m 3m 3m 5M 5M 4M 4M",
-                    theme="0:8 4:8 | 2:6 0:2 4:8 | 3:8 5:8 | 7:16 | 5:8 2:8 | 0:8 2:8 | 6:8 4:8 | 1:8 4:8")),
-    "beach": dict(name="宿借りの浜", mood="寄せては返す波と、殻にこもる浜の不穏（ドリア）。FM の鐘とマリンバ、竜は金管", mode="dorian", tonic=54, tempo=104,
-        groove="tide", bass="synco", counter="roll",
-        pal=dict(counter="marimba", double="strings", doubleOctave=12, bassInst="upright", drive="strings", driveDrum="tom"),
-        civ=dict(lead="fmbell", octave=12, chords="0m 3M 0m 3M 6M 2M 3M 4m",
-                 theme="4:4 2:4 0:8 | 3:6 5:2 7:8 | 2:4 4:4 7:8 | 5:12 r:4 | 6:4 8:4 10:8 | 9:8 6:8 | 7:6 5:2 3:8 | 4:16"),
-        dragon=dict(lead="brass", octave=0, chords="0m 0m 6M 6M 2M 3M 4m 4m",
-                    theme="0:4 4:4 7:8 | 7:6 4:2 2:8 | 6:8 3:8 | 8:8 6:8 | 2:6 4:2 6:8 | 3:8 7:8 | 4:8 6:8 | 4:16")),
-    "beacon": dict(name="烽火の連なる丘陵", mood="丘から丘へ呼び交わす角笛と烽火の警戒（短調）。竜は合唱で丘を越える", mode="aeolian", tonic=61, tempo=98,
-        groove="beacon", bass="rootfifth", counter="up8",
-        pal=dict(counter="lute", double="brass", doubleOctave=0, bassInst="bass", drive="strings", driveDrum="taiko"),
-        civ=dict(lead="horn", octave=0, chords="0m 6M 5M 6M 0m 6M 5M 4m",
-                 theme="0:4 4:4 7:8 | 6:6 3:2 1:8 | 5:4 7:4 9:8 | 8:12 r:4 | 7:4 4:4 2:4 4:4 | 6:8 3:8 | 5:6 2:2 0:8 | 4:16"),
-        dragon=dict(lead="choir", octave=0, chords="0m 0m 5M 5M 3m 3m 4M 4M",
-                    theme="0:8 2:8 | 4:6 2:2 0:8 | 5:8 2:8 | 0:16 | 3:8 5:8 | 7:6 5:2 3:8 | 6+:8 4:8 | 1:8 4:8")),
+}
+
+
+# =================================================================
+# 案帳 DT-766（12/17 Shooter 了承「フィールドBGMの共通要素」8つ）: 地域の曲（フィールドBGM）はここで作る
+# =================================================================
+#  1. 竜の側の曲。曲の性格は全地域で共通にし、地域らしさは楽器1〜2種・旋法・リズムのなまりだけで出す
+#  2. テンポ 132〜150（FIELD_TEMPO_MIN〜MAX。下で確かめて外れたら止める）
+#  3. 最初の段（band 0）からドラムと8分のベースが走る
+#  4. 旋法は短調系だけ（FIELD_MODES。のどかな長調・牧歌的な五音音階は使わない）
+#  5. 曲の顔は2小節のリフ（低音〜中低音・RIFF_CENTER）。主旋律（theme）は出来事のフレーズだけ（melody.eventsOnly）
+#  6. 1〜4kHz を空ける：リフ・対旋律・線は中低音に置き、高い所はハイハットだけ。BGM の出口に bgmEq（2kHz を下げる山）
+#  7. 楽団の段（攻略の進み具合）＋警戒度の層（alert）。首都の区画に入ったら capital.tempoMul 倍で全部の層（js/audio.js）
+#  8. 8小節の A・B を交互に（sections。1回り16小節＝132で29秒・150で26秒）
+FIELD_TEMPO_MIN, FIELD_TEMPO_MAX = 132, 150
+FIELD_MODES = ("aeolian", "dorian", "phrygian", "harmonic")   # どれも短3度を持つ（長3度は持たない）
+FIELD_LOOP_SEC = (16, 30)
+CAPITAL_TEMPO_MUL = 1.05
+BGM_EQ = {"hz": 2000, "q": 0.7, "gainDb": -7}
+
+# リフの楽器：大きさと、リフの高さの真ん中の目安（MIDI。48＝ド3＝約130Hz。中低音に置く）
+RIFF_GAIN = {"brass": 0.10, "horn": 0.11, "pluck": 0.10, "organ": 0.07, "lute": 0.11, "lead": 0.07, "clav": 0.10,
+             "marimba": 0.12, "epiano": 0.11, "accordion": 0.08, "bass": 0.11}
+RIFF_CENTER = {"brass": 50, "horn": 52, "pluck": 55, "organ": 52, "lute": 55, "lead": 52, "clav": 55, "marimba": 55,
+               "epiano": 55, "accordion": 55, "bass": 47}
+FIELD_LEAD_CENTER = {"horn": 62, "brass": 62, "choir": 62, "organ": 64, "flute": 72, "theremin": 69, "lead": 64,
+                     "accordion": 64, "clav": 64, "epiano": 64}
+FIELD_COUNTER_GAIN = {"lute": 0.07, "harp": 0.07, "marimba": 0.08, "pluck": 0.06, "fmbell": 0.05, "clav": 0.06, "epiano": 0.07}
+
+# 刻みの土台（band 0。どの地域も最初から鳴る）。[楽器, step, 強さ, 大きさ, 何小節ごと, 鳴らす小節, 高さを和音に合わせる]
+HAT8 = ["hat", [0, 2, 4, 6, 8, 10, 12, 14], [0.8, 0.45] * 4, 0.045]
+FIELD_BEATS = {
+    "rock":   [["kick", [0, 6, 8], [1, 0.6, 0.9], 0.14], ["snare", [4, 12], [1, 0.95], 0.09], HAT8],
+    "march":  [["kick", [0, 8], [1, 0.85], 0.13], ["snare", [4, 12, 14, 15], [1, 0.9, 0.45, 0.6], 0.09], HAT8],
+    "gallop": [["kick", [0, 3, 8, 11], [1, 0.55, 0.9, 0.55], 0.13], ["snare", [4, 12], [1, 0.95], 0.085], HAT8],
+    "four":   [["kick808", [0, 4, 8, 12], [1, 0.85, 0.95, 0.85], 0.14], ["clap", [4, 12], [1, 1], 0.07],
+               ["ehat", [2, 6, 10, 14], [1, 1, 1, 1], 0.05]],
+    "taiko":  [["taiko", [0, 8, 11], [1, 0.85, 0.6], 0.15], ["kick", [0, 8], [0.7, 0.6], 0.08], ["rim", [4, 12], [1, 0.9], 0.07],
+               ["hat", [0, 2, 4, 6, 8, 10, 12, 14], [0.7, 0.35] * 4, 0.035]],
+    "train":  [["kick", [0, 8, 10], [1, 0.8, 0.5], 0.13], ["brush", [4, 12], [1, 0.9], 0.09],
+               ["shaker", list(range(16)), [1, 0.35, 0.6, 0.35] * 4, 0.06]],
+}
+# 地域のリズムのなまり（band 1 から）
+FIELD_ACCENTS = {
+    "skindrum": [["skindrum", [3, 6, 10, 14], [0.7, 0.9, 0.7, 0.8], 0.09]],
+    "timpani":  [["timpani", [0, 8], [1, 0.75], 0.11, None, None, True]],
+    "taiko":    [["taiko", [0, 10], [1, 0.75], 0.12]],
+    "tomroll":  [["tom", [10, 11, 14], [0.6, 0.7, 0.9], 0.07, None, None, True]],
+    "snareroll": [["snare", [2, 7, 10, 15], [0.35, 0.4, 0.35, 0.45], 0.05]],
+    "rim":      [["rim", [3, 7, 11, 15], [0.7, 0.5, 0.7, 0.6], 0.06]],
+    "shaker":   [["shaker", list(range(16)), [0.8, 0.3, 0.5, 0.3] * 4, 0.05]],
+    "ride":     [["ride", [0, 4, 8, 12], [0.8, 0.6, 0.8, 0.6], 0.035]],
+    "gong":     [["gong", [0], [1], 0.06, 4, 0]],
+    "clap":     [["clap", [7, 15], [0.5, 0.7], 0.05]],
+}
+# 刻みの足し（band 2：16分の刻み）・節目（band 4：8小節の頭のシンバルと、部の終わりのタムのフィル）
+FIELD_PUSH16 = [["hat", [1, 3, 5, 7, 9, 11, 13, 15], [0.5, 0.35] * 4, 0.03]]
+FIELD_FULL = [["crash", [0], [1], 0.07, 8, 0], ["tom", [8, 10, 12, 13, 14, 15], [0.6, 0.6, 0.7, 0.75, 0.85, 1], 0.08, 8, 7, True]]
+# 警戒度の層（alert＝その警戒度から鳴る）：1＝蹴りの食い込み、2＝2小節ごとのタムの連打、3＝低い金管の刻み
+FIELD_ALERT_DRUMS = {1: [["kick", [3, 11, 14], [0.55, 0.55, 0.7], 0.1]],
+                     2: [["tom", [12, 13, 14, 15], [0.6, 0.7, 0.8, 1], 0.08, 2, 1, True]]}
+FIELD_ALERT_STAB = {"inst": "brass", "gain": 0.07, "notes": [[0, 12, 3, 1], [6, 12, 2, 0.6], [10, 12, 3, 0.9]]}
+
+# 8分で走るベース（band 0）。[step, 根音からの半音, 長さ, 強さ]
+FIELD_BASS = {
+    "drive":  [[s, 12 if s in (6, 14) else 0, 2, 1 if s % 4 == 0 else 0.8] for s in range(0, 16, 2)],
+    "octave": [[s, 12 if (s // 2) % 2 else 0, 2, 1 if s % 4 == 0 else 0.85] for s in range(0, 16, 2)],
+    "fifth":  [[0, 0, 2, 1], [2, 0, 2, 0.8], [4, 7, 2, 0.9], [6, 0, 2, 0.8], [8, 0, 2, 1], [10, 0, 2, 0.8], [12, 7, 2, 0.9], [14, 10, 2, 0.8]],
+    "gallop": [[0, 0, 2, 1], [2, 0, 1, 0.7], [3, 0, 1, 0.7], [4, 0, 2, 0.9], [6, 0, 1, 0.7], [7, 0, 1, 0.7], [8, 0, 2, 1],
+               [10, 0, 1, 0.7], [11, 0, 1, 0.7], [12, 0, 2, 0.9], [14, 7, 2, 0.8]],
+    "pump":   [[s, 0, 2, 1 if s % 4 == 2 else 0.7] for s in range(0, 16, 2)],
+}
+# 対旋律（band 3）：和音の音を中低音（和音の音の1オクターブ下）で
+FIELD_COUNTER = {"up8": [[0, 0], [2, 1], [4, 2], [6, 3], [8, 2], [10, 1], [12, 0], [14, 1]],
+                 "roll": [[0, 0], [3, 1], [6, 2], [8, 3], [11, 2], [14, 1]],
+                 "sparse": [[0, 0], [6, 2], [8, 1], [14, 3]]}
+
+# 主旋律（出来事のときだけ）の形。和音の根音から数えた旋法の度数（0・2・4＝和音の音、7＝根音の1オクターブ上）。
+# （A の形, B の形, 部の終わり）の2小節ずつ。部の1〜6小節は A／B の形を和音ごとに置き、7〜8小節は終わりの形
+MELODY_CELLS = {
+    "fanfare": ("0:2 0:2 4:4 4:2 2:2 4:4 | 7:8 4:4 2:4", "4:4 7:4 4:4 6:2 4:2 | 2:6 4:2 0:8", "4:4 2:4 4:2 2:2 1:4 | 0:16"),
+    "march":   ("0:4 2:2 4:2 7:4 4:4 | 4:4 6:4 7:8", "7:6 6:2 4:4 2:4 | 4:12 r:4", "2:4 4:4 2:8 | 0:12 r:4"),
+    "chant":   ("0:6 1:2 0:8 | 2:6 1:2 0:8", "4:6 3:2 2:8 | 2:4 1:4 0:8", "2:8 4:8 | 0:16"),
+    "surge":   ("0:2 2:2 4:2 7:10 | 6:2 7:2 6:2 4:10", "4:2 7:2 9:2 7:10 | 4:4 2:4 0:8", "7:4 4:4 2:8 | 0:16"),
+    "call":    ("0:4 4:4 r:2 4:2 7:4 | 4:8 r:8", "7:4 4:4 r:2 4:2 2:4 | 0:8 r:8", "4:4 2:4 0:8 | 0:16"),
+}
+
+#  地域の曲の書き方：
+#   mode（FIELD_MODES）・tonic（主音の MIDI）・tempo・beat（刻みの土台）・accent（地域のリズムのなまり）・bass（8分のベース）
+#   riff＝2小節のリフ（"度数:長さ"。度数はその2小節の和音の根音から数えた旋法の度数、負は下、r は休み）と楽器 riffInst、
+#   riff2（band 2 でリフを重ねる楽器）・riff2Octave、counter（band 3 の対旋律の楽器）・counterPat、lead（出来事の主旋律の楽器）、
+#   cells（MELODY_CELLS の名前）、A・B＝2小節ずつの和音の度数4つ（和音は旋法の音で三和音にする。減三和音・増三和音の度数は使わない）
+FIELD = {
+    "continent": dict(mood="平原を進む竜の行軍（ドリア）。金管のリフ、味付けは皮の太鼓とリュート", mode="dorian", tonic=50, tempo=140,
+        beat="rock", accent="skindrum", bass="drive", riffInst="brass", riff2="horn", counter="lute", counterPat="up8", lead="horn", cells="fanfare",
+        riff="0:2 0:1 0:1 r:2 0:2 2:2 3:2 2:2 0:2 | -1:2 -1:1 -1:1 r:2 -1:2 0:4 4:2 3:2", A="0 0 6 3", B="2 6 3 4"),
+    "riverline": dict(mood="大河を下る速い流れ（エオリア）。はじく音のリフが転がり、味付けはタムと竪琴", mode="aeolian", tonic=57, tempo=136,
+        beat="gallop", accent="tomroll", bass="gallop", riffInst="pluck", riff2="lute", counter="harp", counterPat="roll", lead="choir", cells="surge",
+        riff="0:3 0:1 4:2 0:2 3:3 3:1 2:2 0:2 | 0:3 0:1 4:2 0:2 5:4 4:2 2:2", A="0 0 5 6", B="3 3 5 4"),
+    "citadel": dict(mood="城門を打ち破る行進（和声的短音階）。オルガンのリフ、味付けはティンパニ", mode="harmonic", tonic=48, tempo=138,
+        beat="march", accent="timpani", bass="octave", riffInst="organ", riff2="brass", counter="harp", counterPat="up8", lead="organ", cells="march",
+        riff="0:2 0:2 -1:2 0:2 2:4 1:2 -1:2 | 0:2 0:2 -1:2 0:2 4:4 2:2 1:2", A="0 0 5 4", B="3 3 5 4"),
+    "frontline": dict(mood="長城へ押し寄せる軍勢（エオリア）。金管のリフ、味付けは小太鼓の装飾", mode="aeolian", tonic=50, tempo=144,
+        beat="march", accent="snareroll", bass="drive", riffInst="brass", riff2="horn", counter="pluck", counterPat="up8", lead="horn", cells="march",
+        riff="0:1 0:1 0:2 3:2 0:2 4:2 0:2 5:2 4:2 | 0:1 0:1 0:2 3:2 0:2 2:4 -1:4", A="0 0 6 6", B="5 5 3 4"),
+    "sanctuary": dict(mood="祠を踏み越える祭りの勢い（フリギアを都節の音で）。リュートのリフ、味付けは和太鼓と拍子木", mode="phrygian", tonic=52, tempo=136,
+        beat="taiko", accent="rim", bass="fifth", riffInst="lute", riff2="pluck", counter="harp", counterPat="sparse", lead="flute", cells="chant",
+        riff="0:2 0:2 1:2 0:2 r:2 3:2 4:4 | 5:2 4:2 3:2 1:2 0:4 -3:4", A="0 0 1 0", B="5 5 6 1"),
+    "asteroids": dict(mood="岩塊を渡る冷たい疾走（エオリア）。シンセのリフと4つ打ち、味付けはFMの鐘とテルミン", mode="aeolian", tonic=47, tempo=140,
+        beat="four", accent="tomroll", bass="pump", bassInst="subbass", riffInst="lead", riff2="pluck", counter="fmbell", counterPat="roll", lead="theremin", cells="surge",
+        riff="0:3 0:3 4:2 0:3 0:3 6:2 | 0:3 0:3 4:2 0:2 2:2 3:2 2:2", A="0 0 5 5", B="3 3 6 4", muffleHz=7000),
+    "railway": dict(mood="軌道を走る機械の追走（ドリア）。クラビネットのリフ、味付けはブラシとシェイカーの16分", mode="dorian", tonic=55, tempo=148,
+        beat="train", accent="rim", bass="drive", riffInst="clav", riff2="brass", counter="marimba", counterPat="up8", lead="brass", cells="call",
+        riff="0:2 2:2 0:2 2:2 3:2 2:2 0:2 -1:2 | 0:2 2:2 0:2 2:2 4:2 5:2 4:2 2:2", A="0 0 3 3", B="6 6 4 4"),
+    "forest": dict(mood="樹海を揺らして進む群れ（ドリア）。低いマリンバのリフ、味付けは皮の太鼓", mode="dorian", tonic=52, tempo=136,
+        beat="rock", accent="skindrum", bass="fifth", bassInst="upright", riffInst="marimba", riff2="horn", counter="lute", counterPat="roll", lead="choir", cells="chant",
+        riff="0:2 r:1 0:1 2:2 r:1 3:1 4:2 3:2 2:2 0:2 | -2:2 r:1 -2:1 -1:2 r:1 0:1 2:4 0:4", A="0 0 6 6", B="3 3 4 0"),
+    "metro": dict(mood="夜の大都会を焼き払う疾走（エオリア）。シンセのリフとサブベース、4つ打ち", mode="aeolian", tonic=53, tempo=150,
+        beat="four", accent="clap", bass="pump", bassInst="subbass", riffInst="lead", riff2="pluck", counter="epiano", counterPat="roll", lead="lead", cells="surge",
+        riff="0:1 0:1 r:2 0:1 0:1 r:2 7:2 0:2 6:2 4:2 | 0:1 0:1 r:2 0:1 0:1 r:2 3:2 4:2 2:2 1:2", A="0 0 5 6", B="3 3 5 4", muffleHz=9000),
+    "plateau": dict(mood="光線の塔をかいくぐる突進（ドリア）。金管のリフ、味付けはFMの鐘とタム", mode="dorian", tonic=57, tempo=142,
+        beat="gallop", accent="tomroll", bass="gallop", riffInst="brass", riff2="lead", counter="fmbell", counterPat="up8", lead="brass", cells="call",
+        riff="0:4 4:2 0:2 5:4 4:2 3:2 | 0:4 4:2 0:2 7:2 6:2 5:2 4:2", A="0 0 3 6", B="2 2 4 4"),
+    "heroland": dict(mood="英雄の国へ挑む勇ましい進軍（エオリア）。角笛のリフ、味付けはティンパニ", mode="aeolian", tonic=50, tempo=140,
+        beat="march", accent="timpani", bass="octave", riffInst="horn", riff2="brass", counter="harp", counterPat="up8", lead="horn", cells="fanfare",
+        riff="0:2 0:1 0:1 4:4 0:2 0:1 0:1 5:4 | 0:2 0:1 0:1 6:2 5:2 4:2 2:2 3:4", A="0 5 2 6", B="3 5 6 6"),
+    "wasteland": dict(mood="巨岩を砕く重い前進（フリギア）。低いベースのリフと和太鼓、味付けは銅鑼", mode="phrygian", tonic=48, tempo=134,
+        beat="taiko", accent="gong", bass="drive", riffInst="bass", riff2="brass", counter="marimba", counterPat="sparse", lead="choir", cells="chant",
+        riff="0:4 1:2 0:2 r:2 0:2 -2:4 | 0:4 1:2 3:2 r:2 1:2 0:4", A="0 0 1 0", B="5 5 6 1"),
+    "skyland": dict(mood="雲海を翔ける群れ（ドリア）。オルガンの回るリフ、味付けはライドシンバルと竪琴", mode="dorian", tonic=53, tempo=138,
+        beat="rock", accent="ride", bass="octave", riffInst="organ", riff2="horn", counter="harp", counterPat="roll", lead="choir", cells="surge",
+        riff="0:2 4:2 7:2 4:2 0:2 4:2 8:2 4:2 | 0:2 4:2 7:2 4:2 9:2 8:2 7:2 4:2", A="0 0 6 3", B="2 2 6 4"),
+    "serpent": dict(mood="蛇神の密林へ絡みつく進軍（フリギア）。リュートのリフ、味付けは皮の太鼓と笛", mode="phrygian", tonic=52, tempo=140,
+        beat="rock", accent="skindrum", bass="fifth", riffInst="lute", riff2="pluck", counter="marimba", counterPat="roll", lead="flute", cells="chant",
+        riff="0:2 1:2 0:2 -1:2 0:4 r:2 1:2 | 2:2 1:2 0:2 -1:2 -2:4 -1:4", A="0 0 1 1", B="6 6 5 1"),
+    "swordway": dict(mood="剣の道を斬り進む（フリギアを都節の音で）。低い金管のリフ、味付けは和太鼓と拍子木と笛", mode="phrygian", tonic=45, tempo=146,
+        beat="taiko", accent="rim", bass="drive", riffInst="brass", riff2="lute", counter="pluck", counterPat="sparse", lead="flute", cells="call",
+        riff="0:2 0:2 r:2 1:2 0:2 r:2 -2:4 | 0:2 0:2 r:2 3:2 4:2 3:2 1:4", A="0 0 1 0", B="5 5 1 0"),
+    "mushroom": dict(mood="増え続けるキノコを踏み荒らす（ドリア）。跳ねるエレピのリフ、味付けはタム", mode="dorian", tonic=47, tempo=138,
+        beat="gallop", accent="tomroll", bass="fifth", bassInst="upright", riffInst="epiano", riff2="clav", counter="marimba", counterPat="roll", lead="lead", cells="call",
+        riff="0:3 2:1 r:2 0:2 4:3 3:1 r:2 2:2 | 0:3 2:1 r:2 0:2 5:3 4:1 3:2 2:2", A="0 0 3 3", B="6 6 1 4"),
+    "bombland": dict(mood="火薬の国を吹き飛ばす速い行進（和声的短音階）。アコーディオンのリフ、味付けは小太鼓の装飾", mode="harmonic", tonic=50, tempo=146,
+        beat="march", accent="snareroll", bass="octave", riffInst="accordion", riff2="brass", counter="marimba", counterPat="up8", lead="accordion", cells="march",
+        riff="0:2 4:2 -1:2 4:2 0:2 4:2 1:2 4:2 | 2:2 4:2 1:2 4:2 0:2 -1:2 0:4", A="0 0 4 4", B="3 3 0 4"),
+    "flowergarden": dict(mood="竜食い花の罠を薙ぎ払う（和声的短音階）。はじく音のリフ、味付けはシェイカーと竪琴", mode="harmonic", tonic=45, tempo=134,
+        beat="rock", accent="shaker", bass="drive", riffInst="pluck", riff2="organ", counter="harp", counterPat="roll", lead="choir", cells="fanfare",
+        riff="0:4 2:2 4:2 5:4 4:2 2:2 | 0:4 2:2 4:2 6:4 5:2 4:2", A="0 0 3 4", B="5 5 3 4"),
+    "beach": dict(mood="浜を打つ波のように寄せる群れ（ドリア）。低いマリンバのリフ、味付けは拍子木とFMの鐘", mode="dorian", tonic=54, tempo=140,
+        beat="gallop", accent="rim", bass="gallop", bassInst="upright", riffInst="marimba", riff2="pluck", counter="fmbell", counterPat="sparse", lead="brass", cells="surge",
+        riff="0:3 0:3 2:2 r:2 3:2 2:2 0:2 | -1:3 -1:3 0:2 r:2 2:2 4:4", A="0 0 6 6", B="3 3 4 4"),
+    "beacon": dict(mood="烽火を消して丘を越える進軍（エオリア）。金管のリフ、味付けは皮の太鼓と角笛", mode="aeolian", tonic=49, tempo=142,
+        beat="march", accent="skindrum", bass="drive", riffInst="brass", riff2="horn", counter="lute", counterPat="up8", lead="horn", cells="call",
+        riff="0:2 0:2 7:2 0:2 6:2 0:2 4:2 5:2 | 0:2 0:2 7:2 0:2 3:2 4:2 2:4", A="0 0 6 5", B="2 2 6 6"),
 }
 
 WARN = []
@@ -400,6 +416,140 @@ def build_song(song_id, s):
     return song
 
 
+# 地域の正式な名前（js/strings.js の STRINGS.shapeNames と同じ）
+FIELD_NAMES = {"continent": "大陸", "riverline": "大河の線状都市", "citadel": "同心円の城塞都市", "frontline": "長城の防衛線",
+               "sanctuary": "四方の祠の結界", "asteroids": "漂う岩塊の小惑星帯", "railway": "無人列車の走る軌道", "forest": "森に覆われた大樹海",
+               "metro": "車列の流れる大都会", "plateau": "光線の塔が立つ高原", "heroland": "英雄が守る王国", "wasteland": "巨岩を拝む荒地",
+               "skyland": "雲海に浮かぶ浮き城の空", "serpent": "蛇神を祀る密林の国", "swordway": "剣の道の国", "mushroom": "増えるキノコの里",
+               "bombland": "爆弾玉の国", "flowergarden": "竜食い花の園", "beach": "宿借りの浜", "beacon": "烽火の連なる丘陵"}
+MODE_NAMES = {"aeolian": "エオリア", "dorian": "ドリア", "phrygian": "フリギア", "harmonic": "和声的短音階"}
+
+
+def parse_bars(song_id, what, spec, bars_expected):
+    """ "度数:長さ ..." を | で区切った小節に。返すのは小節ごとの [step, (度数, 半音のずらし) か None, 長さ] """
+    bars = [b.strip() for b in spec.split("|")]
+    if len(bars) != bars_expected:
+        raise SystemExit(f"{song_id}.{what}: {bars_expected}小節（{len(bars)}）")
+    out = []
+    for bi, b in enumerate(bars):
+        notes, st = [], 0
+        for tok in b.split():
+            dt, ln = tok.split(":")
+            ln = int(ln)
+            notes.append([st, None if dt == "r" else parse_deg(dt), ln])
+            st += ln
+        if st != STEPS:
+            raise SystemExit(f"{song_id}.{what} 小節{bi + 1}: 長さの合計 {st}（16 にする）")
+        out.append(notes)
+    return out
+
+
+def triad_quality(mode, d):
+    """旋法の音で作る三和音の性質（m か M）。減三和音・増三和音の度数は使わない決まりなので止める"""
+    third = deg_semi(mode, d + 2) - deg_semi(mode, d)
+    fifth = deg_semi(mode, d + 4) - deg_semi(mode, d)
+    if fifth != 7:
+        raise SystemExit(f"{mode} の度数 {d} は減・増三和音（使わない）")
+    return "m" if third == 3 else "M"
+
+
+def center_shift(notes_by_bar, center):
+    allm = [n[1] for bar in notes_by_bar for n in bar]
+    return 12 * round((center - sum(allm) / len(allm)) / 12)
+
+
+def build_field_song(song_id, s):
+    mode, tonic = s["mode"], s["tonic"]
+    if mode not in FIELD_MODES:
+        raise SystemExit(f"{song_id}: 旋法 {mode} は短調系でない")
+    if not FIELD_TEMPO_MIN <= s["tempo"] <= FIELD_TEMPO_MAX:
+        raise SystemExit(f"{song_id}: テンポ {s['tempo']} が {FIELD_TEMPO_MIN}〜{FIELD_TEMPO_MAX} の外")
+    loop = 16 * 4 * 60 / s["tempo"]
+    if not FIELD_LOOP_SEC[0] <= loop <= FIELD_LOOP_SEC[1]:
+        raise SystemExit(f"{song_id}: 1回り {loop:.1f}秒")
+    riff = parse_bars(song_id, "riff", s["riff"], 2)
+    cells = [parse_bars(song_id, f"cells.{k}", c, 2) for k, c in enumerate(MELODY_CELLS[s["cells"]])]
+    song = {"name": FIELD_NAMES[song_id], "_about": s["mood"], "tempo": s["tempo"], "key": tonic, "keyScale": MODES[mode],
+            "mode": mode, "phraseBars": 8, "sections": ["A", "B"], "melody": {"eventsOnly": True}}
+    if s.get("muffleHz"):
+        song["muffleHz"] = s["muffleHz"]
+    for sec in ("A", "B"):
+        degs = [int(x) for x in s[sec].split()]
+        if len(degs) != 4:
+            raise SystemExit(f"{song_id}.{sec}: 和音は2小節ずつ4つ")
+        chords, riff_bars, theme = [], [], []
+        for pi, d in enumerate(degs):
+            ch = build_chord(mode, tonic, f"{d}{triad_quality(mode, d)}")
+            # リフは和音の根音から旋法の音でなぞる（上の度数は下へ回して、高さが跳ねないように）
+            base = d if d <= 3 else d - 7
+            cell = cells[2] if pi == 3 else cells[0 if sec == "A" else 1]
+            for half in range(2):
+                chords.append(dict(ch))
+                riff_bars.append([[st, tonic + deg_semi(mode, base + dg[0], dg[1]), ln] for st, dg, ln in riff[half] if dg is not None])
+                bar = []
+                for st, dg, ln in cell[half]:
+                    if dg is None:
+                        continue
+                    midi = tonic + deg_semi(mode, d + dg[0], dg[1])
+                    if st in (0, 8) and ln > 2 and (midi % 12) not in ch["_pcs"]:
+                        WARN.append(f"{song_id}.{sec} 小節{pi * 2 + half + 1} step{st}: 主旋律 {midi} が和音 {ch['name']} の音でない")
+                    bar.append([st, midi, ln])
+                theme.append(bar)
+        rs = center_shift(riff_bars, RIFF_CENTER[s["riffInst"]])
+        for bar in riff_bars:
+            for n in bar:
+                n[1] += rs
+        ts = center_shift(theme, FIELD_LEAD_CENTER[s["lead"]])
+        for bar in theme:
+            for n in bar:
+                n[1] += ts
+        for c in chords:
+            c.pop("_pcs", None)
+        song[sec] = {"lead": s["lead"], "gain": LEAD_GAIN[s["lead"]], "chords": chords, "theme": theme, "riff": riff_bars}
+    first = [n[1] for bar in song["B"]["theme"] for n in bar][:3]
+    shift = 12 * round((62 - first[0]) / 12)
+    song["motif"] = [m + shift for m in first]
+    tracks = []
+    # band 0：刻みの土台・8分のベース・曲の顔のリフ（最初から鳴る＝静かな始まりにしない）
+    tracks += drum_tracks(FIELD_BEATS[s["beat"]], 0, "")
+    bi = s.get("bassInst", "bass")
+    tracks.append({"name": "bass", "inst": bi, "type": "bass", "gain": BASS_GAIN[bi], "notes": FIELD_BASS[s["bass"]], "band": 0})
+    tracks.append({"name": "riff", "inst": s["riffInst"], "type": "part", "part": "riff", "gain": RIFF_GAIN[s["riffInst"]], "band": 0})
+    tracks.append({"name": "theme", "type": "theme", "band": 0})
+    # band 1：地域のリズムのなまりと、和音をたどる低い線
+    tracks += drum_tracks(FIELD_ACCENTS[s["accent"]], 1, "accent_")
+    tracks.append({"name": "line", "inst": "warm", "type": "line", "gain": LINE_GAIN, "notes": LINE["walk"], "band": 1})
+    # band 2：16分の刻みと、リフの重ね（1オクターブ上・中音域の下のほう）
+    tracks += drum_tracks(FIELD_PUSH16, 2, "push_")
+    r2 = s["riff2"]
+    r2gain = RIFF_GAIN.get(r2, 0.08) * 0.55
+    r2oct = 12 if RIFF_CENTER.get(r2, 52) - RIFF_CENTER[s["riffInst"]] > 0 or r2 in ("lute", "pluck") else 0
+    tracks.append({"name": "riff2", "inst": r2, "type": "part", "part": "riff", "gain": round(r2gain, 3), "octave": r2oct, "band": 2})
+    # band 3：対旋律（和音の音を中低音で）
+    ci = s["counter"]
+    tracks.append({"name": "counter", "inst": ci, "type": "arp", "gain": FIELD_COUNTER_GAIN[ci], "notes": FIELD_COUNTER[s["counterPat"]],
+                   "band": 3, "octave": -12})
+    # band 4：主旋律の重ね（出来事のときだけ鳴る）と節目
+    tracks.append({"name": "double", "type": "theme", "inst": "horn" if s["lead"] != "horn" else "brass",
+                   "gain": 0.07, "octave": -12, "band": 4})
+    tracks += drum_tracks(FIELD_FULL, 4, "full_")
+    # 警戒度の層
+    for lv, rows in FIELD_ALERT_DRUMS.items():
+        for t in drum_tracks(rows, 0, f"alert{lv}_"):
+            t["alert"] = lv
+            tracks.append(t)
+    tracks.append({"name": "alert3_stab", "inst": FIELD_ALERT_STAB["inst"], "type": "bass", "gain": FIELD_ALERT_STAB["gain"],
+                   "notes": FIELD_ALERT_STAB["notes"], "band": 0, "alert": 3})
+    # 壊している間のパート（DT-624 手直し10 のまま：はじくウッドベースの8分と太鼓）
+    tracks.append({"name": "drive", "inst": "upright", "type": "bass", "gain": 0.1, "octave": 12,
+                   "notes": [[st, semi, 1] for st, semi, _ in DRIVE], "destroy": True})
+    dd = "taiko" if s["beat"] != "four" else "tom"
+    tracks.append({"name": "driveDrum", "inst": dd, "type": "drum", "gain": 0.12 if dd == "taiko" else 0.09,
+                   "steps": [0, 4, 8, 10, 12], "accents": [1, 0.7, 0.9, 0.6, 0.8], "destroy": True})
+    song["tracks"] = tracks
+    return song
+
+
 # DT-624 手直し11（11/28 Shooter「建物が壊れる音が雑音ノイズみたいで気持ち良く無い。建物の大きさや種類ごとに差をつけつつ」）:
 # 壊れる音を材質（木・石・金属）× 大きさ（小・大）の6つのかけら（tools/gen_dt_samples.mjs の smash）に。
 # 材質は STAGE_CONFIGS の時代の順（石器＝木の小屋、古代〜近世＝石、産業〜＝金属）。城壁は石。首都の区画の建物は capital
@@ -423,13 +573,21 @@ def main():
     for name in SMASH:
         keep["instruments"][name] = {"file": f"{name}.wav", "base": 60}
     songs = {sid: build_song(sid, s) for sid, s in SONGS.items()}
+    songs.update({sid: build_field_song(sid, s) for sid, s in FIELD.items()})
     out = {
         "_about": ("Dragon Tide の曲と効果音の譜面（DT-624）。ゲームの小さなトラッカーが読む。音の高さは MIDI の番号（60＝ド4）。"
                    "step は16分音符の番号（1小節＝16）。songs は tools/gen_dt_music.py で書き出す（曲を作り直すときはそちらを直す）"),
         "stepsPerBar": STEPS,
         "_songs": ("DT-624 手直し8（11/27）：1地域1曲（キーは STAGE_SHAPES の id。タイトル画面は title）。曲ごとに tempo・key・keyScale、"
                    "civ（文明の主題）と dragon（竜の主題）のそれぞれに lead（主題の楽器）・chords（8小節）・theme（8小節。[step, 高さ, 長さ]）、"
-                   "tracks（伴奏。band＝鳴らし始める楽団の段、side＝その側のフレーズだけ、destroy＝壊している間だけ。type は chord・arp・bass・drum・theme）"),
+                   "tracks（伴奏。band＝鳴らし始める楽団の段、side＝その側のフレーズだけ、destroy＝壊している間だけ。type は chord・arp・bass・drum・theme）。"
+                   "DT-766（12/17）：地域の曲は「フィールドBGMの共通要素」で作り直した。civ・dragon の代わりに sections（A・B。8小節ずつ交互）を持ち、"
+                   "A・B それぞれに chords・theme（出来事のときだけの主旋律）・riff（曲の顔の2小節のリフを8小節に展開したもの）。mode＝旋法の名前（短調系だけ）、"
+                   "テンポは 132〜150。tracks の type part＝その部の譜面（part の名前）を毎フレーズ弾く、alert＝その警戒度から鳴る層"),
+        "capital": {"tempoMul": CAPITAL_TEMPO_MUL},
+        "_capital": "DT-766：首都の区画に入ったら（首都か首都の区画の建物に傷が付いたら）、次のフレーズからテンポを tempoMul 倍にして全部の層を鳴らす",
+        "bgmEq": BGM_EQ,
+        "_bgmEq": "DT-766：BGM だけにかける山の形のイコライザ（hz を中心に gainDb 下げる。q が小さいほど広い）。1〜4kHz（建物が壊れる音・卵の音の帯域）を曲で埋めないため",
         "songs": songs,
         "phraseBars": 4,
         "_band": ("楽団の段（0〜4）。攻略の進み具合（壊した街の割合）が thresholds を越えるごとに1段上がり、その段までの tracks が鳴る"
@@ -452,11 +610,15 @@ def main():
     out["_sfx"] = ("効果音。要所の単発（陥落・警戒度・レベルアップのチャイム・卵・線を引く音と薙ぎの和音）は次の16分音符の格子に寄せ、高さはその時の和音から選ぶ。"
                    "建物の崩壊（collapse）は曲に組み込まず、壊れる音をすぐ鳴らす。DT-624 手直し11（11/28）：材質（materialByStage＝時代ごと・城壁は wallMaterial）と"
                    "大きさ（size＝建物の大きさごとの [s か l, 高さのずらし]、gain）で smash_<材質>_<s|l> を選ぶ。jitter を順に回して同じ音の繰り返しを崩す（ゲームの乱数は使わない）。"
-                   "minGapSec は小（s）と大（l）で別に数える（小屋が続いても大きい建物の音が消えないように）")
+                   "minGapSec は小（s）と大（l）で別に数える（小屋が続いても大きい建物の音が消えないように）。"
+                   "DT-624 手直し12（12/17）：smash_* は楽器のような響きをやめ、短い雑音の粒で作るふつうの破壊音にした")
     json.dump(out, open(MUSIC, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"songs {len(songs)} → {MUSIC}")
     for w in WARN:
         print("注意:", w)
+    for sid, sg in songs.items():
+        if "sections" in sg:
+            print(f"  {sid:13s} {sg['name']:12s} テンポ {sg['tempo']}  {MODE_NAMES[sg['mode']]}  1回り {16 * 4 * 60 / sg['tempo']:.1f}秒")
     return 0
 
 

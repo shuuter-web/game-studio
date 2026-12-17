@@ -266,7 +266,32 @@ function checkScriptVersionQuery({ units }, fail) {
   }
 }
 
-const PAGE_CHECKS = [checkDuplicateTopLevel, checkScriptVersionQuery];
+/**
+ * 案帳 DT-766: Dragon Tide の地域の曲（music.json の songs のうち sections を持つもの＝フィールドBGM）が
+ * 「フィールドBGMの共通要素」（12/17 Shooter 了承）の数値の決まりを守っているか。
+ * テンポ 132〜150・旋法は短調系（短3度を持ち長3度を持たない）・最初の段（band 0）からドラムとベースが鳴る。
+ * 曲は tools/gen_dt_music.py で書き出すが、music.json を手で直したときにも外れないように、ここでも見る。
+ */
+const FIELD_BGM_TEMPO = [132, 150];
+const FIELD_BGM_MODES = new Set(["aeolian", "dorian", "phrygian", "harmonic"]);
+function checkFieldBgm({ units }, fail) {
+  const musicFile = path.join(units[0].dir, "assets", "audio", "music.json");
+  if (!fs.existsSync(musicFile)) return;
+  let music;
+  try { music = JSON.parse(fs.readFileSync(musicFile, "utf8")); } catch (err) { fail(`music.json を読めない: ${err.message}`); return; }
+  for (const [id, song] of Object.entries(music.songs || {})) {
+    if (!song.sections) continue;
+    const where = `music.json の曲 ${id}`;
+    if (!(song.tempo >= FIELD_BGM_TEMPO[0] && song.tempo <= FIELD_BGM_TEMPO[1])) fail(`${where}: テンポ ${song.tempo} が ${FIELD_BGM_TEMPO.join("〜")} の外`);
+    const scale = song.keyScale || [];
+    if (!FIELD_BGM_MODES.has(song.mode) || !scale.includes(3) || scale.includes(4)) fail(`${where}: 旋法 ${song.mode}（${scale.join(",")}）が短調系でない`);
+    const first = (song.tracks || []).filter((t) => !t.band && !t.alert && !t.destroy);
+    if (!first.some((t) => t.type === "drum") || !first.some((t) => t.type === "bass")) fail(`${where}: 最初の段（band 0）にドラムかベースが無い`);
+    for (const sec of song.sections) if (!song[sec] || !song[sec].riff) fail(`${where}: 部 ${sec} のリフが無い`);
+  }
+}
+
+const PAGE_CHECKS = [checkDuplicateTopLevel, checkScriptVersionQuery, checkFieldBgm];
 
 // -----------------------------------------------------------------
 // 実行

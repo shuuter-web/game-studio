@@ -24,6 +24,12 @@
 //   下の音から省く。陥落・警戒度の鐘のときは他を一瞬下げる。大事な音は中音域に置く。
 // ・決定性：鳴らす高さ・時刻は譜面と時計だけで決め、ゲームの乱数に触らない（残響の響きだけ fxRandom）。
 //   音は人が画面に触れたとき（isTrusted）に初めて作り、かけらもそこで読む。合成の入力で回すヘッドレス再生では作られない＝鳴らない。
+// 案帳 DT-766（12/17 Shooter 了承の「フィールドBGMの共通要素」8つ）: 地域の曲を作り直した（tools/gen_dt_music.py → music.json）。
+//   ・竜の側の曲：テンポ 132〜150・短調系・最初の段からドラムと8分のベース・曲の顔は2小節の低い〜中低音のリフ
+//   ・8小節の A・B（music.json の sections）を交互に弾く（文明と竜の綱引きはタイトルの曲だけに残した）。主旋律は出来事のときだけ（melody.eventsOnly）
+//   ・楽団の段（攻略の進み具合）に加えて、警戒度で層が増える（tracks の alert＝その警戒度から鳴る）
+//   ・首都の区画に入ったら（首都か首都の区画の建物に傷が付いたら）、次のフレーズからテンポを capital.tempoMul 倍にして全部の層
+//   ・曲は 1〜4kHz（壊れる音・卵の音の帯域）を空ける：BGM だけにその帯域を下げる山の形のイコライザ（bgmEq）をかける
 // v3.256.0（案帳 DT-624 手直し11・11/28）: 建物が壊れる音を、雑音の crumble から木・石・金属の響きの smash_*（材質×大きさ）に（tools/gen_dt_samples.mjs）
 // v3.248.0（案帳 DT-624 手直し10・11/27）: 壊している間の刻みを、ビブラートの弦の8分からはじくウッドベースに（tools/gen_dt_music.py）
 // v3.246.0（案帳 DT-624 手直し9・11/27 Shooter「常に鳴ってる歪んだシンセ音」「主旋律を常に鳴らしてほしいわけでは無い」）: 和音を伸ばす床（pad）をやめ、
@@ -55,6 +61,7 @@ const SOUND_LOOKAHEAD       = 0.12;   // 何秒先まで予約するか
 const SOUND_GRID_SAFETY     = 0.012;  // 格子に寄せるとき、これより近い格子は間に合わないので次へ
 const SOUND_MENU_LEVEL      = 0.45;   // メニュー・カード選びの間の BGM の大きさ（プレイ中＝1）
 const SOUND_LEVEL_SMOOTH    = 0.6;    // 場面で BGM の大きさを変えるときの追いつき（秒）
+const SOUND_MELODY_STAGE_OPEN = 99;   // ステージの頭の印（主題を弾かなかったフレーズの数をこの値にしておくと、頭のフレーズで主題を弾く）
 const SOUND_PAN_WIDTH       = 0.75;   // 画面の端の音をどこまで左右に振るか（1＝片側だけ）
 
 let soundCtx = null;
@@ -87,6 +94,8 @@ const soundRun = {              // 続けて鳴らす効果音の今の位置（
   phraseMelody: true, melodyRest: 99, decidedForced: false,
   // 壊している間のパート：崩れた建物の数（destroyHits）を窓でならした量（destroyRate）と、パートの大きさ（destroyLevel 0〜1）
   destroyHits: 0, destroyRate: 0, destroyLevel: 0,
+  // DT-766: sectionCount＝A・B を弾いた数（交互にする）、phraseAlert＝そのフレーズの警戒度、capital＝首都の区画に入った（ステージの間ずっと）、tempoMul＝テンポの倍率
+  sectionCount: 0, phraseAlert: 0, capital: false, tempoMul: 1,
 };
 
 function soundOptions() { return (profile && profile.options) || {}; }
@@ -114,9 +123,21 @@ function soundApplySong(id) {
     soundNodes.echoDelay.delayTime.value = soundStepSec() * SOUND_ECHO_STEPS;
     // 16ビット機のこもり（SOUND_MUFFLE_HZ）は曲ごとに muffleHz で開けられる（大都会・小惑星帯の電子の音を明るく）
     soundNodes.muffle.frequency.setTargetAtTime(soundMusic.muffleHz || SOUND_MUFFLE_HZ, soundCtx.currentTime, 0.05);
+    soundApplyBgmEq();
   }
   soundSongStart = 0;   // 次の予約で曲の頭から
   soundRun.phraseIdx = -1; soundRun.phraseSide = "civ"; soundRun.sideCount = { civ: 0, dragon: 0 }; soundRun.shareAcc = 0;
+  soundRun.sectionCount = 0; soundRun.tempoMul = 1;
+}
+/** DT-766: BGM だけにかける山の形のイコライザ（music.json の bgmEq。曲の側で 1〜4kHz を下げ、壊れる音・卵の音の帯域を空ける） */
+function soundApplyBgmEq() {
+  const eq = soundMusic && soundMusic.bgmEq;
+  const node = soundNodes && soundNodes.bgmEq;
+  if (!node) return;
+  const t = soundCtx.currentTime;
+  node.frequency.setTargetAtTime(eq ? eq.hz : 1000, t, 0.05);
+  node.Q.setTargetAtTime(eq ? eq.q : 1, t, 0.05);
+  node.gain.setTargetAtTime(eq ? eq.gainDb : 0, t, 0.05);
 }
 function soundSetOption(key, value) {
   if (!profile.options) profile.options = {};
@@ -172,8 +193,9 @@ function soundInit() {
   // BGM：音量 → 場面の大きさ（プレイ中・メニュー）→ 効果音と同じこもり・エコー・残響
   const bgmVol = ctx.createGain(); bgmVol.gain.value = 0;
   const bgmBus = ctx.createGain(); bgmBus.gain.value = 0;
-  bgmBus.connect(bgmVol); bgmVol.connect(muffle);
-  soundNodes = { seBus, bgmBus, bgmVol, duck, echoDelay, muffle };   // DT-624 手直し4: muffle は曲ごとに開け閉めする
+  const bgmEq = ctx.createBiquadFilter(); bgmEq.type = "peaking"; bgmEq.gain.value = 0;   // DT-766: 読み終えたら music.json の bgmEq で決める
+  bgmBus.connect(bgmEq); bgmEq.connect(bgmVol); bgmVol.connect(muffle);
+  soundNodes = { seBus, bgmBus, bgmVol, duck, echoDelay, muffle, bgmEq };   // DT-624 手直し4: muffle は曲ごとに開け閉めする
   soundApplyVolume();
   soundLoad().catch((err) => console.warn("[sound] 音のかけらを読めなかった", err));
 }
@@ -206,7 +228,15 @@ document.addEventListener("visibilitychange", () => {   // タブを離れたら
 });
 
 // --- 時計と和音 ---
-function soundStepSec() { return 60 / soundMusic.tempo / 4; }
+function soundStepSec() { return 60 / (soundMusic.tempo * soundRun.tempoMul) / 4; }
+/** DT-766: テンポの倍率を変える。step の時刻はそのままにして、その後の16分音符から新しい速さで刻む（途中で拍が跳ばないように曲の頭の時刻を置き直す） */
+function soundSetTempoMul(mul, step) {
+  if (mul === soundRun.tempoMul) return;
+  const t = soundStepTime(step);
+  soundRun.tempoMul = mul;
+  soundSongStart = t - step * soundStepSec();
+  if (soundNodes) soundNodes.echoDelay.delayTime.setTargetAtTime(soundStepSec() * SOUND_ECHO_STEPS, soundCtx.currentTime, 0.05);
+}
 /** 時刻 t は曲の頭から何番目の16分音符か（小数のまま） */
 function soundStepAt(t) { return (t - soundSongStart) / soundStepSec(); }
 function soundStepTime(step) { return soundSongStart + step * soundStepSec(); }
@@ -338,6 +368,8 @@ function soundSchedule() {
     soundSongStart = now + 0.05;
     soundNextStep = 0;
     soundRun.phraseIdx = -1;   // フレーズも数え直す
+    soundRun.sectionCount = 0;   // DT-766: A から
+    soundRun.tempoMul = 1;
   }
   while (soundStepTime(soundNextStep) < now + SOUND_LOOKAHEAD) {
     soundPlayStep(soundNextStep, soundStepTime(soundNextStep));
@@ -355,6 +387,7 @@ function soundPlayTracks(tracks, step, t, ducked, chord, barAbs, ph) {
     if (ducked && tr.type !== "chord" && tr.type !== "line") continue;
     if (tr.type === "theme" && !ph.melody) continue;   // DT-624 手直し9: 主題（と重ね）は主題を弾くフレーズだけ
     if (tr.side && tr.side !== ph.side) continue;   // その側のフレーズだけ鳴らす層（竜の側の和音の床など）
+    if ((tr.alert || 0) > ph.alert) continue;   // DT-766: 警戒度がまだ届いていない層
     let mix = 1;
     if (tr.destroy) {   // 壊している間のパート：崩れている量で大きさが変わる（段に関係なく）
       if (destroy < (m.destroy.minLevel || 0)) continue;
@@ -368,6 +401,12 @@ function soundPlayTracks(tracks, step, t, ducked, chord, barAbs, ph) {
       const bar = side.theme[(ph.half * ph.bars + ph.barIn) % side.theme.length];
       const inst = tr.inst || side.lead, gain = tr.gain || side.gain;
       for (const [at, midi, len] of bar) if (at === s) soundPlay(bus, inst, midi + (tr.octave || 0), t, gain * mix, { attack: 0.02, len: len * stepSec * 0.92, release: 0.15 });
+    } else if (tr.type === "part") {
+      // DT-766: 曲の顔のリフなど、その部（A・B）が持つ8小節の譜面（tr.part の名前の項目。[step, 高さ, 長さ]）を毎フレーズ弾く
+      const part = m[ph.side][tr.part];
+      if (!part) continue;
+      const bar = part[(ph.half * ph.bars + ph.barIn) % part.length];
+      for (const [at, midi, len] of bar) if (at === s) soundPlay(bus, tr.inst, midi + (tr.octave || 0), t, tr.gain * mix, { len: len * stepSec * 0.9, release: 0.05 });
     } else if (tr.type === "line") {
       // v3.246.0（DT-624 手直し9・11/27 Shooter「単音で目立たせずにコード感のあるライン」）: 和音の音を根音から1つずつ、単音でたどる
       for (const [at, idx, len] of tr.notes) if (at === s) soundPlay(bus, tr.inst, soundChordStack(chord, idx) + (tr.octave || 0), t, tr.gain * mix, { len: len * stepSec * 0.95, release: 0.2 });
@@ -424,21 +463,35 @@ function soundPhraseAt(step, decide = false) {
   let switched = false;
   if (decide && index !== soundRun.phraseIdx) {
     const before = soundRun.phraseIdx < 0 ? null : soundRun.phraseSide;
-    const side = soundDecideSide();
+    // DT-766: sections を持つ曲（地域の曲）は A・B を交互に弾く。持たない曲（タイトル）は文明と竜の綱引き
+    const side = soundMusic.sections ? soundDecideSection() : soundDecideSide();
     soundRun.phraseIdx = index;
     soundRun.phraseSide = side;
-    soundRun.phraseHalf = soundRun.sideCount[side] % 2;   // その側が弾くたびに主題の前半・後半を交互に
-    soundRun.sideCount[side]++;
-    soundRun.phraseBand = typeof soundMusic.fixedBand === "number" ? soundMusic.fixedBand : soundRun.band;
+    soundRun.phraseHalf = (soundRun.sideCount[side] || 0) % 2;   // その側が弾くたびに主題の前半・後半を交互に
+    soundRun.sideCount[side] = (soundRun.sideCount[side] || 0) + 1;
+    // DT-766: 首都の区画に入ったら全部の層（楽団の段も警戒度の層も）と、少し速いテンポ
+    const capital = soundRun.capital && soundSongId !== SOUND_TITLE_SONG;
+    const lastBand = soundMusic.band.thresholds.length - 1;
+    soundRun.phraseBand = typeof soundMusic.fixedBand === "number" ? soundMusic.fixedBand : capital ? lastBand : soundRun.band;
+    soundRun.phraseAlert = capital ? Infinity : (typeof powerTier === "number" ? powerTier : 0);
+    soundSetTempoMul(capital && soundMusic.capital ? soundMusic.capital.tempoMul : 1, step);
     // v3.246.0（DT-624 手直し9・11/27 Shooter「主旋律を常に鳴らしてほしいわけでは無い」）: 主題を弾くのは、
-    // 伴奏だけのフレーズが melody.restPhrases 回続いたあとの1回と、出来事で竜が割り込んだフレーズだけ
-    const rest = soundMusic.melody ? soundMusic.melody.restPhrases : 0;
-    const melody = soundRun.decidedForced || soundRun.melodyRest >= rest;
+    // 伴奏だけのフレーズが melody.restPhrases 回続いたあとの1回と、出来事で竜が割り込んだフレーズだけ。
+    // DT-766（共通要素5「主旋律は出来事のときだけ」）: melody.eventsOnly の曲は、出来事のフレーズとステージの頭のフレーズだけ
+    const mel = soundMusic.melody || {};
+    const melody = soundRun.decidedForced || soundRun.melodyRest >= (mel.eventsOnly ? SOUND_MELODY_STAGE_OPEN : (mel.restPhrases || 0));
     soundRun.phraseMelody = melody;
-    soundRun.melodyRest = melody ? 0 : soundRun.melodyRest + 1;
+    soundRun.melodyRest = melody ? 0 : Math.min(soundRun.melodyRest + 1, SOUND_MELODY_STAGE_OPEN - 1);
     switched = melody && before !== null && before !== side;   // 入れ替わりの合図は主題を弾くフレーズの頭だけ
   }
-  return { index, bars, barIn, side: soundRun.phraseSide, half: soundRun.phraseHalf, band: soundRun.phraseBand, switched, melody: soundRun.phraseMelody };
+  return { index, bars, barIn, side: soundRun.phraseSide, half: soundRun.phraseHalf, band: soundRun.phraseBand, alert: soundRun.phraseAlert, switched, melody: soundRun.phraseMelody };
+}
+/** DT-766: 地域の曲の新しいフレーズ（8小節）の部。A・B を交互に。出来事（tug.calls）のフレーズは主題も弾く */
+function soundDecideSection() {
+  soundRun.decidedForced = false;
+  if (soundRun.forceDragon > 0) { soundRun.forceDragon--; soundRun.decidedForced = true; }
+  const sections = soundMusic.sections;
+  return sections[soundRun.sectionCount++ % sections.length];
 }
 /** 新しいフレーズをどちらの主題で弾くか。竜の側に回す割合は進み具合で tug.start → end（貯めて1を超えたら竜の側） */
 function soundDecideSide() {
@@ -454,14 +507,16 @@ function soundDecideSide() {
 }
 /** 進み具合＝落とした街の割合（城壁と首都は数えない）。首都が落ちたら 1 */
 function soundStageProgress() {
-  let total = 0, fallen = 0, bossFallen = false;
+  let total = 0, fallen = 0, bossFallen = false, capital = false;
   for (const st of settlements) {
+    // DT-766: 首都の区画に入った＝首都か首都の区画の建物に傷が付いた・落ちた（群れがそこまで攻め込んだ印）
+    if ((st.isBoss || st._isCapital) && (st.fallen || st.hp < st.maxHp)) capital = true;
     if (st.isBoss) { if (st.fallen) bossFallen = true; continue; }
     if (st._isWall) continue;
     total++;
     if (st.fallen) fallen++;
   }
-  return { p: bossFallen ? 1 : (total ? fallen / total : 0), bossFallen };
+  return { p: bossFallen ? 1 : (total ? fallen / total : 0), bossFallen, capital };
 }
 /** 進み具合と楽団の段を数え直す（プレイ中だけ） */
 function soundProgressUpdate(dt) {
@@ -471,6 +526,7 @@ function soundProgressUpdate(dt) {
   const pr = soundStageProgress();
   soundRun.progress = pr.p;
   soundRun.civStopped = pr.bossFallen;
+  if (pr.capital) soundRun.capital = true;   // DT-766: 一度入ったらそのステージの間はそのまま（建物が直っても戻さない）
   const th = soundMusic.band.thresholds;
   let band = 0;
   for (let k = 0; k < th.length; k++) if (pr.p >= th[k]) band = k;
@@ -494,7 +550,8 @@ function soundMelodyEvent(kind) {
 /** ステージの頭：進み具合・楽団の段・綱引きを始めから（文明の主題から始まる） */
 function soundStageStart() {
   soundRun.progress = 0; soundRun.progressAt = SOUND_PROGRESS_EVERY_SEC; soundRun.civStopped = false; soundRun.band = 0;   // すぐ数え直す
-  soundRun.shareAcc = 0; soundRun.forceDragon = 0; soundRun.melodyRest = 99;   // ステージの頭のフレーズは主題から
+  soundRun.shareAcc = 0; soundRun.forceDragon = 0; soundRun.melodyRest = SOUND_MELODY_STAGE_OPEN;   // ステージの頭のフレーズは主題から
+  soundRun.capital = false;   // DT-766: テンポは次のフレーズの頭で戻る
   soundRun.destroyRate = 0; soundRun.destroyLevel = 0;
 }
 
