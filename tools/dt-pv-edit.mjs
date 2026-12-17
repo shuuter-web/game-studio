@@ -151,7 +151,6 @@ async function renderMusic(name, ctx) {
         pan = e.pan; currentStage = e.stage;
         if (e.quiet && e.name !== "sfxTownFall") continue;
         if (e.name === "sfxCollapse") sfxCollapse({ ...e.arg, wx: 0 });
-        else if (e.name === "sfxDrawMove") sfxDrawMove(e.arg);
         else if (e.name === "sfxTownFall") sfxTownFall(e.arg);
         else if (e.name === "sfxEgg") sfxEgg(0);
         else if (typeof window[e.name] === "function") window[e.name]();

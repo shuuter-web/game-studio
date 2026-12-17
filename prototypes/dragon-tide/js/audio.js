@@ -77,11 +77,10 @@ let soundNextStep = 0;          // 次に予約する16分音符の番号（曲�
 let soundSceneLevel = -1;
 const soundVoices = [];         // 鳴っている効果音 { end, prio }（同時に鳴らす数の上限に使う）
 const soundLastAt = {};         // 効果音ごとの最後に鳴らした時刻（間引き）
-const soundRun = {              // 続けて鳴らす効果音の今の位置（卵の音階・線の駆け上がり）と、曲の状態
+const soundRun = {              // 続けて鳴らす効果音の今の位置（卵の音階）と、曲の状態
   collapseIdx: 0,
   eggIdx: 0, eggAt: -9,
   cageEggIdx: 0, cageEggAt: -9,   // 案帳 DT-725: 竜檻の卵の上り音階
-  drawOn: false, drawIdx: 0, drawDist: 0, drawAt: -9, drawTop: 0,
   breathRate: 0, breathHits: 0,
   duckUntilStep: -1,
   // DT-624 手直し8: 攻略の進み具合（0〜1・壊した街の割合）と楽団の段（band）。首都を落としたら civStopped
@@ -656,49 +655,9 @@ function sfxChime() {
   const step = soundNextGridStep();
   soundMusic.motif.slice(0, c.notes).forEach((n, k) => sfxPlay("alert", c.inst, n + c.octave, soundStepTime(step + k * (c.gapSteps + 1)), c.gain));
 }
-/** 線を引き始めた：駆け上がりを下から始める */
-function sfxDrawStart() {
-  soundRun.drawOn = true; soundRun.drawIdx = 0; soundRun.drawDist = 0;
-}
-/** 線を引いている：引いた長さ（画面 px）が stepPx 進むごとにハープが音階を1つ上る */
-function sfxDrawMove(distPx) {
-  if (!soundRun.drawOn || !soundCtx || !soundLive()) return;
-  const d = soundMusic.sfx.draw;
-  soundRun.drawDist += distPx;
-  if (soundRun.drawDist < d.stepPx) return;
-  soundRun.drawDist = 0;
-  const now = soundCtx.currentTime;
-  if (now - soundRun.drawAt < d.minGapSec || !soundVoiceAllowed("draw")) return;
-  soundRun.drawAt = now;
-  const chord = soundChordAtStep(Math.floor(soundStepAt(now)));
-  const n = Math.min(soundRun.drawIdx, d.maxSteps);
-  const top = n >= d.maxSteps;   // 上りきったら、てっぺんで小さくゆらす（上り続けると耳に痛い）
-  const midi = soundScaleNote(chord, chord.tones[0] + d.octave, top ? n - (soundRun.drawIdx % 2) : n);
-  sfxPlay("draw", d.inst, midi, now, d.gain * (top ? 0.6 : 0.7 + 0.3 * n / d.maxSteps), { len: d.noteSec, release: 0.25 });   // 短く離す（駆け上がりの音が積もって他の音の枠を食わないように）
-  soundRun.drawTop = midi;
-  soundRun.drawIdx++;
-}
-/** 指を離した＝群れが薙ぐ：上りきった所から、次の16分音符で和音をかき鳴らす */
-function sfxDrawRelease() {
-  const steps = soundRun.drawIdx;
-  soundRun.drawOn = false;
-  if (!soundCtx || !soundLive()) return;
-  const r = soundMusic.sfx.release;
-  if (steps < r.minSteps || !soundVoiceAllowed("draw")) return;
-  const step = soundNextGridStep();
-  const t = soundStepTime(step), chord = soundChordAtStep(step);
-  // てっぺんの音から下へ、和音の音を1オクターブぶん拾って下から上へかき鳴らす
-  const top = soundRun.drawTop;
-  const notes = [];
-  for (let k = 0; notes.length < chord.tones.length + 1 && k < 24; k++) {
-    const m = top - k;
-    if (chord.tones.some(n => ((n - m) % 12 + 12) % 12 === 0)) notes.unshift(m);
-  }
-  const amount = Math.min(1, steps / soundMusic.sfx.draw.maxSteps);
-  notes.forEach((n, k) => sfxPlay("draw", r.inst, n, t + k * r.strumSec, r.gain * (0.6 + 0.4 * amount)));
-  sfxPlay("draw", "bass", chord.root + 12, t, r.gain * 1.2 * amount, { len: 0.5, release: 0.2 });
-  if (steps >= r.crashFromSteps) sfxPlay("draw", "crash", 60, t, r.crashGain);
-}
+// 案帳 DT-766 手直し（12/17 Shooter「ユーザーの操作で鳴る音もやめましょう。線を描くとなっているやつなど」）:
+// 線を引く間のハープの駆け上がり（sfxDrawStart・sfxDrawMove）と、指を離したときの薙ぎの和音（sfxDrawRelease）をやめた。
+// 音はゲームの出来事（崩壊・陥落・卵・警戒度・被弾・レベルアップ）だけで鳴らす
 
 const CODEX_SPECIAL_ORDER = [SPECIAL_RAINBOW, SPECIAL_BEACON, SPECIAL_HEAVY, SPECIAL_DEFLECT, SPECIAL_MECHA, SPECIAL_WAKE, SPECIAL_WEDGE, SPECIAL_HEAL, SPECIAL_FROST,
                              SPECIAL_DRUM, SPECIAL_AIM, SPECIAL_RECALL, SPECIAL_HUSH, SPECIAL_SKYBOW, SPECIAL_BROADSIDE, SPECIAL_SPIRIT, SPECIAL_BARRIER, SPECIAL_CHAIN, SPECIAL_LASER];   // 案帳 DT-733: 地走りは没   // v3.140.0: 籠る殻・束ね陣・広げ陣はアーティファクトへ（DT-578）   // v3.130.0: 鉄鎖を戻した（DT-550）   // v3.119.0: 賽振りは強化カード「博打の賽」へ（DT-172）   // v3.31.0 / v3.64.0: 狙い火: 軍鼓（v3.40.0: 鉄鎖は竜種へ）

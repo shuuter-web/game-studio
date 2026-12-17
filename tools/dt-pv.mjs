@@ -94,13 +94,13 @@ async function captureScene(scene) {
           if (typeof wx === "number" && viewW) pan = Math.max(-1, Math.min(1, (wx - cam.x) * cam.scale / (viewW * 0.5)));
           window.__pvSfx.push({ frame: window.__pvFrame, name, pan, stage: currentStage,
             arg: name === "sfxCollapse" ? { size: a[0].size, _isCapital: !!a[0]._isCapital, _isWall: !!a[0]._isWall }
-              : name === "sfxDrawMove" || name === "sfxTownFall" ? a[0] : null });
+              : name === "sfxTownFall" ? a[0] : null });
         }
         return orig.apply(this, a);
       };
     };
     rec("sfxCollapse", (a) => a[0] && a[0].wx); rec("sfxTownFall"); rec("sfxEgg", (a) => a[0]);
-    rec("sfxDrawStart"); rec("sfxDrawMove"); rec("sfxDrawRelease"); rec("sfxAlert");
+    rec("sfxAlert");   // DT-766 手直し: 線を引く音（sfxDraw*）はゲームから外した
   });
   await stepMany(page, 50);
   await page.evaluate(() => dismissStageIntro());

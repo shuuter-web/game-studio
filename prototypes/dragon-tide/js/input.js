@@ -214,7 +214,6 @@ function beginDraw(sx, sy, now) {
   touchRing.x = sx;
   touchRing.y = sy;
   hapticPulse(10);
-  sfxDrawStart();   // v3.204.0（DT-624）: 線を引く間、ハープが音階を上る
 }
 
 function inputMove(sx, sy, now) {
@@ -233,7 +232,6 @@ function inputMove(sx, sy, now) {
   // 変更3: 指が動いたときも最新ワールド座標を更新する
   pointerWorldX = w.x;
   pointerWorldY = w.y;
-  sfxDrawMove(Math.hypot(sx - touchRing.x, sy - touchRing.y));   // v3.204.0（DT-624）: 引いた長さ（画面 px）で音階を上る
   touchRing.x = sx;
   touchRing.y = sy;
 }
@@ -271,7 +269,7 @@ function inputEnd() {
     promoteTapToDraw();   // 押している間に使えなくなった：ふつうの短い一押しとして扱う（下で線を終える）
   }
   if (inputMode === "DRAW") springTideOnStrokeEnd();   // 案帳 DT-720: 潮が満ちていれば、いま引き終えた線を大潮で押し流す
-  if (inputMode === "DRAW") { const v = swipeVelocity(); magnetOnSwipe(v.x, v.y); aimOnRelease(pointerWorldX, pointerWorldY); recallOnRelease(pointerWorldX, pointerWorldY); barrierOnRelease(); sfxDrawRelease(); }   // v3.204.0（DT-624）: 離したら上りきった所から和音   // v3.64.0: 狙い火は離した所へ撃つ   // v3.33.0: 念竜は離したときのスワイプで破片を投げる
+  if (inputMode === "DRAW") { const v = swipeVelocity(); magnetOnSwipe(v.x, v.y); aimOnRelease(pointerWorldX, pointerWorldY); recallOnRelease(pointerWorldX, pointerWorldY); barrierOnRelease(); }   // DT-766 手直し: 線を引く音・離したときの和音はやめた   // v3.64.0: 狙い火は離した所へ撃つ   // v3.33.0: 念竜は離したときのスワイプで破片を投げる
   isDrawing = false;
   inputMode = "NONE";
   touchRing.active = false;
