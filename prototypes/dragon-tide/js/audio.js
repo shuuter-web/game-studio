@@ -509,6 +509,8 @@ function sfxCollapse(settlement) {
   // v3.245.0（DT-624 手直し8・11/27 Shooter「破壊音は破壊音で SE として」）: 拍に寄せず、和音にも合わせず、すぐ鳴らす。
   // v3.256.0（DT-624 手直し11・11/28 Shooter「雑音ノイズみたいで気持ち良く無い。一番大事な音。建物の大きさや種類ごとに差を」）:
   //   雑音の crumble をやめ、木・石・金属の響きで組んだ smash_<材質>_<小|大> を、建物の大きさで選んで高さ・大きさを変えて鳴らす。
+  // v3.390.4（DT-624 手直し12・12/17 Shooter「弦楽器や鐘っぽくて変。楽器音にする話は無しにしたはず。普通に破壊音とわかる範囲で」）:
+  //   smash_* の中身を、響き（高さのある音）をやめて短い雑音の粒（割れ・ドスッ・崩れ・瓦礫）で作り直した（tools/gen_dt_samples.mjs）。選び方はそのまま
   //   小と大で間引きの間隔を別に数える（小屋が続いても大きい建物の音は消えない）。同じ音の繰り返しは jitter を順に回して崩す（ゲームの乱数は使わない）
   const c = soundMusic.sfx.collapse;
   const sizeKey = settlement._isCapital ? "capital" : settlement._isWall ? "wall" : (c.size[settlement.size] ? settlement.size : "small");

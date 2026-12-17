@@ -609,77 +609,98 @@ function crumble(rate) {
   return fadeEdges(onePoleLow(out, rate, 3200), rate, 0.0005, 0.1);
 }
 
-// --- DT-624 手直し11（11/28 Shooter「建物が壊れる音が雑音ノイズみたいで気持ち良く無い。一番大事な音なのでちゃんと気持ちいい音に。
-//     建物の大きさや種類ごとに差をつけつつ」）---
-// 前の crumble は「低い正弦の どさっ」＋「ろ過した白い雑音」で、雑音の比が大きくシャーという砂嵐に聞こえた。
-// 雑音を音の芯に使うのをやめ、叩かれた物の鳴り（モード合成：減衰する正弦をいくつか重ねる＝木・石・金属の固有の響き）で組む。
-//   1. 割れ（0秒）：材質の固有の響きを強く短く。歯切れの「パキッ／ガッ」
-//   2. 胴（0秒〜）：高さが下がっていく低い正弦の「ドン」。大きい建物ほど低く長い＝重さ
-//   3. 崩れ（大きい建物だけ）：少し遅れて2〜3回、低めの響きで「ガラガラッ」と構造が落ちる
-//   4. 破片：材質の響きを高くした小さな粒を、跳ねて落ち着くように間隔を空けながら並べる（雑音でなく粒の音の連なり）
-// 材質は木（石器時代の小屋）・石（古代〜近世・城壁・首都）・金属（産業時代〜）。大きさは小（tiny・small）と大（medium・large・首都）。
-// 全部の粒を tanh で軽く飽和させて、音量を上げずに芯を太くする。
+// --- DT-624 手直し12（12/17 Shooter「建物破壊音は、弦楽器だったり鐘っぽかったりでなんか変。楽器音にする話って無しにしませんでしたっけ？
+//     普通に破壊音とわかる範囲で」）---
+// 手直し11（v3.256.0）は雑音をやめて「叩かれた物の固有の響き」（減衰する正弦の重ね＝モード合成）で組んだが、
+// 響きが長く残って高さのある音になり、弦（はじいた音）や鐘に聞こえた。11/27 の Shooter指示「破壊音をBGMに組み込むのもやめましょう。
+// 破壊音は破壊音でSEとして」で、崩壊を楽器（マリンバ）の音にするのはやめていたのに、響きで楽器の音に戻ってしまっていた。
+// そこで高さのある響きは使わず、ふつうの破壊音の部品だけで組む：
+//   1. 割れ（0秒）：ごく短い雑音の粒を2〜3発、帯域をしぼって「バキッ／ガシャッ」
+//   2. 胴（0秒〜）：下がっていく低い「ドスッ」（低い正弦＋こもった雑音）。大きい建物ほど低く長い＝重さ。響かせずすぐ止める
+//   3. 崩れ（大きい建物だけ）：少し遅れて2〜3回、こもった中低域の「ドドッ」（構造が落ちる）
+//   4. 瓦礫：ごく短い雑音の粒を、はじめ詰んで、だんだん間遠に並べる（ガラガラ…と落ち着く）
+// 11/28 の「砂嵐の白い雑音」にしないため、雑音は鳴らしっぱなしにせず、どの粒も数十ミリ秒で消える短い粒にする（シャーという床を作らない）。
+// 材質は粒の帯域と数で分ける：木（石器時代の小屋）＝乾いた中域で粒が少ない、石（古代〜近世・城壁・首都）＝低めでざらざらと粒が多い、
+// 金属（産業時代〜）＝明るめの帯域で硬い粒（響かせない＝鐘にしない）。大きさは小（tiny・small）と大（medium・large・首都）。
 const SMASH_MATERIALS = {
-  // 割れの響き：[Hz, 減り方（1秒あたり）, 大きさ]。木＝こもった低めの「コッ」、石＝硬く詰まった「ガッ」、金属＝長く残る非整数倍の「カーン」
-  wood:  { modes: [[260, 26, 1], [520, 34, 0.8], [830, 48, 0.45], [1390, 70, 0.28]], debrisScale: [1.6, 3.2], debrisDecay: 1.6, bodyHz: 1 },
-  stone: { modes: [[250, 40, 0.9], [610, 55, 0.7], [1180, 80, 0.5], [2150, 110, 0.32], [3300, 150, 0.18]], debrisScale: [1.3, 2.6], debrisDecay: 2.2, bodyHz: 0.85 },
-  metal: { modes: [[290, 7, 0.5], [781, 8, 0.45], [1270, 10, 0.4], [1935, 13, 0.3], [2890, 17, 0.2]], debrisScale: [1.2, 2.4], debrisDecay: 2.6, bodyHz: 0.9 },
+  // crack＝割れの粒 [中心Hz, 鋭さ(Q), 減り方/秒]、debrisHz＝瓦礫の粒の中心の幅、debrisQ、debrisDecay＝瓦礫の粒の減り方/秒の幅、debrisMul＝瓦礫の粒の数の倍率
+  wood:  { crack: [[1500, 1.1, 140], [2600, 1.4, 180]], debrisHz: [700, 2200], debrisQ: 1.3, debrisDecay: [110, 180], debrisMul: 0.7, thumpNoiseHz: 380 },
+  stone: { crack: [[1100, 0.9, 110], [2300, 1.0, 150], [3400, 1.2, 200]], debrisHz: [450, 2600], debrisQ: 1.0, debrisDecay: [80, 150], debrisMul: 1.2, thumpNoiseHz: 300 },
+  metal: { crack: [[2200, 1.6, 120], [3600, 1.8, 170]], debrisHz: [1200, 3800], debrisQ: 1.8, debrisDecay: [90, 160], debrisMul: 0.9, thumpNoiseHz: 420 },
 };
 const SMASH_SIZES = {
-  //  len＝長さ（秒）、bodyHz＝胴の高さ、bodyDecay＝胴の減り、bodyGain、breaks＝崩れの時刻、debris＝破片の数、debrisSpan＝破片が続く秒数
-  s: { len: 0.6, bodyHz: 130, bodyDecay: 14, bodyGain: 0.4, crackGain: 1.0, breaks: [], debris: 9, debrisSpan: 0.32, rumble: 0 },
-  l: { len: 1.4, bodyHz: 68, bodyDecay: 4.5, bodyGain: 0.5, crackGain: 1.0, breaks: [0.07, 0.16, 0.27], debris: 26, debrisSpan: 0.95, rumble: 0.08 },
+  //  len＝長さ（秒）、bodyHz＝胴の高さ、bodyDecay＝胴の減り、bodyGain、breaks＝崩れの時刻、debris＝瓦礫の粒の数、debrisSpan＝瓦礫が続く秒数、rumble＝大きい建物の地鳴り
+  s: { len: 0.55, bodyHz: 110, bodyDecay: 22, bodyGain: 0.55, crackGain: 1.0, breaks: [], debris: 14, debrisSpan: 0.3, rumble: 0 },
+  l: { len: 1.2, bodyHz: 62, bodyDecay: 9, bodyGain: 0.7, crackGain: 1.0, breaks: [0.08, 0.18, 0.3], debris: 40, debrisSpan: 0.85, rumble: 0.35 },
 };
-function addModes(out, rate, at, amp, modes, scale, decayMul) {
+/** 帯域通過（biquad）で雑音の粒を作って足す。粒は at 秒から始まり、decay（1秒あたり）で数十ミリ秒のうちに消える */
+function addNoiseGrain(out, rate, rnd, at, amp, centerHz, q, decay) {
   const i0 = Math.floor(at * rate);
-  for (const [hz, dec, g] of modes) {
-    const f = hz * scale, d = dec * decayMul;
-    if (f > rate * 0.45) continue;
-    const n = Math.min(out.length - i0, Math.floor(rate * Math.min(2.5, 7 / d)));
-    for (let i = 0; i < n; i++) {
-      const t = i / rate;
-      // 立ち上がり 1ms（クリックにしない）
-      out[i0 + i] += amp * g * Math.min(1, t / 0.001) * Math.exp(-t * d) * Math.sin(TAU * f * t);
-    }
+  if (i0 >= out.length) return;
+  const n = Math.min(out.length - i0, Math.floor(rate * Math.min(0.6, 6 / decay)));
+  const w = TAU * Math.min(centerHz, rate * 0.45) / rate, alpha = Math.sin(w) / (2 * q), a0 = 1 + alpha;
+  const b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - alpha) / a0;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    const x = (rnd() * 2 - 1) * Math.min(1, t / 0.0005) * Math.exp(-t * decay);
+    const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    out[i0 + i] += amp * y * 2.5;
+  }
+}
+/** こもった雑音（1次の低域通過を2回）の塊を足す。胴の「ドスッ」と崩れの「ドドッ」、地鳴りの肌ざわり */
+function addLowBurst(out, rate, rnd, at, amp, cutHz, attack, decay) {
+  const i0 = Math.floor(at * rate);
+  if (i0 >= out.length) return;
+  const n = Math.min(out.length - i0, Math.floor(rate * Math.min(1.5, 7 / decay)));
+  const k = 1 - Math.exp(-TAU * cutHz / rate);
+  let l1 = 0, l2 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    l1 += k * ((rnd() * 2 - 1) - l1); l2 += k * (l1 - l2);
+    out[i0 + i] += amp * l2 * 4 * Math.min(1, t / attack) * Math.exp(-t * decay);
   }
 }
 function smash(rate, material, size, seed) {
   const m = SMASH_MATERIALS[material], z = SMASH_SIZES[size];
   const rnd = makeRandom(seed);
   const len = Math.floor(rate * z.len), out = new Float32Array(len);
-  // 1. 割れ
-  addModes(out, rate, 0, z.crackGain, m.modes, size === "l" ? 0.85 : 1.15, 1);
-  // ほんの短い硬い当たり（2ms の帯域の狭い粒。雑音でなく高い響きの頭）
-  addModes(out, rate, 0, 0.5, [[2600, 900, 1], [3900, 1200, 0.6]], 1, 1);
-  // 2. 胴
+  const bandScale = size === "l" ? 0.8 : 1;   // 大きい建物は割れも少し低く太く
+  // 1. 割れ：短い粒を数ミリ秒ずらして重ねる（1発だと「パチッ」、ずらすと「バキッ」）
+  m.crack.forEach(([hz, q, dec], k) => {
+    addNoiseGrain(out, rate, rnd, k * 0.004 + rnd() * 0.003, z.crackGain * (1 - k * 0.15), hz * bandScale, q, dec);
+    addNoiseGrain(out, rate, rnd, 0.012 + k * 0.006 + rnd() * 0.006, z.crackGain * 0.5, hz * bandScale * (0.8 + rnd() * 0.3), q, dec * 1.2);
+  });
+  // 2. 胴：高さが下がる低い正弦（すぐ止める）＋こもった雑音の塊
   let phase = 0;
   for (let i = 0; i < len; i++) {
     const t = i / rate;
-    phase += (z.bodyHz * m.bodyHz * (1 + 1.2 * Math.exp(-t * 30))) / rate;
-    // 2倍・3倍の音も足す：スマホのスピーカーは 200Hz より下がほとんど出ないので、低い基音が聞こえなくても倍音で「ドン」が分かるように
-    out[i] += z.bodyGain * Math.min(1, t / 0.002) * Math.exp(-t * z.bodyDecay) *
-              (Math.sin(TAU * phase) + 0.7 * Math.sin(TAU * phase * 2) * Math.exp(-t * 6) + 0.35 * Math.sin(TAU * phase * 3) * Math.exp(-t * 10));
+    phase += (z.bodyHz * (1 + 1.5 * Math.exp(-t * 35))) / rate;
+    // 2倍の音も短く足す：スマホのスピーカーは 200Hz より下がほとんど出ないので、低い基音が聞こえなくても「ドスッ」が分かるように
+    out[i] += z.bodyGain * Math.min(1, t / 0.002) * Math.exp(-t * z.bodyDecay) * (Math.sin(TAU * phase) + 0.5 * Math.sin(TAU * phase * 2) * Math.exp(-t * 18));
   }
-  // 3. 崩れ
-  z.breaks.forEach((at, k) => addModes(out, rate, at + rnd() * 0.02, 0.75 - k * 0.15, m.modes, 0.7 + rnd() * 0.2, 0.8));
-  // 大きい建物の地鳴り：低い正弦の重なり（雑音を使わない）
-  if (z.rumble > 0) {
-    for (let i = 0; i < len; i++) {
-      const t = i / rate;
-      const env = Math.min(1, t / 0.08) * Math.exp(-t * 2.6);
-      out[i] += z.rumble * env * (Math.sin(TAU * 43 * t) + 0.6 * Math.sin(TAU * 61 * t + 1.3) + 0.4 * Math.sin(TAU * 89 * t + 0.4));
-    }
+  addLowBurst(out, rate, rnd, 0, z.bodyGain * 0.9, m.thumpNoiseHz, 0.002, z.bodyDecay * 1.2);
+  // 3. 崩れ（大きい建物だけ）：中低域の重い塊と、そのたびに瓦礫の粒を少し
+  z.breaks.forEach((at, k) => {
+    const t0 = at + rnd() * 0.025, g = 0.75 - k * 0.15;
+    addLowBurst(out, rate, rnd, t0, g * 0.8, m.thumpNoiseHz * 1.3, 0.004, 16);
+    for (let j = 0; j < 4; j++) addNoiseGrain(out, rate, rnd, t0 + rnd() * 0.03, g * 0.5, m.debrisHz[0] + rnd() * (m.debrisHz[1] - m.debrisHz[0]) * 0.6, m.debrisQ, m.debrisDecay[0]);
+  });
+  // 大きい建物の地鳴り：ごく低い所だけのこもった塊（高い所の雑音は入れない＝砂嵐にしない）
+  if (z.rumble > 0) addLowBurst(out, rate, rnd, 0.02, z.rumble, 140, 0.06, 3.2);
+  // 4. 瓦礫：はじめは詰んで、だんだん間遠に（跳ねて落ち着く）。粒ごとに帯域と大きさを変える
+  const count = Math.round(z.debris * m.debrisMul);
+  for (let k = 0; k < count; k++) {
+    const u = (k + rnd() * 0.9) / count;
+    const at = 0.02 + z.debrisSpan * Math.pow(u, 1.6);
+    const hz = (m.debrisHz[0] + rnd() * (m.debrisHz[1] - m.debrisHz[0])) * bandScale;
+    const dec = m.debrisDecay[0] + rnd() * (m.debrisDecay[1] - m.debrisDecay[0]);
+    const amp = 0.55 * Math.pow(1 - u, 1.3) * (0.4 + rnd() * 0.6);
+    addNoiseGrain(out, rate, rnd, at, amp, hz, m.debrisQ, dec);
   }
-  // 4. 破片：はじめは詰んで、だんだん間遠に（跳ねて落ち着く）。小さい欠片ほど高い
-  for (let k = 0; k < z.debris; k++) {
-    const u = (k + rnd() * 0.8) / z.debris;
-    const at = 0.025 + z.debrisSpan * Math.pow(u, 1.5);
-    const sc = m.debrisScale[0] + rnd() * (m.debrisScale[1] - m.debrisScale[0]);
-    const amp = 0.42 * Math.pow(1 - u, 1.2) * (0.6 + rnd() * 0.4);
-    addModes(out, rate, at, amp, m.modes.slice(1, 4), sc, m.debrisDecay);
-  }
-  for (let i = 0; i < len; i++) out[i] = Math.tanh(out[i] * 1.4);
-  return fadeEdges(onePoleLow(out, rate, 7000), rate, 0.0005, size === "l" ? 0.15 : 0.08);
+  for (let i = 0; i < len; i++) out[i] = Math.tanh(out[i] * 1.3);
+  return fadeEdges(onePoleLow(onePoleLow(out, rate, 6000), rate, 9000), rate, 0.0005, size === "l" ? 0.15 : 0.08);
 }
 
 // --- DT-624 手直し9（11/27・主旋律を常に鳴らさない・伴奏は単音で目立たせずに和音の分かる線）---
@@ -743,7 +764,7 @@ const INSTRUMENTS = [
   // crumble.wav は DT-624 手直し11 で smash_* に替えて外した
   // DT-624 手直し9（和音の線）
   ["warm.wav",     (r) => warm(r, 60, 2.0),     22050],
-  // DT-624 手直し11（建物が壊れる音：材質 × 大きさ）
+  // DT-624 手直し11（建物が壊れる音：材質 × 大きさ）。手直し12（12/17）で響きをやめて雑音の短い粒で組み直した
   ["smash_wood_s.wav",  (r) => smash(r, "wood", "s", 101),  22050],
   ["smash_wood_l.wav",  (r) => smash(r, "wood", "l", 102),  22050],
   ["smash_stone_s.wav", (r) => smash(r, "stone", "s", 103), 22050],
