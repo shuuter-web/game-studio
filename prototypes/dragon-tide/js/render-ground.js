@@ -17,7 +17,7 @@ const COUNTRY_FIELD_ALPHA = { fill: 0.2, furrow: 0.13, edge: 0.2, hedge: 0.45 };
 
 /** 田園（畑・林・小川・野道）を地面に焼く */
 function drawCountrysideOnLayer(bctx, bounds) {
-  if (startStreams.length === 0 && countryLanes.length === 0 && countrysideFields.length === 0) return;
+  if (startStreams.length === 0 && countryLanes.length === 0 && countrysideFields.length === 0 && countryWoods.length === 0) return;
   const config = STAGE_CONFIGS[currentStage];
   bctx.save();
   // 畑：作物の色＋畝の筋＋畦の線。生け垣は長い辺の外側に濃い緑の粒を並べる
@@ -53,25 +53,32 @@ function drawCountrysideOnLayer(bctx, bounds) {
     }
     bctx.restore();
   }
-  // 小さな林（森の絵を小さく。絵が無いときは濃い緑の丸）
+  // 小さな林（隠れ里のまわりの林・畑の合間の林）。DT-752 手直し（12/19 Shooter「隠れ集落？の周りの樹も同じようにできますか。低木よりは大きめの樹で」）:
+  // 森の絵1枚をやめ、元からの森と同じ「小さな部品の寄せ集め」に。木は町の裏手の木立（DT-706・半径11〜18）より大きい半径22〜32。
+  // 木ごとに右下へ影を、先に全部敷く（隣の木の上に影が乗らないように）。絵が無いときは濃い緑の丸
   const forestImg = terrainImages.forest;
+  const W = COUNTRY_WOOD_DRAW;
+  const shownWoods = [];
   for (const o of countryWoods) {
-    if (!layerBoundsHitCircle(bounds, o.x, o.y, o.r * 1.3)) continue;
+    if (layerBoundsHitCircle(bounds, o.x, o.y, o.r + W.treeR[1] * TERRAIN_PARTS_DRAW.partSpriteScale)) shownWoods.push(o);
+  }
+  if (shownWoods.length > 0 && forestImg) {
     bctx.save();
-    bctx.translate(o.x, o.y);
-    bctx.rotate(Math.sin(o.x * 0.011 + o.y * 0.019) * 0.6);
-    if (forestImg) {
-      const dw = o.r * 2.3, dh = dw * (forestImg.naturalHeight / forestImg.naturalWidth);
-      bctx.globalAlpha = TERRAIN_SPRITE_ALPHA.forest + 0.1;
-      bctx.drawImage(forestImg, -dw / 2, -dh / 2, dw, dh);
-    } else {
+    bctx.globalAlpha = TERRAIN_PARTS_DRAW.shadowAlpha;
+    bctx.fillStyle = "#000000";
+    bctx.beginPath();
+    for (const o of shownWoods) addTerrainPartShadows(bctx, countryWoodTreeParts(o));
+    bctx.fill();
+    for (const o of shownWoods) drawTerrainPartSprites(bctx, forestImg, countryWoodTreeParts(o), TERRAIN_SPRITE_ALPHA.forest + TERRAIN_PARTS_DRAW.forestAlphaAdd);
+    bctx.restore();
+  } else {
+    for (const o of shownWoods) {
       bctx.globalAlpha = 0.7;
       bctx.fillStyle = "#2c4524";
       bctx.beginPath();
-      bctx.arc(0, 0, o.r, 0, Math.PI * 2);
+      bctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
       bctx.fill();
     }
-    bctx.restore();
   }
   // DT-770: 小川も川・湖と同じ水の描き方で（細いので岸を細く・葦をまばらに）
   for (const line of startStreams) drawWaterLineOnLayer(bctx, line, START_STREAM_W, true, bounds);
@@ -287,6 +294,34 @@ function rockParts(ob) {
   }
   parts.sort((p, q) => p.y - q.y);
   terrainPartsCache.set(ob, parts);
+  return parts;
+}
+
+// DT-752 手直し（12/19 Shooter「隠れ集落？の周りの樹も同じようにできますか。低木よりは大きめの樹で」）:
+// 田園の小さな林（countryWoods。隠れ里のまわりの林と畑の合間の林）も、森の絵1枚をやめて木の重なりに。
+// 木は低木（町の裏手の木立 DT-706 の半径11〜18）より大きく。林の半径は 22〜56 なので、2〜7本で埋まる数にする
+const COUNTRY_WOOD_DRAW = {
+  treeR: [22, 32],        // 木1本の半径（低木の 11〜18 より大きい樹）
+  treeRMaxOfWood: 0.95,   // 小さな林では木の半径を林の半径のこれ倍までに抑える（林の外へはみ出しすぎない）
+  treeArea: 450,          // 林の半径²をこれで割った数＋1本を植える（半径22で2本・34で4本・45で5本・56で7本）
+  trees: [2, 7],          // 林1つの木の数の下限・上限
+  spread: 0.8,            // 真ん中の木以外を置く範囲（林の半径の割合）
+};
+
+/** 田園の小さな林1つの木（{x, y, r, rot}）。並べ方は林の位置から決まる見た目専用の乱数（ゲームの乱数を引かない） */
+function countryWoodTreeParts(o) {
+  let parts = terrainPartsCache.get(o);
+  if (parts) return parts;
+  const W = COUNTRY_WOOD_DRAW, rng = makeVisualRng(terrainPartsSeed(o.x, o.y, 0x752C));
+  const count = Math.max(W.trees[0], Math.min(W.trees[1], Math.round(o.r * o.r / W.treeArea) + 1));
+  const maxR = Math.min(W.treeR[1], o.r * W.treeRMaxOfWood), minR = Math.min(W.treeR[0], maxR * 0.8);
+  parts = [];
+  for (let i = 0; i < count; i++) {
+    const a = rng() * Math.PI * 2, d = i === 0 ? 0 : Math.sqrt(rng()) * o.r * W.spread;
+    parts.push({ x: o.x + Math.cos(a) * d, y: o.y + Math.sin(a) * d, r: minR + rng() * (maxR - minR), rot: rng() * Math.PI * 2 });
+  }
+  parts.sort((p, q) => p.y - q.y);
+  terrainPartsCache.set(o, parts);
   return parts;
 }
 
