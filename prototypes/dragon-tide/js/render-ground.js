@@ -73,11 +73,8 @@ function drawCountrysideOnLayer(bctx, bounds) {
     }
     bctx.restore();
   }
-  // DT-770（A）: 小川も川・湖と同じ深さの段で（細いので深みは省く）
-  for (const line of startStreams) {
-    drawWaterLineOnLayer(bctx, line, START_STREAM_W, false,
-      { spacing: STREAM_WATER_STYLE.reedSpacing, chance: STREAM_WATER_STYLE.reedChance, scale: STREAM_WATER_STYLE.reedScale }, bounds);
-  }
+  // DT-770: 小川も川・湖と同じ水の描き方で（細いので岸を細く・葦をまばらに）
+  for (const line of startStreams) drawWaterLineOnLayer(bctx, line, START_STREAM_W, true, bounds);
   bctx.lineJoin = "round"; bctx.lineCap = "round";
   // 折れ線を、頂点の中点をつなぐ二次曲線でなめらかに引く（野道）
   const smoothPath = (line) => {
@@ -671,37 +668,77 @@ function townMetaLayerReach(meta) {
   return base + 120;
 }
 
-// ---- DT-770（A）: 川・湖・小川を同じ「水の深さの段」で描く ----
-// 前は川＝太線3本の角ばった折れ線（真ん中の明るい筋が道路に見えた）、湖＝セル調の絵1枚を薄めたもの、で同じ水に見えなかった（12/17 Shooter）。
-// どれも「岸の土の縁→浅瀬→中ほど→深み」の段で塗り、岸に葦・水草の点を散らす。地面のレイヤーに一度焼くだけなので毎コマの重さは変わらない。
-// 段の幅・大きさは水の幅（川・小川）／半径（湖）に対する割合。色はここだけ変えれば全部の水がそろって変わる。
-const WATER_DEPTH_STYLE = {
-  bank:    "rgba(90, 74, 50, 0.85)",   // 岸の土の縁
-  shallow: "#3f7672",                  // 浅瀬（明るい青緑。暗い地面の中で浮きすぎない明るさ）
-  mid:     "#2a5579",                  // 中ほど（青）
-  deep:    "#1b3456",                  // 深み（濃紺）
-  bankExtraMin: 3,      // 岸の縁が水の外へはみ出す量（px）の下限
-  bankExtraRatio: 0.16, // 〃 水の幅に対する割合（太い川ほど岸も広く）
-  midRatio:  0.66,      // 中ほどの幅（水の幅に対する割合）
-  deepRatio: 0.32,      // 深みの幅
-  reedColors: ["#7fae4a", "#5f8f3a", "#94b85a"],
-  reedAlpha: 0.85,
-  reedSpacing: 34,      // 岸に沿って葦の房を置く候補の間隔（px。川）
-  reedChance: 0.45,     // 候補に房を置く割合
-  smoothSteps: 8,       // 中心線の点の間をなめらかな曲線で何分割して引くか
+// ---- DT-770: 川・湖・小川を同じ「水の描き方」でそろえて描く ----
+// 前は川＝太線3本の角ばった折れ線、湖＝セル調の絵1枚を薄めたもの、で同じ水に見えなかった（12/17 Shooter）。
+// v3.394.0 で「岸→浅瀬→中ほど→深み」を色のはっきり違う太線4本で重ねたら、川が縞模様に見え（12/19 Shooter「ストライプの模様みたい」）、
+// 岸の縁を太く・湖を当たりの円いっぱいに広げたぶん、町・畑・道・木に掛かるようになった。
+// 手直し：深さは「薄い色を少しずつ細くして何度も重ねる」なめらかな移り変わりで出し（段の境目が見えない）、
+// 水と岸は前の絵（川は幅＋12・湖は前の絵の大きさ）より外へ出さない。見た目の通りは3つ（A・B・C）を WATER_LOOKS に置き、
+// 見本ページ（design-preview.html の DT-770）で並べて選んでもらう。ゲームは ?water=B のように URL で通りを切り替えられる（既定は A）。
+// どれも地面のレイヤーに一度焼くだけで、毎コマの重さは変わらない。乱数は引かない（模様は座標から決める＝決定性に触れない）。
+const WATER_LOOKS = {
+  // A 自然な水面：岸は湿った土の柔らかい縁、水は岸の浅い青緑から真ん中の深い紺へなめらかに。流れに沿った細い光のさざ波と、岸に葦の葉
+  A: {
+    shore: [[10, "rgba(20, 20, 12, 0.20)"], [5, "rgba(48, 42, 26, 0.55)"]],   // [水の幅に足す量px, 色]（外から）
+    bed: null,                      // 川底を描くか（C だけ）
+    edge: "#3f6f68",                // 岸ぎわの水の色
+    deep: "rgba(14, 34, 58, ALPHA)", deepAlpha: 0.10, deepSteps: 14,   // 深みを重ねる色・1回の濃さ・回数
+    deepFrom: 0.96, deepTo: 0.16,   // 重ねる幅（水の幅に対する割合）の最初と最後
+    rim: null,                      // 水ぎわの細い線（B・C）
+    glint: { color: "rgba(196, 228, 240, 0.20)", width: 1.1, spacing: 9, chance: 0.5, len: [3, 9], across: 0.42, tilt: 0.5 },
+    swirl: null,
+    reed: { colors: ["#3f5f2a", "#56753a", "#6c8a44"], alpha: 0.85, spacing: 30, chance: 0.4, blades: [4, 7], len: [5, 10] },
+  },
+  // B 建物の絵にそろえる（セル調）：黒い輪郭・茶色の岸・平らな青に水色の渦の筋。前の湖の絵（terrain_lake.png）の作法を川・小川にも
+  B: {
+    shore: [[10, "rgba(12, 12, 10, 0.80)"], [7, "#7a5833"], [1, "rgba(12, 12, 10, 0.80)"]],
+    bed: null,
+    edge: "#2f68a2",
+    deep: "rgba(24, 74, 136, ALPHA)", deepAlpha: 0.0, deepSteps: 0, deepFrom: 1, deepTo: 1,
+    rim: { color: "rgba(120, 190, 230, 0.55)", inset: 3, width: 2 },   // 岸ぎわの明るい水の縁（セル調の照り返し）
+    glint: null,
+    swirl: { color: "rgba(140, 228, 232, 0.75)", width: 1.6, spacing: 34, chance: 0.7, len: [10, 18], across: 0.28 },
+    reed: null,
+  },
+  // C 澄んだ浅い水（ジオラマの樹脂の水）：砂と小石の川底が透けて見え、真ん中ほど深い青緑に。水ぎわに白く光る細い縁
+  C: {
+    shore: [[10, "rgba(20, 20, 12, 0.18)"], [6, "#5a4c34"]],
+    bed: { color: "#5a4e36", pebbles: ["#7c6e50", "#3b3426", "#948466", "#4a4232"], spacing: 3, chance: 0.8 },
+    edge: "rgba(80, 165, 160, 0.30)",
+    deep: "rgba(16, 66, 90, ALPHA)", deepAlpha: 0.09, deepSteps: 14, deepFrom: 0.8, deepTo: 0.15,
+    rim: { color: "rgba(225, 248, 238, 0.55)", inset: 0.8, width: 1.5 },
+    glint: { color: "rgba(235, 250, 255, 0.30)", width: 1.1, spacing: 10, chance: 0.45, len: [3, 8], across: 0.42, tilt: 0.5 },
+    swirl: null,
+    reed: { colors: ["#4a6a2e", "#62803c"], alpha: 0.8, spacing: 38, chance: 0.3, blades: [3, 6], len: [5, 9] },
+  },
 };
-// 小川は細い（9px）ので、深みの段は省いて岸→浅瀬→中ほどだけにし、葦もまばらにする
-const STREAM_WATER_STYLE = { reedSpacing: 46, reedChance: 0.3, reedScale: 0.7 };
-// 湖の形：ゆがんだ丸。外周の点の数・ゆがみ・縦横の比
+const WATER_LOOK_DEFAULT = "A";
+// 小川は細い（9px）ので、岸の縁を細く・葦をまばらにする
+const STREAM_WATER_SCALE = { shore: 0.5, reedSpacing: 1.6, reedScale: 0.75 };
+// 湖の形：ゆがんだ丸。大きさは前の絵（terrain_lake.png を半径×2.15 で描いていた）の水面と岸に合わせる。
+// v3.394.0 は水面を当たりの半径いっぱい（＋ゆがみ・岸）に広げて、まわりの畑・道・木・町に掛かった
 const LAKE_WATER_SHAPE = {
   points: 18,
-  wobble: 0.13,          // 半径のゆがみ（±割合）
-  aspect: 0.82,          // 縦÷横（前の絵と同じくらいの楕円）
-  waterRadius: 1.0,      // 水面の半径＝当たりの半径×これ（前の絵の水面と同じくらい）
-  midScale: 0.78, deepScale: 0.48,   // 中ほど・深みの大きさ（水面に対する割合）
-  deepShift: 0.12,       // 深みを中心から少しずらす（真ん中に同心円が並ぶ的に見えないように）
-  reedCount: 7,          // 岸の葦の房の数（の目安。座標で間引く）
+  wobble: 0.10,          // 半径のゆがみ（±割合）
+  aspect: 0.82,          // 縦÷横
+  waterRadius: 0.72,     // 水面の横の半径＝当たりの半径×これ（前の絵の水面は 0.70）
+  shoreScale: 1.15,      // 岸の縁の外側＝水面×これ（前の絵の岸の外側くらい）
+  deepShift: 0.18,       // 深みの中心を少しずらす（真ん中に同心円が並ぶ的に見えないように）
+  glints: 4,             // 水面の光のさざ波の数
+  reedCount: 6,          // 岸の葦の房の数（の目安。座標で間引く）
 };
+// 湖の深みの放射グラデーションの止め（[中心からの割合, 一番深い所に対する濃さ]）。岸ぎわは水の色のまま
+const LAKE_DEPTH_STOPS = [[0, 1], [0.35, 0.85], [0.7, 0.4], [1, 0]];
+const WATER_SMOOTH_STEPS = 8;     // 中心線の点の間をなめらかな曲線で何分割して引くか
+const WATER_TOWN_CLEAR = 30;      // 町の外形からこれ以内には葦・光の粒を置かない（町の上に乗って見えないように）
+
+/** 今の見た目の通り。?water=A|B|C で切り替え（見本ページの絵を撮るため・見比べるため） */
+let waterLookKey = WATER_LOOK_DEFAULT;
+try {
+  const q = (new URLSearchParams(location.search).get("water") || "").toUpperCase();
+  if (WATER_LOOKS[q]) waterLookKey = q;
+} catch (_) { /* location が無い環境では既定のまま */ }
+function waterLook() { return WATER_LOOKS[waterLookKey]; }
 
 /** 座標から決まる 0〜1 の値（焼き直しても同じ模様にするため。乱数は引かない＝決定性に触れない） */
 function waterHash01(x, y, salt) {
@@ -729,84 +766,205 @@ function smoothWaterLine(line, steps) {
   return out;
 }
 
-// 川の曲線は川ができたときに一度だけ刻む（地面はタイルごとに焼くので、タイルの数だけ刻み直さないため）
+// 川の曲線は一度だけ刻む（地面はタイルごとに焼くので、タイルの数だけ刻み直さないため）
 let waterLineCache = new WeakMap();
 function cachedSmoothWaterLine(line) {
   let dense = waterLineCache.get(line);
-  if (!dense) { dense = smoothWaterLine(line, WATER_DEPTH_STYLE.smoothSteps); waterLineCache.set(line, dense); }
+  if (!dense) { dense = smoothWaterLine(line, WATER_SMOOTH_STEPS); waterLineCache.set(line, dense); }
   return dense;
 }
 
-/** 岸に葦・水草の房（小さな点2〜3個）を置く。色・大きさは座標から決める */
-function drawReedTuft(bctx, x, y, scale) {
-  const n = 2 + Math.floor(waterHash01(x, y, 3) * 2);
-  for (let k = 0; k < n; k++) {
-    const ox = (waterHash01(x, y, 10 + k) - 0.5) * 11 * scale, oy = (waterHash01(x, y, 20 + k) - 0.5) * 11 * scale;
-    const r = (2.4 + waterHash01(x, y, 30 + k) * 1.6) * scale;
-    bctx.fillStyle = WATER_DEPTH_STYLE.reedColors[Math.floor(waterHash01(x, y, 40 + k) * WATER_DEPTH_STYLE.reedColors.length)];
-    bctx.beginPath();
-    bctx.arc(x + ox, y + oy, r, 0, Math.PI * 2);
-    bctx.fill();
+/** 刻んだ線のうち、タイル（bounds を margin 広げた範囲）に掛かる部分だけを、つながった区間の列で返す（何度も重ねて引くので、遠い所を引かない） */
+function waterLineRunsInBounds(dense, bounds, margin) {
+  if (!bounds) return [dense];
+  const runs = [];
+  let cur = null;
+  for (let i = 0; i < dense.length; i++) {
+    const p = dense[i], q = dense[Math.min(dense.length - 1, i + 1)], o = dense[Math.max(0, i - 1)];
+    // 前後どちらかの線分が範囲に掛かっていれば入れる（区間の端が範囲の外まで伸びて切れ目が出ないように）
+    const hit = layerBoundsHitCircle(bounds, p.x, p.y, margin) || layerBoundsHitCircle(bounds, q.x, q.y, margin) || layerBoundsHitCircle(bounds, o.x, o.y, margin);
+    if (hit) { if (!cur) { cur = []; runs.push(cur); } cur.push(p); }
+    else cur = null;
   }
+  return runs;
 }
 
-/** 線の水の段を引く（dense＝なめらかに刻んだ点の列）。withBank＝岸の土の縁から引くか（湖に流れ込む所では縁を引かない） */
-function strokeWaterBands(bctx, dense, width, withDeep, withBank) {
-  const st = WATER_DEPTH_STYLE;
-  const bankW = width + 2 * Math.max(st.bankExtraMin, width * st.bankExtraRatio);
-  bctx.globalAlpha = 1;
-  bctx.lineJoin = "round";
+function strokeWaterRuns(bctx, runs, width, color) {
+  bctx.strokeStyle = color;
+  bctx.lineWidth = width;
+  bctx.beginPath();
+  for (const run of runs) {
+    if (run.length < 2) continue;
+    bctx.moveTo(run[0].x, run[0].y);
+    for (let i = 1; i < run.length; i++) bctx.lineTo(run[i].x, run[i].y);
+  }
+  bctx.stroke();
+}
+
+/** 町の上・すぐ脇か（葦・光の粒をそこに置かない）。町の外形の半径（townR）で見る */
+function waterNearTown(x, y) {
+  for (let s = 0; s < settlements.length; s++) {
+    const meta = settlements[s]._townMeta;
+    if (!meta) continue;
+    const r = (meta.townR ?? meta.maxExtent ?? 0) + WATER_TOWN_CLEAR;
+    if ((x - meta.cx) ** 2 + (y - meta.cy) ** 2 < r * r) return true;
+  }
+  return false;
+}
+
+/** 葦の房：根もとから短い葉を扇に何本か。色・本数・長さは座標から決める */
+function drawReedTuft(bctx, x, y, scale, reed) {
+  const n = reed.blades[0] + Math.floor(waterHash01(x, y, 3) * (reed.blades[1] - reed.blades[0] + 1));
   bctx.lineCap = "round";
-  const bands = [[width, st.shallow], [width * st.midRatio, st.mid]];
-  if (withBank) bands.unshift([bankW, st.bank]);
-  if (withDeep) bands.push([width * st.deepRatio, st.deep]);
-  for (const [w, col] of bands) {
-    bctx.strokeStyle = col;
-    bctx.lineWidth = w;
+  bctx.lineWidth = 1.3 * scale;
+  for (let k = 0; k < n; k++) {
+    const a = -Math.PI / 2 + (waterHash01(x, y, 10 + k) - 0.5) * 2.0;   // 上（画面の奥）向きを中心に扇に開く
+    const len = (reed.len[0] + waterHash01(x, y, 20 + k) * (reed.len[1] - reed.len[0])) * scale;
+    const bx = x + (waterHash01(x, y, 30 + k) - 0.5) * 6 * scale;
+    bctx.strokeStyle = reed.colors[Math.floor(waterHash01(x, y, 40 + k) * reed.colors.length)];
     bctx.beginPath();
-    bctx.moveTo(dense[0].x, dense[0].y);
-    for (let i = 1; i < dense.length; i++) bctx.lineTo(dense[i].x, dense[i].y);
+    bctx.moveTo(bx, y);
+    bctx.quadraticCurveTo(bx + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.6, bx + Math.cos(a) * len, y + Math.sin(a) * len);
     bctx.stroke();
   }
 }
 
-/**
- * 線の水（川・小川）を深さの段で焼く。width＝水面の幅。withDeep＝深みの段を描くか（細い小川は省く）。
- * reed＝{spacing, chance, scale}。bounds の外の葦は置かない（帯は canvas が切り取る）。
- */
-function drawWaterLineOnLayer(bctx, line, width, withDeep, reed, bounds) {
-  const dense = cachedSmoothWaterLine(line);
-  const st = WATER_DEPTH_STYLE;
-  const bankW = width + 2 * Math.max(st.bankExtraMin, width * st.bankExtraRatio);
-  strokeWaterBands(bctx, dense, width, withDeep, true);
-  // 葦：曲線に沿って一定の間隔で、左右どちらかの岸（岸の縁の上）に置く
-  bctx.globalAlpha = st.reedAlpha;
-  const edge = (width + bankW) * 0.25;   // 中心から岸の縁の真ん中まで
+/** 水面の深み：深い色をごく薄く、少しずつ細くして何度も重ねる（境目の見えない移り変わり。v3.394.0 の段の縞の直し） */
+function strokeWaterDepth(bctx, runs, width, look) {
+  const color = look.deep.replace("ALPHA", String(look.deepAlpha));
+  for (let k = 0; k < look.deepSteps; k++) {
+    const t = look.deepSteps === 1 ? 0 : k / (look.deepSteps - 1);
+    strokeWaterRuns(bctx, runs, width * (look.deepFrom + (look.deepTo - look.deepFrom) * t), color);
+  }
+}
+
+/** 水の体（岸を除く）：川底（C）→ 岸ぎわの水の色 → 深み → 水ぎわの細い縁。湖の中で川の水をつなげ直すときにも使う */
+function strokeWaterBody(bctx, runs, width, look) {
+  if (look.bed) strokeWaterRuns(bctx, runs, width, look.bed.color);
+  strokeWaterRuns(bctx, runs, width, look.edge);
+  strokeWaterDepth(bctx, runs, width, look);
+}
+
+/** 流れに沿って一定の間隔で、座標から決めた点を通す（光のさざ波・渦・葦・川底の小石の置き場所） */
+function forEachAlongWater(dense, spacing, fn) {
   let carry = 0;
   for (let i = 1; i < dense.length; i++) {
     const a = dense[i - 1], b = dense[i];
     const seg = Math.hypot(b.x - a.x, b.y - a.y);
     if (seg <= 0) continue;
     carry += seg;
-    if (carry < reed.spacing) continue;
+    if (carry < spacing) continue;
     carry = 0;
-    if (waterHash01(b.x, b.y, 1) > reed.chance) continue;
-    const side = waterHash01(b.x, b.y, 2) < 0.5 ? -1 : 1;
-    const nx = -(b.y - a.y) / seg, ny = (b.x - a.x) / seg;
-    const rx = b.x + nx * edge * side, ry = b.y + ny * edge * side;
-    if (!layerBoundsHitCircle(bounds, rx, ry, 8)) continue;
-    drawReedTuft(bctx, rx, ry, reed.scale);
+    fn(b, (b.x - a.x) / seg, (b.y - a.y) / seg);
   }
+}
+
+/**
+ * 線の水（川・小川）を焼く。width＝水面の幅。stream＝小川（岸を細く・葦をまばらに）。
+ * 帯は canvas が切り取るので、葦・光の粒だけ bounds の外を捨てる。
+ */
+function drawWaterLineOnLayer(bctx, line, width, stream, bounds) {
+  const look = waterLook();
+  const dense = cachedSmoothWaterLine(line);
+  const shoreScale = stream ? STREAM_WATER_SCALE.shore : 1;
+  const maxShore = Math.max(...look.shore.map(([extra]) => extra)) * shoreScale;
+  const runs = waterLineRunsInBounds(dense, bounds, width * 0.5 + maxShore + 4);
+  if (!runs.length) return;
+  bctx.save();
   bctx.globalAlpha = 1;
+  bctx.lineJoin = "round";
+  bctx.lineCap = "round";
+  for (const [extra, color] of look.shore) strokeWaterRuns(bctx, runs, width + extra * shoreScale, color);
+  // C：川底の小石（水の下に透けて見える）
+  if (look.bed) strokeWaterRuns(bctx, runs, width, look.bed.color);
+  if (look.bed && !stream) {
+    for (const run of runs) {
+      forEachAlongWater(run, look.bed.spacing, (p, tx, ty) => {
+        if (waterHash01(p.x, p.y, 70) > look.bed.chance) return;
+        const off = (waterHash01(p.x, p.y, 71) - 0.5) * width * 0.85;
+        bctx.fillStyle = look.bed.pebbles[Math.floor(waterHash01(p.x, p.y, 72) * look.bed.pebbles.length)];
+        bctx.beginPath();
+        bctx.ellipse(p.x - ty * off, p.y + tx * off, 1.5 + waterHash01(p.x, p.y, 73) * 2.5, 1.2 + waterHash01(p.x, p.y, 74) * 1.6, waterHash01(p.x, p.y, 75) * Math.PI, 0, Math.PI * 2);
+        bctx.fill();
+      });
+    }
+  }
+  strokeWaterRuns(bctx, runs, width, look.edge);
+  strokeWaterDepth(bctx, runs, stream ? width * 0.9 : width, look);
+  if (look.rim) {
+    // 水ぎわの細い縁：縁の幅だけ太い線を引き、内側を水の色で塗り戻す代わりに、左右の水ぎわに沿う線を2本引く
+    for (const side of [-1, 1]) {
+      bctx.strokeStyle = look.rim.color;
+      bctx.lineWidth = look.rim.width * (stream ? 0.7 : 1);
+      bctx.beginPath();
+      for (const run of runs) {
+        for (let i = 0; i < run.length; i++) {
+          const a = run[Math.max(0, i - 1)], b = run[Math.min(run.length - 1, i + 1)];
+          const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const off = (width * 0.5 - look.rim.inset * (stream ? 0.5 : 1)) * side;
+          const x = run[i].x - (b.y - a.y) / len * off, y = run[i].y + (b.x - a.x) / len * off;
+          if (i === 0) bctx.moveTo(x, y); else bctx.lineTo(x, y);
+        }
+      }
+      bctx.stroke();
+    }
+  }
+  // 光のさざ波（A・C）／渦の筋（B）：流れに沿った短い線
+  const marks = look.glint || look.swirl;
+  if (marks && !stream) {
+    bctx.strokeStyle = marks.color;
+    bctx.lineWidth = marks.width;
+    bctx.lineCap = "round";
+    for (const run of runs) {
+      forEachAlongWater(run, marks.spacing, (p, tx, ty) => {
+        if (waterHash01(p.x, p.y, 80) > marks.chance) return;
+        if (!layerBoundsHitCircle(bounds, p.x, p.y, width)) return;
+        if (waterNearTown(p.x, p.y)) return;
+        const off = (waterHash01(p.x, p.y, 81) - 0.5) * 2 * marks.across * width;
+        const len = marks.len[0] + waterHash01(p.x, p.y, 82) * (marks.len[1] - marks.len[0]);
+        const cx = p.x - ty * off, cy = p.y + tx * off;
+        bctx.beginPath();
+        if (look.swirl) {
+          // 渦の筋：流れの向きに少し反った弧
+          const bend = (waterHash01(p.x, p.y, 83) < 0.5 ? -1 : 1) * len * 0.35;
+          bctx.moveTo(cx - tx * len * 0.5, cy - ty * len * 0.5);
+          bctx.quadraticCurveTo(cx - ty * bend, cy + tx * bend, cx + tx * len * 0.5, cy + ty * len * 0.5);
+        } else {
+          // 光のさざ波：流れから少し傾けた短い線（真ん中に一列に並ぶと道の白線に見えるので、幅いっぱいにばらし、向きもずらす）
+          const tilt = (waterHash01(p.x, p.y, 85) - 0.5) * 2 * (marks.tilt || 0);
+          const ux = tx * Math.cos(tilt) - ty * Math.sin(tilt), uy = tx * Math.sin(tilt) + ty * Math.cos(tilt);
+          bctx.moveTo(cx - ux * len * 0.5, cy - uy * len * 0.5);
+          bctx.lineTo(cx + ux * len * 0.5, cy + uy * len * 0.5);
+        }
+        bctx.stroke();
+      });
+    }
+  }
+  // 葦：岸の土の上、水ぎわのすぐ外に房を置く
+  if (look.reed) {
+    const spacing = look.reed.spacing * (stream ? STREAM_WATER_SCALE.reedSpacing : 1);
+    const scale = stream ? STREAM_WATER_SCALE.reedScale : 1;
+    const edge = width * 0.5 + 2.5 * shoreScale;
+    for (const run of runs) {
+      forEachAlongWater(run, spacing, (p, tx, ty) => {
+        if (waterHash01(p.x, p.y, 1) > look.reed.chance) return;
+        const side = waterHash01(p.x, p.y, 2) < 0.5 ? -1 : 1;
+        const rx = p.x - ty * edge * side, ry = p.y + tx * edge * side;
+        if (!layerBoundsHitCircle(bounds, rx, ry, 12)) return;
+        if (waterNearTown(rx, ry)) return;
+        bctx.globalAlpha = look.reed.alpha;
+        drawReedTuft(bctx, rx, ry, scale, look.reed);
+        bctx.globalAlpha = 1;
+      });
+    }
+  }
+  bctx.restore();
 }
 
 /** 川（大陸の川・大河の線状都市の大河）。通行の当たりは持たない＝飛竜は川を越えられる。土地を形づくる背景 */
 function drawRiverOnLayer(bctx, bounds) {
   if (riverPolyline.length < 2) return;
-  bctx.save();
-  drawWaterLineOnLayer(bctx, riverPolyline, riverWidth, true,
-    { spacing: WATER_DEPTH_STYLE.reedSpacing, chance: WATER_DEPTH_STYLE.reedChance, scale: 1 }, bounds);
-  bctx.restore();
+  drawWaterLineOnLayer(bctx, riverPolyline, riverWidth, false, bounds);
   bctx.globalAlpha = 1.0;
 }
 
@@ -832,53 +990,102 @@ function addLakeBlobPath(bctx, ob, rx, ry, rot, cx, cy, scale) {
   bctx.closePath();
 }
 
-/** 湖（DT-770 A）：絵をやめて、川と同じ段（岸の土→浅瀬→中ほど→深み）でゆがんだ丸を塗る。当たり（素通り）は今のまま */
+/** 湖：川・小川と同じ通りの描き方で、ゆがんだ丸を塗る。大きさは前の絵の水面・岸と同じくらい。当たり（素通り）は今のまま */
 function drawLakeOnLayer(bctx, ob) {
-  const sh = LAKE_WATER_SHAPE, st = WATER_DEPTH_STYLE;
+  const look = waterLook(), sh = LAKE_WATER_SHAPE;
   const rx = ob.radius * sh.waterRadius, ry = rx * sh.aspect;
   const rot = Math.sin(ob.wx * 0.017 + ob.wy * 0.013) * 0.5;   // 前の絵と同じ決まり方の傾き
-  const bankExtra = Math.max(st.bankExtraMin, rx * st.bankExtraRatio * 0.5);
+  const shoreW = rx * (sh.shoreScale - 1);                      // 岸の縁の幅（水面の外）
+  const blob = (scale, cx = ob.wx, cy = ob.wy) => { bctx.beginPath(); addLakeBlobPath(bctx, ob, rx, ry, rot, cx, cy, scale); };
   const sa = waterHash01(ob.wx, ob.wy, 5) * Math.PI * 2;
   const dcx = ob.wx + Math.cos(sa) * rx * sh.deepShift, dcy = ob.wy + Math.sin(sa) * ry * sh.deepShift;
   bctx.save();
-  // 岸の土の縁：水面の形を太く縁取る
   bctx.lineJoin = "round";
-  bctx.strokeStyle = st.bank;
-  bctx.lineWidth = bankExtra * 2;
-  bctx.fillStyle = st.shallow;
-  bctx.beginPath();
-  addLakeBlobPath(bctx, ob, rx, ry, rot, ob.wx, ob.wy, 1);
-  bctx.stroke();
-  bctx.fill();
-  // 中ほど・深みは深い所へ少し寄せて重ねる
-  bctx.fillStyle = st.mid;
-  bctx.beginPath();
-  addLakeBlobPath(bctx, ob, rx, ry, rot, (ob.wx + dcx) / 2, (ob.wy + dcy) / 2, sh.midScale);
-  bctx.fill();
-  bctx.fillStyle = st.deep;
-  bctx.beginPath();
-  addLakeBlobPath(bctx, ob, rx, ry, rot, dcx, dcy, sh.deepScale);
-  bctx.fill();
-  // 川に掛かる湖は、湖の中で川の水を引き直して岸の縁を切る（川が湖に流れ込んで見えるように。縁が川の水を横切らない）
-  const reach = rx * (1 + sh.wobble) + bankExtra * 2 + riverWidth * 0.5;
-  const crossesRiver = riverPolyline.length > 1 && distPointToPolylineSq(ob.wx, ob.wy, riverPolyline) < reach * reach;
-  if (crossesRiver) {
+  // 岸：川の岸の縁と同じ色を、湖の大きさに合わせた幅で外へ（外側の縁ほど太い）
+  const maxShore = Math.max(...look.shore.map(([extra]) => extra));
+  for (const [extra, color] of look.shore) {
+    blob(1 + (shoreW * extra / maxShore) / rx);
+    bctx.fillStyle = color;
+    bctx.fill();
+  }
+  // 水の体
+  blob(1);
+  bctx.save();
+  bctx.clip();
+  if (look.bed) {
+    bctx.fillStyle = look.bed.color;
+    bctx.fillRect(ob.wx - rx * 1.3, ob.wy - rx * 1.3, rx * 2.6, rx * 2.6);
+    for (let k = 0; k < 90; k++) {
+      const px = ob.wx + (waterHash01(ob.wx, ob.wy, 100 + k) - 0.5) * rx * 2, py = ob.wy + (waterHash01(ob.wx, ob.wy, 200 + k) - 0.5) * ry * 2;
+      bctx.fillStyle = look.bed.pebbles[k % look.bed.pebbles.length];
+      bctx.beginPath();
+      bctx.ellipse(px, py, 1.2 + waterHash01(px, py, 73) * 1.6, 0.9 + waterHash01(px, py, 74) * 1.1, waterHash01(px, py, 75) * Math.PI, 0, Math.PI * 2);
+      bctx.fill();
+    }
+  }
+  bctx.fillStyle = look.edge;
+  bctx.fillRect(ob.wx - rx * 1.3, ob.wy - rx * 1.3, rx * 2.6, rx * 2.6);
+  // 深み：湖は面なので、深いほうへ寄せた楕円の放射グラデーションで塗る（重ね塗りだと広い面に輪の境目が見えるため）
+  if (look.deepSteps > 0) {
+    const peak = Math.min(0.9, look.deepAlpha * look.deepSteps * 0.6);
+    const grad = bctx.createRadialGradient(0, 0, 0, 0, 0, rx * 1.05);
+    for (const [t, k] of LAKE_DEPTH_STOPS) grad.addColorStop(t, look.deep.replace("ALPHA", String(peak * k)));
     bctx.save();
-    bctx.beginPath();
-    addLakeBlobPath(bctx, ob, rx, ry, rot, ob.wx, ob.wy, 1 + bankExtra * 1.2 / rx);
-    bctx.clip();
-    strokeWaterBands(bctx, cachedSmoothWaterLine(riverPolyline), riverWidth, true, false);
+    bctx.translate(dcx, dcy);
+    bctx.rotate(rot);
+    bctx.scale(1, sh.aspect);
+    bctx.fillStyle = grad;
+    bctx.fillRect(-rx * 1.6, -rx * 1.6, rx * 3.2, rx * 3.2);
     bctx.restore();
   }
+  // 川に掛かる湖は、湖の中で川の水を引き直す（川が湖に流れ込んで見えるように。岸の縁が川の水を横切らない）
+  const reach = rx * (1 + sh.wobble) * sh.shoreScale + riverWidth * 0.5;
+  const crossesRiver = riverPolyline.length > 1 && distPointToPolylineSq(ob.wx, ob.wy, riverPolyline) < reach * reach;
+  bctx.restore();
+  if (crossesRiver) {
+    bctx.save();
+    blob(sh.shoreScale + 0.04);
+    bctx.clip();
+    bctx.lineJoin = "round"; bctx.lineCap = "round";
+    strokeWaterBody(bctx, [cachedSmoothWaterLine(riverPolyline)], riverWidth, look);
+    bctx.restore();
+  }
+  // 水ぎわの細い縁（B・C）
+  if (look.rim) {
+    blob(1 - look.rim.inset / rx);
+    bctx.strokeStyle = look.rim.color;
+    bctx.lineWidth = look.rim.width;
+    bctx.stroke();
+  }
+  // 光のさざ波（A・C）／渦の筋（B）：水面に短い弧をいくつか
+  const marks = look.glint || look.swirl;
+  if (marks) {
+    bctx.strokeStyle = marks.color;
+    bctx.lineWidth = marks.width;
+    bctx.lineCap = "round";
+    for (let k = 0; k < sh.glints; k++) {
+      const a = sa + Math.PI + (waterHash01(ob.wx, ob.wy, 90 + k) - 0.5) * 2.4;
+      const d = 0.25 + waterHash01(ob.wx, ob.wy, 95 + k) * 0.5;
+      const gx = ob.wx + Math.cos(a) * rx * d, gy = ob.wy + Math.sin(a) * ry * d;
+      const len = (marks.len[0] + waterHash01(gx, gy, 82) * (marks.len[1] - marks.len[0])) * 1.3;
+      const ang = rot + (waterHash01(gx, gy, 84) - 0.5) * 0.5;
+      bctx.beginPath();
+      bctx.arc(gx, gy + len, len, -Math.PI / 2 - 0.5 + ang * 0.2, -Math.PI / 2 + 0.5 + ang * 0.2);
+      bctx.stroke();
+    }
+  }
   // 岸の葦：外周のまわりに房をいくつか（座標で間引く）
-  bctx.globalAlpha = st.reedAlpha;
-  for (let k = 0; k < sh.reedCount; k++) {
-    const a = sa + (k / sh.reedCount) * Math.PI * 2 + waterHash01(ob.wx, ob.wy, 50 + k) * 0.6;
-    if (waterHash01(ob.wx, ob.wy, 60 + k) > 0.7) continue;
-    const lx = Math.cos(a) * (rx + bankExtra * 0.5), ly = Math.sin(a) * (ry + bankExtra * 0.5);
-    const tx = ob.wx + lx * Math.cos(rot) - ly * Math.sin(rot), ty = ob.wy + lx * Math.sin(rot) + ly * Math.cos(rot);
-    if (crossesRiver && distPointToPolylineSq(tx, ty, riverPolyline) < (riverWidth * 0.5 + 6) ** 2) continue;   // 川の水の上に葦を置かない
-    drawReedTuft(bctx, tx, ty, 1);
+  if (look.reed) {
+    for (let k = 0; k < sh.reedCount; k++) {
+      const a = sa + (k / sh.reedCount) * Math.PI * 2 + waterHash01(ob.wx, ob.wy, 50 + k) * 0.6;
+      if (waterHash01(ob.wx, ob.wy, 60 + k) > 0.65) continue;
+      const lx = Math.cos(a) * (rx + 2.5), ly = Math.sin(a) * (ry + 2.5);
+      const tx = ob.wx + lx * Math.cos(rot) - ly * Math.sin(rot), ty = ob.wy + lx * Math.sin(rot) + ly * Math.cos(rot);
+      if (crossesRiver && distPointToPolylineSq(tx, ty, riverPolyline) < (riverWidth * 0.5 + 6) ** 2) continue;   // 川の水の上に葦を置かない
+      bctx.globalAlpha = look.reed.alpha;
+      drawReedTuft(bctx, tx, ty, 1, look.reed);
+      bctx.globalAlpha = 1;
+    }
   }
   bctx.restore();
   bctx.globalAlpha = 1;
@@ -1269,7 +1476,7 @@ function drawTerrainOnLayer(bctx, bounds) {
       continue;
     }
     if (ob.type === "lake") {
-      drawLakeOnLayer(bctx, ob);   // DT-770（A）: 湖は絵をやめて、川・小川と同じ深さの段で塗る
+      drawLakeOnLayer(bctx, ob);   // DT-770: 湖は絵をやめて、川・小川と同じ水の描き方で塗る
       continue;
     }
     // --- 画像が読めなかったときのベクターフォールバック ---
