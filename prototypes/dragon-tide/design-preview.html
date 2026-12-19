@@ -36,9 +36,95 @@ code{font-size:12px}
 #dt712 figure{flex:1 1 200px}#dt712 canvas{background:#2c4524;border-radius:6px}.dt712ctl{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px;font-size:14px}.dt712ctl button{background:#1a2a17;color:var(--fg);border:1px solid #4a6a40;border-radius:14px;padding:4px 10px;font-size:13px}.dt712ctl button.on{background:#4a6a40}
 #dt755 .opt{flex:1 1 280px;background:#1a2a17;border-radius:8px;padding:10px}#dt755 .opt h3{font-size:15px;margin:0 0 6px}
 #dt755 .big{display:block;margin:0 auto 8px;height:150px;width:auto}
+#dt770 .opt{flex:1 1 300px;background:#1a2a17;border-radius:8px;padding:10px}#dt770 .opt h3{font-size:15px;margin:0 0 6px}#dt770 canvas{display:block;width:100%;max-width:480px;height:auto;margin:0 auto 6px;border-radius:6px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<section id="dt770"><h2>水の動き：時間でタイルが切り替わるだけの動き（ファミコン風）ほか3通り（12/20 DT-770・ゲームにはまだ入れていません）</h2><p class="d">Shooter（12/20）「昔のファミコン時代のゲームみたいに、ただ時間経過でタイルがアニメーションするだけ、みたいなものもみてみたい」「インタラクティブ性は特にいらない」。
+下の絵の地面・川・湖は、ゲーム（v3.400.1・シード 4242）の地面の焼き方そのものでワールドの一部を焼いた絵です（左：最初の地域の大陸の川と湖、右：地域「大河」の大河と中州。どちらもゲームのふだんの寄り 0.8 倍）。その上に、水面の形の中だけ動きを重ねています。
+水ぎわ（岸から少し内側まで）の浅瀬は動かさず、止まったままにしています（タイルを貼るのは水の内側だけ＝軽くするため。ファミコンでも岸のタイルは別の絵でした）。</p>
+<div class="row">
+<figure class="opt"><h3>A ファミコン風の波のタイル（くっきり）</h3><canvas data-opt="A" data-scene="cont" width="480" height="360"></canvas><canvas data-opt="A" data-scene="grand" width="480" height="360"></canvas><figcaption>32px 角の水面のタイル（粗い点の「〜」の波）を、0.25 秒ごとに4コマで切り替える。点の粗さもファミコン風</figcaption></figure>
+<figure class="opt"><h3>B 同じタイルを控えめに（さざ波のちらつき）</h3><canvas data-opt="B" data-scene="cont" width="480" height="360"></canvas><canvas data-opt="B" data-scene="grand" width="480" height="360"></canvas><figcaption>しくみは A と同じ。波の印を小さく・水の色に近い薄い青にして、4コマで出る場所が入れ替わる（白くしない）</figcaption></figure>
+<figure class="opt"><h3>C 魚が跳ねる波紋（前回の案 C・比べるため）</h3><canvas data-opt="C" data-scene="cont" width="480" height="360"></canvas><canvas data-opt="C" data-scene="grand" width="480" height="360"></canvas><figcaption>タイルではなく、ときどき（2 秒半に1回くらい）水面のどこかで小さな輪が2重に広がって消える</figcaption></figure>
+</div>
+<script>
+// DT-770: 水の動きの3通りの見本。地面の絵（dt770_*_ground.jpg）の上に、水面の形（dt770_*_water.png。水ぎわから少し内側に縮めた形）の中だけ動きを重ねる
+(() => {
+  const SCALE = 0.8;            // ゲームのふだんの寄り（絵を焼いた倍率）
+  const TEXEL = 2 * SCALE;      // タイルの1点＝ワールドの 2px（ファミコン風に粗く）
+  const TILE = 16;              // タイル1枚は 16 点（＝ワールドの 32px）
+  const FRAME_MS = 250, FRAMES = 4;
+  // 魚の波紋を出す場所（水面の内側から決めた点。見本の中だけの決まった並び）
+  const FISH = {
+    cont: [[150,168],[354,108],[348,210],[360,36],[138,180],[120,150],[360,144],[330,318],[126,162],[348,228],[336,264],[330,288],[342,264],[324,342]],
+    grand: [[174,138],[336,342],[132,60],[210,258],[156,24],[336,306],[168,222],[300,234],[198,336],[198,210],[138,90],[306,180],[324,222],[204,312]],
+  };
+  const makeTile = (marks, color) => {
+    const c = document.createElement("canvas"); c.width = c.height = TILE;
+    const g = c.getContext("2d"); g.fillStyle = color;
+    for (const [x, y] of marks) g.fillRect(((x % TILE) + TILE) % TILE, ((y % TILE) + TILE) % TILE, 1, 1);
+    return c;
+  };
+  // A：「〜」の波（4点）を2つ。コマごとに1点ずつ横へずれ、2コマ目・4コマ目は波の山が低くなる
+  const waveA = (ox, oy, f) => {
+    const high = f % 2 === 0;
+    const shape = high ? [[0,1],[1,0],[2,0],[3,1],[4,1]] : [[0,1],[1,1],[2,0],[3,1],[4,1]];
+    return shape.map(([x, y]) => [ox + x + f, oy + y]);
+  };
+  const tilesA = [...Array(FRAMES)].map((_, f) => makeTile([...waveA(1, 3, f), ...waveA(9, 11, f)], "rgba(150, 205, 225, 0.75)"));
+  // B：小さな「‿」（3点）を4つ。各コマで2つずつ出て、出る組がコマごとに入れ替わる
+  const SPOTS_B = [[2, 2], [10, 5], [5, 10], [12, 13]];
+  const tilesB = [...Array(FRAMES)].map((_, f) => makeTile(
+    SPOTS_B.filter((_, k) => (k + f) % 4 < 2).flatMap(([x, y], k) => [[x, y], [x + 1, y + 1], [x + 2, y]].map(([a, b]) => [a + (f >> 1), b])),
+    "rgba(120, 180, 200, 0.38)"));
+  const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  const views = [];
+  const start = async () => {
+    const imgs = {};
+    for (const scene of ["cont", "grand"]) {
+      imgs[scene] = { ground: await load(`assets/design_candidates/dt770_${scene}_ground.jpg`), water: await load(`assets/design_candidates/dt770_${scene}_water.png`) };
+    }
+    for (const cv of document.querySelectorAll("#dt770 canvas")) {
+      const over = document.createElement("canvas"); over.width = cv.width; over.height = cv.height;
+      views.push({ cv, ctx: cv.getContext("2d"), over, octx: over.getContext("2d"), opt: cv.dataset.opt, scene: cv.dataset.scene, img: imgs[cv.dataset.scene] });
+    }
+    requestAnimationFrame(tick);
+  };
+  const tick = (now) => {
+    const f = Math.floor(now / FRAME_MS) % FRAMES;
+    for (const v of views) {
+      const { ctx, octx, over, img } = v;
+      if (!img.ground) continue;
+      ctx.drawImage(img.ground, 0, 0);
+      octx.globalCompositeOperation = "source-over";
+      octx.clearRect(0, 0, over.width, over.height);
+      if (v.opt === "C") {
+        // 2.5 秒に1回、決まった並びの次の場所で、輪が2重に 1.2 秒かけて広がって消える
+        const period = 2500, life = 1200, k = Math.floor(now / period), age = now - k * period;
+        if (age < life) {
+          const pts = FISH[v.scene], [x, y] = pts[k % pts.length];
+          for (const lag of [0, 260]) {
+            const t = (age - lag) / (life - lag); if (t <= 0 || t >= 1) continue;
+            octx.strokeStyle = `rgba(150, 205, 225, ${0.7 * (1 - t)})`; octx.lineWidth = 1.5;
+            octx.beginPath(); octx.ellipse(x, y, 3 + t * 14, (3 + t * 14) * 0.6, 0, 0, Math.PI * 2); octx.stroke();
+          }
+        }
+      } else {
+        const pat = octx.createPattern((v.opt === "A" ? tilesA : tilesB)[f], "repeat");
+        pat.setTransform(new DOMMatrix([TEXEL, 0, 0, TEXEL, 0, 0]));
+        octx.imageSmoothingEnabled = false;
+        octx.fillStyle = pat; octx.fillRect(0, 0, over.width, over.height);
+      }
+      if (img.water) { octx.globalCompositeOperation = "destination-in"; octx.drawImage(img.water, 0, 0); }
+      ctx.drawImage(over, 0, 0);
+    }
+    requestAnimationFrame(tick);
+  };
+  start();
+})();
+</script>
+</section>
 <section id="dt755"><h2>王なる卵（もとアーティファクト）の卵の見た目とアイコン：B「紅の王卵」に決定（12/16 DT-755・ゲームに入れました）</h2><p class="d">12/16 Shooter「Bで、開始時テキストにはカッコをつけて 奪われた「王なる卵◎」を取り戻せ にしましょう」で B に決まりました（A 蜜の巣の卵・C 鱗の卵は消しました）。
 絵は Gemini で描いたものをそのまま本採用（<code>assets/royal_egg.png</code>）。ゲームの中では、ステージ開始の文・王なる卵の三択の見出し・ミニマップの首都の標（赤い暈の中）・図鑑の「王なる卵の力」の見出しの4か所に出ます。見え方はゲームのプレビューで見てください。</p>
 <div class="row"><div class="opt"><h3>B 紅の王卵（金の飾り）</h3><img class="big" src="assets/royal_egg.png" alt="王なる卵">
