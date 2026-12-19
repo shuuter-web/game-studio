@@ -93,7 +93,7 @@ function updateBossArt(dt) {
   const dx = c.x - boss.wx, dy = c.y - boss.wy;
   if (dx * dx + dy * dy > BOSS_ART_RANGE * BOSS_ART_RANGE) { bossArtTimer = 0.6; return; }
 
-  bossArtTimer = BOSS_ART_INTERVAL;
+  bossArtTimer = BOSS_ART_INTERVAL * (boss._frenzy ? BOSS_FRENZY_ART_MULT : 1);   // 案帳 DT-722: 猛攻の後は大技の間を詰める
   // v3.13.0: 大技は「首都の◯◯」と名乗らせる（予兆の後に当たるものも、出した時点のこれを持ち歩く）
   const art = stageFeatures(currentStage).bossArt;
   attackerNow = { name: settlementAttacker(boss).name, weapon: CODEX_BOSS_ART_NAMES[art],
@@ -739,6 +739,89 @@ function updateBossReinforcements(dt) {
     stageOverlayEl.classList.add("visible");
     setTimeout(() => hideStageBannerUnlessWipe(), 1600);
   }
+}
+
+// -----------------------------------------------------------------
+// 案帳 DT-722（12/14 Shooter「ボス強化タイミングはHP半分ではなく1/3で」「おすすめ通りAとGから」
+// 「テキストは『怒った』だと建物のボスには合わないので『〇〇が猛攻を始めた』など合うように」）:
+// 首都の体力が 1/3 を切ったら一度だけ「猛攻」に入る（ボス戦の途中に山を作るため）。
+//   A＝剣鬼：刀を二本に持ち替え、斬りが二連になり、斬りの間が詰まる（region-sword.js の B.dual）
+//   G＝動かない首都（王城・プリズム塔・大きな炉・巨大樹など）：大きく揺れて見出しを出し、増援を一度にまとめて呼ぶ。以後の大技の間隔も詰める
+// ほかの首都（女王花・城ヤドカリ・石の大巨人・司令列車・大笠茸）は案 B〜F でボスごとに作るので、まだ猛攻に入らない
+// -----------------------------------------------------------------
+const BOSS_FRENZY_HP_RATIO       = 1 / 3;   // この割合を切ったら猛攻（体力バーの印・色もこれに合わせる）
+const BOSS_FRENZY_ART_DELAY      = 1.2;     // 猛攻に入ってから最初の大技までの秒数（揺れと見出しの後すぐに撃つ）
+const BOSS_FRENZY_ART_MULT       = 0.7;     // 猛攻の後の大技の間隔（BOSS_ART_INTERVAL×これ）
+const BOSS_FRENZY_REINFORCE      = 14;      // 一度にまとめて呼ぶ増援の頭数（ふつうの1波の上限 12 より多く）
+const BOSS_FRENZY_REINFORCE_MIN  = 6;       // 増援が溜まっていても、これだけは呼ぶ（見出しの「増援」が空振りしないように）
+const BOSS_FRENZY_METRO_WAVE     = 9;       // 大都会はヘリの数をこの波の数で決める（いちばん多い3機）
+const BOSS_FRENZY_SHAKE          = 9;
+const BOSS_FRENZY_SHAKE_S        = 0.6;
+const BOSS_FRENZY_FLASH          = "rgba(255,80,40,0.28)";
+
+/** 首都の猛攻の種類（"sword"＝剣鬼の二刀・"fortress"＝動かない首都の増援／null＝まだ猛攻を持たない首都） */
+function bossFrenzyKind(boss) {
+  if (!boss) return null;
+  if (boss._swordBoss) return "sword";
+  if (boss._queenFlower || boss._crabBoss || boss._giantBoss || boss._railRide || boss._mushBoss) return null;
+  return "fortress";
+}
+
+/** 首都の体力が 1/3 を切ったら一度だけ猛攻に入る（ロジック。毎フレーム） */
+function updateBossFrenzy() {
+  if (gameState !== "playing" || bossSettlementIdx < 0) return;
+  const boss = settlements[bossSettlementIdx];
+  if (!boss || boss.fallen || boss._frenzy || boss.hp > boss.maxHp * BOSS_FRENZY_HP_RATIO) return;
+  const kind = bossFrenzyKind(boss);
+  if (!kind) return;
+  boss._frenzy = kind;
+  if (kind === "sword") boss._swordBoss.dual = true;
+  else {
+    bossArtTimer = Math.min(bossArtTimer, BOSS_FRENZY_ART_DELAY);
+    bossFrenzyReinforce(boss);
+  }
+  triggerShake(BOSS_FRENZY_SHAKE, BOSS_FRENZY_SHAKE_S);
+  triggerFlash(BOSS_FRENZY_FLASH, 0.4);
+  hapticPulse(160);
+  showBossFrenzyBanner(boss, kind);   // ui-boss-hud.js（見た目だけ）
+}
+
+/** 猛攻の増援：ふつうの波の待ちを無視して、一度にまとめて画面外から呼ぶ */
+function bossFrenzyReinforce(boss) {
+  if (worldShape === SHAPE_WASTELAND) return;   // 荒地の首都は石の大巨人（案 D）で、ここは通らない
+  const c = calcFriendlyCentroid();
+  const baseAngle = Math.atan2(c.y - boss.wy, c.x - boss.wx);
+  if (worldShape === SHAPE_METRO) {
+    const heli = metroReinforcePicks(BOSS_FRENZY_METRO_WAVE);
+    heli.forEach((key, k) => bossReinforceQueue.push({ t: k * BOSS_REINFORCE_STAGGER, key,
+      angle: baseAngle + (k - (heli.length - 1) / 2) * 0.5 }));
+    return;
+  }
+  let aliveReinforce = 0;
+  for (const m of movers) if (m.alive && m._bossReinforce) aliveReinforce++;
+  const maxAlive = Math.round(BOSS_REINFORCE_MAX_ALIVE * valhallaReinforceMult());
+  const budget = Math.max(BOSS_FRENZY_REINFORCE_MIN, Math.min(BOSS_FRENZY_REINFORCE, maxAlive - aliveReinforce));
+  const roster = [];
+  for (const [key, n] of (BOSS_GARRISON_BY_STAGE[currentStage] ?? [])) for (let k = 0; k < n; k++) roster.push(key);
+  if (roster.length === 0) roster.push("raider");
+  const picks = [];
+  const sig = (MOVER_SPAWNS_BY_STAGE[currentStage] ?? [])[0];   // 看板ユニットを先鋒に
+  if (sig && MOVER_DEFS[sig[0]]) picks.push(sig[0]);
+  let planned = picks.reduce((n, k) => n + (MOVER_DEFS[k]?.packCount ?? 1), 0);
+  while (planned < budget) {
+    const key = roster[Math.floor(random() * roster.length)];
+    if (!MOVER_DEFS[key]) break;
+    picks.push(key);
+    planned += MOVER_DEFS[key].packCount ?? 1;
+  }
+  // 首都の側の半円に、ふつうの波より広く散らして、短い間隔で次々に出す（「一斉に押し寄せる」）
+  for (let k = 0; k < picks.length; k++) {
+    const spread = picks.length === 1 ? 0 : (k / (picks.length - 1) - 0.5);
+    const a = baseAngle + spread * BOSS_REINFORCE_ARC * 1.3 + (random() - 0.5) * 0.3;
+    bossReinforceQueue.push({ t: k * BOSS_REINFORCE_STAGGER * 0.5, key: picks[k], angle: a });
+  }
+  bossReinforceWave++;
+  bossReinforceTimer = Math.max(bossReinforceTimer, BOSS_REINFORCE_INTERVAL);   // まとめて呼んだ直後に次の波を重ねない
 }
 
 const WASTELAND_IDOL_LATE_WAVE   = 3;       // この波からは2体ずつ動き出す

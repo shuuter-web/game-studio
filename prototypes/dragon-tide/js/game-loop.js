@@ -94,6 +94,7 @@ function tick() {
     updateImpactFx(wdt);          // v2.5.3: 衝撃を受け止めた印
     updateMoverRams();            // v0.6-p4: 移動敵への体当たり
     updateBossNova(wdt);          // v0.7: ボスの反発衝撃波
+    updateBossFrenzy();           // 案帳 DT-722: 首都の体力が 1/3 を切ったら一度だけ猛攻（剣鬼は二刀・動かない首都は増援をまとめて呼ぶ）
     updateBossArt(wdt);           // v0.57: 首都の大技（文明ごとに技が変わる・予兆つき）
     updateLaserStrikes(wdt);
     updateBarrageQueue(wdt);      // v0.57: 時間差の斉射（矢の雨・絨毯爆撃・対空弾幕）
