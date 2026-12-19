@@ -264,6 +264,7 @@ const tierRush = {
   windX: 0, windY: 0, windAmt: 0, windDir: 0,
   night: 0,           // 暗さ（0..1）
   barFrac: -1,
+  scheduleAfterEnd: false,   // 案帳 DT-736 手直し: ラッシュの最中に警戒度が上がった。終わったら次の山場を予約する
 };
 
 /** 表の添字にする警戒度。平時(0)では起きないが、デバッグで起こしたときは動員の値を使う。 */
@@ -361,6 +362,7 @@ function scheduleTierRush() {
 /** 打ち切り。despawn なら出した敵も消す（報酬は出さない）。 */
 function cancelTierRush(despawn) {
   tierRush.gen++;
+  tierRush.scheduleAfterEnd = false;
   tierRush.phase = "idle";
   tierRush.kind = null;
   tierRush.d = {};
@@ -551,6 +553,8 @@ function endTierRush() {
   tr.kind = null;
   tr.d = {};
   hideTrHud();
+  // 案帳 DT-736 手直し: 最中に警戒度が上がっていたら、上がった段の山場をここで予約する（triggerTierAdvance では打ち切らなくなった）
+  if (tr.scheduleAfterEnd) { tr.scheduleAfterEnd = false; scheduleTierRush(); }
 }
 
 /** 倒したときの報酬（damageMover から）。 */

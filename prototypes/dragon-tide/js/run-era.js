@@ -262,7 +262,11 @@ let tierSlowmoTimer = 0;
 function triggerTierAdvance() {
   if (gameState !== "playing") return;
   if (isFinalTier()) return;
-  cancelTierRush(true);   // v3.16.0: 前のラッシュは打ち切る（敵は次の段の編成に入れ替わる）
+  // 案帳 DT-736 手直し: 戦っている最中の警戒度ラッシュは打ち切らない。打ち切ると出ていたラッシュの敵が目の前で消えていた
+  // （v3.16.0 は動く敵を全部入れ替えていたので一緒に消していたが、B改で動く敵は残すようになった）。
+  // 次の山場は、今のラッシュが終わってから予約する。予告の前（pending・warn）なら敵はまだ出ていないので、今までどおり引き直す
+  const rushInProgress = tierRush.phase === "active";
+  if (!rushInProgress) cancelTierRush(true);
 
   const prevBoost = POWER_TIER_BOOST[clampTier(powerTier)];
   const prevMovers = movers.filter(m => m.alive).length;
@@ -308,7 +312,8 @@ function triggerTierAdvance() {
   for (const c of _tierRevivedCenters) {
     pushWorldText(c.x, c.y, STRINGS.fxRebuilt(c.n), "#ffd48a");
   }
-  scheduleTierRush();   // v3.16.0: 帯が引いたあとに山場を1つ
+  if (rushInProgress) tierRush.scheduleAfterEnd = true;   // DT-736 手直し: 今のラッシュが終わったら次を予約（endTierRush）
+  else scheduleTierRush();   // v3.16.0: 帯が引いたあとに山場を1つ
 }
 
 /**

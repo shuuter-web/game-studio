@@ -779,6 +779,10 @@ function buildContinent(tier) {
 function setupStageForResume(tier, fallenPacked) {
   const t = clampTier(tier);
   buildContinent(t);
+  // 案帳 DT-736 手直し: 動く敵は buildContinent が警戒度0の数で湧かすので、保存した警戒度までに増える部隊を足す。
+  // 足さないと「つづきから」のたびに敵が警戒度0の数に減っていた。警戒度アップと同じ足し方（開始地点の画面の外から）にして、
+  // 正規に上げたときと同じ頭数・同じ顔ぶれにする
+  if (t > 0) addTierReinforcementMovers(currentStage, settlements.find(s => s.isBoss), 0, t);
 
   // (1) 段階ぶんの補強。段階固定の要塞は触らない（advanceTier と同じ基準）
   if (t > 0) {
