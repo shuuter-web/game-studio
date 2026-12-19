@@ -110,6 +110,7 @@ function render(now) {
   drawSkylandCloudShadows(); // v3.78.0: 浮き城の空の雲の影（町・地面・地上の敵の上、竜の下）
   drawBeams(now);            // v3.34.0: 光線の高原の光線・塔のレンズ・プリズム（竜の下）
   drawFlames(now);           // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の火炎と炉（竜の下）
+  drawMineTrolleys(now);     // v3.401.0（案帳 DT-613）: 鉱山の谷の飾りのトロッコ（当たらない。竜の下）
   drawFallFx();              // v3.36.0: 陥落の輪・煙・逃げる住民・光の粒（竜の下）
   drawCapitalFallFx();       // 案帳 DT-713: 首都陥落の衝撃の輪（竜の下）
   if (forestActive) drawEmbers();   // v3.19.2: 燃える樹冠の火の粉・煙が葉に隠れないよう樹冠の上で描く
@@ -538,6 +539,8 @@ function drawEggBearerMarkers(now) {
     // カメラズームに関係なくスクリーン上で最低 5px の半径を保証する。
     // ワールド座標半径 = max(5 / cam.scale, 5) で計算する。
     const worldR = Math.max(5 / cam.scale, 5);
+    // v3.401.0（案帳 DT-613）: 鉱山の谷の卵持ちの家は「光る鉱石を積んだ家」（屋根の上の黄の鉱石がぼんやり光る）
+    if (worldShape === SHAPE_MINE) { drawMineOrePile(ctx, ox, oy, worldR * 1.2, pulse, Math.max(0.5, 1.2 / cam.scale)); continue; }
 
     // 外側グロー（金色・広め・薄め）
     ctx.globalAlpha = pulse * 0.35;

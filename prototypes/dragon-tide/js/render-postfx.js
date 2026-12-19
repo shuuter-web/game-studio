@@ -48,6 +48,7 @@ const POSTFX_GRADES = {
   mushroom:     { color: "#c080ff", alpha: 0.20, vignette: 1.0 },
   flowergarden: { color: "#ffa0c0", alpha: 0.16, vignette: 0.9 },
   serpent:      { color: "#90e0a0", alpha: 0.16, vignette: 1.0 },
+  mine:         { color: "#ffb070", alpha: 0.18, vignette: 1.0 },   // v3.401.0（DT-613）: 鉱山の谷は少し土色に温かく
 };
 
 // B：光の玉の色（中心は白寄り、外は色）

@@ -335,6 +335,7 @@ for (const name of Object.keys(ERA_LOOK_ART)) {
 // 1枚が 300KB 前後と重いので、全地域ぶんを起動時に読まず、その地域で初めて要ったときに読む（regionCapitalImage）
 const CAPITAL_IMAGE_SOURCES = {
   continent: { alive: "assets/capital_continent.png", ruin: "assets/capital_continent_ruin.png" },
+  mine:      { alive: "assets/capital_continent.png", ruin: "assets/capital_continent_ruin.png" },   // v3.401.0（DT-613）: 首都は大陸と同じ
   riverline: { alive: "assets/capital_riverline.png", ruin: "assets/capital_riverline_ruin.png" },
   citadel:   {                                         ruin: "assets/capital_citadel_ruin.png" },
   frontline: { alive: "assets/capital_frontline.png", ruin: "assets/capital_frontline_ruin.png" },

@@ -132,11 +132,14 @@ function soundBgmVolume() { const v = soundOptions().bgmVolume; return typeof v 
 // 曲は地域ごとに1曲（music.json の songs。キーは STAGE_SHAPES の id）。タイトル画面とラン外は title。
 // オプションの「BGM の曲」（標準・ループ・ジャズ…）と「文明の音楽」はやめた（「収拾がつかなそうなのでやめましょう」）
 const SOUND_TITLE_SONG = "title";
+// 曲を持たず、ほかの地域の曲を借りる地域（v3.401.0・DT-613: トロッコの走る鉱山の谷は中身が大陸と同じなので大陸の曲）
+const SOUND_SONG_OF_REGION = { mine: "continent" };
 /** いま鳴らすべき曲の id（地図があって地域が決まっていればその地域の曲） */
 function soundWantedSongId() {
   if (gameState === "title" || onTitleBgRun() || !settlements.length) return SOUND_TITLE_SONG;   // v3.271.0: タイトルの裏のランもタイトルの曲
   const shape = STAGE_SHAPES[worldShape];
-  return shape && soundMusicBase && soundMusicBase.songs[shape.id] ? shape.id : SOUND_TITLE_SONG;
+  const id = shape ? (SOUND_SONG_OF_REGION[shape.id] || shape.id) : null;
+  return id && soundMusicBase && soundMusicBase.songs[id] ? id : SOUND_TITLE_SONG;
 }
 /** 曲 id を共通の項目に重ねて soundMusic にする。曲の頭から始め直す（テンポも調も曲ごとに違うので、途中からはつなげない） */
 function soundApplySong(id) {

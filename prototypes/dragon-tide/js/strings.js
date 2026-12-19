@@ -202,7 +202,7 @@ const STRINGS = {
   // 手直し（12/9 Shooter「地域名そのものは変」）: 空で国の名前を出していた5地域に、首都の絵に合わせた名前を付けた
   // （大陸＝金の丸屋根の宮殿・大河＝水に囲まれた青緑の丸屋根の聖堂・同心円の城塞都市＝赤い灯の黒い塔・長城＝竜の旗の楼閣・結界＝鳥居と桜の大社）
   bossTitles: ["黄金の円蓋宮", "水上の大聖堂", "赤灯の黒塔", "龍旗の楼閣", "結界の大社", "宇宙港", "司令列車", "巨大樹", "高層ビル", "プリズム塔", "王城", "石の大巨人",
-               "天空城", "蛇神の神殿", "剣鬼", "大笠茸", "火薬庫の城", "女王花", "城ヤドカリ", "大きな炉"],
+               "天空城", "蛇神の神殿", "剣鬼", "大笠茸", "火薬庫の城", "女王花", "城ヤドカリ", "大きな炉", "黄金の円蓋宮"],
   bossIntroKicker: "首都",
   // 案帳 DT-722: 首都の体力が 1/3 を切ったときの見出し（12/14 Shooter「『怒った』だと建物のボスには合わないので『〇〇が猛攻を始めた』など」）
   bossFrenzyKicker: "猛攻",
@@ -328,8 +328,8 @@ const STRINGS = {
   // v1.2.0: パネルの列（ステージの形）。順番は STAGE_SHAPES と同じ
   shapeNames: ["大陸", "大河の線状都市", "同心円の城塞都市", "長城の防衛線", "四方の祠の結界", "漂う岩塊の小惑星帯",
                "無人列車の走る軌道", "森に覆われた大樹海", "車列の流れる大都会", "光線の塔が立つ高原", "英雄が守る王国", "巨岩を拝む荒地",
-               "雲海に浮かぶ浮き城の空", "蛇神を祀る密林の国", "剣の道の国", "増えるキノコの里", "爆弾玉の国", "竜食い花の園", "宿借りの浜", "烽火の連なる丘陵"],
-  shapeShortNames: ["大陸", "大河", "城塞", "防衛線", "結界", "岩塊", "軌道", "樹海", "都会", "高原", "王国", "荒地", "浮島", "蛇神", "剣の道", "キノコ", "爆弾玉", "花園", "浜", "丘陵"],
+               "雲海に浮かぶ浮き城の空", "蛇神を祀る密林の国", "剣の道の国", "増えるキノコの里", "爆弾玉の国", "竜食い花の園", "宿借りの浜", "烽火の連なる丘陵", "トロッコの走る鉱山の谷"],
+  shapeShortNames: ["大陸", "大河", "城塞", "防衛線", "結界", "岩塊", "軌道", "樹海", "都会", "高原", "王国", "荒地", "浮島", "蛇神", "剣の道", "キノコ", "爆弾玉", "花園", "浜", "丘陵", "鉱山"],
   wardHud: (n) => `結界${n}`,
   // v1.6.0: 図鑑「地域」タブ。順番は STAGE_SHAPES と同じ
   regionHint: "地域ごとに土地の形と遊び方が変わる。時代（建物・敵・兵器）はどの地域でも同じ。",
@@ -391,6 +391,9 @@ const STRINGS = {
       rule: "家は1軒ずつ小さいヤドカリの背に載っている。格上の街・要塞都市には、ときどき数軒と城壁を背負った大きいヤドカリがいる。群れが近づくと、左右のうち群れから離れる側へ横歩きで逃げる（小さいほど遠くから気づいて速い。向きは変えない）。海に入ったヤドカリは潜って消え、10秒後に浜の別の場所へ上がってくる（削った傷はそのまま）。岩場に追い詰められたヤドカリは家に籠って動かなくなる（受ける傷が減る・もう逃げない）。首都は城を背負った城ヤドカリで、浜の真ん中に構えて、群れが近づくと大きなはさみで半円を薙ぎ払う（地面に赤い半円の予告）。体力が半分を切ると城を背負ったまま海へ歩き出し、海に入ると10秒後に別の浜から上がってくる（上がる場所には先に泡が立つ）。動く敵はその時代のいつもの敵" },
     { route: "角 → 対角の大きな炉", play: "丘の国。丘の上の火炎台が、近づいた群れへ扇の形の火炎を浴びせる。予告は無く、近づくとすぐ吐く。届く長さは光線の塔よりずっと短く、吐いている間は左右に振れる。町にも小さな火炎の砲がある。",
       rule: "火炎は竜だけを焼く。吐き終わると少し休むので、休んでいる間に火炎台を壊すか、輪で丘を回り込む。首都の大きな炉は4本の火炎を出したまま回る。火炎の切れ目に群れを入れる" },
+    // v3.401.0（案帳 DT-613 1回目）
+    { route: "左端 → 首都はどこか", play: "上下を茶色の崖に挟まれた鉱山の谷。崖には坑道の口が並び、町と町をレールが結んで、鉱石を積んだトロッコが行き来する。地図・町・敵は大陸と同じ。",
+      rule: "卵持ちの家は屋根に光る鉱石を積んでいて、大陸の1.5倍ある。光る家の多い町から崩すと群れが早く増える。崖の上には家が無い（竜は崖の上も飛べる）。トロッコは飾りで当たらない" },
   ],
   startRun: "はじめる",
   autoplayPauseTitle: "⏸ 一時停止",                          // v3.121.0（DT-538 手直し）: タップで出すメニュー
@@ -991,7 +994,7 @@ const STRINGS_EN = {
     "Someday humans will reach for the eggs again. When they do, {dragon} will return, again and again.",
   attackerHouse: "House", attackerTownBuilding: "Town building", attackerLargeBuilding: "Large building",
   bossTitles: ["Golden Dome Palace", "Cathedral on the Water", "Black Tower of the Red Lamp", "Dragon-Banner Pagoda", "Grand Shrine of the Ward", "Spaceport", "Command Train", "Great Tree", "Skyscraper", "Prism Tower", "Royal Castle", "Stone Colossus",
-               "Sky Castle", "Serpent God's Temple", "Sword Demon", "Great Cap", "Powder Keep", "Queen Flower", "Castle Crab", "Great Furnace"],
+               "Sky Castle", "Serpent God's Temple", "Sword Demon", "Great Cap", "Powder Keep", "Queen Flower", "Castle Crab", "Great Furnace", "Golden Dome Palace"],
   bossIntroKicker: "CAPITAL",
   bossFrenzyKicker: "ONSLAUGHT",
   bossFrenzyTitle: (name) => `${name} begins an all-out assault`, bossFrenzySub: "Reinforcements pour in all at once",
@@ -1097,8 +1100,8 @@ const STRINGS_EN = {
   treePick: "Choose this",
   shapeNames: ["Continent", "River Ribbon Towns", "Concentric Citadel", "Great Wall Frontier", "Ward of the Four Shrines", "Drifting Asteroid Belt",
                "Ghost Train Railway", "Great Forest Sea", "Gridlocked Metropolis", "Plateau of Beam Towers", "Hero's Kingdom", "Wasteland of Stone Worship",
-               "Sky of Floating Castles", "Jungle of the Serpent God", "Land of the Sword Road", "Spreading Mushroom Village", "Land of Bomb Balls", "Dragon-Eater Garden", "Hermit Crab Beach", "Beacon Hills"],
-  shapeShortNames: ["Continent", "River", "Citadel", "Wall", "Shrines", "Asteroids", "Railway", "Forest", "Metro", "Plateau", "Kingdom", "Wasteland", "Sky", "Serpent", "Sword Road", "Mushrooms", "Bombs", "Garden", "Beach", "Hills"],
+               "Sky of Floating Castles", "Jungle of the Serpent God", "Land of the Sword Road", "Spreading Mushroom Village", "Land of Bomb Balls", "Dragon-Eater Garden", "Hermit Crab Beach", "Beacon Hills", "Minecart Mining Valley"],
+  shapeShortNames: ["Continent", "River", "Citadel", "Wall", "Shrines", "Asteroids", "Railway", "Forest", "Metro", "Plateau", "Kingdom", "Wasteland", "Sky", "Serpent", "Sword Road", "Mushrooms", "Bombs", "Garden", "Beach", "Hills", "Mine"],
   wardHud: (n) => `Ward ${n}`,
   worldMapLives: (lives) => `Lives ${lives}`,
   challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${GEM_ICON}`,

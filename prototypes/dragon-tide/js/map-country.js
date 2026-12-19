@@ -1394,7 +1394,7 @@ function generateStageLayout(stageIndex) {
   // v1.2.0: 線状都市は川が骨格なので、首都や町より先に川を引く（町は川を避けて建つ）。
   // 城塞都市は川を引かない。大陸は従来どおり町の後で引く（乱数の順序を変えない＝同じ種なら同じ大陸）。
   if (worldShape === SHAPE_RIVERLINE) riverPolyline = generateRiverlineRiver();
-  else if (worldShape !== SHAPE_CONTINENT) riverPolyline = [];   // 城塞・防衛線・聖地は川を引かない
+  else if (!shapeUsesContinentMap(worldShape)) riverPolyline = [];   // 城塞・防衛線・聖地は川を引かない
   citadelWallPlan   = null;
   frontlinePlan     = null;
   sanctuaryShrines  = [];
@@ -1458,7 +1458,7 @@ function generateStageLayout(stageIndex) {
   }
 
   // v0.10: 川を1本引き、街道との交点に橋を架ける（背景の地理と攻略導線）
-  if (worldShape === SHAPE_CONTINENT) riverPolyline = generateRiver(stageIndex);
+  if (shapeUsesContinentMap(worldShape)) riverPolyline = generateRiver(stageIndex);   // v3.401.0: 鉱山の谷も大陸と同じ川（DT-613）
   bridgePlacements = computeBridges(townRoadEdges, riverPolyline);
   mapFingerprintMark("道", riverPolyline);   // 案帳 DT-602: 街道・川（川の点で混ぜる。数は川の点の数。街道は乱数を引いた回数に出る）
 
@@ -1596,7 +1596,7 @@ function generateStageLayout(stageIndex) {
 
   // DT-770 手直し: 大陸の川は町・首都を建てた後で、それらを避けて引き直す（前は町の上を流れていた）。
   // 引き直した川に掛かってしまう建物は建てない。橋は引き直した川と街道の交点に架け直す
-  if (worldShape === SHAPE_CONTINENT && riverPolyline.length > 1) {
+  if (shapeUsesContinentMap(worldShape) && riverPolyline.length > 1) {
     riverPolyline = routeRiverAroundTowns(riverPolyline, result.concat(capitalBuildings));
     const kept = result.filter(b => !buildingBlockedByRiver(b));
     result.length = 0;
@@ -1906,7 +1906,8 @@ function generateStageLayout(stageIndex) {
   countryLanes = []; countrysideFields = []; countryWoods = [];
   const keepLoose = (b) => {
     if (onStartStream(b.wx, b.wy, (b.radius || 0) + 4)) return false;      // v3.68.0
-    if (worldShape === SHAPE_CONTINENT) return !buildingBlockedByRiver(b);   // DT-770 手直し: 大陸でも川の上に家を建てない
+    if (worldShape === SHAPE_MINE && mineInCliff(b.wx, b.wy, b.radius || 0)) return false;   // v3.401.0（DT-613）: 上下の崖の帯に家は建たない
+    if (shapeUsesContinentMap(worldShape)) return !buildingBlockedByRiver(b);   // DT-770 手直し: 大陸でも川の上に家を建てない
     if (worldShape === SHAPE_ASTEROIDS) return false;   // 宇宙に地面は無い＝散らばった家も無い
     if (worldShape === SHAPE_SKYLAND) return skyIslandAt(b.wx, b.wy, (b.radius || 0) + 6) >= 0;   // v3.78.0: 雲海に家は建たない。島の上だけ
     if (worldShape === SHAPE_METRO) return false;       // v3.22.0: 大都会は区画の建物だけ（道路に家を建てない）
@@ -1971,8 +1972,16 @@ function generateStageLayout(stageIndex) {
   }
 
   // DT-770 手直し: 大陸の川に乗ってしまった散らした家・埋め草・城壁を退ける（町の建物は川を引き直したときに退けてある）
-  if (worldShape === SHAPE_CONTINENT && riverPolyline.length > 1) {
+  if (shapeUsesContinentMap(worldShape) && riverPolyline.length > 1) {
     for (let i = result.length - 1; i >= 0; i--) if (buildingBlockedByRiver(result[i])) result.splice(i, 1);
+  }
+  // v3.401.0（案帳 DT-613）: 鉱山の谷の上下の崖の帯に掛かった町の建物・城壁を退ける（首都と町の先頭の棟は残す。先頭を落とすと町ごと消えるため）
+  if (worldShape === SHAPE_MINE) {
+    for (let i = result.length - 1; i >= 0; i--) {
+      const b = result[i];
+      if (b.isBoss || b._isCapital || b._townMeta) continue;
+      if (mineInCliff(b.wx, b.wy, b.radius || 0)) result.splice(i, 1);
+    }
   }
 
   mapFingerprintMark("壁", result);   // 案帳 DT-602: 城壁・線路の退けの後

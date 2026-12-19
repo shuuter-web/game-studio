@@ -93,6 +93,10 @@ const STAGE_SHAPES = [
   { id: "beacon",    w: 8400, h: 8400,  icon: "⛰" },   // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵（id は世界図の地域の名前に合わせる）
   // v3.218.0〜v3.277.x にあった星形の巨城（id "starfort"・番号 20・案帳 DT-034）は v3.278.0 でカットした（12/2 Shooter「完全に没」）。
   // 末尾だったので、ほかの地域の番号は変わらない。前の版の途中セーブ・記録に残った番号 20 は clampShape が大陸に読み替える
+  // （v3.401.0 から番号 20 はトロッコの走る鉱山の谷。地図の作りは大陸と同じなので、古い記録の 20 が鉱山の谷で開いても遊びは変わらない）
+  // v3.401.0: トロッコの走る鉱山の谷（案帳 DT-613）… 地図・町・敵・開始地点・首都は大陸と同じ作り（大きさも大陸と同じ横長）。
+  // 上下の縁が茶色の崖、道の代わりにレールが町を結び、飾りのトロッコが行き来する。卵持ちの家は「光る鉱石を積んだ家」で大陸の1.5倍
+  { id: "mine",      w: 9600, h: 7200,  icon: "⛏" },
 ];
 const SHAPE_CONTINENT = 0;
 const SHAPE_RIVERLINE = 1;
@@ -111,11 +115,15 @@ const SHAPE_SERPENT   = STAGE_SHAPES.findIndex(sh => sh.id === "serpent");
 const SHAPE_FLOWER    = STAGE_SHAPES.findIndex(sh => sh.id === "flowergarden");   // v3.147.0（案帳 DT-339）
 const SHAPE_BEACH     = STAGE_SHAPES.findIndex(sh => sh.id === "beach");          // v3.169.0（案帳 DT-293）
 const SHAPE_HILLS     = STAGE_SHAPES.findIndex(sh => sh.id === "beacon");         // v3.193.0（案帳 DT-611）
+const SHAPE_MINE      = STAGE_SHAPES.findIndex(sh => sh.id === "mine");           // v3.401.0（案帳 DT-613）
 
 const SHAPE_BOMB      = STAGE_SHAPES.findIndex(sh => sh.id === "bombland");   // v3.146.0（案帳 DT-333）
 const SHAPE_MUSHROOM  = STAGE_SHAPES.findIndex(sh => sh.id === "mushroom");   // v3.130.0（案帳 DT-551）
 const SHAPE_SWORD     = STAGE_SHAPES.findIndex(sh => sh.id === "swordway");   // v3.122.0（案帳 DT-535）   // v3.102.0（案帳 DT-180）   // v3.78.0: 番号は直書きしない（地域の追加と衝突しない）
 let worldShape = SHAPE_CONTINENT;   // 今のワールドの形（ランの間は固定）
+
+/** 地図を大陸の作り（町の置き方・川・道・開始地点・首都）で作る地域か。鉱山の谷は大陸の地図をそのまま使い、見た目だけ変える（案帳 DT-613） */
+function shapeUsesContinentMap(shape) { return shape === SHAPE_CONTINENT || shape === SHAPE_MINE; }
 
 function clampShape(v) {
   const n = v | 0;

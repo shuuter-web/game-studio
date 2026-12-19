@@ -126,6 +126,7 @@ function stageBgColor(config) {
   if (worldShape === SHAPE_MUSHROOM) return MUSHROOM_GROUND_BG;   // v3.130.0（案帳 DT-551）: 暗い紫がかった土
   if (worldShape === SHAPE_SWORD) return SWORD_GROUND_BG;       // v3.122.0（案帳 DT-535）: 竹林の暗い緑
   if (worldShape === SHAPE_SERPENT) return SERPENT_GROUND_BG;   // v3.102.0: 時代によらず暗い緑の密林（案帳 DT-180）
+  if (worldShape === SHAPE_MINE) return mineGroundColor(config);   // v3.401.0（案帳 DT-613）: 大陸の地色を茶へ寄せた乾いた谷底
   return worldShape === SHAPE_ASTEROIDS ? ASTEROID_SPACE_BG : config.bgColor;
 }
 
@@ -405,7 +406,8 @@ function paintGroundTile(bctx, bounds) {
   drawRiverOnLayer(bctx, bounds);
 
   // v0.9.1: 街と街をつなぐ街道（地形より下＝湖にかかる部分は湖が上書きして途切れる）
-  drawInterTownRoadsOnLayer(bctx);
+  if (worldShape === SHAPE_MINE) drawMineRailsOnLayer(bctx, bounds);   // v3.401.0（案帳 DT-613）: 鉱山の谷は街道の代わりにレール
+  else drawInterTownRoadsOnLayer(bctx);
   drawCountrysideOnLayer(bctx, bounds);   // v3.68.0（DT-490）: 田園の畑・林・小川・野道
 
   // v0.10: 橋（川×街道の交点。川と街道の両方の上に乗る）
@@ -430,6 +432,7 @@ function paintGroundTile(bctx, bounds) {
   // v2.0.0: 鉄路は町の下地・道路の上（線路は街を貫いて敷かれている）
   drawRailsOnLayer(bctx, bounds);
   drawTurntablesOnLayer(bctx, bounds);   // v2.2.0: 終端の転車台
+  drawMineCliffsOnLayer(bctx, bounds);   // v3.401.0（案帳 DT-613）: 鉱山の谷の上下の崖と坑道の口（建物は崖に建たないので一番上）
 }
 
 /**

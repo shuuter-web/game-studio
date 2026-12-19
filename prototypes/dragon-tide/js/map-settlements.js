@@ -10,7 +10,9 @@
                                // 数千棟でも per-frame コストはほぼ一定。
 const EGG_BEARER_RATIO_BASE = 0.18; // 基準割合（密度1倍のときの値）
 // 実効割合は BASE / 密度倍率。密度を上げた分だけ割合を下げて卵の総数を一定に。
-function eggBearerRatio() { return EGG_BEARER_RATIO_BASE / BUILDING_DENSITY_MULT; }
+// v3.401.0（案帳 DT-613）: トロッコの走る鉱山の谷は、卵持ちの家（光る鉱石を積んだ家）が大陸の MINE_EGG_MULT 倍（町も小集落も）
+function eggBearerRatio() { return EGG_BEARER_RATIO_BASE / BUILDING_DENSITY_MULT * regionEggMult(); }
+function regionEggMult() { return worldShape === SHAPE_MINE ? MINE_EGG_MULT : 1; }
 
 // v0.75: **まばらな集落は「二箇所に一つ」くらい卵を持つ**（Shooter指示）。
 // 街と違って1箇所あたり数棟しかないので、棟数に対する割合で配ると
@@ -26,7 +28,7 @@ const HAMLET_EGG_CHANCE = 0.5;
  * @param {Object|null} symbol  集落のシンボル（民家が1棟も置けなかったときの受け皿）
  */
 function maybeGiveHamletEgg(houses, symbol) {
-  if (random() >= HAMLET_EGG_CHANCE) return;
+  if (random() >= Math.min(1, HAMLET_EGG_CHANCE * regionEggMult())) return;
   const pool = houses.length > 0 ? houses : (symbol ? [symbol] : []);
   if (pool.length === 0) return;
   pool[Math.floor(random() * pool.length)].isEggBearer = true;

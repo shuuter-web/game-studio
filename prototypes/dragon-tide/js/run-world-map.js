@@ -1758,7 +1758,7 @@ return {
 
 // 世界図の地域 → ゲームの地域（STAGE_SHAPES の id）。名前の違うものだけ書く
 const WORLD_REGION_SHAPE_IDS = { badlands: "wasteland", flower: "flowergarden", bomb: "bombland" };
-// ゲームにまだ無い地域（トロッコの走る鉱山の谷など）は、いったん大陸で遊ぶ
+// ゲームにまだ無い地域は、いったん大陸で遊ぶ（v3.401.0 でトロッコの走る鉱山の谷を作り、いまは全部ゲームにある）
 // （11/23 Shooter「まだないステージは、チケット化して下さい。また、一旦大陸が出るようにしておいて下さい」）
 function worldRegionShape(key) {
   const id = WORLD_REGION_SHAPE_IDS[key] || key;
@@ -1772,8 +1772,8 @@ const REGION_CHOICE_COUNT = 3;
 // v3.7.0: 列車（軌道）以外は最初から全部（Shooter指示）。列車だけは初めてステージ5に着いたときに解放する
 const INITIAL_REGIONS     = [SHAPE_CONTINENT, SHAPE_RIVERLINE, SHAPE_CITADEL, SHAPE_FRONTLINE, SHAPE_SANCTUARY, SHAPE_ASTEROIDS,
                              SHAPE_FOREST, SHAPE_METRO, SHAPE_PLATEAU, SHAPE_HEROLAND, SHAPE_WASTELAND,
-                             SHAPE_SKYLAND, SHAPE_SERPENT, SHAPE_SWORD, SHAPE_MUSHROOM, SHAPE_BOMB, SHAPE_FLOWER, SHAPE_BEACH, SHAPE_HILLS,
-                             ];   // v3.193.0: 烽火の連なる丘陵も最初から（案帳 DT-611）   // v3.169.0: 宿借りの浜も最初から（案帳 DT-293）   // v3.147.0: 竜食い花の園も最初から（案帳 DT-339）   // v3.146.0: 爆弾玉の国も最初から（案帳 DT-333）   // v3.130.0: 増えるキノコの里も最初から（案帳 DT-551）   // v3.122.0: 剣の道の国も最初から（案帳 DT-535）   // v3.102.0: 蛇神の国も最初から（案帳 DT-180）   // v3.78.0: 浮き城の空も最初から（案帳 DT-124）   // v3.77.0: 巨岩信仰の荒地も最初から（案帳 DT-509）／v3.34.0: 光線の高原も最初から／v3.35.0: 英雄の国も   // v3.22.0: 大都会も最初から   // v3.17.0: 大樹海も最初から（列車以外は最初から全部の方針どおり）
+                             SHAPE_SKYLAND, SHAPE_SERPENT, SHAPE_SWORD, SHAPE_MUSHROOM, SHAPE_BOMB, SHAPE_FLOWER, SHAPE_BEACH, SHAPE_HILLS, SHAPE_MINE,
+                             ];   // v3.401.0: トロッコの走る鉱山の谷も最初から（案帳 DT-613）   // v3.193.0: 烽火の連なる丘陵も最初から（案帳 DT-611）   // v3.169.0: 宿借りの浜も最初から（案帳 DT-293）   // v3.147.0: 竜食い花の園も最初から（案帳 DT-339）   // v3.146.0: 爆弾玉の国も最初から（案帳 DT-333）   // v3.130.0: 増えるキノコの里も最初から（案帳 DT-551）   // v3.122.0: 剣の道の国も最初から（案帳 DT-535）   // v3.102.0: 蛇神の国も最初から（案帳 DT-180）   // v3.78.0: 浮き城の空も最初から（案帳 DT-124）   // v3.77.0: 巨岩信仰の荒地も最初から（案帳 DT-509）／v3.34.0: 光線の高原も最初から／v3.35.0: 英雄の国も   // v3.22.0: 大都会も最初から   // v3.17.0: 大樹海も最初から（列車以外は最初から全部の方針どおり）
 
 let runStageIndex  = 0;          // 0..RUN_STAGES-1（＝時代）。v3.185.0（DT-610）: 選んだ国の時代（ステージの番号とは別）
 
