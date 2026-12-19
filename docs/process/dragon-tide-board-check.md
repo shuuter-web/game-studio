@@ -88,6 +88,11 @@
   - master へ push する前に必ず `git pull` で最新を取り込む
   - master へ push できなかったら、チケットを「実装中」のまま放置せず、thread に push できなかった理由を書いて「返答待ち」にする（前の起動文から移した）
   - **報告**：対象が0件の回は、報告を一切しないで終わる（「変化なし」の一言も書かない。定時の知らせが毎回届かないように）。対応したときだけ、何をしたかとプレビューリンクを短く報告する（前の起動文から移した）
+    - **スマホへの通知（PushNotification）は、ふだんは送らない**（2026-12-20 Shooter指示「問題がない場合報告はいらない」「何かイレギュラーがない限りそんなことは起きないようにして欲しい」）。
+      チケットを実装済・返答待ちなどにしただけの普通の回は、案帳の thread にプレビューリンクを書けば足りるので通知しない（会話の最後の報告は書いてよいが、通知にはしない）。
+      通知するのはイレギュラーのときだけ：使用量の上限で止まった・master に push できなかった・サブエージェントが2回続けて失敗した・道具や案帳への読み書きが失敗して回を続けられなかった、など。
+      **通知の文は日本語**（会話の中は英語でよいが、通知は Shooter が読むため）。時刻は日本時間。
+      なぜ：12/20 0:08 の回が DT-770 を実装済にしただけで英語の通知を送り、「問題がない場合報告はいらない指示になっていませんでしたか」と言われた
   - **チケットの作業は1件ずつサブエージェントに任せる**（2026-12-01 Shooter と合意）：定時チェックの会話は司令塔の仕事
     （query・「実装中」にして thread に書く・サブエージェントを呼ぶ・反映を確かめる・次の query）だけをし、
     ファイルを読む・実装・検証・反映・チケットの更新は **Agent ツールの `general-purpose` サブエージェント**にやらせる（担当AIの有無にかかわらず全チケット）。
@@ -145,4 +150,5 @@ The repository is shuuter-web/game-studio, attached to this scheduled task (alre
 4. Otherwise write meta/running {at, startedAt, branch} and meta/lastCheck.at, then read docs/process/dragon-tide-board.md and docs/process/dragon-tide-board-check.md in the repository, query tickets in Claude's-turn statuses (実装待ち / 手直し / 要修正 / 採用 / 実装中 / 絵待ち), and process until no tickets remain, following them. Delegate each ticket to a subagent and run non-conflicting ones in parallel in the background (up to 3 at once, each in its own worktree), as dragon-tide-board-check.md describes; do not wait on them one by one.
    Before refreshing meta/running.at, dispatching a subagent or marking a ticket 実装中, get meta/running: if it is gone or its startedAt is not yours, you were released while stopped and another run has taken over: dispatch nothing, write nothing, and end. If you hit a usage limit, first update meta/running.limitedUntil (the reset time as UTC ISO), then put your 実装中 tickets back to 実装待ち with a thread note, then delete meta/running and end.
 5. When finished (including when step 4 found nothing to do), delete meta/running first (right after checking the last subagent's result), then rebuild meta/queue: query tickets in Claude's-turn statuses with out_dir, run python3 tools/dt_board_queue.py <out_dir> <out.json>, and set meta/queue from that file (get it first for if_version). Then briefly report (English is fine) what was done with preview links.
+6. Do NOT send a push notification (PushNotification) for a normal run, even when tickets were processed: the board thread already carries the result and preview link. Notify only on irregular events (usage limit hit, push to master failed, a subagent failed twice in a row, board or tool access failed so the run could not continue), and write the notification in Japanese with JST times.
 ```
