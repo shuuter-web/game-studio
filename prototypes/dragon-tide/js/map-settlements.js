@@ -1503,6 +1503,7 @@ const TERRAIN_COUNT_MAX   = 9;
 const TERRAIN_MARGIN      = 140;   // マップ端からの最小距離
 const TERRAIN_START_CLEAR = 420;   // 群れスタート地点（左端中央）の確保半径
 const TERRAIN_MAX_ATTEMPTS = 30;
+const TERRAIN_RIVER_CLEAR = 1.05;   // DT-770: 湖・岩山を川の岸の縁から（当たりの半径×これ）離す。湖の岸の外は半径の約0.91倍（render-ground.js の LAKE_WATER_SHAPE）
 
 const FOREST_COUNT_MIN = 8;
 const FOREST_COUNT_MAX = 16;
@@ -1605,6 +1606,9 @@ function generateTerrainObstacles(buildings, boss) {
       if (dist2(wx, wy, START_X, START_Y) < (TERRAIN_START_CLEAR + radius) ** 2) continue;
       // ボス要塞圏の確保
       if (dist2(wx, wy, boss.wx, boss.wy) < (bossClear + radius) ** 2) continue;
+      // DT-770 手直し（12/20 Shooter「池と川が重なっている」）: 湖・岩山を川の岸の縁に掛けない
+      if (riverPolyline.length > 1 &&
+          distPointToPolylineSq(wx, wy, riverPolyline) < (riverVisualReach() + radius * TERRAIN_RIVER_CLEAR) ** 2) continue;
 
       // 既存建物との重なりチェック
       let collides = false;

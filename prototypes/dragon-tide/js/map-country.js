@@ -1604,6 +1604,8 @@ function generateStageLayout(stageIndex) {
     capitalBuildings = capitalBuildings.filter(b => !buildingBlockedByRiver(b));
     bridgePlacements = computeBridges(townRoadEdges, riverPolyline);
   }
+  // DT-770 手直し: 川が決まったので、川に掛かる町の畑・ほかの畑と重なる町の畑を外す（後の田園の畑・地形・森は残った畑をよける）
+  pruneTownFields(result.concat(capitalBuildings));
 
   // v1.2.0: 城塞都市の大城壁。壁の帯に掛かる棟を退けてから壁を立てる
   // （後で撒く小集落・地形・森が壁を避けられるよう、ここで result に入れておく）。
@@ -2403,6 +2405,83 @@ function buildingBlockedByRiver(b) {
   if (b.isBoss || b._townMeta || b._isDam || riverPolyline.length < 2) return false;
   const r = riverWidth * 0.5 * 1.15 + (b.radius || 0) * RIVER_ROUTE.removeClear;
   return distPointToPolylineSq(b.wx, b.wy, riverPolyline) < r * r;
+}
+
+// DT-770 手直し（12/20 Shooter「池と川が重なっている」「畑と川の重なり」「畑同士の重なり」）:
+// 川の見た目の片側の届き＝曲がりの外側の張り出し（render-ground.js の RIVER_FORM.outerMax 1.12 を少し超える倍率）＋岸の縁（WATER_LOOK.shore の 10px×なだらかな岸 1.35）
+const RIVER_VISUAL_OUTER = 1.15;
+const RIVER_VISUAL_SHORE = 14;
+const RIVER_FIELD_GAP    = 6;     // 町の畑を川の岸の縁からこれだけ離す
+const TOWN_FIELD_GAP     = 4;     // 町の畑どうし（別の町・同じ町の別のまとまり）の間をこれだけ空ける
+const RIVER_FIELD_SAMPLE = 12;    // 畑の面を川との距離で調べる点の間隔（px）
+
+/** 川の中心線から、岸の縁の外までの距離（川が無ければ 0） */
+function riverVisualReach() {
+  return riverPolyline.length > 1 ? riverWidth * 0.5 * RIVER_VISUAL_OUTER + RIVER_VISUAL_SHORE : 0;
+}
+
+/** 傾いた長方形（畑）の4つの角 */
+function fieldCorners(f) {
+  const c = Math.cos(f.angle), s = Math.sin(f.angle), hw = f.w / 2, hh = f.h / 2;
+  return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([u, v]) => ({ x: f.x + c * u - s * v, y: f.y + s * u + c * v }));
+}
+
+/** 傾いた長方形どうしが gap より近いか（分離軸で調べる） */
+function fieldRectsOverlap(a, b, gap) {
+  const reach = Math.hypot(a.w, a.h) * 0.5 + Math.hypot(b.w, b.h) * 0.5 + gap;
+  if (dist2(a.x, a.y, b.x, b.y) > reach * reach) return false;
+  const ca = fieldCorners(a), cb = fieldCorners(b);
+  for (const angle of [a.angle, a.angle + Math.PI / 2, b.angle, b.angle + Math.PI / 2]) {
+    const nx = Math.cos(angle), ny = Math.sin(angle);
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const p of ca) { const d = p.x * nx + p.y * ny; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
+    for (const p of cb) { const d = p.x * nx + p.y * ny; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
+    if (a1 + gap <= b0 || b1 + gap <= a0) return false;
+  }
+  return true;
+}
+
+/** 畑の面が川の岸の縁より内に掛かるか（面を点で刻んで調べる） */
+function fieldOnRiver(f) {
+  const reach = riverVisualReach() + RIVER_FIELD_GAP;
+  if (reach <= 0) return false;
+  if (distPointToPolylineSq(f.x, f.y, riverPolyline) > (reach + Math.hypot(f.w, f.h) * 0.5) ** 2) return false;
+  const c = Math.cos(f.angle), s = Math.sin(f.angle);
+  const nu = Math.max(1, Math.ceil(f.w / RIVER_FIELD_SAMPLE)), nv = Math.max(1, Math.ceil(f.h / RIVER_FIELD_SAMPLE));
+  for (let i = 0; i <= nu; i++) {
+    for (let j = 0; j <= nv; j++) {
+      const u = -f.w / 2 + f.w * i / nu, v = -f.h / 2 + f.h * j / nv;
+      if (distPointToPolylineSq(f.x + c * u - s * v, f.y + s * u + c * v, riverPolyline) < reach * reach) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 町の畑を、川の確定後にまとめて整える（乱数は引かない）。
+ * ・川（大陸の川は町を建てた後で引き直すので、町を作った時の判定は古い川に対してだった）に掛かる畑を外す
+ * ・別の町の畑・同じ町の別のまとまりと重なる畑を外す（町の順に、先に置いた畑を残す）
+ * ・外した畑の上の干し草の山も外す（川の上に干し草が浮かないように）
+ */
+function pruneTownFields(buildings) {
+  const kept = [];
+  const metas = new Set();
+  for (const b of buildings) {
+    const m = b && b._townMeta;
+    if (!m || metas.has(m) || !m.fields || m.fields.length === 0) continue;
+    metas.add(m);
+    m.fields = m.fields.filter(f => {
+      if (fieldOnRiver(f)) return false;
+      if (kept.some(k => fieldRectsOverlap(f, k, TOWN_FIELD_GAP))) return false;
+      kept.push(f);
+      return true;
+    });
+    if (m.decor) {
+      const reach = riverVisualReach();
+      m.decor = m.decor.filter(d => d.type !== "hay" ||
+        (reach <= 0 || distPointToPolylineSq(d.x, d.y, riverPolyline) > (reach + d.r) ** 2));
+    }
+  }
 }
 
 /** 縦断する川の、高さ y での中心X（川が無ければマップ中央）。 */
