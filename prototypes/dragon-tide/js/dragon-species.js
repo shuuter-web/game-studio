@@ -681,6 +681,7 @@ function updateTwinArcs(dt) {
   const dmg = TWIN_ARC_DPS * t * effWeaponDmgMult("arc");
   const targets = attackTargets();
   forEachTwinPair((a, b, d) => {
+    if (smokeBlocksBreath && (pointInSmoke(px[a], py[a]) || pointInSmoke(px[b], py[b]))) return;   // 案帳 DT-740: 煙の中ではブレスが出ない
     const steps = Math.max(1, Math.round(d / TWIN_ARC_STEP));
     for (let k = 1; k < steps; k++) {
       const f = k / steps;
@@ -1195,6 +1196,7 @@ function updateWispAttacks(dt) {
     const cnt = wisp.cnt[k] || 0;
     if (cnt <= 0) continue;
     const L = wisp.lamps[k];
+    if (smokeBlocksBreath && pointInSmoke(L.x, L.y)) continue;   // 案帳 DT-740: 煙の中の鬼火は燃やせない（取り憑いた火はそのまま）
     hitInRadius(L.x, L.y, r, { shot: WISP_BURN_PER * cnt * t * dmgMul }, targets);   // 案帳 DT-717: 鬼火は爪牙（旧「直接」）→ブレス
   }
   for (const h of wispHaunts.slice()) {

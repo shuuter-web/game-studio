@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------
 
 const HEAVY_CANNON_DRAW_R  = 10;      // 弾の絵の半径（赤丸・尾の大きさの目安）
+const BURST_SHELL_DRAW_R   = 7;       // 案帳 DT-740: 破裂弾の絵の半径
 // DT-112 手直し（v3.161.0）: 巨弾も時代ごとの弾の絵で描く（石器なら石つぶて、最終ならプラズマ球）。
 // 回転砲塔の弾（kind=1 で 1.55 倍）よりさらに大きく描き、「重い1発」だと形で読ませる
 const HEAVY_CANNON_SHOT_SCALE = 2.6;
@@ -257,6 +258,23 @@ function drawProjectiles() {
 
     // v3.148.0（DT-112）: 巨弾（kind=6）。DT-112 手直し（v3.161.0）で、回転砲塔と同じ時代ごとの弾の絵を大きく描く形にした。
     // 下に薄い尾だけ残す＝遅い重い弾が「迫ってくる」向きが読める
+    // 案帳 DT-740: 破裂弾（kind=7）。黒い鉄の玉に黄色い帯と短い尾。まっすぐ飛ぶ向きが読める
+    if (projKind[i] === 7) {
+      const sp = Math.sqrt(projVx[i] * projVx[i] + projVy[i] * projVy[i]) || 1;
+      const ux = projVx[i] / sp, uy = projVy[i] / sp;
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(projWx[i] - ux * 22, projWy[i] - uy * 22); ctx.lineTo(projWx[i], projWy[i]); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#232a33";
+      ctx.beginPath(); ctx.arc(projWx[i], projWy[i], BURST_SHELL_DRAW_R, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(projWx[i] + ux * 2, projWy[i] + uy * 2, BURST_SHELL_DRAW_R * 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      continue;
+    }
     if (projKind[i] === 6) {
       const r = HEAVY_CANNON_DRAW_R;
       const sp = Math.sqrt(projVx[i] * projVx[i] + projVy[i] * projVy[i]) || 1;

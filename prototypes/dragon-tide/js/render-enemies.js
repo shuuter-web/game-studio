@@ -354,6 +354,8 @@ function drawEmplacements() {
       ctx.strokeStyle = def.ring; ctx.lineWidth = 2; ctx.stroke();
       ctx.lineCap = "butt";
     }
+    // 案帳 DT-740: 破裂砲は丸い台の上に太く短い砲身と丸い砲口を、最後に撃った向きで描く（向きが無いうちは町の外向き）
+    if (def.burst) drawBurstCannonBarrel(ctx, s);
     // v3.148.0（DT-112）: 巨弾砲塔は太く長い砲身1本を、最後に撃った向きで描く＝どこを狙っているかが見える
     if (def.heavy) {
       const ang = s._gunAim ?? 0, len = s.radius + 16;
@@ -396,6 +398,51 @@ function drawEmplacements() {
     }
   }
   ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/** 案帳 DT-740: 破裂砲の砲身（図鑑の絵も同じ関数で描く） */
+function drawBurstCannonBarrel(c, s) {
+  const ang = s._gunAim ?? s._faceAngle ?? 0, r = s.radius, len = r + 10;
+  const since = s._gunAimAt !== undefined ? breathTime - s._gunAimAt : 1;
+  const kick = since >= 0 && since < 0.15 ? (0.15 - since) / 0.15 * r * 0.25 : 0;   // 撃った直後は少し下がる
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  const bx = s.wx - ux * kick, by = s.wy - uy * kick;
+  c.save();
+  c.globalAlpha = 1;
+  c.lineCap = "round";
+  c.strokeStyle = "#232a33"; c.lineWidth = r * 0.78;
+  c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + ux * len, by + uy * len); c.stroke();
+  c.strokeStyle = BURST_CANNON_BODY; c.lineWidth = r * 0.55; c.stroke();
+  c.fillStyle = "#232a33";
+  c.beginPath(); c.arc(bx + ux * len, by + uy * len, r * 0.46, 0, Math.PI * 2); c.fill();
+  c.fillStyle = BURST_CANNON_COLOR;
+  c.beginPath(); c.arc(bx + ux * len, by + uy * len, r * 0.22, 0, Math.PI * 2); c.fill();
+  c.fillStyle = BURST_CANNON_INNER;
+  c.beginPath(); c.arc(bx, by, r * 0.5, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = BURST_CANNON_EDGE; c.lineWidth = 1.5; c.stroke();
+  c.restore();
+}
+
+// 案帳 DT-740: 煙幕櫓の煙。いくつかの丸い煙の塊がゆっくり回る（決まった並び＝乱数を使わない）。竜の上に薄く重ね、煙の中の竜が煙に包まれて見える
+const SMOKE_PUFFS = [[0, 0, 0.62], [0.42, 0.1, 0.5], [-0.38, 0.22, 0.48], [0.1, -0.45, 0.46], [-0.2, -0.32, 0.44], [0.3, 0.42, 0.42], [-0.48, -0.12, 0.4]];
+const SMOKE_ALPHA = 0.42;
+function drawSmokeClouds() {
+  if (smokeClouds.length === 0) return;
+  ctx.save();
+  for (const c of smokeClouds) {
+    const r = smokeRadiusOf(c);
+    const fade = Math.min(1, (c.life - c.age) / SMOKE_TOWER_FADE);
+    const spin = c.age * 0.12;
+    for (let k = 0; k < SMOKE_PUFFS.length; k++) {
+      const [ox, oy, pr] = SMOKE_PUFFS[k];
+      const a = spin * (k % 2 === 0 ? 1 : -1);
+      const x = c.x + (ox * Math.cos(a) - oy * Math.sin(a)) * r, y = c.y + (ox * Math.sin(a) + oy * Math.cos(a)) * r;
+      ctx.globalAlpha = SMOKE_ALPHA * fade * (k === 0 ? 1 : 0.8);
+      ctx.fillStyle = k % 3 === 0 ? "#8f8b86" : k % 3 === 1 ? "#a19d97" : "#7d7975";
+      ctx.beginPath(); ctx.arc(x, y, pr * r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   ctx.restore();
 }
 

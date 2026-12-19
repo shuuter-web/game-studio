@@ -1739,6 +1739,8 @@ function updateWeaponAttacks(dt) {
   activeBreaths.length = 0;
   updateShell(dt);   // v3.92.0（DT-164）: 籠る殻。こもっている間は群れの攻撃をまるごと止める
 
+  // 案帳 DT-740: ブレスの竜種は、煙幕櫓の煙の中の竜の主攻撃が出ない（boidCanAttack が見る。下の分かれ道の間だけ立てる）
+  smokeBlocksBreath = smokeClouds.length > 0 && flockCategory() === "shot";
   if (shellOn) {
     // 撃ち終わった弾・爆弾・甲羅弾は飛びきらせる（止めると空中で固まって見える）
   } else if (flockWeapon === "beam") {
@@ -1789,6 +1791,7 @@ function updateWeaponAttacks(dt) {
     updateWhaleInhale(dt);    // v3.57.0: 鯨竜
   }
   // melee は遠隔攻撃なし（強化された体当たり = updateCollisionAttacks が担う）
+  smokeBlocksBreath = false;   // DT-740: 体当たり・特殊個体・飛んでいる弾には煙を効かせない
   soulHitScale = 1;   // DT-673: 竜ごとのループの最後の竜が魂でも、この後の特殊個体・飛んでいる弾の当たりに倍率を残さない
 
   updateBombFuses(dt);   // 投下済みの爆弾は竜種が変わっても炸裂させきる

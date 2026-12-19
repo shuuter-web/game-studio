@@ -450,7 +450,7 @@ function codexEnemyFireRates(def) {
 /** 時代兵器の DPS（1斉射の発数 × 1発 ÷ 間隔） */
 const CODEX_EMPLACEMENT_VOLLEY = {
   ballista: BALLISTA_COUNT, mortar: MORTAR_COUNT, flak: FLAK_COUNT, rocket: ROCKET_COUNT,
-  concussionBattery: CONCUSSION_BATTERY_COUNT,
+  concussionBattery: CONCUSSION_BATTERY_COUNT, burstCannon: BURST_CANNON_VOLLEY,
 };
 function codexEmplacementFireRates(key) {
   const def = EMPLACEMENT_DEFS[key];
@@ -572,6 +572,11 @@ const CODEX_EMPLACEMENT_POWERS = {
   ],
   heavyCannon: () => [{ label: "巨弾（1発）", shot: shotHitDamage(6, HEAVY_CANNON_DAMAGE), impact: shotKnockImpulse(6),
                         note: `秒速${HEAVY_CANNON_SPEED}px` }],
+  // 案帳 DT-740: 破裂砲。破裂の押し返しは弾の進む向き（町から遠ざかる向き）へそろえて押す
+  burstCannon: () => [
+    { label: "破裂弾（1発）", shot: shotHitDamage(7, BURST_CANNON_DAMAGE), note: `秒速${BURST_CANNON_SPEED}px・${BURST_CANNON_VOLLEY}連` },
+    { label: "当たった所で破裂", impact: shotKnockImpulse(7), note: `半径${BURST_CANNON_BURST_R}・弾の進む向きへ` },
+  ],
 };
 
 /** 建物の通常弾の威力の幅（全文明・指定した大きさ）。[最小, 最大] に mult を掛けて返す。 */
@@ -670,6 +675,8 @@ const CODEX_EMPLACEMENT_DESC = {
   concussionBattery: "ノックバック弾の斉射。着弾点の周りごと押す",
   spinTurret: "4本の砲身が回りながら弾を撒き続ける渦巻きの弾幕。狙ってこないので隙間に入れば当たらない",
   heavyCannon: "遠くの竜を狙って大きくて遅い鉄の弾を1発。当たれば重いが、見てからずらせば避けられる",
+  smokeTower: `群れが近づくと灰色の大きな煙を吐く（半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発は煙の中でもそのまま効く`,
+  burstCannon: "予告なしで群れへまっすぐ飛ぶ破裂弾を3発続けて撃つ。竜に当たるとその場で破裂し、周りの竜をまとめて町の外へ押し返す。外れた弾は破裂しない",
 };
 
 /** 時代兵器がどの文明に何基置かれるか（STAGE_FEATURES から自動で引く）。 */
@@ -679,6 +686,8 @@ function codexEmplacementEras(key) {
   }
   if (key === "spinTurret") return `全文明 — 要塞都市に${SPIN_TURRET_PER_FORTRESS_TOWN}・格上の街の一部（1大陸に${SPIN_TURRET_MAX}まで）`;
   if (key === "heavyCannon") return `全文明 — 要塞都市・格上の街にたまに（1大陸に${HEAVY_CANNON_MAX}まで）`;
+  if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.advanced}〜${TOWN_WEAPON_COUNT.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基`;
+  if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.advanced}〜${TOWN_WEAPON_COUNT.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基`;
   const parts = [];
   for (let era = 0; era < STAGE_FEATURES.length; era++) {
     const hit = (STAGE_FEATURES[era].emplacements ?? []).find(e => e[0] === key);
@@ -1127,7 +1136,7 @@ function codexBuildingHtml() {
     const def = EMPLACEMENT_DEFS[key];
     html +=
       `<div class="cx-row" style="border-color:${def.ring}">` +
-        `<div class="cx-thumb"><img src="${BUILDING_IMAGE_SOURCES[key] ?? BUILDING_IMAGE_SOURCES.large}" alt=""></div>` +
+        `<div class="cx-thumb">${TOWN_WEAPON_BODY_KEYS[key] ? codexTownWeaponThumb(key) : `<img src="${BUILDING_IMAGE_SOURCES[key] ?? BUILDING_IMAGE_SOURCES.large}" alt="">`}</div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${def.label}</div>` +
           `<div class="cx-tags">${codexEmplacementEras(key)}</div>` +
@@ -2772,12 +2781,29 @@ function codexFillShotCanvases() {
 const CODEX_TOWN_KIND_DESC = {
   dragonCage: "卵を積んだ竜檻を八角形の城壁と前哨堡が固める町（くわしくは上の「竜檻」）",
   get stone() {
-    return `灰色の四角い石造りの建物と、表から長めに囲む町壁。<b>石造りは城壁と同じく壁</b>：ブレス・爪牙の傷 ×${WALL_DAMAGE_RESIST.shot}` +
-           `／衝撃・爆発はふつう。素の街は真ん中の半分だけ石造り（町壁なし）`;
+    return `灰色の四角い石造りの建物と、表から長めに囲む町壁。<b>石造りは城壁より硬い壁</b>：ブレス・爪牙の傷 ×${STONE_DAMAGE_RESIST.shot}` +
+           `・HP ×${STONE_TOWN_HP_MULT}／衝撃・爆発はふつう。素の街は真ん中の半分だけ石造り（町壁なし）`;
   },
+  get smoke() {
+    return `町の中の煙幕櫓が、群れが近づくと灰色の大きな煙を吐く。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発はそのまま効く。` +
+           `煙の切れ目を待つ・煙の外の家から焼く・櫓を先に落とす`;
+  },
+  cannon: "町の外側に破裂砲が並ぶ。まっすぐ飛ぶ破裂弾が竜に当たるとその場で破裂し、周りの竜を町の外へ押し返す。" +
+          "近づく爪牙・衝撃は押し返されて途切れる。離れて撃つブレス・狙って落とす爆発が得意",
   shield: "町の正面に大盾隊が横一列の盾の列で並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
           "盾の正面に当たった竜は押し返される（突進中は押されない）。横・後ろへ回り込めば焼ける",
 };
+/** 案帳 DT-740: 煙幕櫓・破裂砲の図鑑の絵。ゲームと同じ描く関数（drawTownWeaponBodyOnCtx・drawBurstCannonBarrel）で描く（DT-693） */
+const CODEX_TOWN_WEAPON_PX = 80;
+function codexTownWeaponThumb(key) {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = CODEX_TOWN_WEAPON_PX;
+  const c = cv.getContext("2d");
+  const mid = CODEX_TOWN_WEAPON_PX / 2, r = CODEX_TOWN_WEAPON_PX * 0.27;
+  drawTownWeaponBodyOnCtx(c, key, mid, mid, r);
+  if (key === "burstCannon") drawBurstCannonBarrel(c, { wx: mid, wy: mid, radius: r, _gunAim: -Math.PI / 4 });
+  return `<img src="${cv.toDataURL()}" alt="">`;
+}
 const CODEX_GRADE_LABELS = { plain: "素の街", advanced: "格上の街", fortress: "要塞都市" };
 function codexTownKindsHtml() {
   let html = `</div><div class="cx-era">町の種類（どの地域にもある）</div><div class="cx-list">`;
@@ -2788,6 +2814,8 @@ function codexTownKindsHtml() {
     const where = def.perMap ? `${grades}に1マップ${def.perMap}つまで（${Math.round(def.mapChance * 100)}%のマップ）` : `${grades}ほど`;
     const thumb = key === "dragonCage" ? `<img src="${BUILDING_IMAGE_SOURCES.role_dragonCage}" alt="">`
       : key === "shield" ? `<img src="${ENEMY_IMAGE_SOURCES.shieldman}" alt="">`
+      : key === "smoke" ? codexTownWeaponThumb("smokeTower")
+      : key === "cannon" ? codexTownWeaponThumb("burstCannon")
       : `<svg viewBox="0 0 40 40" width="40" height="40"><rect x="6" y="6" width="28" height="28" fill="${STONE_BUILDING_GREY}" stroke="${STONE_BUILDING_EDGE}" stroke-width="3"/>` +
         `<path d="M6 15.3H34M6 24.6H34M15 6V15.3M25 6V15.3M20 15.3V24.6M30 15.3V24.6M15 24.6V34M25 24.6V34" stroke="rgba(40,42,48,0.5)" stroke-width="1"/></svg>`;
     html +=
@@ -2797,7 +2825,10 @@ function codexTownKindsHtml() {
           `<div class="cx-name">${def.label}</div>` +
           `<div class="cx-tags">${where}</div>` +
           `<div class="cx-atk">${CODEX_TOWN_KIND_DESC[key] ?? ""}</div>` +
-          (key === "shield" ? `<div class="cx-stat">大盾隊 格上の街${SHIELD_TOWN_SQUAD.advanced}人／要塞都市${SHIELD_TOWN_SQUAD.fortress}人・持ち場から${SHIELD_TOWN_LEASH}まで出る</div>` : "") +
+          (key === "shield" ? `<div class="cx-stat">大盾隊 格上の街${SHIELD_TOWN_SQUAD.advanced}人／要塞都市${SHIELD_TOWN_SQUAD.fortress}人・持ち場から${SHIELD_TOWN_LEASH}まで出る` +
+                              `（首都の正面にも${CAPITAL_SHIELD_SQUAD}人）</div>` : "") +
+          (key === "smoke" ? `<div class="cx-stat">煙幕櫓 格上の街${TOWN_WEAPON_COUNT.advanced}基／要塞都市${TOWN_WEAPON_COUNT.fortress}基・煙 半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒（${EMPLACEMENT_DEFS.smokeTower.interval}秒ごと）</div>` : "") +
+          (key === "cannon" ? `<div class="cx-stat">破裂砲 格上の街${TOWN_WEAPON_COUNT.advanced}基／要塞都市${TOWN_WEAPON_COUNT.fortress}基・${BURST_CANNON_VOLLEY}連のあと${EMPLACEMENT_DEFS.burstCannon.interval}秒休む</div>` : "") +
         `</div>` +
       `</div>`;
   }

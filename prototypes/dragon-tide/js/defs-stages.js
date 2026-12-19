@@ -836,6 +836,8 @@ function strongTownHouseFortifiedInterval() {
 /** その建物に掛かる強さ倍率（時代の底上げ × 警戒度）。 */
 function settlementPowerBoost(settlement, baseTier) {
   const eraBoost  = STAGE_DIFFICULTY_BOOST[currentStage] || { hp: 1, dmg: 1 };
+  // 案帳 DT-739 手直し: 石の街の石造りの建物は HP を上乗せする（警戒度アップで引き直しても残るよう、ここで掛ける）
+  const stoneHp = settlement._stone ? STONE_TOWN_HP_MULT : 1;
   // 案帳 DT-499: 強い町（格上の街・要塞都市）の**ふつうの民家**は、普通の町の民家と同じ強さ。
   // 見た目が同じ民家が強いと「近づいて削られて初めて分かる」ので、上乗せは撃つ建物と役割の建物だけに残す。
   // DT-499 手直し（Shooter指示「民家を完全に弱くすると後ろから行った時に弱すぎた。以前の半分くらいは残して」）:
@@ -846,7 +848,7 @@ function settlementPowerBoost(settlement, baseTier) {
     const fortHp  = settlement._fortified ? FORTIFIED_HP_MULT : 1;
     const fortDmg = settlement._fortified ? FORTIFIED_DMG_MULT : 1;
     const keep = (plainValue, oldValue) => plainValue * (1 + (oldValue / plainValue - 1) * STRONG_TOWN_HOUSE_KEEP);
-    return { hp: eraBoost.hp * keep(plain.hp, strong.hp * fortHp), dmg: eraBoost.dmg * keep(plain.dmg, strong.dmg * fortDmg),
+    return { hp: eraBoost.hp * keep(plain.hp, strong.hp * fortHp) * stoneHp, dmg: eraBoost.dmg * keep(plain.dmg, strong.dmg * fortDmg),
              interval: plain.interval * (settlement._fortified ? strongTownHouseFortifiedInterval() : 1),
              count: plain.count, range: plain.range };
   }
@@ -854,7 +856,7 @@ function settlementPowerBoost(settlement, baseTier) {
                   : POWER_TIER_BOOST[settlementTier(settlement, baseTier)];
   // 時代は硬さと威力だけを底上げする。連射・弾数・射程は警戒度だけの軸にして、
   // 「同じ文明が警戒を強めた」ことが読み取れるようにする。
-  return { hp: eraBoost.hp * tierBoost.hp, dmg: eraBoost.dmg * tierBoost.dmg,
+  return { hp: eraBoost.hp * tierBoost.hp * stoneHp, dmg: eraBoost.dmg * tierBoost.dmg,
            interval: tierBoost.interval, count: tierBoost.count, range: tierBoost.range };
 }
 

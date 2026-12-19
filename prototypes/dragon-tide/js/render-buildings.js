@@ -209,6 +209,7 @@ function getTintedBuildingSprite(sizeKey, rawColor) {
 function buildingSpriteKeyFor(settlement) {
   if (settlement._isWall || settlement.isBoss) return null;
   if (settlement._stone) return null;   // 案帳 DT-739: 石の街の石造りの建物は絵を使わず描く（drawStoneBuildingOnCtx）
+  if (TOWN_WEAPON_BODY_KEYS[settlement._emplacement]) return null;   // 案帳 DT-740: 煙幕櫓・破裂砲も絵を使わず描く（drawTownWeaponBodyOnCtx）
   // v0.70: 時代兵器は**機能ごとの専用の絵**（どの文明でも同じ）。
   if (settlement._emplacement && buildingImages[settlement._emplacement]) {
     return settlement._emplacement;
@@ -350,6 +351,8 @@ function drawSettlementOnLayer(bctx, settlement) {
     bctx.restore();
   } else if (settlement._stone) {
     drawStoneBuildingOnCtx(bctx, settlement, color);
+  } else if (TOWN_WEAPON_BODY_KEYS[settlement._emplacement]) {
+    drawTownWeaponBodyOnCtx(bctx, settlement._emplacement, settlement.wx, settlement.wy, settlement.radius);
   } else {
   switch (settlement.shape) {
     case "circle":      drawCircleOnCtx(bctx, settlement.wx, settlement.wy, settlement.radius, color); break;
@@ -374,7 +377,7 @@ function drawSettlementOnLayer(bctx, settlement) {
 
   // v0.8: 屋根のシェーディング（左上のシーン＋窓明かり）で建物のクオリティを上げる
   // v0.9: スプライト描画時はスプライト自体に陰影があるためスキップ
-  if (!usedSprite && !settlement.fallen && !settlement._isWall && !settlement.isBoss && !settlement._stone) {
+  if (!usedSprite && !settlement.fallen && !settlement._isWall && !settlement.isBoss && !settlement._stone && !TOWN_WEAPON_BODY_KEYS[settlement._emplacement]) {
     const swx = settlement.wx;
     const swy = settlement.wy;
     const sr  = settlement.radius;
@@ -808,4 +811,50 @@ function drawStarOnCtx(c, wx, wy, r, color, spikes) {
  */
 function paintSettlementScorchAndSprite(bc, settlement) {
   drawSettlementOnLayer(bc, settlement);
+}
+
+// ---- 案帳 DT-740: 煙幕櫓・破裂砲の台（建物の層に焼く。破裂砲の砲身は向きが変わるので drawEmplacements が上に描く）----
+// 形は DT-717 の絵のとおり：煙幕櫓＝煙突の付いた太い四角の櫓（暗い茶灰）、破裂砲＝大きな丸い砲台（青灰）
+const TOWN_WEAPON_BODY_KEYS = { smokeTower: true, burstCannon: true };
+const SMOKE_TOWER_BODY   = "#5c5650";
+const SMOKE_TOWER_EDGE   = "#c8c0b6";
+const SMOKE_TOWER_FLUE   = "#2a2624";
+const BURST_CANNON_BODY  = "#6f7c8e";
+const BURST_CANNON_EDGE  = "#d8e4ff";
+const BURST_CANNON_INNER = "#4e5966";
+function drawTownWeaponBodyOnCtx(c, key, x, y, r) {
+  c.save();
+  if (key === "smokeTower") {
+    const h = r * 0.95;
+    c.fillStyle = SMOKE_TOWER_BODY;
+    c.fillRect(x - h, y - h, h * 2, h * 2);
+    c.strokeStyle = SMOKE_TOWER_EDGE; c.lineWidth = Math.max(1.2, r * 0.1);
+    c.strokeRect(x - h, y - h, h * 2, h * 2);
+    // 櫓の床（板の目）と、すすけた煙突の口
+    c.strokeStyle = "rgba(0,0,0,0.3)"; c.lineWidth = Math.max(0.6, r * 0.05);
+    c.beginPath();
+    for (let k = 1; k < 4; k++) { const yy = y - h + (h * 2) * k / 4; c.moveTo(x - h, yy); c.lineTo(x + h, yy); }
+    c.stroke();
+    const fx = x + h * 0.35, fy = y - h * 0.35, fr = r * 0.42;
+    c.fillStyle = "rgba(20,18,16,0.35)";
+    c.beginPath(); c.arc(fx, fy, fr * 1.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = SMOKE_TOWER_EDGE;
+    c.beginPath(); c.arc(fx, fy, fr, 0, Math.PI * 2); c.fill();
+    c.fillStyle = SMOKE_TOWER_FLUE;
+    c.beginPath(); c.arc(fx, fy, fr * 0.68, 0, Math.PI * 2); c.fill();
+  } else if (key === "burstCannon") {
+    const R = r * 1.05;
+    c.fillStyle = BURST_CANNON_BODY;
+    c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = BURST_CANNON_EDGE; c.lineWidth = Math.max(1.2, r * 0.1); c.stroke();
+    c.strokeStyle = BURST_CANNON_INNER; c.lineWidth = Math.max(1, r * 0.12);
+    c.beginPath(); c.arc(x, y, R * 0.68, 0, Math.PI * 2); c.stroke();
+    // 台のリベット
+    c.fillStyle = BURST_CANNON_EDGE;
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4;
+      c.beginPath(); c.arc(x + Math.cos(a) * R * 0.84, y + Math.sin(a) * R * 0.84, Math.max(0.8, r * 0.06), 0, Math.PI * 2); c.fill();
+    }
+  }
+  c.restore();
 }

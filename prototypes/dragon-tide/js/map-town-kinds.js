@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の地図作り：町の種類（竜檻・石の街・盾の街）を1つの表で配る・大盾隊を置く（案帳 DT-739）
+// Dragon Tide の地図作り：町の種類（竜檻・石の街・盾の街・煙の街・砲台の街）を1つの表で配る・大盾隊を置く（案帳 DT-739・DT-740）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -15,7 +15,9 @@
 // 割合の種類（perMap でないもの）は、格ごとに「その格の町の何割に種類を付けるか」を合計の割合で決め、
 // 選んだ町へ種類を順に配る（1つの大陸で同じ種類ばかりにしない）。
 // 配り方は DT-717 の案の半分ほど（12/10 Shooter「全体的に今の案の半分くらいに適用でいい」）：
-//   素の街 1割ほどが石の街の小さい版・格上の街 4つに1つほどが石の街か盾の街・要塞都市 半分ほどが石の街か盾の街。小集落は付けない
+//   素の街 1割ほどが石の街の小さい版・格上の街 4つに1つほど・要塞都市 半分ほどが4つの種類のどれか。小集落は付けない
+// 案帳 DT-740: 煙の街・砲台の街を足しても、格上の街・要塞都市に付く数の合計は DT-739 のまま（DT-717 の案の半分ほど）。
+//   4つの種類で分けるので、1つの種類あたりは DT-739 の石の街・盾の街の半分になる
 const TOWN_KIND_DEFS = {
   dragonCage: {
     label: "竜檻", perMap: 1, mapChance: DRAGON_CAGE_CHANCE, grades: { advanced: 1, fortress: 1 },
@@ -23,20 +25,33 @@ const TOWN_KIND_DEFS = {
     apply: (ctx, town) => buildDragonCageTown(ctx.result, town.index, town.meta, ctx.stageIndex, ctx.config, ctx.keepLoose),
   },
   stone: {
-    label: "石の街", grades: { plain: 0.1, advanced: 0.125, fortress: 0.25 },
+    label: "石の街", grades: { plain: 0.1, advanced: 0.0625, fortress: 0.125 },
     // 荒地（巨岩信仰）・キノコの里・大都会・爆弾玉の国・浜・空・岩塊は町の作りが違うので今のまま
     skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND],
     apply: (ctx, town) => applyStoneTown(ctx, town),
   },
   shield: {
-    label: "盾の街", grades: { advanced: 0.125, fortress: 0.25 },
+    label: "盾の街", grades: { advanced: 0.0625, fortress: 0.125 },
     // 剣の道の国は撃つ敵を置かない地域なので、撃つ大盾隊も置かない
     skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
     apply: (ctx, town) => applyShieldTown(ctx, town),
   },
+  // 案帳 DT-740: 煙の街。町の中の煙幕櫓が、群れが近づくと灰色の煙を吐く。煙の中の竜はブレスが出ない
+  // 剣の道の国は町の兵器が動かない地域（updateSettlementAttacks が足軽に替わる）なので置かない
+  smoke: {
+    label: "煙の街", grades: { advanced: 0.0625, fortress: 0.125 },
+    skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
+    apply: (ctx, town) => applyTownWeapons(ctx, town, "smokeTower"),
+  },
+  // 案帳 DT-740: 砲台の街。町の外側に並ぶ破裂砲が、まっすぐ飛んで当たると破裂する破裂弾で群れを町の外へ押し返す
+  cannon: {
+    label: "砲台の街", grades: { advanced: 0.0625, fortress: 0.125 },
+    skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
+    apply: (ctx, town) => applyTownWeapons(ctx, town, "burstCannon"),
+  },
 };
-// 表の行を見る順（竜檻が先＝竜檻の町には石の街・盾の街を重ねない）
-const TOWN_KIND_ORDER = ["dragonCage", "stone", "shield"];
+// 表の行を見る順（竜檻が先＝竜檻の町にはほかの種類を重ねない）
+const TOWN_KIND_ORDER = ["dragonCage", "stone", "shield", "smoke", "cannon"];
 const TOWN_GRADES = ["plain", "advanced", "fortress"];
 
 // ---- 石の街 ----
@@ -44,6 +59,10 @@ const TOWN_GRADES = ["plain", "advanced", "fortress"];
 const STONE_TOWN_WALL_SPAN       = 0.7;   // 町壁で囲む輪郭の割合（ふつうの町壁は 0.35〜0.5。石の街は町の表から長めに囲む）
 const STONE_TOWN_WALL_CHECK_PAD  = 60;    // この町にもう町壁があるかを探す、町の外形からの距離
 const STONE_TOWN_SMALL_FRAC      = 0.5;   // 素の街の「小さい版」で石造りにする建物の割合（町の真ん中から近い順）。町壁は付けない
+// 案帳 DT-739 手直し（12/20 Shooter「石の街の見た目はいい感じなのですが、あんまりかたくないので、Hpも少し高めに。ブレスと爪牙の耐性は0.2に」）:
+// 石造りの建物と石の街の町壁は、ふつうの城壁（WALL_DAMAGE_RESIST ×0.3）より硬い ×0.2。HP も石造りのぶん上乗せする
+const STONE_DAMAGE_RESIST        = { direct: 0.2, shot: 0.2 };
+const STONE_TOWN_HP_MULT         = 1.5;   // 石造りの建物・石の街の町壁の HP の倍率（settlementPowerBoost・applyStoneTown）
 
 // ---- 盾の街（大盾隊）----
 const SHIELD_TOWN_SQUAD          = { advanced: 5, fortress: 7 };   // 大盾隊の頭数（町の格で）
@@ -52,6 +71,20 @@ const SHIELD_TOWN_LEASH          = 170;   // 群れへ出ていける、持ち�
 
 /** ラン開始・ステージの組み直しで、置いていない大盾隊を町の一覧ができてから置く（placeRockGiants と同じ段取り） */
 let shieldGuardPlacePending = false;
+
+// ---- 煙の街（煙幕櫓）・砲台の街（破裂砲）（案帳 DT-740）----
+// どちらも町の建物を兵器の建物（_emplacement）に変える。撃つ仕組みは時代兵器と同じ（enemy-projectiles.js の fireEmplacement）
+const TOWN_WEAPON_COUNT   = { advanced: 2, fortress: 3 };   // 1町の基数（DT-717「2〜3基」）
+const TOWN_WEAPON_SPACING = { smokeTower: 130, burstCannon: 90 };   // 同じ町の兵器どうしを離す距離（煙が重ならない・砲が1か所に固まらない）
+// 首都区画（DT-740「城壁＋大盾隊＋煙幕櫓＋破裂砲を少しずつ」）。城壁は今のまま
+const CAPITAL_TOWN_WEAPONS = { smokeTower: 1, burstCannon: 2 };
+const CAPITAL_SHIELD_SQUAD = 5;
+const CAPITAL_SHIELD_GAP   = 70;    // 首都の城壁の輪から外へ、大盾隊の持ち場までの距離
+// 首都区画に足さない地域（町の種類を置かない地域に加え、首都が動く軌道・花びらが守る花園）
+const CAPITAL_TOWN_WEAPON_SKIP = () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM,
+  SHAPE_WASTELAND, SHAPE_SWORD, SHAPE_RAILWAY, SHAPE_FLOWER];
+/** 首都の前の大盾隊の持ち場（地図を作るときに決め、placeShieldTownGuards が置く）。置かないマップは null */
+let capitalShieldPost = null;
 
 /** 町の格（素の街・格上の街・要塞都市）。首都区画・小集落は null */
 function townGradeOf(buildings) {
@@ -66,6 +99,8 @@ function townGradeOf(buildings) {
  */
 function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
   const ctx = { result, boss, stageIndex, config, keepLoose };
+  // 案帳 DT-740: 首都区画の煙幕櫓・破裂砲・大盾隊（乱数を引かないので、町の種類の配り方は変わらない）
+  placeCapitalTownWeapons(result, boss, stageIndex);
   const metaMap = buildTownMetaMap(result);
   const byTown = new Map();
   for (const b of result) {
@@ -132,6 +167,73 @@ function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
   }
 }
 
+/**
+ * 案帳 DT-740: 町の建物を兵器の建物（煙幕櫓・破裂砲）に変える。格上の街2基・要塞都市3基。
+ * 煙幕櫓は町の真ん中から近い順（煙が町を覆う）、破裂砲は町の外側から順（町の外へ並んで群れを押し返す）。
+ * 同じ町の兵器どうしは TOWN_WEAPON_SPACING だけ離す。乱数は引かない
+ */
+function applyTownWeapons(ctx, town, key) {
+  if (town.grade === "plain") return false;
+  const meta = town.meta;
+  const pool = ctx.result.filter(b => b._townIndex === town.index && !b._isWall && !b.isBoss && !b._isCapital && !b.fallen &&
+    !b._landmark && !b._emplacement && !b._townRole && !b._isDam && !b._noAttack && (b.size === "large" || b.size === "medium"));
+  const d2 = (b) => dist2(b.wx, b.wy, meta.cx, meta.cy);
+  pool.sort(key === "smokeTower" ? (x, y) => d2(x) - d2(y) : (x, y) => d2(y) - d2(x));
+  const picked = pickSpacedBuildings(pool, TOWN_WEAPON_COUNT[town.grade] ?? TOWN_WEAPON_COUNT.advanced, TOWN_WEAPON_SPACING[key]);
+  if (picked.length === 0) return false;
+  for (const b of picked) makeTownWeapon(b, key, meta.cx, meta.cy);
+  return true;
+}
+
+/** 並んだ順に、互いに spacing 以上離れた建物を count 棟まで選ぶ */
+function pickSpacedBuildings(pool, count, spacing) {
+  const picked = [];
+  for (const b of pool) {
+    if (picked.length >= count) break;
+    if (picked.some(p => dist2(p.wx, p.wy, b.wx, b.wy) < spacing * spacing)) continue;
+    picked.push(b);
+  }
+  return picked;
+}
+
+/** 建物を兵器の建物にする（時代兵器と同じ印 _emplacement。射程は兵器の射程まで広げる）。破裂砲の砲身は撃つまで町の外を向く */
+function makeTownWeapon(b, key, cx, cy) {
+  b._emplacement = key;
+  b.attackRadius = Math.max(b.attackRadius || 0, EMPLACEMENT_DEFS[key].range);
+  if (key === "burstCannon") b._gunAim = Math.atan2(b.wy - cy, b.wx - cx);
+}
+
+/**
+ * 案帳 DT-740: 首都区画に煙幕櫓・破裂砲を少しずつ置き、首都の正面（開始地点の側）の城壁の外に大盾隊の持ち場を決める。
+ * 煙幕櫓は首都の正面の中ほど、破裂砲は正面の外寄り（首都区画の建物から近いものを選ぶ）。乱数は引かない
+ */
+function placeCapitalTownWeapons(result, boss, stageIndex) {
+  capitalShieldPost = null;
+  if (!boss || CAPITAL_TOWN_WEAPON_SKIP().includes(worldShape)) return;
+  const pool = result.filter(b => b._isCapital && !b.isBoss && !b._noAttack && !b._emplacement && !b._townRole && !b._isWall &&
+    !b._landmark && !b.fallen);
+  if (pool.length === 0) return;
+  const front = Math.atan2(START_Y - boss.wy, START_X - boss.wx);
+  let reach = 0;
+  for (const b of pool) reach = Math.max(reach, Math.sqrt(dist2(b.wx, b.wy, boss.wx, boss.wy)));
+  // 煙は首都区画の中ほど、砲は外寄り。それぞれ正面の1点から近い順に選ぶ
+  const placeNear = (key, frac) => {
+    const ax = boss.wx + Math.cos(front) * reach * frac, ay = boss.wy + Math.sin(front) * reach * frac;
+    const free = pool.filter(b => !b._emplacement).sort((x, y) => dist2(x.wx, x.wy, ax, ay) - dist2(y.wx, y.wy, ax, ay));
+    for (const b of pickSpacedBuildings(free, CAPITAL_TOWN_WEAPONS[key], TOWN_WEAPON_SPACING[key])) makeTownWeapon(b, key, boss.wx, boss.wy);
+  };
+  placeNear("smokeTower", 0.5);
+  placeNear("burstCannon", 0.9);
+  const wcfg = WALL_STAGE_CONFIG[stageIndex];   // generateWallRing と同じ段（無ければ城壁の輪は無い）
+  const ringR = Math.max(reach, wcfg ? (wcfg.doubleRing ? WALL_OUTER_RING_RADIUS : WALL_RING_RADIUS) : 0) + CAPITAL_SHIELD_GAP;
+  const margin = 60;
+  capitalShieldPost = {
+    x: Math.max(margin, Math.min(WORLD_W - margin, boss.wx + Math.cos(front) * ringR)),
+    y: Math.max(margin, Math.min(WORLD_H - margin, boss.wy + Math.sin(front) * ringR)),
+    angle: front, leash: SHIELD_TOWN_LEASH,
+  };
+}
+
 /** 石の街：町の建物を石造りにし、格上の街・要塞都市は町壁で長めに囲む（素の街は真ん中の半分だけ石造り・町壁なし） */
 function applyStoneTown(ctx, town) {
   const { result } = ctx;
@@ -152,7 +254,7 @@ function applyStoneTown(ctx, town) {
   const reach = (meta.maxExtent ?? meta.townR ?? 200) + STONE_TOWN_WALL_CHECK_PAD;
   if (result.some(b => b._isWall && !b._cageWall && dist2(b.wx, b.wy, meta.cx, meta.cy) < reach * reach)) return true;
   const wcfg = WALL_STAGE_CONFIG[ctx.stageIndex] ?? WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1];
-  const hp = Math.round((wcfg && wcfg.hp ? wcfg.hp : 52) * 0.7);   // ふつうの町壁と同じ硬さ
+  const hp = Math.round((wcfg && wcfg.hp ? wcfg.hp : 52) * 0.7 * STONE_TOWN_HP_MULT);   // ふつうの町壁（×0.7）を石造りのぶん硬く（DT-739 手直し）
   const walls = [];
   placeWallArcAlong(townWallPerimeter(meta), hp, walls, meta.cx, meta.cy, meta.frontAngle, STONE_TOWN_WALL_SPAN);
   for (const w of walls) {
@@ -195,7 +297,6 @@ function applyShieldTown(ctx, town) {
 function placeShieldTownGuards() {
   if (!shieldGuardPlacePending || townStats.size === 0) return;
   shieldGuardPlacePending = false;
-  const def = MOVER_DEFS.great_shield;
   const metas = [];
   for (const s of settlements) {
     if (s && s._townMeta && s._townMeta._townKind === "shield" && s._townIndex !== undefined) metas.push({ index: s._townIndex, meta: s._townMeta });
@@ -211,23 +312,30 @@ function placeShieldTownGuards() {
       y: Math.max(margin, Math.min(WORLD_H - margin, meta.cy + Math.sin(meta.frontAngle) * R)),
       angle: meta.frontAngle, leash: SHIELD_TOWN_LEASH,
     };
-    const count = SHIELD_TOWN_SQUAD[meta._townKindGrade] ?? SHIELD_TOWN_SQUAD.advanced;
-    const packId = nextPackId++;
-    const gap = def.radius * 2 + 2;
-    for (let k = 0; k < count; k++) {
-      const m = makeMover(def, () => ({ x: home.x, y: home.y }));
-      const off = (k - (count - 1) / 2) * gap;
-      m.wx = home.x - Math.sin(home.angle) * off;
-      m.wy = home.y + Math.cos(home.angle) * off;
-      m.waypoints = [{ x: home.x, y: home.y }, { x: home.x, y: home.y }];   // 往復の2点（1点だと折り返しで番号が外へ出る）
-      m.wpIdx = 0; m.wpDir = 1;
-      m.headingX = Math.cos(home.angle); m.headingY = Math.sin(home.angle);
-      m.maxHp = m.hp = def.hp; m.xpValue = def.xp;
-      m.packId = packId;
-      m.speedMult = 1;
-      m._shieldHome = home;
-      m._townGuard = index;
-      movers.push(m);
-    }
+    placeShieldSquad(home, SHIELD_TOWN_SQUAD[meta._townKindGrade] ?? SHIELD_TOWN_SQUAD.advanced, index);
+  }
+  // 案帳 DT-740: 首都の正面の大盾隊（首都が落ちていれば置かない）
+  if (capitalShieldPost && settlements.some(s => s && s.isBoss && !s.fallen)) placeShieldSquad(capitalShieldPost, CAPITAL_SHIELD_SQUAD, -1);
+}
+
+/** 大盾隊を1隊、持ち場 home に横一列で置く（townIndex は守る町の番号。首都は -1） */
+function placeShieldSquad(home, count, townIndex) {
+  const def = MOVER_DEFS.great_shield;
+  const packId = nextPackId++;
+  const gap = def.radius * 2 + 2;
+  for (let k = 0; k < count; k++) {
+    const m = makeMover(def, () => ({ x: home.x, y: home.y }));
+    const off = (k - (count - 1) / 2) * gap;
+    m.wx = home.x - Math.sin(home.angle) * off;
+    m.wy = home.y + Math.cos(home.angle) * off;
+    m.waypoints = [{ x: home.x, y: home.y }, { x: home.x, y: home.y }];   // 往復の2点（1点だと折り返しで番号が外へ出る）
+    m.wpIdx = 0; m.wpDir = 1;
+    m.headingX = Math.cos(home.angle); m.headingY = Math.sin(home.angle);
+    m.maxHp = m.hp = def.hp; m.xpValue = def.xp;
+    m.packId = packId;
+    m.speedMult = 1;
+    m._shieldHome = home;
+    m._townGuard = townIndex;
+    movers.push(m);
   }
 }

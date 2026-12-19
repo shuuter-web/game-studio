@@ -315,7 +315,7 @@ function hitDamage(hit, resist, boost) {
 }
 
 // 案帳 DT-717（Shooter指示）: 攻撃カテゴリの得意・苦手は、当たる相手の種類の側に付ける（町ごと・竜種ごとの倍率は作らない）。
-//   城壁・石造りの建物（DT-739 石の街） … ブレス（shot）と爪牙（direct）は効きが薄い（×0.3）。衝撃には倍率を付けない
+//   城壁・石造りの建物（DT-739 石の街） … ブレス（shot）と爪牙（direct）は効きが薄い（×0.3。石の街は ×0.2＝STONE_DAMAGE_RESIST）。衝撃には倍率を付けない
 //          （押せない相手には押す力がそのまま傷になる今の仕組みで、もう壁・建物に強いため）。爆発はふつう
 //   盾持ちの敵（鏡の盾兵・動く砦）の盾の正面 … ブレスは防がれ、衝撃は受け流される（傷も押しも盾の倍率 shieldBlock）。
 //          爪牙は盾ごと切り裂き、爆発はふつう（どちらも ×1）
@@ -383,6 +383,8 @@ let soulHitScale = 1;
 /** 竜 i がいま自分の攻撃を出せるか（倒れていない・押されていない。ダウン中でも魂なら出せる）。魂の当たりの倍率もここで立てる */
 function boidCanAttack(i) {
   if (boidDead[i] || boidKnockStun[i] > 0 || (boidDowned[i] && !boidIsSoul(i))) { soulHitScale = 1; return false; }
+  // 案帳 DT-740: 煙幕櫓の煙の中の竜はブレスが出ない（ブレスの竜種の主攻撃の間だけ smokeBlocksBreath が立つ）
+  if (smokeBlocksBreath && pointInSmoke(px[i], py[i])) { soulHitScale = 1; return false; }
   soulHitScale = boidDowned[i] ? SOUL_POWER : 1;
   return true;
 }
@@ -424,8 +426,10 @@ function hitBuilding(sIdx, hit, fromX, fromY, bySpecial = false) {
   const st = settlements[sIdx];
   if (!st || st.fallen) return;
   const sp = bySpecial || specialHitActive;
-  // 案帳 DT-717: 城壁はブレス・爪牙の効きが薄い（WALL_DAMAGE_RESIST）。案帳 DT-739: 石の街の石造りの建物も壁として数える
-  const dmg = hitDamage(hit, (st._isWall || st._stone) ? WALL_DAMAGE_RESIST : st.damageResist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST) * soulHitScale;   // DT-673: 魂の当たりは弱い
+  // 案帳 DT-717: 城壁はブレス・爪牙の効きが薄い（WALL_DAMAGE_RESIST）。案帳 DT-739: 石の街の石造りの建物も壁として数える。
+  // DT-739 手直し: 石造りの建物と石の街の町壁は、ふつうの城壁よりさらに硬い（STONE_DAMAGE_RESIST）
+  const resist = (st._stone || st._stoneTownWall) ? STONE_DAMAGE_RESIST : st._isWall ? WALL_DAMAGE_RESIST : st.damageResist;
+  const dmg = hitDamage(hit, resist, sp ? SPECIAL_HIT_BOOST : DRAGON_HIT_BOOST) * soulHitScale;   // DT-673: 魂の当たりは弱い
   // 案帳 DT-510: 衝撃を含む一撃で壊れた建物は砕け散る（直接の分で先に壊れても同じ一撃なので砕く）
   const prevShatter = impactShatterCtx;
   if (hit.impact > 0) impactShatterCtx = impactShatterFrom(st, hit.impact, fromX, fromY);

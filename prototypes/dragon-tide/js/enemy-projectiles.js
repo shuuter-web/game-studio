@@ -65,7 +65,95 @@ const EMPLACEMENT_DEFS = {
   // 巨弾砲塔。遠くから群れを狙って、大きくて遅い鉄の弾を1発だけ撃つ。当たれば竜1体がほぼ落ちる重さ。
   // 遅いので見てから線をずらせば避けられ、遠くから撃たれ続ける＝「先に潰す」動機になる
   heavyCannon: { label: "巨弾砲塔", ring: "#c9a27a", interval: 5.0, range: 640, heavy: true },
+  // 案帳 DT-740: 煙の街の煙幕櫓。群れが近づくと灰色の大きな煙を吐く（煙の中の竜はブレスが出ない）。
+  // 間隔は「煙が残る6秒＋間」。時代の表とは別枠で、煙の街と首都区画に置く（map-town-kinds.js）
+  smokeTower: { label: "煙幕櫓", ring: "#bdb6ac", interval: 10.0, range: 320, smoke: true },
+  // 案帳 DT-740: 砲台の街の破裂砲。予告なしでまっすぐ飛ぶ破裂弾を3発続けて撃ち、間を置く（interval は間の長さ）。
+  // 当たったらその場で破裂し、周りの竜を弾の進む向き（町から遠ざかる向き）へ押し返す。外れた弾は破裂せずに消える
+  burstCannon: { label: "破裂砲", ring: "#ffd84a", interval: 4.5, range: 480, burst: true },
 };
+
+// ---- 案帳 DT-740: 煙幕櫓の煙 ----
+const SMOKE_TOWER_RADIUS = 150;   // 煙の半径（DT-717「半径約150」）
+const SMOKE_TOWER_LIFE   = 6;     // 煙が残る秒数（DT-717「6秒」）
+const SMOKE_TOWER_GROW   = 0.6;   // 吐いてから広がりきるまでの秒数（広がる途中は今の大きさで判定する）
+const SMOKE_TOWER_FADE   = 1.0;   // 消える前に薄くなる秒数（見た目だけ。判定は消えるまで同じ大きさ）
+/** 煙（{x, y, age, life}）。ステージの始め・警戒度アップで空にする */
+const smokeClouds = [];
+// 竜の攻撃のうち、ブレスの竜種の主攻撃を回している間だけ立てる（combat.js の boidCanAttack が見る）
+let smokeBlocksBreath = false;
+function spawnSmokeCloud(x, y) { smokeClouds.push({ x, y, age: 0, life: SMOKE_TOWER_LIFE }); }
+function updateSmokeClouds(dt) {
+  for (let k = smokeClouds.length - 1; k >= 0; k--) {
+    const c = smokeClouds[k];
+    c.age += dt;
+    if (c.age >= c.life) smokeClouds.splice(k, 1);
+  }
+}
+/** 煙の今の半径（吐いた直後は小さく、SMOKE_TOWER_GROW 秒で広がりきる） */
+function smokeRadiusOf(c) { return SMOKE_TOWER_RADIUS * Math.min(1, 0.25 + 0.75 * c.age / SMOKE_TOWER_GROW); }
+/** その点が煙の中か（細かい判定はしない：どれかの煙の円の中か、だけ） */
+function pointInSmoke(x, y) {
+  for (let k = 0; k < smokeClouds.length; k++) {
+    const c = smokeClouds[k], r = smokeRadiusOf(c);
+    const dx = x - c.x, dy = y - c.y;
+    if (dx * dx + dy * dy < r * r) return true;
+  }
+  return false;
+}
+
+// ---- 案帳 DT-740: 破裂砲の破裂弾（kind=7）----
+const BURST_CANNON_VOLLEY = 3;      // 続けて撃つ数（DT-717「3発続けて撃ち、間を置く」）
+const BURST_CANNON_GAP    = 0.4;    // 続けて撃つ1発ごとの間（秒）
+const BURST_CANNON_SPEED  = 260;    // 弾速（px/s）。巨弾（120）より速い＝見てから避けるより、当たって押し返される弾
+const BURST_CANNON_DAMAGE = 1.0;    // 撃った側の倍率（基準値 PROJECTILE_HIT_DAMAGE に掛ける）。傷より押し返しが役目
+const BURST_CANNON_REACH  = 560;    // 弾の届く距離（射程より少し先まで飛ぶ。外れたら破裂せずに消える）
+const BURST_CANNON_HIT_R  = 11;     // 当たり判定の半径
+const BURST_CANNON_BURST_R = 90;    // 破裂して押す半径（DT-717「半径約90」）
+const BURST_CANNON_PUSH   = 90;     // 押し返す距離（px）。巨弾（70）・衝撃弾の着弾（52）より大きい
+const BURST_CANNON_COLOR  = "#ffd84a";
+
+/** 破裂弾を1発、角度 angle へまっすぐ撃つ */
+function spawnBurstShell(fromWx, fromWy, angle) {
+  const slot = takeProjectileSlot();
+  if (slot < 0) return;
+  projActive[slot]    = 1;
+  projWx[slot]        = fromWx;   projWy[slot]      = fromWy;
+  projTailX[slot]     = fromWx;   projTailY[slot]   = fromWy;
+  projStartWx[slot]   = fromWx;   projStartWy[slot] = fromWy;
+  projVx[slot]        = Math.cos(angle) * BURST_CANNON_SPEED;
+  projVy[slot]        = Math.sin(angle) * BURST_CANNON_SPEED;
+  projDmg[slot]       = BURST_CANNON_DAMAGE;
+  projAoe[slot]       = 0;
+  projTracking[slot]  = 0;
+  projTargetIdx[slot] = -1;
+  projColor[slot]     = BURST_CANNON_COLOR;
+  projKind[slot]      = 7;
+  projStyle[slot]     = eraShotStyle();
+  projRange[slot]     = BURST_CANNON_REACH;
+  projKnockR[slot]    = 0;
+}
+
+/**
+ * 破裂弾が竜 i に当たった：当たった竜に傷、その場で破裂して半径 BURST_CANNON_BURST_R の竜をまとめて弾の進む向きへ押す。
+ * 放射状に押すと、破裂した所より町側にいた竜が町の奥へ押し込まれるので、向きは弾の進む向き1つにそろえる（DT-717）
+ */
+function burstShellHit(projIdx, i) {
+  const x = projWx[projIdx], y = projWy[projIdx];
+  const sp = Math.sqrt(projVx[projIdx] * projVx[projIdx] + projVy[projIdx] * projVy[projIdx]) || 1;
+  const nx = projVx[projIdx] / sp, ny = projVy[projIdx] / sp;
+  hitBoid(i, { shot: shotHitDamage(7, projDmg[projIdx]) });
+  const push = { impact: impactFromPushDist(BURST_CANNON_PUSH) };
+  const r2 = BURST_CANNON_BURST_R * BURST_CANNON_BURST_R;
+  for (let j = 0; j < N; j++) {
+    if (boidDead[j] || boidDowned[j]) continue;
+    const dx = px[j] - x, dy = py[j] - y;
+    if (dx * dx + dy * dy < r2) hitBoid(j, push, nx, ny);
+  }
+  shockwaveFxList.push({ x, y, maxR: BURST_CANNON_BURST_R, life: SHOCKWAVE_FX_DURATION, color: BURST_CANNON_COLOR });
+  spawnHitParticles(x, y);
+  hapticPulse(25);
+}
 
 const SPIN_TURRET_STEP    = 0.17;     // 1発ごとに回る角度（rad）。0.2秒ごと＝秒間約0.85rad＝ゆっくり
 const SPIN_TURRET_SPEED   = 80;       // 弾速（遅い＝渦の形が読める）
@@ -411,7 +499,17 @@ function fireEmplacement(s, targetIdx) {
   const tx = px[targetIdx], ty = py[targetIdx];
   const base = Math.atan2(ty - s.wy, tx - s.wx);
 
-  if (key === "heavyCannon") {
+  if (key === "smokeTower") {
+    // 案帳 DT-740: 櫓のところに煙を吐く（狙わない）。次に吐くのは煙が消えて少し後
+    spawnSmokeCloud(s.wx, s.wy);
+    s._smokeAt = breathTime;
+  } else if (key === "burstCannon") {
+    // 案帳 DT-740: 最寄りの竜の今の位置へまっすぐ1発（予告なし・先読みなし）。3発続けたら間を置く
+    s._gunAim = base; s._gunAimAt = breathTime;
+    spawnBurstShell(s.wx, s.wy, base);
+    s._burstLeft = (s._burstLeft > 0 ? s._burstLeft : BURST_CANNON_VOLLEY) - 1;
+    s.attackTimer = s._burstLeft > 0 ? BURST_CANNON_GAP : def.interval;
+  } else if (key === "heavyCannon") {
     // v3.148.0（DT-112）: 最寄りの竜の今の位置へ巨弾を1発。先読みはしない（遅い弾を見てから避けさせる）
     s._gunAim = base; s._gunAimAt = breathTime;
     spawnHeavyCannonShot(s.wx, s.wy, base);
@@ -762,6 +860,7 @@ function shotHitDamage(kind, mult) {
 function shotKnockImpulse(kind) {
   // v0.7: ボス弾は「位置ごと押し戻す」距離で調整してあるので距離から換算する
   if (kind === 2) return kickSpeedForDistance(BOSS_SHOT_KNOCKBACK_DIST);
+  if (kind === 7) return impactFromPushDist(BURST_CANNON_PUSH);      // 案帳 DT-740: 破裂弾（図鑑の数字用。当たりは burstShellHit）
   if (kind === 6) return kickSpeedForDistance(HEAVY_CANNON_PUSH);   // v3.148.0（DT-112）: 巨弾は大きく押し戻す
   // 変更5: カタパルト弾は強く（体感できる吹き飛び）、矢は弱く（ちょっと押される程度）
   return kind === 1 ? CATAPULT_KNOCKBACK_SPEED : ARROW_KNOCKBACK_SPEED;
@@ -775,7 +874,7 @@ function fanShotKind(kind) { return kind === 1 || kind === 2 ? kind : 0; }
 const AOE_SPLASH_FACTOR = 0.6;
 
 function checkProjectileHitBoids(projIdx) {
-  const HIT_R  = projKind[projIdx] === 6 ? HEAVY_CANNON_HIT_R : 8;   // v3.148.0（DT-112）: 巨弾は大きく当たる
+  const HIT_R  = projKind[projIdx] === 6 ? HEAVY_CANNON_HIT_R : projKind[projIdx] === 7 ? BURST_CANNON_HIT_R : 8;   // v3.148.0（DT-112）: 巨弾は大きく当たる
   const HIT_R2 = HIT_R * HIT_R;
 
   // トンネリング対策: 弾速が高いと1フレームで HIT_R を超える距離を移動しうる。
@@ -801,6 +900,7 @@ function checkProjectileHitBoids(projIdx) {
     }
 
     if (hit) {
+      if (projKind[projIdx] === 7) { burstShellHit(projIdx, i); projActive[projIdx] = 0; return; }   // 案帳 DT-740: 破裂弾
       hitBoid(i, { shot: shotHitDamage(projKind[projIdx], projDmg[projIdx]) });
       // v0.7: AoE弾（爆撃気球・古代の投石など projectileAoe>0）は着弾点周囲にも被害
       if (projAoe[projIdx] > 0) {

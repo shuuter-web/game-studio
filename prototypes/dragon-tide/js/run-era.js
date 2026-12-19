@@ -208,6 +208,7 @@ function advanceTier() {
   // (5) 前の段階の残り火・進行中の演出を持ち越さない
   resetFires();
   hazards.length = 0;
+  smokeClouds.length = 0;   // 案帳 DT-740: 煙幕櫓の煙
   floodWave = null;
 
   // (6) 索引とレイヤーを作り直す。色を締めたぶんだけ焼き直す

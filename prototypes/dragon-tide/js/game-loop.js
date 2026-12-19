@@ -87,6 +87,7 @@ function tick() {
     barrierStopMovers();          // v3.96.0: 壁を横切った敵を手前へ戻す
     updateBarrierWalls(wdt);      // v3.96.0: 結界の壁の寿命（殻・地中で特殊個体が休んでいても壁は消えていく）
     updateHazards(wdt);           // v0.42: 持続する範囲攻撃（敵・建物が置く危険地帯）
+    updateSmokeClouds(wdt);       // 案帳 DT-740: 煙幕櫓の煙
     updateHazardShots(wdt);       // v0.63: 危険地帯の見せ弾（当たり判定なし）
     updateFlood(wdt);             // v0.43: 決壊した堰の洪水（下流の建物を順に沈める）
     updateChainFx(wdt);           // v0.43: 連鎖電撃のFX
@@ -156,6 +157,7 @@ function tick() {
   } else if (gameState === "stage-clear") {
     simStep(dt);
     updateHazards(dt);            // v0.42: クリア演出中も燃え尽きさせる（画面に焼き付いたまま残さない）
+    updateSmokeClouds(dt);        // 案帳 DT-740: 煙も同じく消えきらせる
     applyObstaclePushout();
     updateCamera(dt);
     updateParticles(dt);
