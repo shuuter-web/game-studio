@@ -200,6 +200,10 @@ const STRINGS = {
   bossTitles: ["黄金の円蓋宮", "水上の大聖堂", "赤灯の黒塔", "龍旗の楼閣", "結界の大社", "宇宙港", "司令列車", "巨大樹", "高層ビル", "プリズム塔", "王城", "石の大巨人",
                "天空城", "蛇神の神殿", "剣鬼", "大笠茸", "火薬庫の城", "女王花", "城ヤドカリ", "大きな炉"],
   bossIntroKicker: "首都",
+  // 案帳 DT-722: 首都の体力が 1/3 を切ったときの見出し（12/14 Shooter「『怒った』だと建物のボスには合わないので『〇〇が猛攻を始めた』など」）
+  bossFrenzyKicker: "猛攻",
+  bossFrenzyTitle: (name) => `${name}が猛攻を始めた`, bossFrenzySub: "増援が一斉に押し寄せる",
+  bossFrenzySwordTitle: (name) => `${name}が二刀を抜いた`, bossFrenzySwordSub: "斬りが二連になる",
   attackerCapital: "首都", attackerRailBoss: "司令列車", attackerSwordBoss: "剣鬼", attackerMushBoss: "大笠茸", bombPowderBlast: "💥 誘爆！", attackerQueenFlower: "女王花", attackerCrabBoss: "城ヤドカリ", flowerSwallowed: (n) => `🌺 ${n}匹 飲まれた`, mushBossRain: "胞子の雨", mushBossThread: "菌糸の線", attackerBossNova: "反発衝撃波",
   // v3.16.0: 警戒度ラッシュ（{egg} は storyEgg で竜卵／星卵に置き換える）
   trNames: {
@@ -985,6 +989,9 @@ const STRINGS_EN = {
   bossTitles: ["Golden Dome Palace", "Cathedral on the Water", "Black Tower of the Red Lamp", "Dragon-Banner Pagoda", "Grand Shrine of the Ward", "Spaceport", "Command Train", "Great Tree", "Skyscraper", "Prism Tower", "Royal Castle", "Stone Colossus",
                "Sky Castle", "Serpent God's Temple", "Sword Demon", "Great Cap", "Powder Keep", "Queen Flower", "Castle Crab", "Great Furnace"],
   bossIntroKicker: "CAPITAL",
+  bossFrenzyKicker: "ONSLAUGHT",
+  bossFrenzyTitle: (name) => `${name} begins an all-out assault`, bossFrenzySub: "Reinforcements pour in all at once",
+  bossFrenzySwordTitle: (name) => `${name} draws a second blade`, bossFrenzySwordSub: "Slashes now come in pairs",
   attackerCapital: "Capital", attackerRailBoss: "Command Train", attackerSwordBoss: "Sword Demon", attackerMushBoss: "Great Cap", bombPowderBlast: "💥 Chain blast!", attackerQueenFlower: "Queen Flower", attackerCrabBoss: "Castle Crab", flowerSwallowed: (n) => `🌺 ${n} swallowed`, mushBossRain: "Spore rain", mushBossThread: "Mycelium thread", attackerBossNova: "Repulse shockwave",
   trNames: {
     haste: "Frenzy", siege: "Great Siege", horde: "Swarming Horde", wind: "Gale", meteor: "Meteor Shower",
