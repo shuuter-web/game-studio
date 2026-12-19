@@ -1594,6 +1594,17 @@ function generateStageLayout(stageIndex) {
   result.length = 0;
   for (const b of purged) result.push(b);
 
+  // DT-770 手直し: 大陸の川は町・首都を建てた後で、それらを避けて引き直す（前は町の上を流れていた）。
+  // 引き直した川に掛かってしまう建物は建てない。橋は引き直した川と街道の交点に架け直す
+  if (worldShape === SHAPE_CONTINENT && riverPolyline.length > 1) {
+    riverPolyline = routeRiverAroundTowns(riverPolyline, result.concat(capitalBuildings));
+    const kept = result.filter(b => !buildingBlockedByRiver(b));
+    result.length = 0;
+    for (const b of kept) result.push(b);
+    capitalBuildings = capitalBuildings.filter(b => !buildingBlockedByRiver(b));
+    bridgePlacements = computeBridges(townRoadEdges, riverPolyline);
+  }
+
   // v1.2.0: 城塞都市の大城壁。壁の帯に掛かる棟を退けてから壁を立てる
   // （後で撒く小集落・地形・森が壁を避けられるよう、ここで result に入れておく）。
   if (citadelWallPlan) {
@@ -1887,12 +1898,13 @@ function generateStageLayout(stageIndex) {
   // v1.2.0: 大陸以外の形では、散らす小集落が川面や大城壁に乗らないよう退ける。
   // 線状都市は開始地点が川の上にあり、まばらな家がそのまま川に建ってしまうため。
   // 大陸は従来どおり（ここで数が変わると、同じ種で組み直したときに保存した破壊状況が合わなくなる）。
+  // DT-770 手直し（v3.397.0）: 大陸も川の上の家だけは退ける（川を町を避けて引き直したので、大陸の地図はここで前の版と変わった）。
   // v3.68.0（DT-490）: 小川は小集落より先に引く（家が小川の上に建たないように、下の keepLoose で退ける）
   startStreams = townRoadEdges.length > 0 && worldShape !== SHAPE_WASTELAND ? generateStartStreams(result) : [];   // v3.77.0: 荒地に小川は無い
   countryLanes = []; countrysideFields = []; countryWoods = [];
   const keepLoose = (b) => {
     if (onStartStream(b.wx, b.wy, (b.radius || 0) + 4)) return false;      // v3.68.0
-    if (worldShape === SHAPE_CONTINENT) return true;
+    if (worldShape === SHAPE_CONTINENT) return !buildingBlockedByRiver(b);   // DT-770 手直し: 大陸でも川の上に家を建てない
     if (worldShape === SHAPE_ASTEROIDS) return false;   // 宇宙に地面は無い＝散らばった家も無い
     if (worldShape === SHAPE_SKYLAND) return skyIslandAt(b.wx, b.wy, (b.radius || 0) + 6) >= 0;   // v3.78.0: 雲海に家は建たない。島の上だけ
     if (worldShape === SHAPE_METRO) return false;       // v3.22.0: 大都会は区画の建物だけ（道路に家を建てない）
@@ -1954,6 +1966,11 @@ function generateStageLayout(stageIndex) {
       if (b._townMeta) continue;
       if (onRail(b.wx, b.wy, RAIL_CLEAR + (b.radius || 0) * 0.6)) result.splice(i, 1);
     }
+  }
+
+  // DT-770 手直し: 大陸の川に乗ってしまった散らした家・埋め草・城壁を退ける（町の建物は川を引き直したときに退けてある）
+  if (worldShape === SHAPE_CONTINENT && riverPolyline.length > 1) {
+    for (let i = result.length - 1; i >= 0; i--) if (buildingBlockedByRiver(result[i])) result.splice(i, 1);
   }
 
   mapFingerprintMark("壁", result);   // 案帳 DT-602: 城壁・線路の退けの後
@@ -2230,6 +2247,155 @@ function generateRiverlineRiver() {
   }
   riverWidth = randRange(RIVERLINE_RIVER_WIDTH_MIN, RIVERLINE_RIVER_WIDTH_MAX);
   return pts;
+}
+
+// -----------------------------------------------------------------
+// DT-770 手直し: 大陸の川を、町・首都を避けて引き直す
+// -----------------------------------------------------------------
+// 大陸の川は町を置いた後に sin の蛇行で引くだけで、町・首都を避けていなかったので、川が町の建物や首都区画の上を流れていた
+// （12/19 Shooter「街に川が重なるのは現バージョンで発生しているので修正はしてください」）。
+// 町を建て終えた後、地図を升目に割り、建物の上は通りにくく・町の外形の中も少し通りにくく・元の蛇行から離れるほど少し通りにくくして、
+// 地図の端から反対の端までいちばん通りやすい道を探し、それを川にする（乱数は引かない＝町並みは前と同じ。変わるのは川と、川を避けて置く森・畑など）。
+// それでもどうしても避けきれない建物（町が地図の端から端まで詰まっているとき）は建てない。
+const RIVER_ROUTE = {
+  cell: 48,                 // 升目の大きさ（px）
+  buildingClear: 18,        // 建物の縁から川の水ぎわまで空ける距離（px）
+  blockCost: 400,           // 建物に掛かる升の通りにくさ
+  townCost: 60,             // 町の外形（下地の広がり）の中の升の通りにくさ（町の下地に川が掛からないように）
+  townBaseExtra: 30,        // 町の下地は外形（maxExtent）よりこれだけ外まで塗られる（render-ground.js の townMetaLayerReach と同じ考え）
+  driftCost: 4,             // 元の蛇行から driftScale 離れたときの通りにくさ（離れ方の2乗で増える）
+  driftScale: 800,
+  smoothPasses: 3,          // 升目の階段を消すためのならしの回数
+  smoothWindow: 2,          // ならしで前後何点を平均するか
+  keepEvery: 3,             // ならした道の何点おきを川の点として残すか
+  removeClear: 0.55,        // 避けきれずに建てない建物：川の中心線から (川の半幅×1.15＋建物の半径×これ) より近いもの
+};
+
+/** 折れ線から一番近い所までの距離（px） */
+function riverRouteDistToLine(x, y, line) {
+  return Math.sqrt(distPointToPolylineSq(x, y, line));
+}
+
+/**
+ * 川を町・首都を避けて引き直す。line＝元の中心線（地図の端から端）、buildings＝町と首都区画の建物。
+ * 新しい中心線を返す（元の端と同じ辺から、同じ向かいの辺まで）。
+ */
+function routeRiverAroundTowns(line, buildings) {
+  const R = RIVER_ROUTE, cell = R.cell;
+  const gw = Math.ceil(WORLD_W / cell) + 1, gh = Math.ceil(WORLD_H / cell) + 1;
+  const first = line[0], last = line[line.length - 1];
+  const vertical = Math.abs(last.y - first.y) >= Math.abs(last.x - first.x);
+  const cost = new Float32Array(gw * gh);
+  const half = riverWidth * 0.5;
+  // 元の蛇行から離れるほど少し通りにくく（川らしい蛇行を残す）
+  for (let gy = 0; gy < gh; gy++) {
+    for (let gx = 0; gx < gw; gx++) {
+      const d = riverRouteDistToLine(gx * cell, gy * cell, line) / R.driftScale;
+      cost[gy * gw + gx] = 1 + R.driftCost * d * d;
+    }
+  }
+  const addDisc = (x, y, r, add) => {
+    const x0 = Math.max(0, Math.floor((x - r) / cell)), x1 = Math.min(gw - 1, Math.ceil((x + r) / cell));
+    const y0 = Math.max(0, Math.floor((y - r) / cell)), y1 = Math.min(gh - 1, Math.ceil((y + r) / cell));
+    for (let gy = y0; gy <= y1; gy++) {
+      for (let gx = x0; gx <= x1; gx++) {
+        if ((gx * cell - x) ** 2 + (gy * cell - y) ** 2 <= r * r) cost[gy * gw + gx] += add;
+      }
+    }
+  };
+  const metas = new Set();
+  for (const b of buildings) {
+    addDisc(b.wx, b.wy, (b.radius || 0) + half + R.buildingClear, R.blockCost);
+    if (b._townMeta) metas.add(b._townMeta);
+  }
+  for (const m of metas) addDisc(m.cx, m.cy, (m.maxExtent ?? m.townR ?? 0) + R.townBaseExtra + half, R.townCost);
+
+  // 端の辺の升を全部出発点にして、向かいの辺のどこかに着くまでの一番通りやすい道を探す（ダイクストラ法）
+  const n = gw * gh;
+  const dist = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const heap = [];   // [距離, 升] の二分ヒープ
+  const push = (d, i) => {
+    heap.push([d, i]);
+    for (let k = heap.length - 1; k > 0;) {
+      const p = (k - 1) >> 1;
+      if (heap[p][0] <= heap[k][0]) break;
+      [heap[p], heap[k]] = [heap[k], heap[p]]; k = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], end = heap.pop();
+    if (heap.length) {
+      heap[0] = end;
+      for (let k = 0; ;) {
+        const l = k * 2 + 1, r = l + 1;
+        let m = k;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === k) break;
+        [heap[m], heap[k]] = [heap[k], heap[m]]; k = m;
+      }
+    }
+    return top;
+  };
+  // 元の川がどちらの端から始まるか（縦なら上下、横なら左右）
+  const startAtLow = vertical ? first.y <= last.y : first.x <= last.x;
+  const startEdge = startAtLow ? 0 : (vertical ? gh - 1 : gw - 1);
+  const endEdge = startAtLow ? (vertical ? gh - 1 : gw - 1) : 0;
+  const edgeCount = vertical ? gw : gh;
+  for (let k = 0; k < edgeCount; k++) {
+    const i = vertical ? startEdge * gw + k : k * gw + startEdge;
+    dist[i] = cost[i];
+    push(dist[i], i);
+  }
+  let goal = -1;
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  while (heap.length) {
+    const [d, i] = pop();
+    if (d > dist[i]) continue;
+    const gx = i % gw, gy = (i - gx) / gw;
+    if ((vertical ? gy : gx) === endEdge) { goal = i; break; }
+    for (const [dx, dy] of DIRS) {
+      const nx = gx + dx, ny = gy + dy;
+      if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+      const j = ny * gw + nx;
+      const nd = d + (dx && dy ? Math.SQRT2 : 1) * (cost[i] + cost[j]) * 0.5;
+      if (nd < dist[j]) { dist[j] = nd; prev[j] = i; push(nd, j); }
+    }
+  }
+  if (goal < 0) return line;
+  let path = [];
+  for (let i = goal; i >= 0; i = prev[i]) path.push({ x: (i % gw) * cell, y: Math.floor(i / gw) * cell });
+  path.reverse();
+  // 升目の階段をならす（端の2点は動かさない）
+  for (let pass = 0; pass < R.smoothPasses; pass++) {
+    const next = path.map((p) => ({ x: p.x, y: p.y }));
+    for (let i = 1; i < path.length - 1; i++) {
+      let sx = 0, sy = 0, c = 0;
+      for (let k = -R.smoothWindow; k <= R.smoothWindow; k++) {
+        const q = path[Math.max(0, Math.min(path.length - 1, i + k))];
+        sx += q.x; sy += q.y; c++;
+      }
+      next[i].x = sx / c; next[i].y = sy / c;
+    }
+    path = next;
+  }
+  const out = path.filter((_, i) => i % R.keepEvery === 0);
+  if (out[out.length - 1] !== path[path.length - 1]) out.push(path[path.length - 1]);
+  // 端は地図の端ちょうどに（川が地図の外から流れ込んで外へ流れ出るように）
+  const clampEnd = (p, low) => {
+    if (vertical) p.y = low ? 0 : WORLD_H; else p.x = low ? 0 : WORLD_W;
+  };
+  clampEnd(out[0], startAtLow);
+  clampEnd(out[out.length - 1], !startAtLow);
+  return out;
+}
+
+/** 引き直した川の上に残ってしまう建物か（町が詰まっていて避けきれない所）。首都・町の中心の建物は残す */
+function buildingBlockedByRiver(b) {
+  if (b.isBoss || b._townMeta || b._isDam || riverPolyline.length < 2) return false;
+  const r = riverWidth * 0.5 * 1.15 + (b.radius || 0) * RIVER_ROUTE.removeClear;
+  return distPointToPolylineSq(b.wx, b.wy, riverPolyline) < r * r;
 }
 
 /** 縦断する川の、高さ y での中心X（川が無ければマップ中央）。 */

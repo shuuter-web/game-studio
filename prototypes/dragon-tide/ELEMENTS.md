@@ -113,10 +113,10 @@
 
 | 内部名 | 説明 |
 |---|---|
-| `terrainObstacles`（`type:"rock"/"lake"`） | 破壊不可のブロッキング地形（岩山・湖）。**v0.17: セル調スプライト化**（`terrain_rock.png`、ベクターfallback）。**DT-770: 湖は絵をやめ、川・小川と同じ水の描き方（`WATER_LOOKS`。前の絵の大きさの中に収める）で塗る**。`generateTerrainObstacles` |
+| `terrainObstacles`（`type:"rock"/"lake"`） | 破壊不可のブロッキング地形（岩山・湖）。**v0.17: セル調スプライト化**（`terrain_rock.png`、ベクターfallback）。**DT-770: 湖は絵をやめ、川・小川と同じ水の描き方（`WATER_LOOK`。前の絵の大きさの中に収め、岸に細かい凹凸）で塗る**。`generateTerrainObstacles` |
 | `forestClusters` | **v0.17新規: 森**（非ブロッキング＝竜も敵も上を飛ぶ純装飾）。空白地帯に8〜16個散布。`generateForests`/`drawForestsOnLayer`、画像 `terrain_forest.png` |
 | `TERRAIN_IMAGE_SOURCES` / `terrainImages` | **v0.17: 地形・自然物スプライト**（rock/lake/field/forest、自然色でティントしない）。preloadDragonImages で並行ロード |
-| `riverPolyline` / `riverWidth` | 川（`generateRiver()` 1877）。幅48〜70。**DT-770: 中心線を Catmull-Rom でなめらかにし、湖・小川と同じ水の描き方（`WATER_LOOKS` の A/B/C。既定 A：柔らかい岸・深みのなめらかな移り変わり・光のさざ波・葦。`?water=B` で切り替え）で焼く**（`render-ground.js` の `drawWaterLineOnLayer`） |
+| `riverPolyline` / `riverWidth` | 川（`generateRiver()` 1877）。幅48〜70。**DT-770: 中心線を Catmull-Rom でなめらかにし、湖・小川と同じ水の描き方（`WATER_LOOK`：柔らかい岸・深みのなめらかな移り変わり。岸は左右の幅がゆるく波打つ `WATER_BANK`）で焼く**（`render-ground.js` の `drawWaterLineOnLayer`）。**大陸の川は町・首都を建てた後に `routeRiverAroundTowns`（升目の最短路）で町を避けて引き直し、それでも掛かる建物は建てない**。小川の注ぎ口は `drawStreamMouthsOnLayer` で川の水を塗り直す |
 | `bridgePlacements` / `computeBridges()` | 街道×川の交点に架橋（1909）、画像 `assets/bridge.png` |
 | `townRoadEdges` | 町間の道路網（`buildTownRoadNetwork()` 1845） |
 | `STAGE_TOWN_LAYOUTS` | **v0.16: 文明ごとの町骨格**。scattered(石器)/rings(古代・終末)/radial(中世・近世)/grid(産業以降) |
