@@ -1912,7 +1912,7 @@ function generateStageLayout(stageIndex) {
     // v2.0.0: 線路の上に家が建つと列車がそこを突っ切って見えるので退ける
     if (onRail(b.wx, b.wy, RAIL_CLEAR + (b.radius || 0))) return false;
     if (riverPolyline.length > 1 &&
-        distPointToPolylineSq(b.wx, b.wy, riverPolyline) < (riverWidth * 0.5 + (b.radius || 0) + 6) ** 2) return false;
+        distPointToPolylineSq(b.wx, b.wy, riverPolyline) < (riverWidth * 0.5 * (worldShape === SHAPE_RIVERLINE ? RIVERLINE_BANK_REACH : 1) + (b.radius || 0) + 6) ** 2) return false;   // DT-770: 大河は削れて張り出す岸の外に
     if (frontlinePlan && overlapsFrontlineWall(b, frontlinePlan)) return false;
     return !(citadelWallPlan && overlapsCitadelWall(b, boss, citadelWallPlan));
   };
@@ -2187,16 +2187,23 @@ function generateRiver(stageIndex) {
 const RIVERLINE_RIVER_STEPS        = 60;     // 縦に長いので大陸の川（24点）より細かく刻む
 const RIVERLINE_RIVER_AMP_MIN      = 380;    // 蛇行の振れ幅（px）
 const RIVERLINE_RIVER_AMP_MAX      = 520;
-const RIVERLINE_RIVER_WIDTH_MIN    = 96;     // 大河。大陸の川（48〜70）より太く見せて主役にする
-const RIVERLINE_RIVER_WIDTH_MAX    = 128;
+// 大河。大陸の川（48〜70）より太く見せて主役にする。v1.2.0 から 96〜128（大陸の川の2倍ほど）だったが、
+// 画面では大陸の川と同じくらいに見えた（12/19 Shooter「大陸（平原）の川と同じ幅なのは変なので、大河らしい感じに」DT-770）。
+// 大陸の川の4倍ほどにして、まっすぐな所には中州も出す（render-ground.js の RIVER_ISLAND）。
+// 川岸の町は広げたぶん（半幅の増えた分）だけ川から離す（RIVERLINE_TOWN_ROWS の offset）
+const RIVERLINE_RIVER_WIDTH_MIN    = 210;
+const RIVERLINE_RIVER_WIDTH_MAX    = 260;
+// 川岸町の建物を川の中心線から離す半幅の倍率。曲がりの外側の岸は削れて外へ張り出す（render-ground.js の RIVER_FORM。最大で半幅の1割5分ほど）ので、
+// 大河が広くなって張り出しも大きくなったぶん、その外に建てる
+const RIVERLINE_BANK_REACH         = 1.15;
 
 const RIVERLINE_SIDE_MARGIN        = 350;    // 町の中心をマップの左右端からこれ以上離す
 // 町の列。offset＝川の中心線からの距離、spacing＝同じ岸での町の間隔。
 // 川岸の列は詰めて「途切れない街並み」、郊外の列はまばらにして幅に強弱を付ける。
 // 間隔は町の外縁半径（中央値254・大都市で最大430）が隣と重ならない値にしてある。
 const RIVERLINE_TOWN_ROWS = [
-  { offset: 560,  spacing: 780,  jitter: 40 },    // 川岸（v1.2.0: 町が川沿いに細長く延びるので、ずれを小さくして端と端を揃える）
-  { offset: 1380, spacing: 1250, jitter: 120 },   // 郊外
+  { offset: 620,  spacing: 780,  jitter: 40 },    // 川岸（DT-770: 大河を広げたぶん 560→620）（v1.2.0: 町が川沿いに細長く延びるので、ずれを小さくして端と端を揃える）
+  { offset: 1440, spacing: 1250, jitter: 120 },   // 郊外（DT-770: 同じく 1380→1440）
 ];
 // 文明ごとの町数に合わせて間隔を伸び縮みさせるときの範囲（詰めすぎると町同士が重なる）
 const RIVERLINE_SPACING_SCALE_MIN = 0.9;

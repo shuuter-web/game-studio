@@ -441,7 +441,7 @@ function generateTown(townCenterX, townCenterY, smallCount, mediumCount, largeCo
     if (wx < 30 || wx > WORLD_W - 30 || wy < 30 || wy > WORLD_H - 30) return false;
     // v1.2.0: 川岸町は川面に建てない（大陸の町は従来どおり＝同じ種で同じ大陸のまま）
     if (form && form.type === "ribbon" && riverPolyline.length > 1 &&
-        distPointToPolylineSq(wx, wy, riverPolyline) < (riverWidth * 0.5 + radius + 8) ** 2) return false;
+        distPointToPolylineSq(wx, wy, riverPolyline) < (riverWidth * 0.5 * RIVERLINE_BANK_REACH + radius + 8) ** 2) return false;   // DT-770: 削れて張り出す岸の外に
     for (const p of placedPos) {
       const minD = p.r + radius + minGap;
       if (dist2(wx, wy, p.x, p.y) < minD * minD) return false;

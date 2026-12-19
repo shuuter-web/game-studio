@@ -717,17 +717,54 @@ const WATER_LOOK = {
   edge: "#3f6f68",                    // 岸ぎわの水の色（浅瀬の青緑）
   deep: "rgba(14, 34, 58, 0.10)",     // 深みを重ねる色（ごく薄く何度も重ねて、真ん中ほど深い紺に）
   deepSteps: 14,                      // 重ねる回数
+  deepStepPx: 8,                      // 広い川（大河）は、1段の幅がこれくらいになるまで回数を増やす（段の境目が筋に見えないように）
+  deepStepsMax: 36,
   deepFrom: 0.96, deepTo: 0.16,       // 重ねる幅（水の幅に対する割合）の最初と最後
   streamDeepScale: 0.9,               // 小川は細いので深みを少し内側から
 };
 // 小川は細い（9px）ので、岸の縁を細くする
 const STREAM_SHORE_SCALE = 0.5;
-// 岸の凹凸：左右の水ぎわまでの距離を、波長の違うゆるい波の重ね合わせで伸び縮みさせる（左右は別の波。とげとげにしない）。
-// 振れ幅は半幅に対する割合で、平均の幅は前と同じ（町・畑・道に掛からないように、広がるのは最大でも1割5分ほど）
-const WATER_BANK = {
-  step: 6,                                              // 岸の形を決める点の間隔（px）
-  waves: [[260, 0.08], [97, 0.05], [43, 0.025]],          // [波長px, 振れ幅（割合）]
-  minHalf: 0.8,                                         // 半幅をこれより細くしない（割合）
+// 岸の形（12/19 Shooter「ただのランダムにデコボコではなくて、川としてより妥当なデコボコに」）。
+// 前（v3.397.0）は左右の幅を波長の違う sin 波で伸び縮みさせただけで、曲がりと関係なく岸が揺れていた。
+// 本物の蛇行する川に寄せて、岸の形を中心線の曲がり具合から決める：
+//   ・曲がりの外側（攻撃斜面）は流れに削られて岸が外へ張り出し、切り立つ（岸の縁が細く濃い）。少し崩れた小さな凹凸もここにだけ出る
+//   ・曲がりの内側は流れが緩く、水が引いて砂の寄り州（ポイントバー）が出る。岸はなだらか（岸の縁が広く淡い）
+//   ・深み（澪筋）は曲がりの外側へ寄り、曲がりと曲がりの間のまっすぐな所（瀬）は浅く、岸もなめらか
+//   ・削れる場所は曲がりの頂より少し下流にずれる。広い大河のまっすぐな所には流れに沿った細長い中州が出る
+// 平均の幅は前と同じで、外へ張り出すのは最大でも半幅の1割5分（町・畑・道に掛からないように。川が町を避ける当たりと同じ）。
+const RIVER_FORM = {
+  step: 6,                    // 岸の形を決める点の間隔（px）
+  curvePercentile: 0.85,      // 曲がり具合の物差し：その川の曲率の上位1割5分を「よく曲がった所」とする
+  curveFloor: 25,             // 物差しの下限＝川幅のこれ倍の半径の曲がり（ほとんどまっすぐな川で、わずかな揺れを大きな曲がりと読まないように）
+  curveSmooth: 1.3,           // 曲率をならす幅（川幅に対する割合。細かい揺れで岸が波打たないように）
+  curveSmoothMin: 36,         // ならす幅の下限（px。小川は細いので）
+  curveLag: 0.6,              // 削れる場所を曲がりの頂から下流へずらす量（川幅に対する割合）
+  cutOut: 0.09,               // 曲がりの外側の岸が外へ張り出す量（半幅に対する割合）
+  outerMax: 1.12,             // 外側の張り出しの上限（川が町を避ける当たり＝半幅×1.15 の内に収める）
+  barIn: 0.42,                // 曲がりの内側で水が引く量（ここが砂の寄り州になる）
+  slump: [[70, 0.022], [31, 0.012]],   // 外側の削れた岸の崩れ：[波長px, 振れ幅（割合）]。曲がりの強さに比例（まっすぐな所はなめらか）
+  breathe: [[520, 0.025]],    // 幅のごくゆるい伸び縮み（両岸同じ向き。まっすぐな所でも定規で引いたように見えないくらい）
+  thalweg: 0.45,              // 深みが曲がりの外側へ寄る量（半幅に対する割合）
+  riffleDepth: 0.78,          // まっすぐな所（瀬）の深みの広さ（曲がりの淵を1として）
+  shoreCut: 0.55,             // 外側の岸の縁の幅（切り立つので細い）
+  shoreBar: 1.35,             // 内側の岸の縁の幅（なだらか）
+  minHalf: 0.5,               // 水面の片側をこれより細くしない（割合）
+};
+// 砂の寄り州と中州の色（暗い地面になじむ、くすんだ砂。濡れた砂は水ぎわ）
+const RIVER_SAND = { dry: "rgba(106, 99, 74, 0.9)", mid: "rgba(95, 94, 72, 0.92)", wet: "rgba(84, 88, 70, 0.92)", wetWidth: 0.35 };
+// 中州：川幅がこれ以上の川（大河）だけ、まっすぐな所に流れに沿った細長い砂の州を置く
+const RIVER_ISLAND = {
+  minWidth: 150,              // これより細い川には置かない（大陸の川は細いので置かない）
+  gap: [900, 1500],           // 中州と中州の間（px。座標から決める）
+  length: [1.2, 2.0],         // 長さ（川幅に対する割合）
+  halfWidth: [0.22, 0.34],    // いちばん太い所の片側の幅（半幅に対する割合）
+  offset: 0.18,               // 真ん中からのずれの最大（半幅に対する割合）
+  straightMax: 0.35,          // 曲がり具合がこれより強い所には置かない
+  skew: 0.25,                 // 左右の膨らみの違いの最大（割合）
+  head: 0.25,                 // 上流側の丸い頭の長さ（中州の長さに対する割合）。残りは下流へ細くなる尾
+  shallow: 1.6,               // 中州のまわりの浅瀬の広がり（中州の幅に対する倍率）
+  dry: 0.6,                   // 乾いた砂の広さ（中州の幅に対する倍率）
+  clearBridge: 1.6,           // 橋・堰・小川の注ぎ口からこれ（川幅に対する割合）より近くには置かない
 };
 // 湖の形：ゆがんだ丸。大きさは前の絵（terrain_lake.png を半径×2.15 で描いていた）の水面と岸に合わせる。
 // v3.394.0 は水面を当たりの半径いっぱい（＋ゆがみ・岸）に広げて、まわりの畑・道・木・町に掛かった
@@ -773,13 +810,16 @@ function smoothWaterLine(line, steps) {
 }
 
 /**
- * 水の帯の形：なめらかな中心線を一定の間隔（WATER_BANK.step）で取り直し、点ごとに
- * 向き（法線 nx, ny）と左右の水ぎわまでの距離の割合（l, r。1＝前と同じ半幅）を持たせる。
+ * 水の帯の形：なめらかな中心線を一定の間隔（RIVER_FORM.step）で取り直し、点ごとに
+ * 向き（法線 nx, ny。＋側を「左」と呼ぶ）、左右の水ぎわまでの距離の割合（l, r。1＝平均の半幅）、
+ * 砂の寄り州の外の縁（lb, rb）、深みの中心のずれ（sh）、深みの広さ（dp）、岸の縁の幅の倍率（el, er）を持たせる。
+ * 中心線の点の並びは上流→下流（線状都市の大河は上→下、小川は川へ注ぐ向き）。
  */
-function buildWaterBank(line) {
+function buildWaterBank(line, width, opts) {
+  const F = RIVER_FORM;
   const dense = smoothWaterLine(line, WATER_SMOOTH_STEPS);
   const pts = [];
-  // 弧の長さで等間隔に取り直す（凹凸の波長を川の長さに対して一定にするため）
+  // 弧の長さで等間隔に取り直す（曲率と凹凸の波長を川の長さに対して一定にするため）
   let s = 0, next = 0;
   for (let i = 0; i < dense.length; i++) {
     if (i > 0) {
@@ -788,37 +828,122 @@ function buildWaterBank(line) {
       while (seg > 0 && next <= s + seg) {
         const t = (next - s) / seg;
         pts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, s: next });
-        next += WATER_BANK.step;
+        next += F.step;
       }
       s += seg;
-    } else { pts.push({ x: dense[0].x, y: dense[0].y, s: 0 }); next = WATER_BANK.step; }
+    } else { pts.push({ x: dense[0].x, y: dense[0].y, s: 0 }); next = F.step; }
   }
   const last = dense[dense.length - 1];
   if (pts.length && (pts[pts.length - 1].x !== last.x || pts[pts.length - 1].y !== last.y)) pts.push({ x: last.x, y: last.y, s });
-  // 左右で別の位相（川の始まりの座標から決める）
-  const phase = (side, k) => waterHash01(line[0].x, line[0].y, 7 + side * 11 + k) * Math.PI * 2;
-  const bank = (side, sAt) => {
-    let f = 1;
-    WATER_BANK.waves.forEach(([len, amp], k) => { f += amp * Math.sin((sAt / len) * Math.PI * 2 + phase(side, k)); });
-    return Math.max(WATER_BANK.minHalf, f);
-  };
-  for (let i = 0; i < pts.length; i++) {
-    // 向きは前後2点で取る（1点ずつだと刻みの細かい揺れで岸がぎざつくため）
-    const a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)];
+  const n = pts.length;
+  // 向き：前後2点で取る（1点ずつだと刻みの細かい揺れで岸がぎざつくため）
+  const heading = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 2)], b = pts[Math.min(n - 1, i + 2)];
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const p = pts[i];
-    p.nx = -(b.y - a.y) / len; p.ny = (b.x - a.x) / len;
-    p.l = bank(0, p.s); p.r = bank(1, p.s);
+    pts[i].nx = -(b.y - a.y) / len; pts[i].ny = (b.x - a.x) / len;
+    heading[i] = Math.atan2(b.y - a.y, b.x - a.x);
   }
-  return pts;
+  // 曲率（向きの変わり方÷長さ）。＋は法線の＋側（左）へ曲がる＝左が曲がりの内側
+  const curv = new Float64Array(n);
+  for (let i = 1; i < n - 1; i++) {
+    let d = heading[i + 1] - heading[i - 1];
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    curv[i] = d / (pts[i + 1].s - pts[i - 1].s || 1);
+  }
+  // 箱のならしを3回（≒ぼかし）。細かい揺れで岸が波打たず、曲がり全体で岸の形が決まるように
+  const win = Math.max(1, Math.round(Math.max(F.curveSmoothMin, width * F.curveSmooth) / F.step / 2));
+  let cur = curv;
+  for (let pass = 0; pass < 3; pass++) {
+    const out = new Float64Array(n);
+    let acc = 0;
+    for (let i = -win; i < n + win; i++) {
+      if (i + win < n) acc += cur[Math.min(n - 1, Math.max(0, i + win))];
+      if (i - win - 1 >= 0) acc -= cur[Math.min(n - 1, i - win - 1)];
+      if (i >= 0 && i < n) out[i] = acc / Math.min(n, 2 * win + 1);
+    }
+    cur = out;
+  }
+  // 削れる場所は曲がりの頂より少し下流（流れが外の岸に当たるのは曲がりを抜けるあたり）
+  const lag = Math.round(width * F.curveLag / F.step);
+  // 曲がり具合（-1〜1）の物差し。川ごとに曲がり方の大きさが違う（大陸の川は川幅の10倍ほどの半径、大河は川幅の20倍ほど）ので、
+  // 曲率×川幅のような決まった割合で測ると大河ではほとんど寄り州が出ない。その川の中でよく曲がった所を1とする
+  const sorted = Array.from(cur, Math.abs).sort((x, y) => x - y);
+  const norm = Math.max(sorted[Math.floor((sorted.length - 1) * F.curvePercentile)] || 0, 1 / (width * F.curveFloor));
+  const wave = (sAt, list, salt) => {
+    let f = 0;
+    list.forEach(([len, amp], k) => { f += amp * Math.sin((sAt / len) * Math.PI * 2 + waterHash01(line[0].x, line[0].y, salt + k) * Math.PI * 2); });
+    return f;
+  };
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const k = Math.max(-1, Math.min(1, cur[Math.max(0, i - lag)] / norm));
+    const a = Math.abs(k);
+    // 両岸のごくゆるい伸び縮み（同じ向き＝幅が変わる）と、外側の崩れ（曲がりの強さに比例）
+    const breathe = wave(p.s, F.breathe, 3);
+    const slump = a * wave(p.s, F.slump, k > 0 ? 17 : 23);
+    const outer = Math.min(F.outerMax, 1 + F.cutOut * a + breathe + slump);   // 曲がりの外側の水ぎわ
+    const inner = 1 - F.barIn * a + breathe;            // 曲がりの内側の水ぎわ（水が引く）
+    const innerBar = 1 + breathe;                       // 寄り州の外の縁（元の水ぎわ）
+    // k>0 なら左が内側
+    p.l = Math.max(F.minHalf, k > 0 ? inner : outer); p.r = Math.max(F.minHalf, k > 0 ? outer : inner);
+    p.lb = k > 0 ? innerBar : p.l; p.rb = k > 0 ? p.r : innerBar;
+    p.el = k > 0 ? 1 + (F.shoreBar - 1) * a : 1 + (F.shoreCut - 1) * a;
+    p.er = k > 0 ? 1 + (F.shoreCut - 1) * a : 1 + (F.shoreBar - 1) * a;
+    p.sh = -Math.sign(k) * F.thalweg * a * Math.min(p.l, p.r);   // 深みの中心は外側へ（＋＝左）
+    p.dp = F.riffleDepth + (1 - F.riffleDepth) * a;
+    p.k = k;
+  }
+  const bank = { pts, width, islands: [] };
+  if (!opts || !opts.stream) bank.islands = planRiverIslands(bank, opts && opts.avoid);
+  return bank;
+}
+
+/** 大河のまっすぐな所に、流れに沿った細長い中州を置く（座標から決める＝乱数を引かない）。avoid＝近くに置かない点（橋・堰・注ぎ口） */
+function planRiverIslands(bank, avoid) {
+  const I = RIVER_ISLAND, F = RIVER_FORM, { pts, width } = bank;
+  if (width < I.minWidth || pts.length < 4) return [];
+  const half = width * 0.5, out = [];
+  const h = (sAt, salt) => waterHash01(pts[0].x + sAt, pts[0].y, salt);
+  let sNext = I.gap[0] * (0.5 + h(0, 41) * 0.5);
+  const total = pts[pts.length - 1].s;
+  const clear2 = (width * I.clearBridge) ** 2;
+  while (sNext < total - width * 2) {
+    const len = width * (I.length[0] + (I.length[1] - I.length[0]) * h(sNext, 43));
+    const i0 = Math.floor(sNext / F.step), i1 = Math.min(pts.length - 1, i0 + Math.round(len / F.step));
+    let ok = i1 - i0 > 6;
+    for (let i = i0; ok && i <= i1; i++) {
+      if (Math.abs(pts[i].k) > I.straightMax) ok = false;
+      else if (i % 4 === 0 && avoid) for (const q of avoid) if ((pts[i].x - q.x) ** 2 + (pts[i].y - q.y) ** 2 < clear2) { ok = false; break; }
+    }
+    if (ok) {
+      out.push({
+        i0, i1,
+        hw: half * (I.halfWidth[0] + (I.halfWidth[1] - I.halfWidth[0]) * h(sNext, 47)),
+        off: half * I.offset * (h(sNext, 53) * 2 - 1),
+        skew: I.skew * (h(sNext, 61) * 2 - 1),   // 左右の膨らみを少し違えて、型で抜いたような左右対称にしない
+      });
+      sNext += len + I.gap[0] + (I.gap[1] - I.gap[0]) * h(sNext, 59);
+    } else sNext += width * 0.5;
+  }
+  return out;
 }
 
 // 帯の形は一度だけ作る（地面はタイルごとに焼くので、タイルの数だけ作り直さないため）
 let waterBankCache = new WeakMap();
-function cachedWaterBank(line) {
-  let pts = waterBankCache.get(line);
-  if (!pts) { pts = buildWaterBank(line); waterBankCache.set(line, pts); }
-  return pts;
+function cachedWaterBank(line, width, opts) {
+  let bank = waterBankCache.get(line);
+  if (!bank) { bank = buildWaterBank(line, width, opts); waterBankCache.set(line, bank); }
+  return bank;
+}
+
+/** 大陸の川・大河の帯（中州は橋・堰・小川の注ぎ口を避ける） */
+function riverWaterBank() {
+  const avoid = bridgePlacements.map((b) => ({ x: b.x, y: b.y }));
+  for (const b of settlements) if (b && b._isDam) avoid.push({ x: b.wx, y: b.wy });
+  for (const line of startStreams) { const e = line[line.length - 1]; avoid.push({ x: e.x, y: e.y }); }
+  return cachedWaterBank(riverPolyline, riverWidth, { avoid });
 }
 
 /** 帯の点のうち、タイル（bounds を margin 広げた範囲）に掛かる部分を [始め, 終わり] の添字の組の列で返す（何度も重ねて塗るので、遠い所を塗らない） */
@@ -836,17 +961,17 @@ function waterBankRunsInBounds(pts, bounds, margin) {
 }
 
 /**
- * 帯（水ぎわまで半幅×scale＋extra）を path に足す。隣り合う2点の間を台形でつなぎ、
+ * 帯を path に足す。edge(p) が [左の水ぎわまでの距離, 右の水ぎわまでの距離]（px）を返す。隣り合う2点の間を台形でつなぎ、
  * 台形の向き（符号つき面積）をそろえて足すので、重なっても穴が空かずに1つの面として塗れる（半透明の深みを重ねても筋が出ない）。
  * 川の本当の端（始まり・終わり）だけ丸く閉じる。
  */
-function addWaterBankPath(bctx, pts, runs, half, scale, extra) {
-  const lx = (p) => p.x + p.nx * (half * p.l * scale + extra), ly = (p) => p.y + p.ny * (half * p.l * scale + extra);
-  const rx = (p) => p.x - p.nx * (half * p.r * scale + extra), ry = (p) => p.y - p.ny * (half * p.r * scale + extra);
+function addWaterBandPath(bctx, pts, runs, edge) {
+  const ex = pts.map(edge);
   for (const [i0, i1] of runs) {
     for (let i = i0; i < i1; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const q = [lx(a), ly(a), lx(b), ly(b), rx(b), ry(b), rx(a), ry(a)];
+      const a = pts[i], b = pts[i + 1], ea = ex[i], eb = ex[i + 1];
+      const q = [a.x + a.nx * ea[0], a.y + a.ny * ea[0], b.x + b.nx * eb[0], b.y + b.ny * eb[0],
+                 b.x - b.nx * eb[1], b.y - b.ny * eb[1], a.x - a.nx * ea[1], a.y - a.ny * ea[1]];
       let area = 0;
       for (let k = 0; k < 8; k += 2) area += q[k] * q[(k + 3) % 8] - q[(k + 2) % 8] * q[k + 1];
       bctx.moveTo(q[0], q[1]);
@@ -856,50 +981,115 @@ function addWaterBankPath(bctx, pts, runs, half, scale, extra) {
     }
     for (const i of [i0, i1]) {
       if (i !== 0 && i !== pts.length - 1) continue;
-      const p = pts[i], r = half * (p.l + p.r) * 0.5 * scale + extra;
-      bctx.moveTo(p.x + r, p.y);
-      bctx.arc(p.x, p.y, r, 0, Math.PI * 2, false);   // 台形と同じ向き（画面で時計回り）
+      const p = pts[i], r = (ex[i][0] + ex[i][1]) * 0.5;
+      if (r <= 0) continue;
+      const c = (ex[i][0] - ex[i][1]) * 0.5;
+      const cx = p.x + p.nx * c, cy = p.y + p.ny * c;
+      bctx.moveTo(cx + r, cy);
+      bctx.arc(cx, cy, r, 0, Math.PI * 2, false);   // 台形と同じ向き（画面で時計回り）
     }
   }
 }
 
-function fillWaterBank(bctx, pts, runs, half, scale, extra, color) {
+function fillWaterBand(bctx, pts, runs, edge, color) {
   bctx.fillStyle = color;
   bctx.beginPath();
-  addWaterBankPath(bctx, pts, runs, half, scale, extra);
+  addWaterBandPath(bctx, pts, runs, edge);
   bctx.fill();
 }
 
-/** 水の体（岸を除く）：岸ぎわの水の色 → 深み（ごく薄い深い色を、少しずつ細くして何度も重ねる＝境目の見えない移り変わり） */
-function fillWaterBody(bctx, pts, runs, half, deepScale) {
-  const look = WATER_LOOK;
-  fillWaterBank(bctx, pts, runs, half, 1, 0, look.edge);
-  for (let k = 0; k < look.deepSteps; k++) {
-    const t = look.deepSteps === 1 ? 0 : k / (look.deepSteps - 1);
-    fillWaterBank(bctx, pts, runs, half, (look.deepFrom + (look.deepTo - look.deepFrom) * t) * deepScale, 0, look.deep);
+/**
+ * 深さ scale（1＝水ぎわ、0＝深みの中心）の帯の左右の距離。深みの中心（sh）は曲がりの外側へ寄るので、
+ * 細い帯ほど外側の岸に寄る（澪筋）。
+ */
+function waterDepthEdge(half, scale) {
+  return (p) => {
+    const c = p.sh * half;
+    return [c + scale * (p.l * half - c), scale * p.r * half - c];
+  };
+}
+
+/** 水の体（岸を除く）：岸ぎわの水の色 → 深み（ごく薄い深い色を、少しずつ細くして何度も重ねる＝境目の見えない移り変わり）→ 中州 */
+function fillWaterBody(bctx, bank, runs, half, deepScale) {
+  const look = WATER_LOOK, pts = bank.pts;
+  fillWaterBand(bctx, pts, runs, waterDepthEdge(half, 1), look.edge);
+  // 回数を増やしたぶん1回を薄くして、真ん中の濃さは14回のときと同じにする
+  const steps = Math.min(look.deepStepsMax, Math.max(look.deepSteps, Math.round(half * 2 * (look.deepFrom - look.deepTo) / look.deepStepPx)));
+  const baseAlpha = Number(look.deep.match(/,\s*([\d.]+)\)$/)[1]);
+  const alpha = 1 - Math.pow(1 - baseAlpha, look.deepSteps / steps);
+  const deepColor = look.deep.replace(/,\s*[\d.]+\)$/, `, ${alpha.toFixed(4)})`);
+  for (let k = 0; k < steps; k++) {
+    const t = steps === 1 ? 0 : k / (steps - 1);
+    const sc = (look.deepFrom + (look.deepTo - look.deepFrom) * t) * deepScale;
+    bctx.fillStyle = deepColor;
+    bctx.beginPath();
+    // 瀬（まっすぐな所）は深みを狭く＝浅く見せる
+    addWaterBandPath(bctx, pts, runs, (p) => waterDepthEdge(half, sc * p.dp)(p));
+    bctx.fill();
+  }
+  if (bank.islands.length) drawRiverIslands(bctx, bank, runs);
+}
+
+/** 中州：まわりの浅瀬 → 濡れた砂 → 乾いた砂。上流側は丸く、下流側へ細く尾を引く（流れに削られた形） */
+function drawRiverIslands(bctx, bank, runs) {
+  const I = RIVER_ISLAND, pts = bank.pts, look = WATER_LOOK;
+  const inRuns = (isl) => runs.some(([a, b]) => isl.i1 >= a && isl.i0 <= b);
+  const path = (isl, scale) => {
+    const m = isl.i1 - isl.i0;
+    // 上流の1/4は丸い頭（楕円）、そこから下流の端へ細く尾を引く
+    const prof = (i) => {
+      const t = (i - isl.i0) / m, head = RIVER_ISLAND.head;
+      if (t < head) { const u = (head - t) / head; return Math.sqrt(Math.max(0, 1 - u * u)); }
+      return Math.pow(Math.cos(((t - head) / (1 - head)) * Math.PI * 0.5), 1.3);
+    };
+    const P = (i, side) => { const p = pts[i], w = isl.off + side * isl.hw * (1 + side * isl.skew) * scale * prof(i); return [p.x + p.nx * w, p.y + p.ny * w]; };
+    bctx.moveTo(...P(isl.i0, 1));
+    for (let i = isl.i0 + 1; i <= isl.i1; i++) bctx.lineTo(...P(i, 1));
+    for (let i = isl.i1; i >= isl.i0; i--) bctx.lineTo(...P(i, -1));
+    bctx.closePath();
+  };
+  // 浅瀬 → 濡れた砂 → 乾いた砂へ、間に中くらいの色を挟んで境目をやわらげる
+  const layers = [[I.shallow, look.edge], [1, RIVER_SAND.wet], [(1 + I.dry) / 2, RIVER_SAND.mid], [I.dry, RIVER_SAND.dry]];
+  for (const [scale, color] of layers) {
+    bctx.fillStyle = color;
+    bctx.beginPath();
+    for (const isl of bank.islands) if (inRuns(isl)) path(isl, scale);
+    bctx.fill();
   }
 }
 
-/** 線の水（川・小川）を焼く。width＝水面の平均の幅。stream＝小川（岸の縁を細く） */
-function drawWaterLineOnLayer(bctx, line, width, stream, bounds) {
+/** 線の水（川・小川）を焼く。width＝水面の平均の幅。stream＝小川（岸の縁を細く・中州なし） */
+function drawWaterLineOnLayer(bctx, line, width, stream, bounds, bank) {
   const look = WATER_LOOK;
-  const pts = cachedWaterBank(line);
-  const shoreScale = stream ? STREAM_SHORE_SCALE : 1;
+  bank = bank || cachedWaterBank(line, width, { stream });
+  const pts = bank.pts;
+  // 大河は岸の縁も少し太く（幅が倍になっても岸が細い線にならないように）
+  const shoreScale = stream ? STREAM_SHORE_SCALE : Math.min(1.6, Math.max(1, width / 70));
   const half = width * 0.5;
-  const maxShore = Math.max(...look.shore.map(([extra]) => extra)) * shoreScale;
+  const maxShore = Math.max(...look.shore.map(([extra]) => extra)) * shoreScale * RIVER_FORM.shoreBar;
   const runs = waterBankRunsInBounds(pts, bounds, half * 1.2 + maxShore + 4);
   if (!runs.length) return;
   bctx.save();
   bctx.globalAlpha = 1;
-  for (const [extra, color] of look.shore) fillWaterBank(bctx, pts, runs, half, 1, extra * shoreScale * 0.5, color);
-  fillWaterBody(bctx, pts, runs, half, stream ? look.streamDeepScale : 1);
+  // 岸の縁：曲がりの外側は細く（切り立つ）、内側は広く（なだらか）。寄り州の外の縁から外へ
+  for (const [extra, color] of look.shore) {
+    const e = extra * shoreScale * 0.5;
+    fillWaterBand(bctx, pts, runs, (p) => [p.lb * half + e * p.el, p.rb * half + e * p.er], color);
+  }
+  // 砂の寄り州（曲がりの内側で水が引いた所）：乾いた砂、水ぎわは濡れた砂
+  if (!stream) {
+    fillWaterBand(bctx, pts, runs, (p) => [p.lb * half, p.rb * half], RIVER_SAND.dry);
+    const wet = (side, bar) => side + (bar - side) * RIVER_SAND.wetWidth;
+    fillWaterBand(bctx, pts, runs, (p) => [wet(p.l, p.lb) * half, wet(p.r, p.rb) * half], RIVER_SAND.wet);
+  }
+  fillWaterBody(bctx, bank, runs, half, stream ? look.streamDeepScale : 1);
   bctx.restore();
 }
 
 /** 川（大陸の川・大河の線状都市の大河）。通行の当たりは持たない＝飛竜は川を越えられる。土地を形づくる背景 */
 function drawRiverOnLayer(bctx, bounds) {
   if (riverPolyline.length < 2) return;
-  drawWaterLineOnLayer(bctx, riverPolyline, riverWidth, false, bounds);
+  drawWaterLineOnLayer(bctx, riverPolyline, riverWidth, false, bounds, riverWaterBank());
   bctx.globalAlpha = 1.0;
 }
 
@@ -910,18 +1100,18 @@ function drawRiverOnLayer(bctx, bounds) {
  */
 function drawStreamMouthsOnLayer(bctx, bounds) {
   if (riverPolyline.length < 2) return;
-  const pts = cachedWaterBank(riverPolyline);
+  const bank = riverWaterBank();
   for (const line of startStreams) {
     const end = line[line.length - 1];
     if (distPointToPolylineSq(end.x, end.y, riverPolyline) > (riverWidth * 0.6) ** 2) continue;   // 川まで届いていない小川
     const clearR = riverWidth * STREAM_MOUTH_CLEAR + START_STREAM_W;
     if (!layerBoundsHitCircle(bounds, end.x, end.y, clearR)) continue;
-    const runs = waterBankRunsInBounds(pts, { x0: end.x - clearR, y0: end.y - clearR, x1: end.x + clearR, y1: end.y + clearR }, riverWidth);
+    const runs = waterBankRunsInBounds(bank.pts, { x0: end.x - clearR, y0: end.y - clearR, x1: end.x + clearR, y1: end.y + clearR }, riverWidth);
     bctx.save();
     bctx.beginPath();
     bctx.arc(end.x, end.y, clearR, 0, Math.PI * 2);
     bctx.clip();
-    fillWaterBody(bctx, pts, runs, riverWidth * 0.5, 1);
+    fillWaterBody(bctx, bank, runs, riverWidth * 0.5, 1);
     bctx.restore();
   }
 }
@@ -988,12 +1178,12 @@ function drawLakeOnLayer(bctx, ob) {
   // 川に掛かる湖は、湖の中で川の水を塗り直す（川が湖に流れ込んで見えるように。岸の縁が川の水を横切らない）
   const reach = rx * (1 + sh.wobble) * sh.shoreScale + riverWidth * 0.5;
   if (riverPolyline.length > 1 && distPointToPolylineSq(ob.wx, ob.wy, riverPolyline) < reach * reach) {
-    const pts = cachedWaterBank(riverPolyline);
-    const runs = waterBankRunsInBounds(pts, { x0: ob.wx - reach, y0: ob.wy - reach, x1: ob.wx + reach, y1: ob.wy + reach }, riverWidth);
+    const bank = riverWaterBank();
+    const runs = waterBankRunsInBounds(bank.pts, { x0: ob.wx - reach, y0: ob.wy - reach, x1: ob.wx + reach, y1: ob.wy + reach }, riverWidth);
     bctx.save();
     blob(sh.shoreScale + 0.04);
     bctx.clip();
-    fillWaterBody(bctx, pts, runs, riverWidth * 0.5, 1);
+    fillWaterBody(bctx, bank, runs, riverWidth * 0.5, 1);
     bctx.restore();
   }
   bctx.restore();

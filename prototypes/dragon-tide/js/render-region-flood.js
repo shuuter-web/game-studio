@@ -13,7 +13,7 @@ function drawFlood() {
   // 沈んだ帯（堰から先端まで）
   ctx.globalAlpha = 0.30;
   ctx.strokeStyle = "#5ab0e8";
-  ctx.lineWidth = DAM_FLOOD_BAND * 2;
+  ctx.lineWidth = damFloodBand() * 2;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.beginPath();
@@ -37,8 +37,9 @@ function drawFlood() {
   ctx.strokeStyle = "#dff2ff";
   ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.moveTo(f.x - f.dy * DAM_FLOOD_BAND, f.y + f.dx * DAM_FLOOD_BAND);
-  ctx.lineTo(f.x + f.dy * DAM_FLOOD_BAND, f.y - f.dx * DAM_FLOOD_BAND);
+  const band = damFloodBand();
+  ctx.moveTo(f.x - f.dy * band, f.y + f.dx * band);
+  ctx.lineTo(f.x + f.dy * band, f.y - f.dx * band);
   ctx.stroke();
   ctx.globalAlpha = 1;
   ctx.restore();
