@@ -1224,8 +1224,8 @@ function codexBuildingHtml() {
         `<div class="cx-name">花火要塞</div>` +
         `<div class="cx-tags">全文明 ／ 1つの地域に1〜${1 + Math.floor((STAGE_CONFIGS.length - 1) / 3)}棟（後の時代ほど多い）</div>` +
         `<div class="cx-atk">普通の建物のうち、頭の上でピンクの火花が回っているもの。撃ち方は普通の建物のまま。` +
-          `落とすと花火のように弾けて燃え、Dコインと経験値のおまけが出る</div>` +
-        `<div class="cx-stat">落としたときのおまけ：Dコイン +${FIREWORK_CRYSTAL_BONUS} ／ 経験値 +${FIREWORK_XP_BONUS}</div>` +
+          `落とすと花火のように弾けて燃え、${GEM_ICON}と経験値のおまけが出る</div>` +
+        `<div class="cx-stat">落としたときのおまけ：${GEM_ICON} +${FIREWORK_CRYSTAL_BONUS} ／ 経験値 +${FIREWORK_XP_BONUS}</div>` +
       `</div>` +
     `</div>`;
 
@@ -1473,7 +1473,7 @@ function codexMiscHtml() {
         `<li>残っている建物が新しい段階の強さになる（最大HP・弾の威力・撃つ間隔・弾数・射程。色が一段暗くなる）。削った傷は同じ割合のまま残る（全快しない）</li>` +
         `<li>城壁はそのまま（壊した城壁は壊れたまま。張り直さない）</li>` +
         `<li>動く敵は生き残りがそのまま残り、新しい段階で増えた部隊だけが画面の外から来る（倒した敵は戻らない）</li>` +
-        `<li>Dコインがもらえる</li>` +
+        `<li>${GEM_ICON}がもらえる</li>` +
       `</ul>` +
     `</div>` +
     `<div class="cx-box">` +
@@ -1560,14 +1560,14 @@ const CODEX_RUSH_DESC = {
   meteor:   () => `${TR_DURATION}秒間、予告の輪の場所に星が落ちる（竜に${TR_METEOR_DMG}・建物に${TR_METEOR_BLD_DMG}。誘い込めば町も壊せる）`,
   volley:   () => `町が群れを狙い、予告線のあと一斉に撃つ（${TR_VOLLEY_AT.length}回）`,
   firering: () => `群れを囲む炎の輪が縮んでくる。輪の上は毎秒${TR_RING_DPS}。隙間から抜けられる`,
-  elite:    () => `大型の精鋭が1体、${TR_ELITE_CHASE_TIME}秒間群れを追う（体力 ×${TR_ELITE_HP}、衝撃波を持つ大型なら ×${TR_ELITE_SHOCKWAVE_HP}・攻撃の苛烈さ ×${TR_ELITE_FEROCITY}）。倒すと群れの回復とDコイン。押し飛ばす大型（長牙のマンモスなど）は序盤ほど遅く・穏やか（追う速さ 時代I〜IV: ${TR_KNOCKBACK_CURVE.slice(0, 4).map(r => r.speed).join("・")}px/s、群れの巡航の ${TR_KNOCKBACK_CURVE.slice(0, 4).map(r => Math.round(r.cruiseFrac * 100)).join("・")}% まで。時代Vから ${TR_ELITE_MIN_SPEED}px/s）`,
+  elite:    () => `大型の精鋭が1体、${TR_ELITE_CHASE_TIME}秒間群れを追う（体力 ×${TR_ELITE_HP}、衝撃波を持つ大型なら ×${TR_ELITE_SHOCKWAVE_HP}・攻撃の苛烈さ ×${TR_ELITE_FEROCITY}）。倒すと群れの回復と${GEM_ICON}。押し飛ばす大型（長牙のマンモスなど）は序盤ほど遅く・穏やか（追う速さ 時代I〜IV: ${TR_KNOCKBACK_CURVE.slice(0, 4).map(r => r.speed).join("・")}px/s、群れの巡航の ${TR_KNOCKBACK_CURVE.slice(0, 4).map(r => Math.round(r.cruiseFrac * 100)).join("・")}% まで。時代Vから ${TR_ELITE_MIN_SPEED}px/s）`,
   night:    () => `${TR_NIGHT_DUR}秒間、群れの周り（半径${TR_NIGHT_R}px）しか見えなくなる`,
   fortress: () => `四隅に砲台を積んだ大きな攻城塔が1台、ゆっくり群れを追う。砲台は1基ずつ狙いを付けて撃ってくる（<b>砲台は1基ずつ壊せる</b>。壊した砲台は撃たなくなる）。正面と横はとても硬く（受ける傷 ×${MOVER_DEFS.moving_fortress.shieldBlock}）、<b>後ろの扉だけ</b>がふつうに効く。${TR_FORTRESS_DUR}秒で去る`,
   gates:    () => `群れのまわりに門が${TR_GATE_COUNT}つ開き（群れについてくる）、${TR_GATE_DUR}秒のあいだ ${TR_GATE_SPAWN}秒ごとにその時代の小型の敵が湧き続ける（体力 ×${TR_UNIT_HP}）。門を壊すとそこからは出てこない`,
   twinelite: () => `大型の精鋭が2体（1体ずつ体力 ×${+TR_TWIN_HP.toFixed(1)}。衝撃波を持つ時代は ×${+TR_TWIN_SHOCKWAVE_HP.toFixed(1)}）。片方を倒すと残りが怒り、速さと攻撃が ×${TR_TWIN_RAGE}。${TR_TWIN_SYNC}秒以内に2体とも倒せば怒らず、経験値が倍。${TR_TWIN_DUR}秒で去る`,
   titan:    () => `岩でできた多脚の巨像が1体、ゆっくり群れへ歩いてくる（体力は精鋭の追跡者の ×${TR_TITAN_HP}・砲塔は無く撃たない）。脚を1本ずつ踏み下ろし、<b>踏む足の下にだけ予告の輪</b>が出て、踏んだ足のまわり（半径${TITAN_STOMP_R}）に衝撃波。輪の無い側から胴を叩く。人間の町は踏みつぶさない。倒すと岩の山に崩れる。${TR_TITAN_DUR}秒で去る`,
   blastrock: () => `ひびの光る爆ぜ岩（近世から先は車輪の付いた鉄の樽の自走爆雷）が四方の画面の外から群れへ転がってくる（警戒度2〜4で ${TR_BLASTROCK_COUNT.slice(1).join("・")}体。群れより少し遅い）。<b>群れに触れると爆ぜて</b>まわり${BLASTROCK_BLAST_R}pxの竜に大きな傷。<b>倒しても${BLASTROCK_FUSE}秒後にその場で爆ぜ</b>、まわりの建物・動く敵・ほかの爆ぜ岩を巻き込む（爆ぜ岩どうしは誘爆する）。転がり出してから${BLASTROCK_SELF_FUSE}〜${BLASTROCK_SELF_FUSE + BLASTROCK_SELF_FUSE_SPREAD}秒で導火線が尽きると、その場で自爆する（残りは岩の上のゲージ。残り${BLASTROCK_FUSE_BLINK}秒で赤く点滅）。追ってくる岩を連れて町を横切り、町の中で割ると町ごと崩せる。1回の誘爆で${BLASTROCK_CHAIN_XP_AT}体以上つながると経験値+${BLASTROCK_CHAIN_XP * MOVER_XP_MULT}。全部割るか${TR_UNIT_MAX_TIME}秒で終わる`,
-  ringride: () => `騎兵（警戒度2〜4で ${TR_RINGRIDE_COUNT.slice(1).join("・")}騎）が群れを囲む半径${TR_RINGRIDE_R}pxの輪になって回り、${TR_RINGRIDE_SHOT_EVERY}秒ごとに内へ矢を射る。輪は群れについてくるが秒速${TR_RINGRIDE_FOLLOW}pxまでなので、<b>止まると囲まれ続け、輪の一か所へ線を向けて突っ切れば抜けられる</b>。${Math.round(TR_RINGRIDE_BREAK * 100)}%を倒すと輪が崩れて残りは逃げる（Dコイン${TR_RINGRIDE_CRYSTALS}）。${TR_RINGRIDE_DUR}秒で去る`,
+  ringride: () => `騎兵（警戒度2〜4で ${TR_RINGRIDE_COUNT.slice(1).join("・")}騎）が群れを囲む半径${TR_RINGRIDE_R}pxの輪になって回り、${TR_RINGRIDE_SHOT_EVERY}秒ごとに内へ矢を射る。輪は群れについてくるが秒速${TR_RINGRIDE_FOLLOW}pxまでなので、<b>止まると囲まれ続け、輪の一か所へ線を向けて突っ切れば抜けられる</b>。${Math.round(TR_RINGRIDE_BREAK * 100)}%を倒すと輪が崩れて残りは逃げる（${GEM_ICON}${TR_RINGRIDE_CRYSTALS}）。${TR_RINGRIDE_DUR}秒で去る`,
   harpoon:  () => `竜狩りの騎士（警戒度2〜4で ${TR_HARPOON_COUNT.slice(1).join("・")}体）が群れの端の竜に銛を打ち込み、綱で引きずる（秒速${TR_HARPOON_PULL}px）。騎士のもとまで引かれた竜は<b>本当に減る</b>。放すには騎士を倒すしかない。${TR_HARPOON_DUR}秒で引き揚げる`,
 };
 function codexRushHtml() {
@@ -2155,8 +2155,8 @@ const CODEX_SPECIAL_DESC = {
     "細い通り道や、狙った1棟を突き崩すのに向く。広げ陣と反対の向き（両方いると打ち消し合う）。",
   [SPECIAL_DICE]:
     "<b>町が陥落するたびに、町の上で大きなサイコロを振る</b>（転がって目が出る）。出た目で次のことが起きる：" +
-    "1＝おまけ（Dコインが少し。次は1が出ない）／2＝卵2個／3＝ひと息（群れの傷が全部治り、倒れている竜もすぐ起き上がる）／" +
-    "4＝一斉崩し（陥落した町に焼け残った建物が一斉に崩れる）／5＝勢い（20秒の間、群れの攻撃が1.5倍）／6＝大当たり（卵6個とDコイン）。" +
+    "1＝おまけ（" + GEM_ICON + "が少し。次は1が出ない）／2＝卵2個／3＝ひと息（群れの傷が全部治り、倒れている竜もすぐ起き上がる）／" +
+    "4＝一斉崩し（陥落した町に焼け残った建物が一斉に崩れる）／5＝勢い（20秒の間、群れの攻撃が1.5倍）／6＝大当たり（卵6個と" + GEM_ICON + "）。" +
     "何匹連れていてもサイコロは1つ。自分の攻撃はふつうの体当たりだけで弱い。",
   [SPECIAL_BARRIER]:
     "<b>指を離した瞬間、いま描いた線が" + BARRIER_LIFE + "秒のあいだ水色に光る壁になる</b>。動く敵は壁を越えられず、敵がまっすぐ撃ってくる弾も壁で弾ける（山なりに落ちてくる砲弾は越えてくる）。" +
@@ -2210,7 +2210,7 @@ const CODEX_SPECIAL_STAT = {
   [SPECIAL_BUNDLE]: () =>
     `群れの広がり ×${BUNDLE_SPREAD} ／ 群れの体当たり ×${BUNDLE_RAM_MULT} ／ 弾から受ける傷 ×${BUNDLE_SHOT_TAKEN_MULT} ／ HP ×${SPECIAL_DEFS[SPECIAL_BUNDLE].hpMult}`,
   [SPECIAL_DICE]: () =>
-    `陥落ごとに1回 ／ 2＝卵${DICE_EGGS_2} ／ 5＝攻撃 ×${DICE_ATTACK_MULT}・${DICE_ATTACK_TIME}秒 ／ 6＝卵${DICE_EGGS_6}・Dコイン${DICE_CRYSTALS_6} ／ 攻撃は体当たりだけ ／ HP ×${SPECIAL_DEFS[SPECIAL_DICE].hpMult}`,
+    `陥落ごとに1回 ／ 2＝卵${DICE_EGGS_2} ／ 5＝攻撃 ×${DICE_ATTACK_MULT}・${DICE_ATTACK_TIME}秒 ／ 6＝卵${DICE_EGGS_6}・${GEM_ICON}${DICE_CRYSTALS_6} ／ 攻撃は体当たりだけ ／ HP ×${SPECIAL_DEFS[SPECIAL_DICE].hpMult}`,
   [SPECIAL_BARRIER]: () =>
     `壁が残る ${BARRIER_LIFE}秒 ／ 張り直し 壁が消えたらすぐ ／ ${BARRIER_MIN_STROKE}px より短い線では張らない ／ 攻撃なし ／ HP ×${SPECIAL_DEFS[SPECIAL_BARRIER].hpMult}`,
   [SPECIAL_SPIRIT]: () =>   // 案帳 DT-673
@@ -2319,7 +2319,7 @@ function codexCardHtml() {
     // 案帳 DT-757・DT-759: レベルアップは竜の進化だけ（1ステージ最大2回。DT-759 手直しで5段目・10段目）。進化はステージごとに戻る
     `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに最大${LEVELUP_AT_STEPS.length}回で、<b>竜の進化</b>だけを選ぶ（1回目が<b>進化1</b>、2回目が<b>進化2</b>。2回目まで経験値が届かなければ、そのステージは進化1のまま）。` +
       `竜の進化はそのステージの中だけの強化で、次のステージの始めに基本の竜種へ戻り、進化1から選び直す。` +
-      `<b>竜傑</b>はレベルアップでは加わらず、街の建物に置かれた<b>竜傑の卵</b>から加わる（DT-758）。竜傑の卵はどのステージも${HERO_EGGS_PER_STAGE}個で、開始地点に近い街に${HERO_EGGS_EARLY_TOWNS}個・ほかはランダムな街にある。建物を壊すと卵が出て、拾うと竜傑の三択（加える・進化・合成。選べる竜傑が無いときはDコイン +${LEVELUP_FALLBACK_CRYSTALS}）。取り逃した卵は、ステージクリアの結果の後に残った数だけ三択が出る。竜傑の進化・合成はランのあいだ残る。` +
+      `<b>竜傑</b>はレベルアップでは加わらず、街の建物に置かれた<b>竜傑の卵</b>から加わる（DT-758）。竜傑の卵はどのステージも${HERO_EGGS_PER_STAGE}個で、開始地点に近い街に${HERO_EGGS_EARLY_TOWNS}個・ほかはランダムな街にある。建物を壊すと卵が出て、拾うと竜傑の三択（加える・進化・合成。選べる竜傑が無いときは${GEM_ICON} +${LEVELUP_FALLBACK_CRYSTALS}）。取り逃した卵は、ステージクリアの結果の後に残った数だけ三択が出る。竜傑の進化・合成はランのあいだ残る。` +
       `ステージをクリアするたびに<b>王なる卵</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
     { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },
@@ -2442,7 +2442,7 @@ function codexEvoHtml() {
   const seen = profile.evoSeen || {};
   const total = evoCodexEntries().length;
   const swatch = (c) => `<span class="evo-swatch" style="background:${c}"></span>`;
-  let html = `<div class="tree-hint">新しい姿になるたびに記録される。初めての姿でDコイン（竜傑の突然変異・合成は多め）。` +
+  let html = `<div class="tree-hint">新しい姿になるたびに記録される。初めての姿で${GEM_ICON}（竜傑の突然変異・合成は多め）。` +
              `　記録 ${evoSeenCount()}/${total}</div><div class="cx-list">`;
   const entryLine = (entry, name, tint, desc, isCross) => seen[entry]
     ? `<div class="evo-line">${swatch(tint)}${name}<br>${desc}</div>`

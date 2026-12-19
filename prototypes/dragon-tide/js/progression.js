@@ -558,7 +558,7 @@ function maybeShowLevelUp() {
   const opts = cat === "evo" ? dragonEvoOptions() : specialLevelOptions();
   if (opts.length === 0) {
     levelUpCats.shift(); pendingCards--; upgradeCardsVisible = false;
-    levelUpFallback();   // DT-593: 強化カードの回は無い。案帳 DT-758: 竜傑の三択には回さない（竜傑は竜傑の卵からだけ）。Dコインにする
+    levelUpFallback();   // DT-593: 強化カードの回は無い。案帳 DT-758: 竜傑の三択には回さない（竜傑は竜傑の卵からだけ）。ジェムにする
     if (pendingCards > 0) maybeShowLevelUp();
     return;
   }

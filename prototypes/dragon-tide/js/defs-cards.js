@@ -137,18 +137,18 @@ const PERK_CARD_DEFS = [
 // 案帳 DT-737（Shooter「サイコロの枠に効果のアイコンが載っている見た目に」「恒常強化要素としてこの中身を強化、追加、入れ替え」）:
 // 博打の賽の6面の中身。面は並び順（1面目〜6面目）で、効き目は id で決まる（cards.js の applyDiceFace）。
 // 恒常強化で面を入れ替える・足す・強くするときは、この表（の写し）を書き換えれば済むように、目の数字ではなく id で引く。
-// weight＝出やすさ。icon＝面の枠に載せる印（"dcoin" は絵文字ではなく Dコインの印を描く・DT-734）。color＝枠の色と目の名前の色
+// weight＝出やすさ。icon＝面の枠に載せる印（"gem" は絵文字ではなく ジェムの印を描く・DT-734）。color＝枠の色と目の名前の色
 // pips＝面に並べる印の数（案帳 DT-737 手直し・Shooter「卵2個なら卵2個など効果とサイコロっぽさを両立できるやつはアイコンの数を調整」）。
 // 効き目に個数のある面は、その個数をサイコロの目の並び（1〜6）で載せる。省くと1つ
-const DICE_CRYSTALS_1   = 2;      // v3.117.0（DT-172 手直し・Shooter「ハズレはイラっとするので、実質ハズレにちかい弱い効果を」）: おまけの面は Dコインが少し
+const DICE_CRYSTALS_1   = 2;      // v3.117.0（DT-172 手直し・Shooter「ハズレはイラっとするので、実質ハズレにちかい弱い効果を」）: おまけの面は ジェムが少し
 const DICE_EGGS_2       = 2;      // 卵の面の卵の数（大きな賽で増える前）
 const DICE_FACES = [
-  { id: "bonus",    icon: "dcoin",            color: "#9aa0aa", weight: 1, pips: DICE_CRYSTALS_1 },   // おまけ：Dコインが少し（次は出ない）
+  { id: "bonus",    icon: "gem",            color: "#9aa0aa", weight: 1, pips: DICE_CRYSTALS_1 },   // おまけ：ジェムが少し（次は出ない）
   { id: "eggs",     icon: "\u{1F95A}",        color: "#ffe08a", weight: 1, pips: DICE_EGGS_2 },       // 卵
   { id: "breather", icon: "\u{1F49A}",        color: "#7ad89a", weight: 1 },   // ひと息：群れが全快
   { id: "collapse", icon: "\u{1F3DA}\uFE0F", color: "#ffe08a", weight: 1 },   // 一斉崩し：焼け残りが崩れる
   { id: "momentum", icon: "\u{1F525}",        color: "#ff9a40", weight: 1 },   // 勢い：しばらく攻撃×1.5
-  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵とDコイン・金の柱
+  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵とジェム・金の柱
 ];
 
 // 案帳 DT-763（12/17 Shooter「街の陥落時のダイス効果の入れ替え、強化を恒常強化に」）: 博打の賽の恒常強化の中身。
@@ -156,11 +156,11 @@ const DICE_FACES = [
 const DICE_SWAP_CHOICES = ["bonus", "eggs", "breather", "collapse", "momentum"];
 // 磨いた賽の1段ごとに足す量（面の id ごと）。個数のある面だけ。ひと息・一斉崩しは量が無いので変わらない
 const DICE_POWER_PER_TIER = {
-  bonusCrystals:   1,    // Dコインの面の Dコイン
+  bonusCrystals:   1,    // ジェムの面の ジェム
   eggs:            1,    // 卵の面の卵
   momentumSec:     5,    // 勢いの秒数（勢い 20秒 → 25秒 → 30秒）
   jackpotEggs:     1,    // 大当たりの卵
-  jackpotCrystals: 2,    // 大当たりの Dコイン
+  jackpotCrystals: 2,    // 大当たりの ジェム
 };
 
 // 案帳 DT-763（12/17 Shooter「竜傑の個別の出やすさコントロール」）: 恒常強化「竜傑の好み」で竜傑ごとに選ぶ出やすさの段。

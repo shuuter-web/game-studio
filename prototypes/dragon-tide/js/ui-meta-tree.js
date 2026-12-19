@@ -131,7 +131,7 @@ function openTree() {
   treeSelectedId = null;
   treeOverlayEl.classList.add("visible");   // 先に出す＝拡大率の計算で幅を測れる
   renderTree();
-  // 案帳 DT-763: やめた恒常強化（迷いの爪・拒む牙）を返した Dコインを1回だけ知らせる
+  // 案帳 DT-763: やめた恒常強化（迷いの爪・拒む牙）を返した ジェムを1回だけ知らせる
   if ((profile.treeRefundNotice | 0) > 0) {
     showUnlockToast(STRINGS.treeRefundToast(profile.treeRefundNotice));
     profile.treeRefundNotice = 0;
@@ -158,8 +158,8 @@ function treeSheetHtml() {
   if (state === "owned") {
     actText = st && st.enabled ? "OFF にする（効果を切る）" : "ON にする（効果を戻す）";
   } else if (state === "available") {
-    if (profile.crystals >= node.cost) { actCls = "buy"; actText = `${D_COIN_ICON} ${node.cost} で解放`; }
-    else { actCls = "poor"; actText = `${D_COIN_ICON} ${node.cost}（あと ${node.cost - profile.crystals}）`; }
+    if (profile.crystals >= node.cost) { actCls = "buy"; actText = `${GEM_ICON} ${node.cost} で解放`; }
+    else { actCls = "poor"; actText = `${GEM_ICON} ${node.cost}（あと ${node.cost - profile.crystals}）`; }
   } else {
     actCls = "locked";
     actText = "\u{1F512} 前提の強化が必要";
@@ -364,7 +364,7 @@ function renderTree() {
     if (state === "owned") cls.push(on ? "on" : "off");
     if (node.id === treeSelectedId) cls.push("sel");
     const badge = state === "owned" ? (on ? "ON" : "OFF")
-                : state === "available" ? `${D_COIN_ICON}${node.cost}`
+                : state === "available" ? `${GEM_ICON}${node.cost}`
                 : "\u{1F512}";
     nodesHtml +=
       `<button class="${cls.join(" ")}" data-id="${node.id}" ` +
@@ -378,7 +378,7 @@ function renderTree() {
   treeOverlayEl.innerHTML =
     `<div class="tree-head">` +
       `<div class="tree-title">${STRINGS.treeTitle}</div>` +
-      `<div class="tree-crystals">${D_COIN_ICON} ${profile.crystals}</div>` +
+      `<div class="tree-crystals">${GEM_ICON} ${profile.crystals}</div>` +
       `<button class="tree-close">\u2715</button>` +
     `</div>` +
     `<div class="tree-scroll">` + treeUnlockSectionHtml() +   // 案帳 DT-631: 竜種・ヴァルハラの解放の欄を強化の木の上に

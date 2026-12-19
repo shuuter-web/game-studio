@@ -193,11 +193,6 @@ const SWORD_BOSS_RECOVER    = 0.8;    // 斬った後に止まっている（こ
 const SWORD_BOSS_COOL       = 1.4;    // 次の技までの最短
 const SWORD_BOSS_FX_LIFE    = 0.45;   // 太刀筋が残る秒数
 const SWORD_BOSS_GRID_EVERY = 6;      // 動く建物の格子を作り直す間（フレーム）
-// 案帳 DT-722（案 A）: 体力が 1/3 を切ったら（updateBossFrenzy）刀を二本に持ち替える（B.dual）。
-// 斬った直後にもう一度、狙い直して塗りの短い二の太刀を出し（予告が二連になる）、技の間も詰める
-const SWORD_BOSS_DUAL_WIND_MULT  = 0.75;  // 二刀の初太刀の塗りが満ちるまで（ふだん×これ）
-const SWORD_BOSS_DUAL_COMBO_WIND = 0.55;  // 二の太刀の塗りが満ちるまで（秒。踏み込んだ先から狙い直す）
-const SWORD_BOSS_DUAL_COOL_MULT  = 0.6;   // 二刀の次の技までの最短・斬った後の止まり（ふだん×これ）
 
 /** 生成の最後に呼ぶ（首都の位置を基準に町・城壁を並べ終えてから。荒地の attachBossGiant と同じ理由） */
 function attachSwordBoss(boss) {
@@ -236,10 +231,8 @@ function updateSwordCapital(dt) {
       for (let j = 0; j < N; j++) if (!boidDead[j] && !boidDowned[j] && dist2(px[j], py[j], boss.wx, boss.wy) < r2) crowd++;
       B.aimX = (px[near] - boss.wx) / (dn || 1); B.aimY = (py[near] - boss.wy) / (dn || 1);
       B.faceX = B.aimX; B.faceY = B.aimY;
-      const windMult = B.dual ? SWORD_BOSS_DUAL_WIND_MULT : 1;
-      if (crowd >= SWORD_BOSS_SPIN_CROWD) { B.st = "spin"; B.t = SWORD_BOSS_SPIN_WIND * windMult; }
-      else { B.st = "line"; B.t = SWORD_BOSS_LINE_WIND * windMult; }
-      B.wind = B.t; B.combo = 0;
+      if (crowd >= SWORD_BOSS_SPIN_CROWD) { B.st = "spin"; B.t = SWORD_BOSS_SPIN_WIND; }
+      else { B.st = "line"; B.t = SWORD_BOSS_LINE_WIND; }
     } else swordBossWalk(boss, B, dt);
   }
   boss.headingX = B.faceX; boss.headingY = B.faceY;
@@ -298,20 +291,7 @@ function swordBossStrike(boss, B) {
   attackerNow = prev;
   B.swing = breathTime;
   triggerShake(1.6, 0.1);
-  // 案帳 DT-722（案 A）: 二刀なら、初太刀の後すぐに狙い直して二の太刀（一文字は回し斬りに、回し斬りは一文字に替えて、避けた先を払う）
-  if (B.dual && !B.combo) {
-    const near = findNearestAliveBoid(boss.wx, boss.wy);
-    if (near >= 0) {
-      const dn = Math.sqrt(dist2(px[near], py[near], boss.wx, boss.wy)) || 1;
-      B.aimX = (px[near] - boss.wx) / dn; B.aimY = (py[near] - boss.wy) / dn;
-      B.faceX = B.aimX; B.faceY = B.aimY;
-      B.st = B.swingKind === "line" ? "spin" : "line";
-      B.t = B.wind = SWORD_BOSS_DUAL_COMBO_WIND; B.combo = 1;
-      return;
-    }
-  }
-  const restMult = B.dual ? SWORD_BOSS_DUAL_COOL_MULT : 1;
-  B.st = "recover"; B.t = SWORD_BOSS_RECOVER * restMult; B.cool = SWORD_BOSS_COOL * restMult; B.combo = 0;
+  B.st = "recover"; B.t = SWORD_BOSS_RECOVER; B.cool = SWORD_BOSS_COOL;
 }
 
 const SERPENT_PUSH_GAP    = 4;      // 胴の表面から竜を離す余白

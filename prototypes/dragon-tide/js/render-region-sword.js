@@ -62,14 +62,14 @@ function drawSwordFx() {
     if (B.st === "line" || B.st === "spin") {
       ctx.save();
       if (B.st === "line") {
-        const k = 1 - B.t / (B.wind || SWORD_BOSS_LINE_WIND), a = Math.atan2(B.aimY, B.aimX);
+        const k = 1 - B.t / SWORD_BOSS_LINE_WIND, a = Math.atan2(B.aimY, B.aimX);
         ctx.translate(boss.wx, boss.wy); ctx.rotate(a);
         ctx.fillStyle = SWORD_BOSS_TELL_FILL; ctx.fillRect(0, -SWORD_BOSS_LINE_HALF, SWORD_BOSS_LINE_LEN, SWORD_BOSS_LINE_HALF * 2);
         ctx.fillStyle = SWORD_BOSS_TELL_GROW; ctx.fillRect(0, -SWORD_BOSS_LINE_HALF, SWORD_BOSS_LINE_LEN * k, SWORD_BOSS_LINE_HALF * 2);
         ctx.strokeStyle = SWORD_BOSS_TELL_EDGE; ctx.lineWidth = 3; ctx.setLineDash([16, 10]);
         ctx.strokeRect(0, -SWORD_BOSS_LINE_HALF, SWORD_BOSS_LINE_LEN, SWORD_BOSS_LINE_HALF * 2);
       } else {
-        const k = 1 - B.t / (B.wind || SWORD_BOSS_SPIN_WIND);
+        const k = 1 - B.t / SWORD_BOSS_SPIN_WIND;
         ctx.fillStyle = SWORD_BOSS_TELL_FILL;
         ctx.beginPath(); ctx.arc(boss.wx, boss.wy, SWORD_BOSS_SPIN_R, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = SWORD_BOSS_TELL_GROW;
@@ -203,14 +203,6 @@ function drawSwordBoss(boss) {
   ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 12;   // 刀のまわりの薄い光（首都の大太刀は遠くからも読めるように）
   ctx.beginPath(); ctx.moveTo(R * 0.9, 0); ctx.lineTo(R * 3.0, 0); ctx.stroke();
   drawKatana(R * 0.35, 0, 0, R * 2.7, 6);   // v3.215.0（DT-579 手直し）: 柄・鍔・反りのある刃
-  if (B.dual) {   // 案帳 DT-722（案 A）: 二刀。左手の刀は右手の刀と鏡に構える（体の向きの軸で折り返す）
-    ctx.rotate(-a);
-    ctx.scale(1, -1);
-    ctx.rotate(a + 0.3);   // 少し開いて、一文字の構え（両刀とも前）でも2本に見えるように
-    ctx.strokeStyle = "rgba(255,120,90,0.35)"; ctx.lineWidth = 12;   // 二本目は赤い光（猛攻の刀だと遠くから分かるように）
-    ctx.beginPath(); ctx.moveTo(R * 0.9, 0); ctx.lineTo(R * 3.0, 0); ctx.stroke();
-    drawKatana(R * 0.35, 0, 0, R * 2.7, 6);
-  }
   ctx.restore();
 }
 

@@ -93,7 +93,7 @@ function pickUpHeroEgg(x, y) {
   queuePerkOffer(-1, false, "heroEgg");   // 今までのレベルアップの竜傑の三択と同じ下の三択（スロー）
 }
 
-/** 竜傑の卵の三択で、選べる竜傑が無かった（枠がいっぱいで進化・合成も済んでいる）。レベルアップと同じ Dコイン。警戒度には数えない */
+/** 竜傑の卵の三択で、選べる竜傑が無かった（枠がいっぱいで進化・合成も済んでいる）。レベルアップと同じ ジェム。警戒度には数えない */
 function heroEggFallback() {
   const gain = awardCrystals(LEVELUP_FALLBACK_CRYSTALS);
   pushWorldText(leader.x, leader.y - 40, STRINGS.levelUpFallback(gain), "#9fd8ff");
@@ -105,7 +105,7 @@ function settleHeroEggsAtStageClear() {
   heroEggCarryPending = 0;
 }
 /**
- * 竜傑の卵の三択を1つ済ませた（選んだ・Dコインになった）。ステージクリアの後なら次の卵か王なる卵へ進めて true（呼んだ側はそこで終える）
+ * 竜傑の卵の三択を1つ済ませた（選んだ・ジェムになった）。ステージクリアの後なら次の卵か王なる卵へ進めて true（呼んだ側はそこで終える）
  */
 function noteHeroEggChoiceDone() {
   if (inStageClearHeroEggs()) { finishOneStageClearHeroEgg(); return true; }
@@ -128,7 +128,7 @@ function continueStageClearHeroEggs() {
   snapshotRunSave();
   proceedToStageClearArtifact();
 }
-/** ステージクリアの後の竜傑の卵の三択を1つ済ませた（選んだ・Dコインになった）。保存し直して次へ */
+/** ステージクリアの後の竜傑の卵の三択を1つ済ませた（選んだ・ジェムになった）。保存し直して次へ */
 function finishOneStageClearHeroEgg() {
   heroEggChoicesOwed = Math.max(0, heroEggChoicesOwed - 1);
   snapshotRunSave();

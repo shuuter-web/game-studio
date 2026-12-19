@@ -68,13 +68,13 @@ function defaultProfile() {
     heroPrefs: {},
     // 案帳 DT-763: 恒常強化「賽の目の入れ替え」で選んだ面（並び＝博打の賽の面。null・元と同じ id は入れ替えない）
     diceFaces: [],
-    // 案帳 DT-763: やめた恒常強化を返した Dコインのうち、まだ知らせていない分（強化の木を開いたときに知らせる）
+    // 案帳 DT-763: やめた恒常強化を返した ジェムのうち、まだ知らせていない分（強化の木を開いたときに知らせる）
     treeRefundNotice: 0,
   };
 }
 
 // 案帳 DT-763（12/17 Shooter「拒む牙はカット」・迷いの爪は王なる転卵・竜傑の転卵に分けた）: やめた恒常強化と、買った値段。
-// 古いプロファイルで買ってあったら、読み込み時に外して同じだけ Dコインを返す（外すので2回は返らない）
+// 古いプロファイルで買ってあったら、読み込み時に外して同じだけ ジェムを返す（外すので2回は返らない）
 const RETIRED_TREE_REFUNDS = { v3_reroll1: 80, v3_reroll2: 160, v3_reroll3: 300, v3_banish1: 120, v3_banish2: 240 };
 function refundRetiredTreeNodes(p) {
   let refund = 0;

@@ -114,7 +114,7 @@ let wipeGraceTimer = 0;
 const WIPE_SHOW_SECONDS = 3.0;
 
 let stageStartTime = 0;          // このステージを始めた時刻（★とアンロック条件に使う）
-// 案帳 DT-763: Dコインで買う「王なる転卵」「竜傑の転卵」の残り回数（ステージごとに戻る）。
+// 案帳 DT-763: ジェムで買う「王なる転卵」「竜傑の転卵」の残り回数（ステージごとに戻る）。
 // 前の「迷いの爪」（runRerollsLeft）と「拒む牙」（runBanishesLeft・runBanished）はやめた
 let runRoyalRerollsLeft = 0;     // 王なる卵の三択の引き直し
 let runHeroRerollsLeft  = 0;     // 竜傑の卵の三択の引き直し

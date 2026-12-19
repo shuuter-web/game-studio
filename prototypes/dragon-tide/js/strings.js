@@ -6,22 +6,26 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-// 案帳 DT-734（Shooter 12/11「自前のリボンちっちゃめがいい」「ダイヤ型の形を止めようとしているのにデザインに含めてはいけません」
-// 「名称は「Dコイン」に」）: メタ通貨 Dコイン（旧 Dコイン）の印。地面の経験値の粒（青い菱形）と見分けるのが目的なので、
-// 菱形と青を使わず、金の硬貨＋小さな赤いリボン＋真ん中に D の刻印にする。端末の絵文字に頼らず同じ見た目にするため自前で描く。
-// 画面の文（HTML）には SVG（D_COIN_ICON）で、canvas（サイコロの目）には同じ形を drawDCoin（render-fx.js）で描く。
-// 形は 32×32 の座標。円も path で持つのは、SVG と canvas（Path2D）で同じデータをそのまま使うため
-const D_COIN_PARTS = [
-  { d: "M11 2 L14.5 10 L17 10 L13.5 2Z", fill: "#c8323a" },                       // リボンの左の帯（小さめ）
-  { d: "M21 2 L17.5 10 L15 10 L18.5 2Z", fill: "#e05058" },                       // リボンの右の帯
-  { d: "M5 19.5 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0Z", fill: "#a8761a" },        // 硬貨の縁
-  { d: "M6.7 19.5 a9.3 9.3 0 1 0 18.6 0 a9.3 9.3 0 1 0 -18.6 0Z", fill: "#f2c94c" },  // 硬貨の面
-  { d: "M8.4 19.5 a7.6 7.6 0 1 0 15.2 0 a7.6 7.6 0 1 0 -15.2 0Z", stroke: "#c99a2a", width: 0.9 },  // 刻みの輪
-  { d: "M12.5 15 V24 H15 A4.5 4.5 0 0 0 15 15 Z", stroke: "#8a5a10", width: 2.2 }, // D の刻印
-  { d: "M9.6 16.2 A7.2 7.2 0 0 1 14 12.6", stroke: "#fff6c8", width: 1.2 },       // 光の当たり
+// 案帳 DT-734: メタ通貨（強化の木・解放に使う通貨。中のデータは profile.crystals のまま）の印。
+// 12/11 は金の硬貨（Dコイン）にしたが、Shooter 12/20「流石に情緒がなさすぎ」「メダル型はやめて、赤系の色の宝石に」
+// 「名前はジェムだが、極力名称は使わずアイコンで」で赤い宝石に変えた。画面の文（HTML）では名前を書かずにこの印だけを出し、
+// 印を入れられない所（canvas の文字・<option>・textContent）だけ名前「ジェム」を使う。
+// 地面の経験値の粒（青い縦長の菱形）と見分けるため、菱形ではなく八角形のステップカット（ルビーの角を落とした四角）にし、色も赤にする。
+// 端末の絵文字に頼らず同じ見た目にするため自前で描く。canvas（サイコロの目）には同じ形を drawGem（render-fx.js）で描く。
+// 形は 32×32 の座標。SVG と canvas（Path2D）で同じデータをそのまま使う
+const GEM_PARTS = [
+  { d: "M10 5 H22 L28 11 V21 L22 27 H10 L4 21 V11 Z", fill: "#7a0f1f" },                    // 外の縁（暗い赤）
+  { d: "M11 7 H21 L26 12 V20 L21 25 H11 L6 20 V12 Z", fill: "#c81e36" },                    // 段の面（赤）
+  { d: "M11 7 H21 L26 12 H6 Z", fill: "#e8475a" },                                          // 上の段（光の当たる側）
+  { d: "M6 20 H26 L21 25 H11 Z", fill: "#9c1528" },                                         // 下の段（影の側）
+  { d: "M12.5 11.5 H19.5 L22 14 V18 L19.5 20.5 H12.5 L10 18 V14 Z", fill: "#ff6b7a" },      // テーブル（真ん中の平らな面）
+  { d: "M12.5 11.5 L11 7 M19.5 11.5 L21 7 M22 14 L26 12 M22 18 L26 20 M19.5 20.5 L21 25 M12.5 20.5 L11 25 M10 18 L6 20 M10 14 L6 12",
+    stroke: "#5e0a17", width: 0.7 },                                                         // 段の稜線
+  { d: "M13.5 13 H17.5", stroke: "#ffe0e4", width: 1.4 },                                   // テーブルの光
+  { d: "M23.5 8.5 v3 M22 10 h3", stroke: "#fff4f6", width: 0.9 },                           // きらめき
 ];
-const D_COIN_ICON = '<svg class="dcoin" viewBox="0 0 32 32" aria-hidden="true" style="width:1.15em;height:1.15em;vertical-align:-0.22em">' +
-  D_COIN_PARTS.map(p => p.fill ? `<path d="${p.d}" fill="${p.fill}"/>` :
+const GEM_ICON = '<svg class="gem-icon" viewBox="0 0 32 32" aria-hidden="true" style="width:1.15em;height:1.15em;vertical-align:-0.22em">' +
+  GEM_PARTS.map(p => p.fill ? `<path d="${p.d}" fill="${p.fill}"/>` :
     `<path d="${p.d}" fill="none" stroke="${p.stroke}" stroke-width="${p.width}" stroke-linecap="round" stroke-linejoin="round"/>`).join("") +
   "</svg>";
 
@@ -70,16 +74,16 @@ const STRINGS = {
   rageRoarText: "逆鱗！",
   // 案帳 DT-737: 面に効果の印を載せたので、目の名前から数字を外した。面の id（DICE_FACES）で引く
   // 案帳 DT-737 手直し（Shooter「説明の『おまけ』と、次は出ない〜の説明は一瞬で見せる情報としては過多なのでカット」）:
-  // おまけの面は目の名前を出さず、説明の一行（Dコイン +n）だけにする
+  // おまけの面は目の名前を出さず、説明の一行（ジェム +n）だけにする
   diceFaceText: { bonus: "", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！" },   // v3.113.0（DT-172）
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
   diceFaceDesc: {
-    bonus:    (n) => `Dコイン +${n}`,
+    bonus:    (n) => `ジェム +${n}`,   // canvas の文字なので印は入れられず名前で（DT-734 12/20）
     eggs:     (n) => `卵が${n}個飛び出す`,
     breather: () => "群れの傷が全部治り、倒れた竜も起きる",
     collapse: () => "町の焼け残りが一斉に崩れる",
     momentum: (n) => `${n}秒間 群れの攻撃 ×1.5`,
-    jackpot:  (n) => `卵${n}個とDコイン +10`,
+    jackpot:  (n) => `卵${n}個とジェム +10`,
   },
   serpentRingFreed: "蛇神の輪がほどけた",       // v3.103.0（案帳 DT-180）
   serpentGodFled: "蛇神が逃げた！ 神殿が焼ける",   // v3.67.0（DT-497）
@@ -200,10 +204,6 @@ const STRINGS = {
   bossTitles: ["黄金の円蓋宮", "水上の大聖堂", "赤灯の黒塔", "龍旗の楼閣", "結界の大社", "宇宙港", "司令列車", "巨大樹", "高層ビル", "プリズム塔", "王城", "石の大巨人",
                "天空城", "蛇神の神殿", "剣鬼", "大笠茸", "火薬庫の城", "女王花", "城ヤドカリ", "大きな炉"],
   bossIntroKicker: "首都",
-  // 案帳 DT-722: 首都の体力が 1/3 を切ったときの見出し（12/14 Shooter「『怒った』だと建物のボスには合わないので『〇〇が猛攻を始めた』など」）
-  bossFrenzyKicker: "猛攻",
-  bossFrenzyTitle: (name) => `${name}が猛攻を始めた`, bossFrenzySub: "増援が一斉に押し寄せる",
-  bossFrenzySwordTitle: (name) => `${name}が二刀を抜いた`, bossFrenzySwordSub: "斬りが二連になる",
   attackerCapital: "首都", attackerRailBoss: "司令列車", attackerSwordBoss: "剣鬼", attackerMushBoss: "大笠茸", bombPowderBlast: "💥 誘爆！", attackerQueenFlower: "女王花", attackerCrabBoss: "城ヤドカリ", flowerSwallowed: (n) => `🌺 ${n}匹 飲まれた`, mushBossRain: "胞子の雨", mushBossThread: "菌糸の線", attackerBossNova: "反発衝撃波",
   // v3.16.0: 警戒度ラッシュ（{egg} は storyEgg で竜卵／星卵に置き換える）
   trNames: {
@@ -281,13 +281,13 @@ const STRINGS = {
   // 案帳 DT-763: 王なる転卵・竜傑の転卵（三択の下の「引き直す」）と、恒常強化の木の中の設定
   royalRerollButton: (n) => `🥚 王なる転卵：引き直す（残り${n}）`,
   heroRerollButton: (n) => `🥚 竜傑の転卵：引き直す（残り${n}）`,
-  treeRefundToast: (n) => `やめた恒常強化（迷いの爪・拒む牙）の Dコイン ${n} を返しました`,
+  treeRefundToast: (n) => `やめた恒常強化（迷いの爪・拒む牙）の ${GEM_ICON} ${n} を返しました`,
   heroPrefHead: "竜傑ごとの出やすさ（竜傑の卵の三択の加入）",
   heroPrefNone: "解放した竜傑がまだいない",
   heroPrefLevelNames: { never: "出さない", rare: "出にくい", normal: "ふつう", often: "出やすい", most: "とても" },
   diceSwapHead: (used, max) => `博打の賽の面（入れ替え ${used}/${max}）`,
   diceSlotLabel: (n) => `${n}面目`,
-  diceFaceName: { bonus: "Dコイン", eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "大当たり" },
+  diceFaceName: { bonus: "ジェム",   /* <option> の文字なので印は入れられない */ eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "大当たり" },
   diceSwapFull: "入れ替えられる面の数に達している（ほかの面を元に戻すと選べる）",
   unlockedToast: (names) => `🔓 解放: ${names}`,
   // v3.4.2: 進化カードの札
@@ -297,20 +297,20 @@ const STRINGS = {
                  : def.tag === "branch" ? (def.tier === 20 ? "★ 竜の進化2" : def.tier === 10 ? "★ 竜の進化1" : "★ 竜傑の進化")
                  : def.tag === "special" ? "竜傑の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
                  : "竜の進化",
-  evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${D_COIN_ICON}`,
+  evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${GEM_ICON}`,
   // 竜種の解放の条件（特殊個体の組み合わせ）。竜種選択の鍵と図鑑の解放の一覧に出す
   lockedSpeciesPair: (needText) => `${needText} を連れて地域を滅ぼす`,
-  // v3.237.0（案帳 DT-644）: 竜種の解放の条件と、Dコインで解放する鍵のカード（「買う」は使わない）
+  // v3.237.0（案帳 DT-644）: 竜種の解放の条件と、ジェムで解放する鍵のカード（「買う」は使わない）
   unlockCondAnyRegion: (stars) => stars > 0 ? `難しさ★${stars}以上の地域を滅ぼす` : "地域を滅ぼす",
   unlockCondRegion: (name, stars) => `難しさ★${stars}以上の「${name}」を滅ぼす`,
   unlockCondWith: (need, where) => `${need} を連れて${where}`,
   unlockCondSpecials: (n) => `竜傑を${n}体同時に連れて`,
   unlockCondNations: (n) => `1ランで地域を${n}つ滅ぼす`,
   unlockCondComplete: (name) => `${name}で完走`,
-  unlockReadyToast: (names) => `🔓 ${names} の解放の条件を満たした（タイトルの「Dコインを使う」か竜を選ぶ画面で、Dコインを使って解放できる）`,   // 案帳 DT-631
-  unlockCostLine: (cost) => `${D_COIN_ICON}${cost}`,
-  unlockReadyLine: (cost) => `${D_COIN_ICON}${cost} で解放する`,
-  unlockShortLine: (short) => `Dコインが足りない（あと ${D_COIN_ICON}${short}）`,
+  unlockReadyToast: (names) => `🔓 ${names} の解放の条件を満たした（タイトルの「${GEM_ICON}を使う」か竜を選ぶ画面で、${GEM_ICON}を使って解放できる）`,   // 案帳 DT-631
+  unlockCostLine: (cost) => `${GEM_ICON}${cost}`,
+  unlockReadyLine: (cost) => `${GEM_ICON}${cost} で解放する`,
+  unlockShortLine: (short) => `${GEM_ICON}が足りない（あと ${short}）`,
   speciesPairNeed: (name, count) => count > 1 ? `${name}×${count}` : name,   // 1体ずつの組み合わせは「煽る風・穿つ楔」
   // v3.52.0: 進化ツリーの選択画面
   treeDragon: "竜の進化", treeSpecials: "竜傑の進化", treeJoin: "竜傑の加入", treeOther: "そのほか",
@@ -433,23 +433,23 @@ const STRINGS = {
   },
   backToTitle: "← もどる",
   // 案帳 DT-631（11/29 Shooter「竜昌強化の項目名は「竜昌を使う」に」「「チャレンジ・解放」のうち解放の部分は…カット」）:
-  // Dコインの画面は強化の木に加えて竜種の解放・ヴァルハラの解放も持つので「使う」。チャレンジの画面からは解放の一覧を外した
-  openTree: (crystals) => `Dコインを使う　${D_COIN_ICON}${crystals}`,
+  // ジェムの画面は強化の木に加えて竜種の解放・ヴァルハラの解放も持つので「使う」。チャレンジの画面からは解放の一覧を外した
+  openTree: (crystals) => `${GEM_ICON}を使う　${crystals}`,
   openChallenges: (done, total) => `チャレンジ　${done}/${total}`,
-  treeTitle: "Dコインを使う",
+  treeTitle: GEM_ICON + "を使う",
   challengeTitle: "チャレンジ",
-  challengeHint: "達成でDコインを獲得。累計系はランをまたいで進む。",
+  challengeHint: "達成で" + GEM_ICON + "を獲得。累計系はランをまたいで進む。",
   // 案帳 DT-631（Shooter「「はじめる」と竜昌強化に吹き出しをつけて…吹き出しは出しっぱなしで、項目を一度選ぶと消える」）
   titleBubbleStart: "竜の種類を選んで次のゲームに進みます",
   titleBubbleTree: "ここで新しい要素を解放することができます",
   // 案帳 DT-631（Shooter「竜種のアンロックは、ここでもできるようにします。アンロック可能な竜種のみ表示」「ヴァルハラは竜昌でアンロック」）:
-  // Dコインを使う画面の上の「解放」の欄
+  // ジェムを使う画面の上の「解放」の欄
   shopUnlockHead: "解放",
   shopSpeciesNote: "条件を満たした竜種だけが並ぶ（ほかの竜種の条件は、竜を選ぶ画面の鍵のカードに出る）",
   shopValhallaName: "ヴァルハラ",
   shopValhallaDesc: "ランを終えた群れが集まる所。残した群れで、残機無限のランを眺めたり自分で操作したりできる。解放するとタイトルに出る。",
-  shopUnlockBuy: (cost) => `${D_COIN_ICON} ${cost} で解放`,
-  shopUnlockPoor: (cost, short) => `${D_COIN_ICON} ${cost}（あと ${short}）`,
+  shopUnlockBuy: (cost) => `${GEM_ICON} ${cost} で解放`,
+  shopUnlockPoor: (cost, short) => `${GEM_ICON} ${cost}（あと ${short}）`,
   valhallaUnlockedNow: "⚔ ヴァルハラを解放した（タイトルから入れる）",
   openCodex: "図鑑",
   openOptions: "オプション",
@@ -472,9 +472,9 @@ const STRINGS = {
   // v3.271.0（DT-642 5回目）: 入るとすぐ出るメニュー（このまま眺める／戦場を整える／選んでいる群れ）と一時停止の窓
   valhallaWatch: "▶ このまま眺める",
   valhallaSetup: "⚙ 戦場を整える",
-  valhallaSetupHint: "挑む場所・敵の出方と AI の調整。🔒の項目はDコインで解放する（解放はどの群れでも使える）。AI の値は群れごとに残る。挑む場所・地域・敵の出方を変えたら、戻るときにランを始め直す。",
-  // v3.274.0（DT-642 6回目）: 出る地域・敵の出方（Dコインで解放）と、URL での共有
-  valhallaFieldHead: "戦場（🔒はDコインで解放）",
+  valhallaSetupHint: "挑む場所・敵の出方と AI の調整。🔒の項目は" + GEM_ICON + "で解放する（解放はどの群れでも使える）。AI の値は群れごとに残る。挑む場所・地域・敵の出方を変えたら、戻るときにランを始め直す。",
+  // v3.274.0（DT-642 6回目）: 出る地域・敵の出方（ジェムで解放）と、URL での共有
+  valhallaFieldHead: "戦場（🔒は" + GEM_ICON + "で解放）",
   valhallaArenaShort: { world: "🌍 世界をめぐる", regions: "🗺 選んだ地域" },
   valhallaEnemyLabel: { normal: "敵の出方：ふつう", boss: "敵の出方：👑 ボスラッシュ", mob: "敵の出方：⚔ 雑魚ラッシュ" },
   valhallaEnemyNote: {
@@ -508,9 +508,9 @@ const STRINGS = {
   valhallaBackToMenu: "⚔ ヴァルハラのメニューへ",
   valhallaMenuBtn: "☰ メニュー",
   valhallaPauseName: (icon, name) => `⚔ ヴァルハラ ${icon} ${name}`,
-  valhallaPauseNote: "Dコイン・解放・記録は残りません",
-  // v3.257.0（DT-642 4回目）: AI の性向（項目ごとにDコインで解放し、オンオフ・スライダーで変える）
-  valhallaAiHead: "AI の調整（Dコインで解放）",
+  valhallaPauseNote: "ジェム・解放・記録は残りません",   // textContent で入れるので印は入れられず名前で（DT-734）
+  // v3.257.0（DT-642 4回目）: AI の性向（項目ごとにジェムで解放し、オンオフ・スライダーで変える）
+  valhallaAiHead: "AI の調整（" + GEM_ICON + "で解放）",
   valhallaAiHint: (flock) => `値は選んでいる群れ（${flock}）のもの。群れごとに残り、ヴァルハラで AI が戦うとき（眺める・半オート・オート）だけ効く。ふつうのランは変わらない。`,
   valhallaAiNoFlock: "群れがまだいないので、解放だけできる（値は群れを選んでから変える）。",
   valhallaAi: {
@@ -523,8 +523,8 @@ const STRINGS = {
     hamletSkip:  { name: "小集落を狙わない", desc: "町に属さない小集落は、卵を落とす建物のほかは狙わない。" },
   },
   valhallaAiUnit: { caution: "%", bossFlock: "匹", sweep: "%", tempo: "%" },
-  valhallaAiBuy: (cost) => `${D_COIN_ICON} ${cost} で解放`,
-  valhallaAiPoor: (cost, short) => `${D_COIN_ICON} ${cost}（あと ${short}）`,
+  valhallaAiBuy: (cost) => `${GEM_ICON} ${cost} で解放`,
+  valhallaAiPoor: (cost, short) => `${GEM_ICON} ${cost}（あと ${short}）`,
   // v3.226.0（案帳 DT-633）: 言語。初回のタイトルの2つの開始ボタンと、オプションの切り替え
   langStartJa: "日本語ではじめる",
   langStartEn: "Start in English",
@@ -548,7 +548,7 @@ const STRINGS = {
   gfxOptionName: "画質",
   gfxModeName: { auto: "自動", high: "高", low: "低" },
   gfxOptionDesc: "たたくたびに替わる。自動＝重い状態が続くと火の粉・煙・光の粒を減らし、続けば光のにじみを切り、さらに続いたときだけ小さいダメージ数字を間引く（軽くなれば戻す）。画面の上下のぼかしは重い状態がしばらく続いたときだけ切り、そのステージの終わりまで切ったまま（次のステージ・再開のときに付け直す）／高＝いつも全部描く／低＝火の粉・煙・光の粒をいつも減らし、上下のぼかし・光のにじみを切る（数字は減らさない）。見た目だけが変わり、ゲームの進み方は変わらない。",
-  challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}${D_COIN_ICON}`,
+  challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}${GEM_ICON}`,
   continueRun: (stageNum) => `つづきから　STAGE ${stageNum}/8`,
   heroRepelled: "英雄 撃退",   // v3.35.0
   // v3.41.0（案帳 DT-107・Shooter指示「英雄が吹き出しでセリフを喋るように」）: 場面ごとのセリフ。どれか1つを出す（見た目だけ）
@@ -622,7 +622,7 @@ const STRINGS = {
   hudHeroEggs: (got, total) => `竜傑の卵 ${got}/${total}`,
   statHeroEggs: "竜傑の卵",
   statHeroEggsRest: (n) => `取り逃した${n}個はこの後に受け取る`,
-  levelUpFallback: (n) => `Dコイン +${n}`,   // DT-593: 選べる竜傑が無いとき
+  levelUpFallback: (n) => `ジェム +${n}`,   // canvas の文字なので名前で（DT-734）。DT-593: 選べる竜傑が無いとき
   statLevelUps: "このステージのレベルアップ",
   perkCards: {
     // DT-593（v3.162.0）: 通常の強化カードはアーティファクトになり、1回で前の何枚分も効く（NORMAL_TO_ARTIFACT）。説明の数字は1回分
@@ -650,7 +650,7 @@ const STRINGS = {
     f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが回復する（1枚目 35%・2枚目で全快）" },
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
     f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす（2枚で輪が広がる）" },   // 案帳 DT-400
-    f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝Dコイン少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり（2枚で6が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
+    f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり（2枚で6が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
     f_sp_double: { name: "双つ魂",        desc: "連れている竜傑が2倍になる（あとから加わった竜傑も2倍）" },
     f_giant:     { name: "巨竜化",        desc: "群れの竜5匹が巨大になる（HP 4倍・まわりを踏みつぶす）" },
     f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
@@ -716,7 +716,7 @@ const STRINGS = {
     sp_hush:           { name: "口封じ",     desc: "群れの前を飛び、自分が触れた建物と動く敵を3秒のあいだ撃てなくする竜傑が加わる。自分の攻撃は弱い" },
     sp_shell:          { name: "籠る殻",     desc: "指を離している間、群れ全体を殻で包んで受ける傷を7割減らす竜傑が加わる。殻の中では誰も攻撃しない" },
     sp_bundle:         { name: "束ね陣",     desc: "群れの広がりを半分に束ねる竜傑が加わる。体当たりが強くなり、遠くからの弾の傷が減る。広く薙ぐのは苦手" },
-    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る竜傑が加わる。1＝Dコイン少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり。自分の攻撃は弱い" },
+    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る竜傑が加わる。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり。自分の攻撃は弱い" },
     sp_barrier:        { name: "結界線",     desc: "指を離すと、描いた線が5秒のあいだ光る壁になる竜傑が加わる。動く敵と敵の弾は越えられず、竜は通れる。壁が消えたらすぐ張り直せる" },
     sp_skybow:         { name: "虹弓",       desc: "5秒ごとに、画面の中のいちばん遠い砲台など（民家は除く）を1つ、虹の矢で射抜く竜傑が加わる。近くの相手は狙わない" },
     sp_broadside:      { name: "右舷砲",     desc: "自分の右側にだけ、扇の中の相手みんなへ砲弾を撃つ竜傑が加わる。前や左には撃たない。町を右手に見ながら横をすれ違うと撃ち続ける" },
@@ -756,8 +756,8 @@ const STRINGS_EN = {
   valhallaTakeControl: "✋ Take control",
   valhallaWatch: "▶ Keep watching",
   valhallaSetup: "⚙ Prepare the battlefield",
-  valhallaSetupHint: "Battlefield and AI tuning. AI settings are unlocked with D Coins (for every flock); their values are kept per flock. If you change the battlefield, the run restarts when you go back.",
-  valhallaFieldHead: "Battlefield (🔒 unlock with D Coins)",
+  valhallaSetupHint: "Battlefield and AI tuning. AI settings are unlocked with " + GEM_ICON + " (for every flock); their values are kept per flock. If you change the battlefield, the run restarts when you go back.",
+  valhallaFieldHead: "Battlefield (🔒 unlock with " + GEM_ICON + ")",
   valhallaArenaShort: { world: "🌍 Roam the world", regions: "🗺 Chosen regions" },
   valhallaEnemyLabel: { normal: "Enemies: normal", boss: "Enemies: 👑 Boss rush", mob: "Enemies: ⚔ Mob rush" },
   valhallaEnemyNote: {
@@ -791,7 +791,7 @@ const STRINGS_EN = {
   valhallaBackToMenu: "⚔ Valhalla menu",
   valhallaMenuBtn: "☰ Menu",
   valhallaPauseName: (icon, name) => `⚔ Valhalla ${icon} ${name}`,
-  valhallaPauseNote: "D Coins, unlocks and records are not kept",
+  valhallaPauseNote: "Gems, unlocks and records are not kept",
   autoplayPauseTitle: "⏸ Paused",
   autoplayPauseName: (icon, name) => `👀 Autoplay ${icon} ${name}`,
   autoplayNote: "Nothing is recorded",
@@ -802,7 +802,7 @@ const STRINGS_EN = {
   autoplayResume: "▶ Back to autoplay",
   autoplayStop: "■ Back to title",
   autoplayUi: (on) => `UI: ${on ? "on" : "off"} (tap to switch)`,
-  valhallaAiHead: "AI tuning (unlock with D Coins)",
+  valhallaAiHead: "AI tuning (unlock with " + GEM_ICON + ")",
   valhallaAiHint: (flock) => `Values belong to the selected flock (${flock}). They are kept per flock and apply only while the AI fights in Valhalla (watch, semi-auto, auto). Normal runs stay the same.`,
   valhallaAiNoFlock: "No flocks yet, so you can only unlock settings (change values after choosing a flock).",
   valhallaAi: {
@@ -815,8 +815,8 @@ const STRINGS_EN = {
     hamletSkip:  { name: "Skip hamlets",       desc: "Ignore stray hamlets unless a building there drops eggs." },
   },
   valhallaAiUnit: { caution: "%", bossFlock: "", sweep: "%", tempo: "%" },
-  valhallaAiBuy: (cost) => `${D_COIN_ICON} Unlock for ${cost}`,
-  valhallaAiPoor: (cost, short) => `${D_COIN_ICON} ${cost} (${short} more)`,
+  valhallaAiBuy: (cost) => `${GEM_ICON} Unlock for ${cost}`,
+  valhallaAiPoor: (cost, short) => `${GEM_ICON} ${cost} (${short} more)`,
   chooseDragon: "Choose a dragon",
   autoplayChoose: "Choose a dragon to watch",
   randomDragon: "Random",
@@ -824,19 +824,19 @@ const STRINGS_EN = {
   randomDragonLocked: "Available once 2 or more dragons are unlocked",
   backToTitle: "← Back",
   startRun: "Start",
-  openTree: (crystals) => `Spend D Coins　${D_COIN_ICON}${crystals}`,
+  openTree: (crystals) => `Spend ${GEM_ICON}　${crystals}`,
   openChallenges: (done, total) => `Challenges　${done}/${total}`,
-  treeTitle: "Spend D Coins",
+  treeTitle: "Spend " + GEM_ICON,
   challengeTitle: "Challenges",
-  challengeHint: "Earn D Coins for each one. Cumulative goals carry over between runs.",
+  challengeHint: "Earn " + GEM_ICON + " for each one. Cumulative goals carry over between runs.",
   titleBubbleStart: "Choose a kind of dragon and start your next game",
   titleBubbleTree: "Unlock new things here",
   shopUnlockHead: "Unlocks",
   shopSpeciesNote: "Only dragons whose conditions you have met are listed (the others show their conditions on the locked cards when choosing a dragon)",
   shopValhallaName: "Valhalla",
   shopValhallaDesc: "Where flocks that finished a run gather. Watch or play endless runs with infinite lives using a saved flock. Once unlocked, it appears on the title screen.",
-  shopUnlockBuy: (cost) => `${D_COIN_ICON} Unlock for ${cost}`,
-  shopUnlockPoor: (cost, short) => `${D_COIN_ICON} ${cost} (${short} more)`,
+  shopUnlockBuy: (cost) => `${GEM_ICON} Unlock for ${cost}`,
+  shopUnlockPoor: (cost, short) => `${GEM_ICON} ${cost} (${short} more)`,
   valhallaUnlockedNow: "⚔ Valhalla unlocked (enter it from the title screen)",
   speciesUnlockedNow: (name) => `🔓 Unlocked ${name}`,
   openCodex: "Codex",
@@ -890,12 +890,12 @@ const STRINGS_EN = {
   rageRoarText: "Wrath!",
   diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!" },
   diceFaceDesc: {
-    bonus:    (n) => `D Coins +${n}`,
+    bonus:    (n) => `Gems +${n}`,
     eggs:     (n) => `${n} eggs pop out`,
     breather: () => "The flock fully heals, and downed dragons get back up",
     collapse: () => "Every burning ruin in the towns collapses at once",
     momentum: (n) => `Flock attack ×1.5 for ${n}s`,
-    jackpot:  (n) => `${n} eggs and D Coins +10`,
+    jackpot:  (n) => `${n} eggs and Gems +10`,
   },
   serpentRingFreed: "The serpent god's coil came loose",
   serpentGodFled: "The serpent god fled! The temple burns",
@@ -989,9 +989,6 @@ const STRINGS_EN = {
   bossTitles: ["Golden Dome Palace", "Cathedral on the Water", "Black Tower of the Red Lamp", "Dragon-Banner Pagoda", "Grand Shrine of the Ward", "Spaceport", "Command Train", "Great Tree", "Skyscraper", "Prism Tower", "Royal Castle", "Stone Colossus",
                "Sky Castle", "Serpent God's Temple", "Sword Demon", "Great Cap", "Powder Keep", "Queen Flower", "Castle Crab", "Great Furnace"],
   bossIntroKicker: "CAPITAL",
-  bossFrenzyKicker: "ONSLAUGHT",
-  bossFrenzyTitle: (name) => `${name} begins an all-out assault`, bossFrenzySub: "Reinforcements pour in all at once",
-  bossFrenzySwordTitle: (name) => `${name} draws a second blade`, bossFrenzySwordSub: "Slashes now come in pairs",
   attackerCapital: "Capital", attackerRailBoss: "Command Train", attackerSwordBoss: "Sword Demon", attackerMushBoss: "Great Cap", bombPowderBlast: "💥 Chain blast!", attackerQueenFlower: "Queen Flower", attackerCrabBoss: "Castle Crab", flowerSwallowed: (n) => `🌺 ${n} swallowed`, mushBossRain: "Spore rain", mushBossThread: "Mycelium thread", attackerBossNova: "Repulse shockwave",
   trNames: {
     haste: "Frenzy", siege: "Great Siege", horde: "Swarming Horde", wind: "Gale", meteor: "Meteor Shower",
@@ -1060,13 +1057,13 @@ const STRINGS_EN = {
   speciesUnlocked: (name) => `🔓 ${name} unlocked (choose it from your next run)`,
   royalRerollButton: (n) => `🥚 Royal Egg Turn: reroll (${n} left)`,
   heroRerollButton: (n) => `🥚 Hero Egg Turn: reroll (${n} left)`,
-  treeRefundToast: (n) => `Refunded ${n} D-coins for retired upgrades`,
+  treeRefundToast: (n) => `Refunded ${GEM_ICON} ${n} for retired upgrades`,
   heroPrefHead: "How often each hero appears (hero egg choices)",
   heroPrefNone: "No heroes unlocked yet",
   heroPrefLevelNames: { never: "Never", rare: "Rarely", normal: "Normal", often: "Often", most: "Very often" },
   diceSwapHead: (used, max) => `Gambler's dice faces (swapped ${used}/${max})`,
   diceSlotLabel: (n) => `Face ${n}`,
-  diceFaceName: { bonus: "D-coins", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Jackpot" },
+  diceFaceName: { bonus: "Gems", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Jackpot" },
   diceSwapFull: "All swaps used (reset another face to change this one)",
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
   evoTag: (def) => def.tag === "fuse" ? "★ Hero fusion"
@@ -1074,7 +1071,7 @@ const STRINGS_EN = {
                  : def.tag === "branch" ? (def.tier === 20 ? "★ Dragon evolution 2" : def.tier === 10 ? "★ Dragon evolution 1" : "★ Hero evolution")
                  : def.tag === "special" ? "Hero evolution"
                  : "Dragon evolution",
-  evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${D_COIN_ICON}`,
+  evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${GEM_ICON}`,
   lockedSpeciesPair: (needText) => `Destroy a region with ${needText} in your flock`,
   unlockCondAnyRegion: (stars) => stars > 0 ? `destroy a region of difficulty ★${stars} or higher` : "destroy a region",
   unlockCondRegion: (name, stars) => `Destroy "${name}" at difficulty ★${stars} or higher`,
@@ -1084,9 +1081,9 @@ const STRINGS_EN = {
   unlockCondComplete: (name) => `Finish a run with the ${name}`,
   unlockCondReachStage: (n) => `Reach stage ${n}`,
   unlockCondWithCost: (cond, cost) => `${cond} (${cost})`,
-  unlockReadyToast: (names) => `🔓 You met the unlock conditions for ${names} (unlock it with D Coins from "Spend D Coins" on the title screen or the dragon select screen)`,
-  unlockReadyLine: (cost) => `Unlock for ${D_COIN_ICON}${cost}`,
-  unlockShortLine: (short) => `Not enough D Coins (${D_COIN_ICON}${short} more)`,
+  unlockReadyToast: (names) => `🔓 You met the unlock conditions for ${names} (unlock it with ${GEM_ICON} from "Spend ${GEM_ICON}" on the title screen or the dragon select screen)`,
+  unlockReadyLine: (cost) => `Unlock for ${GEM_ICON}${cost}`,
+  unlockShortLine: (short) => `Not enough ${GEM_ICON} (${short} more)`,
   treeDragon: "Dragon evolution", treeSpecials: "Hero evolution", treeJoin: "Hero joins", treeOther: "Other",
   treeMutation: "Mutation", treeFuse: "Fusion",
   treeNow: "Now",
@@ -1097,7 +1094,7 @@ const STRINGS_EN = {
   shapeShortNames: ["Continent", "River", "Citadel", "Wall", "Shrines", "Asteroids", "Railway", "Forest", "Metro", "Plateau", "Kingdom", "Wasteland", "Sky", "Serpent", "Sword Road", "Mushrooms", "Bombs", "Garden", "Beach", "Hills"],
   wardHud: (n) => `Ward ${n}`,
   worldMapLives: (lives) => `Lives ${lives}`,
-  challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${D_COIN_ICON}`,
+  challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${GEM_ICON}`,
   heroRepelled: "Hero repelled",
   heroFallen: "The hero has fallen",
   perkOfferTitle: "Dragon orb recovered",
@@ -1122,7 +1119,7 @@ const STRINGS_EN = {
   hudHeroEggs: (got, total) => `Hero eggs ${got}/${total}`,
   statHeroEggs: "Hero eggs",
   statHeroEggsRest: (n) => `${n} missed — you'll get them next`,
-  levelUpFallback: (n) => `D Coins +${n}`,
+  levelUpFallback: (n) => `Gems +${n}`,
   statLevelUps: "Level-ups this stage",
   assistModeLabel: { manual: "✋ Manual", semi: "🤝 Semi-auto", full: "🤖 Auto" },
   assistModeNote: {
