@@ -375,6 +375,7 @@ function finishWipe() {
     boidReviveTimer[i] = 0;
     boidFadeTimer[i]   = 0;
     boidKnockStun[i]   = 0;
+    boidNetT[i]        = 0;
     boidKickX[i]       = 0;
     boidKickY[i]       = 0;
     boidDriftX[i]      = 0;   // DT-746

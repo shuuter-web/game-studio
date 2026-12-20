@@ -259,6 +259,11 @@ function drawProjectiles() {
     // v3.148.0（DT-112）: 巨弾（kind=6）。DT-112 手直し（v3.161.0）で、回転砲塔と同じ時代ごとの弾の絵を大きく描く形にした。
     // 下に薄い尾だけ残す＝遅い重い弾が「迫ってくる」向きが読める
     // 案帳 DT-740: 破裂弾（kind=7）。黒い鉄の玉に黄色い帯と短い尾。まっすぐ飛ぶ向きが読める
+    // 案帳 DT-741: 投網塔の網（kind=8）
+    if (projKind[i] === 8) {
+      drawNetShell(ctx, projWx[i], projWy[i], projVx[i], projVy[i], Math.sqrt(dist2(projWx[i], projWy[i], projStartWx[i], projStartWy[i])));
+      continue;
+    }
     if (projKind[i] === 7) {
       const sp = Math.sqrt(projVx[i] * projVx[i] + projVy[i] * projVy[i]) || 1;
       const ux = projVx[i] / sp, uy = projVy[i] / sp;

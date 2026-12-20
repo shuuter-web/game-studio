@@ -248,6 +248,8 @@ let boidFadeTimer;
 let boidHitStopTimer;
 // v0.59: ノックバック硬直（>0の間、その個体は攻撃できない。移動は止めない）
 let boidKnockStun;
+// 案帳 DT-741: 投網塔の網に絡まった残り秒数（>0の間、その個体はその場から動けない。攻撃は出る）
+let boidNetT;
 // v0.34.1: 外力（反動・ノックバック）の速度チャネル。操舵とは別に持つ（下の applyKick 参照）
 let boidKickX, boidKickY;
 

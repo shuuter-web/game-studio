@@ -71,6 +71,11 @@ const EMPLACEMENT_DEFS = {
   // 案帳 DT-740: 砲台の街の破裂砲。予告なしでまっすぐ飛ぶ破裂弾を3発続けて撃ち、間を置く（interval は間の長さ）。
   // 当たったらその場で破裂し、周りの竜を弾の進む向き（町から遠ざかる向き）へ押し返す。外れた弾は破裂せずに消える
   burstCannon: { label: "破裂砲", ring: "#ffd84a", interval: 4.5, range: 480, burst: true },
+  // 案帳 DT-741: 風の街（まれ）の風車塔。撃たない（interval・range は撃つ仕組みに乗せるための形だけ）。
+  // 羽根の向きの扇に風を吹き続け、扇の中の竜を塔から遠ざかる向きへ押し流す（updateWindmills・windmillPushOf）
+  windmill: { label: "風車塔", ring: "#cfe8ff", interval: 1.0, range: 260, wind: true },
+  // 案帳 DT-741: 投網塔。格上の街・要塞都市にときどき混ざる。網をまっすぐ投げ、当たった竜はその場から動けない（攻撃は出る）
+  netTower: { label: "投網塔", ring: "#9fd8b8", interval: 5.0, range: 400, net: true },
 };
 
 // ---- 案帳 DT-740: 煙幕櫓の煙 ----
@@ -153,6 +158,103 @@ function burstShellHit(projIdx, i) {
   shockwaveFxList.push({ x, y, maxR: BURST_CANNON_BURST_R, life: SHOCKWAVE_FX_DURATION, color: BURST_CANNON_COLOR });
   spawnHitParticles(x, y);
   hapticPulse(25);
+}
+
+// ---- 案帳 DT-741: 風の街の風車塔 ----
+// 羽根の向きの扇（幅 約80°・長さ 約200）に風が吹き、扇の中の竜を塔から遠ざかる向きへ押し流す（押し流すだけ。傷もブレスの射程の縮みも無い）。
+// 突進している竜と地中の土竜は押されない。羽根は群れの方へゆっくり向き直る（1周 約20秒＝大盾隊の向き直りと同じ考え方）。
+// 群れが町の向こう側から来れば扇は町の上へ向き、町の上の竜を来た方へ押し戻す（どちらから来ても塔から遠ざける＝町の外へ流す）
+const WINDMILL_FAN_HALF   = 40 * Math.PI / 180;   // 扇の半分の角度（DT-741「幅 約80°」）
+const WINDMILL_FAN_LEN    = 200;                  // 扇の長さ（塔の中心から。DT-741「長さ 約200」）
+const WINDMILL_TURN_RATE  = Math.PI * 2 / 20;     // 向き直る速さ（rad/s。1周 約20秒）
+const WINDMILL_WAKE_R     = 700;                  // 群れの重心がこの距離に入ったら群れの方へ向き直る（遠い間は外向きへ戻る）
+const WINDMILL_PUSH_SPEED = 230;                  // 塔の根もとで竜を流す速さ（px/s）。竜の最高速（150〜200）より速い＝扇の奥へは進めない
+const WINDMILL_TIP_FRAC   = 0.55;                 // 扇の先での強さ（根もとに対する割合）。先の方は弱く、竜は扇の途中で押し合って止まる
+const WINDMILL_SPIN_SPEED = 2.4;                  // 羽根の回る速さ（rad/s・見た目だけ）
+/** 吹いている風車塔（毎フレーム updateWindmills が拾い直す）。{ s, cos, sin } */
+const windmillsLive = [];
+let windmillCacheOf = null;   // 風車塔の一覧を作った settlements（ステージを組み直したら作り直す）
+let windmillCache = [];
+function updateWindmills(dt) {
+  windmillsLive.length = 0;
+  if (windmillCacheOf !== settlements) {
+    windmillCacheOf = settlements;
+    windmillCache = settlements.filter(b => b && b._emplacement === "windmill");
+  }
+  if (windmillCache.length === 0) return;
+  const c = calcFriendlyCentroid();
+  for (const s of windmillCache) {
+    if (s.fallen || isTownSurrendered(s._townIndex)) continue;
+    const out = s._windOut ?? 0;
+    // 向き直る先：群れが近ければ群れの重心、遠ければ町の外向き
+    const want = dist2(c.x, c.y, s.wx, s.wy) < WINDMILL_WAKE_R * WINDMILL_WAKE_R ? Math.atan2(c.y - s.wy, c.x - s.wx) : out;
+    const cur = s._windAim ?? out;
+    const d = wrapAngle(want - cur), step = WINDMILL_TURN_RATE * dt;
+    s._windAim = cur + Math.max(-step, Math.min(step, d));
+    s._windSpin = ((s._windSpin || 0) + WINDMILL_SPIN_SPEED * dt) % (Math.PI * 2);
+    windmillsLive.push({ s, cos: Math.cos(s._windAim), sin: Math.sin(s._windAim) });
+  }
+}
+/** 竜 i を風が流す速度（px/s）を windPushX/Y に入れる（dragon-flock.js の動きのループが位置に足す） */
+let windPushX = 0, windPushY = 0;
+function windmillPushOf(i, x, y) {
+  windPushX = 0; windPushY = 0;
+  if (boidChargeOn[i]) return;   // 突進の間は押されず扇を抜けられる（DT-741 A）
+  const cosHalf = Math.cos(WINDMILL_FAN_HALF);
+  for (let k = 0; k < windmillsLive.length; k++) {
+    const w = windmillsLive[k], s = w.s;
+    const dx = x - s.wx, dy = y - s.wy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 > WINDMILL_FAN_LEN * WINDMILL_FAN_LEN || d2 < 1) continue;
+    const d = Math.sqrt(d2);
+    if ((dx * w.cos + dy * w.sin) / d < cosHalf) continue;   // 扇の外（横・後ろ）は無風
+    const v = WINDMILL_PUSH_SPEED * (1 - (1 - WINDMILL_TIP_FRAC) * d / WINDMILL_FAN_LEN);
+    windPushX += dx / d * v; windPushY += dy / d * v;
+  }
+}
+
+// ---- 案帳 DT-741: 投網塔の網（kind=8）----
+const NET_SHELL_SPEED  = 230;    // 網の飛ぶ速さ（px/s）。見てから線をずらせば避けられる
+const NET_SHELL_REACH  = 460;    // 網の届く距離（外れたら消える）
+const NET_SHELL_HIT_R  = 14;     // 当たり判定の半径
+const NET_CATCH_R      = 34;     // 当たった所から、まとめて絡める半径（広がった網の大きさ）
+const NET_HOLD_S       = 2.0;    // 絡まった竜が動けない秒数（DT-741「2秒ほど」。攻撃は出る）
+const NET_COLOR        = "#d9f2e4";
+function spawnNetShell(fromWx, fromWy, angle) {
+  const slot = takeProjectileSlot();
+  if (slot < 0) return;
+  projActive[slot]    = 1;
+  projWx[slot]        = fromWx;   projWy[slot]      = fromWy;
+  projTailX[slot]     = fromWx;   projTailY[slot]   = fromWy;
+  projStartWx[slot]   = fromWx;   projStartWy[slot] = fromWy;
+  projVx[slot]        = Math.cos(angle) * NET_SHELL_SPEED;
+  projVy[slot]        = Math.sin(angle) * NET_SHELL_SPEED;
+  projDmg[slot]       = 0;
+  projAoe[slot]       = 0;
+  projTracking[slot]  = 0;
+  projTargetIdx[slot] = -1;
+  projColor[slot]     = NET_COLOR;
+  projKind[slot]      = 8;
+  projStyle[slot]     = eraShotStyle();
+  projRange[slot]     = NET_SHELL_REACH;
+  projKnockR[slot]    = 0;
+}
+/** 網に絡まった残り秒数を進める（ゲームの歩みで毎フレーム） */
+function updateNetHolds(dt) {
+  for (let i = 0; i < N; i++) if (boidNetT[i] > 0) boidNetT[i] = Math.max(0, boidNetT[i] - dt);
+}
+/** 網が竜に当たった：その場で広がり、半径 NET_CATCH_R の竜を NET_HOLD_S 秒その場に留める（傷は無い） */
+function netShellHit(projIdx) {
+  const x = projWx[projIdx], y = projWy[projIdx];
+  if (ebbTime > 0 || springTideRunning) return;   // 退き潮・大潮の間は弾が当たらない（hitBoid と同じ）
+  const r2 = NET_CATCH_R * NET_CATCH_R;
+  for (let j = 0; j < N; j++) {
+    if (boidDead[j] || boidDowned[j]) continue;
+    const dx = px[j] - x, dy = py[j] - y;
+    if (dx * dx + dy * dy < r2) { boidNetT[j] = Math.max(boidNetT[j], NET_HOLD_S); boidKickX[j] = 0; boidKickY[j] = 0; }
+  }
+  spawnHitParticles(x, y);
+  hapticPulse(15);
 }
 
 const SPIN_TURRET_STEP    = 0.17;     // 1発ごとに回る角度（rad）。0.2秒ごと＝秒間約0.85rad＝ゆっくり
@@ -499,7 +601,13 @@ function fireEmplacement(s, targetIdx) {
   const tx = px[targetIdx], ty = py[targetIdx];
   const base = Math.atan2(ty - s.wy, tx - s.wx);
 
-  if (key === "smokeTower") {
+  if (def.wind) {
+    // 案帳 DT-741: 風車塔は撃たない（風は updateWindmills が吹かせ続ける）
+  } else if (key === "netTower") {
+    // 案帳 DT-741: 最寄りの竜の今の位置へ網を1つまっすぐ投げる（先読みなし）
+    s._gunAim = base; s._gunAimAt = breathTime;
+    spawnNetShell(s.wx, s.wy, base);
+  } else if (key === "smokeTower") {
     // 案帳 DT-740: 櫓のところに煙を吐く（狙わない）。次に吐くのは煙が消えて少し後
     spawnSmokeCloud(s.wx, s.wy);
     s._smokeAt = breathTime;
@@ -874,7 +982,8 @@ function fanShotKind(kind) { return kind === 1 || kind === 2 ? kind : 0; }
 const AOE_SPLASH_FACTOR = 0.6;
 
 function checkProjectileHitBoids(projIdx) {
-  const HIT_R  = projKind[projIdx] === 6 ? HEAVY_CANNON_HIT_R : projKind[projIdx] === 7 ? BURST_CANNON_HIT_R : 8;   // v3.148.0（DT-112）: 巨弾は大きく当たる
+  const HIT_R  = projKind[projIdx] === 6 ? HEAVY_CANNON_HIT_R : projKind[projIdx] === 7 ? BURST_CANNON_HIT_R
+               : projKind[projIdx] === 8 ? NET_SHELL_HIT_R : 8;   // v3.148.0（DT-112）: 巨弾は大きく当たる
   const HIT_R2 = HIT_R * HIT_R;
 
   // トンネリング対策: 弾速が高いと1フレームで HIT_R を超える距離を移動しうる。
@@ -901,6 +1010,7 @@ function checkProjectileHitBoids(projIdx) {
 
     if (hit) {
       if (projKind[projIdx] === 7) { burstShellHit(projIdx, i); projActive[projIdx] = 0; return; }   // 案帳 DT-740: 破裂弾
+      if (projKind[projIdx] === 8) { netShellHit(projIdx); projActive[projIdx] = 0; return; }        // 案帳 DT-741: 投網塔の網
       hitBoid(i, { shot: shotHitDamage(projKind[projIdx], projDmg[projIdx]) });
       // v0.7: AoE弾（爆撃気球・古代の投石など projectileAoe>0）は着弾点周囲にも被害
       if (projAoe[projIdx] > 0) {

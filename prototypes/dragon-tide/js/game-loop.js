@@ -88,6 +88,8 @@ function tick() {
     updateBarrierWalls(wdt);      // v3.96.0: 結界の壁の寿命（殻・地中で特殊個体が休んでいても壁は消えていく）
     updateHazards(wdt);           // v0.42: 持続する範囲攻撃（敵・建物が置く危険地帯）
     updateSmokeClouds(wdt);       // 案帳 DT-740: 煙幕櫓の煙
+    updateWindmills(wdt);         // 案帳 DT-741: 風車塔の向き直り（風は群れの動きのループが足す）
+    updateNetHolds(wdt);          // 案帳 DT-741: 投網塔の網に絡まった残り秒数
     updateHazardShots(wdt);       // v0.63: 危険地帯の見せ弾（当たり判定なし）
     updateFlood(wdt);             // v0.43: 決壊した堰の洪水（下流の建物を順に沈める）
     updateChainFx(wdt);           // v0.43: 連鎖電撃のFX

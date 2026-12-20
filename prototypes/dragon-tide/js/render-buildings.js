@@ -815,7 +815,14 @@ function paintSettlementScorchAndSprite(bc, settlement) {
 
 // ---- 案帳 DT-740: 煙幕櫓・破裂砲の台（建物の層に焼く。破裂砲の砲身は向きが変わるので drawEmplacements が上に描く）----
 // 形は DT-717 の絵のとおり：煙幕櫓＝煙突の付いた太い四角の櫓（暗い茶灰）、破裂砲＝大きな丸い砲台（青灰）
-const TOWN_WEAPON_BODY_KEYS = { smokeTower: true, burstCannon: true };
+const TOWN_WEAPON_BODY_KEYS = { smokeTower: true, burstCannon: true, windmill: true, netTower: true };
+// 案帳 DT-741: 風車塔＝白っぽい石積みの丸い塔（羽根は向きが変わるので drawWindmillBlades が上に描く）、投網塔＝木の櫓に緑の網の束
+const WINDMILL_BODY      = "#d8d2c4";
+const WINDMILL_EDGE      = "#8a8172";
+const WINDMILL_ROOF      = "#7a5a44";
+const NET_TOWER_BODY     = "#7b5a3a";
+const NET_TOWER_EDGE     = "#3e2c1c";
+const NET_TOWER_MESH     = "#9fd8b8";
 const SMOKE_TOWER_BODY   = "#5c5650";
 const SMOKE_TOWER_EDGE   = "#c8c0b6";
 const SMOKE_TOWER_FLUE   = "#2a2624";
@@ -842,6 +849,36 @@ function drawTownWeaponBodyOnCtx(c, key, x, y, r) {
     c.beginPath(); c.arc(fx, fy, fr, 0, Math.PI * 2); c.fill();
     c.fillStyle = SMOKE_TOWER_FLUE;
     c.beginPath(); c.arc(fx, fy, fr * 0.68, 0, Math.PI * 2); c.fill();
+  } else if (key === "windmill") {
+    const R = r * 1.0;
+    c.fillStyle = WINDMILL_BODY;
+    c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = WINDMILL_EDGE; c.lineWidth = Math.max(1.2, r * 0.1); c.stroke();
+    // 石積みの目（輪を2本）と、真ん中の円錐の屋根
+    c.strokeStyle = "rgba(90,80,66,0.45)"; c.lineWidth = Math.max(0.6, r * 0.05);
+    c.beginPath(); c.arc(x, y, R * 0.78, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = WINDMILL_ROOF;
+    c.beginPath(); c.arc(x, y, R * 0.52, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "rgba(0,0,0,0.3)"; c.lineWidth = Math.max(0.6, r * 0.05);
+    c.beginPath();
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * R * 0.52, y + Math.sin(a) * R * 0.52); }
+    c.stroke();
+  } else if (key === "netTower") {
+    const h = r * 0.9;
+    c.fillStyle = NET_TOWER_BODY;
+    c.fillRect(x - h, y - h, h * 2, h * 2);
+    c.strokeStyle = NET_TOWER_EDGE; c.lineWidth = Math.max(1.2, r * 0.1);
+    c.strokeRect(x - h, y - h, h * 2, h * 2);
+    // 櫓の筋かい（×）と、床に積んだ網の束（緑の格子の丸）
+    c.beginPath(); c.moveTo(x - h, y - h); c.lineTo(x + h, y + h); c.moveTo(x + h, y - h); c.lineTo(x - h, y + h); c.stroke();
+    const nr = r * 0.5;
+    c.fillStyle = "rgba(30,50,40,0.55)";
+    c.beginPath(); c.arc(x, y, nr, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = NET_TOWER_MESH; c.lineWidth = Math.max(0.8, r * 0.07);
+    c.beginPath(); c.arc(x, y, nr, 0, Math.PI * 2); c.stroke();
+    c.beginPath();
+    for (let k = -1; k <= 1; k++) { c.moveTo(x + k * nr * 0.5, y - nr * 0.85); c.lineTo(x + k * nr * 0.5, y + nr * 0.85); c.moveTo(x - nr * 0.85, y + k * nr * 0.5); c.lineTo(x + nr * 0.85, y + k * nr * 0.5); }
+    c.stroke();
   } else if (key === "burstCannon") {
     const R = r * 1.05;
     c.fillStyle = BURST_CANNON_BODY;

@@ -141,6 +141,7 @@ function initBoids() {
   boidFadeTimer         = new Float32Array(MAX_BOIDS);
   boidHitStopTimer      = new Float32Array(MAX_BOIDS);
   boidKnockStun         = new Float32Array(MAX_BOIDS);
+  boidNetT              = new Float32Array(MAX_BOIDS);   // 案帳 DT-741: 投網塔の網
   boidKickX             = new Float32Array(MAX_BOIDS);
   boidKickY             = new Float32Array(MAX_BOIDS);
   boidHopAir            = new Float32Array(MAX_BOIDS);
@@ -184,6 +185,7 @@ function initBoids() {
     boidFadeTimer[i] = 0;
     boidHitStopTimer[i]      = 0;
     boidKnockStun[i]         = 0;
+    boidNetT[i]              = 0;
     boidKickX[i]             = 0;
     boidKickY[i]             = 0;
     boidDriftX[i]            = 0;
@@ -253,6 +255,7 @@ function resetBoidsForStageStart(initialCount = BOIDS_INITIAL) {
     boidFadeTimer[i]         = 0;
     boidHitStopTimer[i]      = 0;
     boidKnockStun[i]         = 0;
+    boidNetT[i]              = 0;
     boidKickX[i]             = 0;
     boidKickY[i]             = 0;
     boidDriftX[i]            = 0;
@@ -545,6 +548,7 @@ function spawnBoidAtEgg(wx, wy) {
   boidFadeTimer[idx]        = 0;
   boidHitStopTimer[idx]     = 0;
   boidKnockStun[idx]        = 0;
+  boidNetT[idx]             = 0;
   boidKickX[idx]            = 0;
   boidKickY[idx]            = 0;
   boidDriftX[idx]           = 0;   // DT-746: 前の竜の滑りを引き継がない
@@ -1230,6 +1234,9 @@ function simStep(dt) {
   }
   const orbitSide = _orbitSide;
 
+  // 案帳 DT-741: 風の街の風車塔の風（地中の土竜は押されない）。吹いている塔が無ければ竜ごとの計算をしない
+  const windOn = windmillsLive.length > 0 && !moleUnderground();
+
   gridClear();
   for (let i = 0; i < N; i++) {
     // 変更2: ダウン中の個体はグリッドに登録しない（他の個体の分離・整列計算対象外）
@@ -1549,6 +1556,12 @@ function simStep(dt) {
       const over = adv - Math.max(0, lineAt);
       if (over > 0) { nx -= cannon.fwdX * over; ny -= cannon.fwdY * over; }
     }
+    if (windOn) {
+      // 案帳 DT-741: 風車塔の扇の中は、操舵の速度とは別に位置へ風を足す（強風・外力と同じく vx/vy は汚さない）
+      windmillPushOf(i, xi, yi);
+      nx += windPushX * dt; ny += windPushY * dt;
+    }
+    if (boidNetT[i] > 0) { nx = xi; ny = yi; }   // 案帳 DT-741: 網に絡まった竜はその場から動けない（向きは変わる＝攻撃は出る）
     const kickDecay = Math.exp(-KICK_DECAY_PER_SEC * dt);
     boidKickX[i] *= kickDecay;
     boidKickY[i] *= kickDecay;

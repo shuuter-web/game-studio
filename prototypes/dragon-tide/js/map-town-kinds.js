@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の地図作り：町の種類（竜檻・石の街・盾の街・煙の街・砲台の街）を1つの表で配る・大盾隊を置く（案帳 DT-739・DT-740）
+// Dragon Tide の地図作り：町の種類（竜檻・石の街・盾の街・煙の街・砲台の街・風の街）を1つの表で配る・大盾隊・投網塔を置く（案帳 DT-739〜741）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -16,8 +16,10 @@
 // 選んだ町へ種類を順に配る（1つの大陸で同じ種類ばかりにしない）。
 // 配り方は DT-717 の案の半分ほど（12/10 Shooter「全体的に今の案の半分くらいに適用でいい」）：
 //   素の街 1割ほどが石の街の小さい版・格上の街 4つに1つほど・要塞都市 半分ほどが4つの種類のどれか。小集落は付けない
+// 案帳 DT-741: 風の街はまれな種類（1大陸に1町まで）で、この合計の外。投網塔は種類ではなく格上の街にときどき混ざる兵器。
 // 案帳 DT-740: 煙の街・砲台の街を足しても、格上の街・要塞都市に付く数の合計は DT-739 のまま（DT-717 の案の半分ほど）。
 //   4つの種類で分けるので、1つの種類あたりは DT-739 の石の街・盾の街の半分になる
+const WIND_TOWN_MAP_CHANCE = 0.4;   // 案帳 DT-741: 風の街が出る大陸の割合（まれ）
 const TOWN_KIND_DEFS = {
   dragonCage: {
     label: "竜檻", perMap: 1, mapChance: DRAGON_CAGE_CHANCE, grades: { advanced: 1, fortress: 1 },
@@ -49,9 +51,17 @@ const TOWN_KIND_DEFS = {
     skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
     apply: (ctx, town) => applyTownWeapons(ctx, town, "burstCannon"),
   },
+  // 案帳 DT-741（12/20 Shooter「Aで」）: 風の街（まれ）。町の端の風車塔1基が、羽根の向きの扇の中の竜を押し流すだけ。
+  // 1つの大陸に1町まで・出ない大陸もある（rare：ほかの種類を配り終えてから、残った格上の街・要塞都市から選ぶ。
+  // 乱数は random() を引かず townKindRoll で決める＝ほかの種類と地図の乱数の並びを変えない）
+  wind: {
+    label: "風の街", perMap: 1, mapChance: WIND_TOWN_MAP_CHANCE, rare: true, grades: { advanced: 1, fortress: 1 },
+    skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
+    apply: (ctx, town) => applyWindTown(ctx, town),
+  },
 };
 // 表の行を見る順（竜檻が先＝竜檻の町にはほかの種類を重ねない）
-const TOWN_KIND_ORDER = ["dragonCage", "stone", "shield", "smoke", "cannon"];
+const TOWN_KIND_ORDER = ["dragonCage", "stone", "shield", "smoke", "cannon", "wind"];
 const TOWN_GRADES = ["plain", "advanced", "fortress"];
 
 // ---- 石の街 ----
@@ -121,7 +131,7 @@ function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
   // (1) 1マップに数の決まった種類（竜檻）。v3.175.0 の竜檻の選び方のまま：首都から遠い格上の街・要塞都市
   for (const key of TOWN_KIND_ORDER) {
     const def = TOWN_KIND_DEFS[key];
-    if (!def.perMap || def.skipShapes().includes(worldShape)) continue;
+    if (!def.perMap || def.rare || def.skipShapes().includes(worldShape)) continue;
     const candidates = towns.filter(t => !used.has(t.index) && def.grades[t.grade]);
     if (candidates.length === 0) continue;
     if (random() >= def.mapChance) continue;
@@ -136,7 +146,14 @@ function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
 
   // (2) 割合の種類（石の街・盾の街）。格ごとに数を決め、選んだ町へ種類を順に配る
   const shareKinds = TOWN_KIND_ORDER.filter(k => !TOWN_KIND_DEFS[k].perMap && !TOWN_KIND_DEFS[k].skipShapes().includes(worldShape));
-  if (shareKinds.length === 0) return;
+  if (shareKinds.length > 0) assignShareTownKinds(ctx, towns, used, shareKinds);
+  // (3) 案帳 DT-741: まれな種類（風の街）と、格上の街にときどき混ざる投網塔。random() を引かない（後の地図作りの乱数の並びを変えない）
+  assignRareTownKinds(ctx, towns, used);
+  placeNetTowers(ctx, towns);
+}
+
+/** (2) 割合の種類（石の街・盾の街・煙の街・砲台の街）。格ごとに数を決め、選んだ町へ種類を順に配る */
+function assignShareTownKinds(ctx, towns, used, shareKinds) {
   let cursor = Math.floor(random() * shareKinds.length);   // 大陸ごとに配る順の始まりを変える
   for (const grade of TOWN_GRADES) {
     const kinds = shareKinds.filter(k => TOWN_KIND_DEFS[k].grades[grade]);
@@ -167,6 +184,78 @@ function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
   }
 }
 
+// ---- 案帳 DT-741: 風の街（まれ）・投網塔 ----
+const NET_TOWER_TOWN_CHANCE = 0.25;   // 格上の街・要塞都市1つに投網塔が混ざる割合（「ときどき」）
+const NET_TOWER_MAX         = 3;      // 1つの大陸に置く上限
+/**
+ * 地図の乱数（random()）を引かずに、大陸・ステージ・町・用途で決まる 0〜1 の数を返す。
+ * 種類を足しても、それより後の地図作り（田園・卵・敵の置き方）の乱数の並びがずれないようにするため
+ */
+function townKindRoll(stageIndex, townIndex, salt) {
+  let h = 2166136261 ^ (runWorldSeed >>> 0);
+  for (const n of [stageIndex, townIndex, salt]) {
+    h = Math.imul(h ^ ((n + 0x9E3779B9) >>> 0), 16777619);
+    h ^= h >>> 15;
+  }
+  h = Math.imul(h ^ (h >>> 13), 0x85EBCA6B);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+const TOWN_ROLL_MAP = -1;        // townKindRoll の町の番号の代わり（大陸ごとに1回引くもの）
+const TOWN_ROLL_SALT_WIND = 1;
+const TOWN_ROLL_SALT_NET  = 2;
+
+/** (3) まれな種類（風の街）：mapChance の大陸に1町。残った格上の街・要塞都市から townKindRoll で1つ選ぶ */
+function assignRareTownKinds(ctx, towns, used) {
+  for (const key of TOWN_KIND_ORDER) {
+    const def = TOWN_KIND_DEFS[key];
+    if (!def.rare || def.skipShapes().includes(worldShape)) continue;
+    const salt = TOWN_ROLL_SALT_WIND;
+    if (townKindRoll(ctx.stageIndex, TOWN_ROLL_MAP, salt) >= def.mapChance) continue;
+    const candidates = towns.filter(t => !used.has(t.index) && def.grades[t.grade])
+      .sort((a, b) => townKindRoll(ctx.stageIndex, a.index, salt) - townKindRoll(ctx.stageIndex, b.index, salt));
+    for (let k = 0, placed = 0; k < candidates.length && placed < def.perMap; k++) {
+      if (!def.apply(ctx, candidates[k])) continue;
+      used.add(candidates[k].index);
+      candidates[k].meta._townKind = key;
+      candidates[k].meta._townKindGrade = candidates[k].grade;
+      placed++;
+    }
+  }
+}
+
+/** 風の街：町の表の端の大きめの建物1棟を風車塔にする。羽根ははじめ町の外向き */
+function applyWindTown(ctx, town) {
+  const meta = town.meta;
+  const pool = townWeaponPool(ctx, town);
+  if (pool.length === 0) return false;
+  const front = meta.frontAngle;
+  const fx = front === undefined ? 0 : Math.cos(front), fy = front === undefined ? 0 : Math.sin(front);
+  // 表の向きへ出ている棟ほど先（表が無い町は真ん中から遠い棟）
+  const score = (b) => front === undefined ? dist2(b.wx, b.wy, meta.cx, meta.cy) : (b.wx - meta.cx) * fx + (b.wy - meta.cy) * fy;
+  pool.sort((x, y) => score(y) - score(x));
+  const b = pool[0];
+  makeTownWeapon(b, "windmill", meta.cx, meta.cy);
+  b._windOut = Math.atan2(b.wy - meta.cy, b.wx - meta.cx);
+  b._windAim = b._windOut;
+  return true;
+}
+
+/** 投網塔：格上の街・要塞都市の NET_TOWER_TOWN_CHANCE ほどに1基（竜檻の町と風の街には置かない）。町の外寄りの棟 */
+function placeNetTowers(ctx, towns) {
+  if (TOWN_KIND_DEFS.smoke.skipShapes().includes(worldShape)) return;   // 町の兵器を置かない地域は煙の街・砲台の街と同じ
+  let placed = 0;
+  for (const town of towns) {
+    if (placed >= NET_TOWER_MAX) break;
+    if (town.grade === "plain" || town.meta._townKind === "dragonCage" || town.meta._townKind === "wind") continue;
+    if (townKindRoll(ctx.stageIndex, town.index, TOWN_ROLL_SALT_NET) >= NET_TOWER_TOWN_CHANCE) continue;
+    const meta = town.meta;
+    const pool = townWeaponPool(ctx, town).sort((x, y) => dist2(y.wx, y.wy, meta.cx, meta.cy) - dist2(x.wx, x.wy, meta.cx, meta.cy));
+    if (pool.length === 0) continue;
+    makeTownWeapon(pool[0], "netTower", meta.cx, meta.cy);
+    placed++;
+  }
+}
+
 /**
  * 案帳 DT-740: 町の建物を兵器の建物（煙幕櫓・破裂砲）に変える。格上の街2基・要塞都市3基。
  * 煙幕櫓は町の真ん中から近い順（煙が町を覆う）、破裂砲は町の外側から順（町の外へ並んで群れを押し返す）。
@@ -175,14 +264,19 @@ function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
 function applyTownWeapons(ctx, town, key) {
   if (town.grade === "plain") return false;
   const meta = town.meta;
-  const pool = ctx.result.filter(b => b._townIndex === town.index && !b._isWall && !b.isBoss && !b._isCapital && !b.fallen &&
-    !b._landmark && !b._emplacement && !b._townRole && !b._isDam && !b._noAttack && (b.size === "large" || b.size === "medium"));
+  const pool = townWeaponPool(ctx, town);
   const d2 = (b) => dist2(b.wx, b.wy, meta.cx, meta.cy);
   pool.sort(key === "smokeTower" ? (x, y) => d2(x) - d2(y) : (x, y) => d2(y) - d2(x));
   const picked = pickSpacedBuildings(pool, TOWN_WEAPON_COUNT[town.grade] ?? TOWN_WEAPON_COUNT.advanced, TOWN_WEAPON_SPACING[key]);
   if (picked.length === 0) return false;
   for (const b of picked) makeTownWeapon(b, key, meta.cx, meta.cy);
   return true;
+}
+
+/** 町の兵器にできる建物（大・中の、兵器・役割・名所・堰でない、撃てる棟） */
+function townWeaponPool(ctx, town) {
+  return ctx.result.filter(b => b._townIndex === town.index && !b._isWall && !b.isBoss && !b._isCapital && !b.fallen &&
+    !b._landmark && !b._emplacement && !b._townRole && !b._isDam && !b._noAttack && (b.size === "large" || b.size === "medium"));
 }
 
 /** 並んだ順に、互いに spacing 以上離れた建物を count 棟まで選ぶ */

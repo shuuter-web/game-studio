@@ -2036,6 +2036,7 @@ function generateStageLayout(stageIndex) {
   tongueFxList.length = 0;
   hazards.length = 0;        // v0.42: 前ステージの危険地帯を持ち越さない
   smokeClouds.length = 0;    // 案帳 DT-740: 煙幕櫓の煙も持ち越さない
+  windmillsLive.length = 0;  // 案帳 DT-741: 前のステージの風車塔の風を1フレームも残さない
   laserStrikes.length = 0;   // v0.48: 撃ちかけのレーザーを持ち越さない
   barrageQueue.length = 0;   // v0.57: 予約済みの斉射を持ち越さない
   hazardShots.length = 0;    // v0.63: 飛行中の見せ弾を持ち越さない

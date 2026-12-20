@@ -356,6 +356,9 @@ function drawEmplacements() {
     }
     // 案帳 DT-740: 破裂砲は丸い台の上に太く短い砲身と丸い砲口を、最後に撃った向きで描く（向きが無いうちは町の外向き）
     if (def.burst) drawBurstCannonBarrel(ctx, s);
+    // 案帳 DT-741: 風車塔は羽根の扇の風（流れる筋）と回る羽根、投網塔は網を投げる腕を最後に投げた向きで描く
+    if (def.wind) { if (!s.fallen && !isTownSurrendered(s._townIndex)) drawWindmillFan(ctx, s); drawWindmillBlades(ctx, s); }
+    if (def.net) drawNetTowerArm(ctx, s);
     // v3.148.0（DT-112）: 巨弾砲塔は太く長い砲身1本を、最後に撃った向きで描く＝どこを狙っているかが見える
     if (def.heavy) {
       const ang = s._gunAim ?? 0, len = s.radius + 16;
@@ -398,6 +401,104 @@ function drawEmplacements() {
     }
   }
   ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// ---- 案帳 DT-741: 風車塔・投網塔・網 ----
+const WINDMILL_FAN_FILL    = "rgba(207,232,255,0.10)";
+const WINDMILL_STREAK      = "rgba(225,242,255,0.75)";
+const WINDMILL_STREAK_N    = 9;     // 扇の中を流れる筋の数（決まった並び＝乱数を使わない）
+const WINDMILL_STREAK_RATE = 0.9;   // 筋が根もとから先まで流れる回数（1秒あたり）
+/** 風車塔の扇：薄い扇の地と、塔から外へ流れる筋（風の向きと届く所が読める） */
+function drawWindmillFan(c, s) {
+  const aim = s._windAim ?? s._windOut ?? 0;
+  c.save();
+  c.globalAlpha = 1;
+  c.fillStyle = WINDMILL_FAN_FILL;
+  c.beginPath(); c.moveTo(s.wx, s.wy);
+  c.arc(s.wx, s.wy, WINDMILL_FAN_LEN, aim - WINDMILL_FAN_HALF, aim + WINDMILL_FAN_HALF); c.closePath(); c.fill();
+  c.strokeStyle = WINDMILL_STREAK; c.lineCap = "round";
+  for (let k = 0; k < WINDMILL_STREAK_N; k++) {
+    const f = ((breathTime * WINDMILL_STREAK_RATE + k * 0.618) % 1);
+    const side = ((k * 0.381) % 1) * 2 - 1;
+    const a = aim + side * WINDMILL_FAN_HALF * 0.85;
+    const d0 = s.radius + f * (WINDMILL_FAN_LEN - s.radius), len = 14 + 10 * (1 - f);
+    c.globalAlpha = 0.8 * Math.sin(Math.PI * f);
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(s.wx + Math.cos(a) * d0, s.wy + Math.sin(a) * d0);
+    c.lineTo(s.wx + Math.cos(a) * (d0 + len), s.wy + Math.sin(a) * (d0 + len));
+    c.stroke();
+  }
+  c.restore();
+}
+/** 風車塔の羽根（4枚・扇の向きに面を向けて回る。図鑑の絵も同じ関数で描く） */
+function drawWindmillBlades(c, s) {
+  const aim = s._windAim ?? s._windOut ?? -Math.PI / 2, r = s.radius;
+  const spin = s._windSpin || 0;
+  // トップビューでは羽根の回る面は扇の向きに立っているので、横から見た羽根＝扇の向きに直交する線が伸び縮みする
+  const px0 = -Math.sin(aim), py0 = Math.cos(aim);
+  c.save();
+  c.globalAlpha = 1; c.lineCap = "round";
+  for (let k = 0; k < 4; k++) {
+    const len = (r + 12) * Math.cos(spin + k * Math.PI / 2);
+    c.strokeStyle = "#5a4636"; c.lineWidth = 3.5;
+    c.beginPath(); c.moveTo(s.wx, s.wy); c.lineTo(s.wx + px0 * len, s.wy + py0 * len); c.stroke();
+    c.strokeStyle = "#f2ede2"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(s.wx + px0 * len * 0.3, s.wy + py0 * len * 0.3); c.lineTo(s.wx + px0 * len, s.wy + py0 * len); c.stroke();
+  }
+  // 羽根の軸（扇の向きへ少し出る）
+  c.fillStyle = "#3e3026";
+  c.beginPath(); c.arc(s.wx + Math.cos(aim) * 3, s.wy + Math.sin(aim) * 3, Math.max(2.5, r * 0.22), 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+/** 投網塔の腕（最後に投げた向き。向きが無いうちは町の外向き） */
+function drawNetTowerArm(c, s) {
+  const ang = s._gunAim ?? s._faceAngle ?? 0, r = s.radius, len = r + 8;
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  c.save();
+  c.globalAlpha = 1; c.lineCap = "round";
+  c.strokeStyle = NET_TOWER_EDGE; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(s.wx, s.wy); c.lineTo(s.wx + ux * len, s.wy + uy * len); c.stroke();
+  c.fillStyle = NET_TOWER_MESH;
+  c.beginPath(); c.arc(s.wx + ux * len, s.wy + uy * len, 3.5, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+/** 飛んでいる網（広がりかけの丸い格子）。render-projectiles から呼ぶ */
+function drawNetShell(c, x, y, vxp, vyp, flown) {
+  const r = 7 + Math.min(1, flown / 120) * 7;   // 投げてから少しずつ広がる
+  const a = Math.atan2(vyp, vxp);
+  c.save();
+  c.translate(x, y); c.rotate(a);
+  c.globalAlpha = 0.9;
+  c.strokeStyle = NET_COLOR; c.lineWidth = 1.4;
+  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  c.beginPath();
+  for (let k = -1; k <= 1; k++) { c.moveTo(k * r * 0.5, -r * 0.87); c.lineTo(k * r * 0.5, r * 0.87); c.moveTo(-r * 0.87, k * r * 0.5); c.lineTo(r * 0.87, k * r * 0.5); }
+  c.stroke();
+  c.fillStyle = "#6b5a44";
+  for (let k = 0; k < 6; k++) { const t = k * Math.PI / 3; c.beginPath(); c.arc(Math.cos(t) * r, Math.sin(t) * r, 1.6, 0, Math.PI * 2); c.fill(); }   // 網の縁の重り
+  c.restore();
+}
+/** 網に絡まった竜の上に網の格子をかぶせる（残りが短いほど薄い） */
+function drawNetHolds() {
+  let any = false;
+  for (let i = 0; i < N; i++) if (boidNetT[i] > 0 && !boidDead[i]) { any = true; break; }
+  if (!any) return;
+  ctx.save();
+  ctx.strokeStyle = NET_COLOR; ctx.lineWidth = 1.3;
+  for (let i = 0; i < N; i++) {
+    if (!(boidNetT[i] > 0) || boidDead[i]) continue;
+    const r = 11;
+    ctx.globalAlpha = 0.35 + 0.55 * Math.min(1, boidNetT[i] / 0.6);
+    ctx.beginPath(); ctx.arc(px[i], py[i], r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    for (let k = -1; k <= 1; k++) {
+      ctx.moveTo(px[i] + k * r * 0.5, py[i] - r * 0.87); ctx.lineTo(px[i] + k * r * 0.5, py[i] + r * 0.87);
+      ctx.moveTo(px[i] - r * 0.87, py[i] + k * r * 0.5); ctx.lineTo(px[i] + r * 0.87, py[i] + k * r * 0.5);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

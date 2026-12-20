@@ -677,6 +677,14 @@ const CODEX_EMPLACEMENT_DESC = {
   heavyCannon: "遠くの竜を狙って大きくて遅い鉄の弾を1発。当たれば重いが、見てからずらせば避けられる",
   smokeTower: `群れが近づくと灰色の大きな煙を吐く（半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発は煙の中でもそのまま効く`,
   burstCannon: "予告なしで群れへまっすぐ飛ぶ破裂弾を3発続けて撃つ。竜に当たるとその場で破裂し、周りの竜をまとめて町の外へ押し返す。外れた弾は破裂しない",
+  get windmill() {
+    return `羽根の向きの扇に風を吹き続け、扇の中の竜を塔から遠ざかる向きへ押し流す（傷は無い）。羽根は群れの方へゆっくり向き直る（1周 約${Math.round(Math.PI * 2 / WINDMILL_TURN_RATE)}秒）。` +
+           `<b>突進の間と地中の土竜は押されない</b>。扇の外（横・後ろ）は無風`;
+  },
+  get netTower() {
+    return `網をまっすぐ投げる。当たった所の周りの竜は<b>${NET_HOLD_S}秒その場から動けない</b>（攻撃は出る・傷は無い）。` +
+           `止まっても困らないブレスには効きが薄く、近づいて当たる爪牙・衝撃と、止まれない竜に効く`;
+  },
 };
 
 /** 時代兵器がどの文明に何基置かれるか（STAGE_FEATURES から自動で引く）。 */
@@ -687,6 +695,8 @@ function codexEmplacementEras(key) {
   if (key === "spinTurret") return `全文明 — 要塞都市に${SPIN_TURRET_PER_FORTRESS_TOWN}・格上の街の一部（1大陸に${SPIN_TURRET_MAX}まで）`;
   if (key === "heavyCannon") return `全文明 — 要塞都市・格上の街にたまに（1大陸に${HEAVY_CANNON_MAX}まで）`;
   if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.advanced}〜${TOWN_WEAPON_COUNT.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基`;
+  if (key === "windmill")    return "全文明 — 風の街（まれ）の町の表の端に1基";
+  if (key === "netTower")    return `全文明 — 格上の街・要塞都市にときどき1基（1大陸に${NET_TOWER_MAX}まで）`;
   if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.advanced}〜${TOWN_WEAPON_COUNT.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基`;
   const parts = [];
   for (let era = 0; era < STAGE_FEATURES.length; era++) {
@@ -1142,8 +1152,10 @@ function codexBuildingHtml() {
           `<div class="cx-tags">${codexEmplacementEras(key)}</div>` +
           `<div class="cx-atk">${CODEX_EMPLACEMENT_DESC[key] ?? ""}</div>` +
           codexPowerHtml(CODEX_EMPLACEMENT_POWERS[key] ? CODEX_EMPLACEMENT_POWERS[key]() : [], "enemy") +
-          `<div class="cx-stat">射程 ${def.range} ／ ${def.interval}秒ごと` +
-            `${def.knockback ? " ／ 押してくる" : ""}</div>` +
+          (def.wind
+            ? `<div class="cx-stat">扇 幅${Math.round(WINDMILL_FAN_HALF * 2 * 180 / Math.PI)}°・長さ${WINDMILL_FAN_LEN} ／ 吹き続ける（撃たない）</div>`
+            : `<div class="cx-stat">射程 ${def.range} ／ ${def.interval}秒ごと` +
+              `${def.knockback ? " ／ 押してくる" : ""}</div>`) +
           codexEnemyDpsHtml(codexEmplacementFireRates(key)) +
         `</div>` +
       `</div>`;
@@ -2790,6 +2802,8 @@ const CODEX_TOWN_KIND_DESC = {
   },
   cannon: "町の外側に破裂砲が並ぶ。まっすぐ飛ぶ破裂弾が竜に当たるとその場で破裂し、周りの竜を町の外へ押し返す。" +
           "近づく爪牙・衝撃は押し返されて途切れる。離れて撃つブレス・狙って落とす爆発が得意",
+  wind: "町の表の端に風車塔が1基。羽根の向きの扇（幅 約80°・長さ 約200）の中の竜を町の外へ押し流す（押し流すだけ）。" +
+        "離れて撃つブレス・狙って落とす爆発が得意。近づく爪牙・衝撃は扇の中では届かない（突進の間と、横・後ろへ回り込めば平気）。止まって吸う鯨竜も流される",
   shield: "町の正面に大盾隊が横一列の盾の列で並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
           "盾の正面に当たった竜は押し返される（突進中は押されない）。横・後ろへ回り込めば焼ける",
 };
@@ -2802,6 +2816,8 @@ function codexTownWeaponThumb(key) {
   const mid = CODEX_TOWN_WEAPON_PX / 2, r = CODEX_TOWN_WEAPON_PX * 0.27;
   drawTownWeaponBodyOnCtx(c, key, mid, mid, r);
   if (key === "burstCannon") drawBurstCannonBarrel(c, { wx: mid, wy: mid, radius: r, _gunAim: -Math.PI / 4 });
+  if (key === "windmill") drawWindmillBlades(c, { wx: mid, wy: mid, radius: r, _windAim: -Math.PI / 2, _windSpin: 0.5 });   // 案帳 DT-741
+  if (key === "netTower") drawNetTowerArm(c, { wx: mid, wy: mid, radius: r, _gunAim: -Math.PI / 4 });
   return `<img src="${cv.toDataURL()}" alt="">`;
 }
 const CODEX_GRADE_LABELS = { plain: "素の街", advanced: "格上の街", fortress: "要塞都市" };
@@ -2816,6 +2832,7 @@ function codexTownKindsHtml() {
       : key === "shield" ? `<img src="${ENEMY_IMAGE_SOURCES.shieldman}" alt="">`
       : key === "smoke" ? codexTownWeaponThumb("smokeTower")
       : key === "cannon" ? codexTownWeaponThumb("burstCannon")
+      : key === "wind" ? codexTownWeaponThumb("windmill")
       : `<svg viewBox="0 0 40 40" width="40" height="40"><rect x="6" y="6" width="28" height="28" fill="${STONE_BUILDING_GREY}" stroke="${STONE_BUILDING_EDGE}" stroke-width="3"/>` +
         `<path d="M6 15.3H34M6 24.6H34M15 6V15.3M25 6V15.3M20 15.3V24.6M30 15.3V24.6M15 24.6V34M25 24.6V34" stroke="rgba(40,42,48,0.5)" stroke-width="1"/></svg>`;
     html +=
