@@ -33,13 +33,12 @@ const TREE_DEFS = [
   // ── 博打の賽（案帳 DT-763: 町の陥落で振るサイコロの面の入れ替えと強化。DT-737「恒常強化でこの中身を強化・追加・入れ替え」）──
   // 案帳 DT-763 手直し（12/21 Shooter「もっと様々な効果を入れ替え追加強化出来るように」）: 新しい面（叡智・疾風・守り・引き寄せ・落雷・飛び火）を
   // 入れ替えの欄で1つずつ解放する。入れ替え・三と、面にもう1つ効き目を重ねる「重ね目」を足した
+  // 案帳 DT-763 2回目の手直し（12/21 Shooter「「磨いた賽」はなくして、効果の入れ替えに一本化」）: 磨いた賽・二（目の効き目の上乗せ）は外し、買った分は返す（meta-save.js）
   { id: "v3_dice_swap1",  cat: "dice", name: "賽の目の入れ替え",   desc: "博打の賽の面を1つ、ほかの面に入れ替えられる。叡智・疾風・守り・引き寄せ・落雷・飛び火の面もここで解放できる（買った後、ここで選ぶ）", cost: 150, prereq: [],                effect: { type: "diceSwaps", value: 1 } },
   { id: "v3_dice_swap2",  cat: "dice", name: "賽の目の入れ替え・二", desc: "入れ替えられる面がもう1つ増える",                                                                   cost: 300, prereq: ["v3_dice_swap1"], effect: { type: "diceSwaps", value: 1 } },
   { id: "v3_dice_swap3",  cat: "dice", name: "賽の目の入れ替え・三", desc: "入れ替えられる面がもう1つ増える",                                                                   cost: 450, prereq: ["v3_dice_swap2"], effect: { type: "diceSwaps", value: 1 } },
   { id: "v3_dice_stack1", cat: "dice", name: "重ね目",   desc: "博打の賽の面の1つに、もう1つ効き目を重ねる（例：卵の面に落雷も）。大当たりの面にも重ねられる（買った後、ここで選ぶ）", cost: 200, prereq: ["v3_dice_swap1"], effect: { type: "diceStacks", value: 1 } },
   { id: "v3_dice_stack2", cat: "dice", name: "重ね目・二", desc: "効き目を重ねられる面がもう1つ増える",                                                                cost: 400, prereq: ["v3_dice_stack1"], effect: { type: "diceStacks", value: 1 } },
-  { id: "v3_dice_power1", cat: "dice", name: "磨いた賽",   desc: "博打の賽の目の効き目が大きくなる（" + GEM_ICON + " +1・卵 +1個・勢い・疾風・守り・引き寄せ +5秒・叡智 +10%・落雷・飛び火 +15%・大当たりは卵 +1個と " + GEM_ICON + " +2）", cost: 120, prereq: [],                 effect: { type: "dicePower", value: 1 } },
-  { id: "v3_dice_power2", cat: "dice", name: "磨いた賽・二", desc: "博打の賽の目の効き目がさらに大きくなる（磨いた賽と同じだけ足す）",                                     cost: 240, prereq: ["v3_dice_power1"], effect: { type: "dicePower", value: 1 } },
   // ── 地図（地域の選択）──
   { id: "v3_widemap", cat: "map", name: "広い地図", desc: "地域の選択肢が 3 → 4 つ", cost: 200, prereq: [], effect: { type: "regionExtra", value: 1 } },
   // ── 巣（数値寄り。実機で残すか判断する）──
@@ -63,7 +62,7 @@ const TREE_HUB_IDS = new Set(TREE_DEFS.filter(n => n.hub).map(n => n.id));
 
 // 足し算で重ねる効果（ほかは掛け算）。案帳 DT-763 で回数・段の効果を足した
 const ADDITIVE_PERMA_BUFFS = new Set(["startFlock", "flockCap", "specialSlots", "chargeEase", "chargeGuard", "chargeStart", "regionExtra",
-  "royalRerolls", "heroRerolls", "heroPrefHub", "diceSwaps", "dicePower", "diceStacks"]);
+  "royalRerolls", "heroRerolls", "heroPrefHub", "diceSwaps", "diceStacks"]);
 
 // enabled かつ unlocked なノードの効果を集計して permaBuff を作り直す。
 function recomputePermaBuff() {

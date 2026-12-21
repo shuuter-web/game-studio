@@ -83,7 +83,9 @@ function defaultProfile() {
 // 古いプロファイルで買ってあったら、読み込み時に外して同じだけ ジェムを返す（外すので2回は返らない）
 // 案帳 DT-763 手直し（12/21 Shooter「竜傑の重み付けは、竜傑ごとに個別にアンロックできるように」）: 全員まとめての「竜傑の好み」（v3_hero_pref1・2）も
 // 竜傑ごとの解放に作り直したので返す。選んであった出やすさ（profile.heroPrefs）は残し、その竜傑の段を解放するとまた効く
-const RETIRED_TREE_REFUNDS = { v3_reroll1: 80, v3_reroll2: 160, v3_reroll3: 300, v3_banish1: 120, v3_banish2: 240, v3_hero_pref1: 150, v3_hero_pref2: 300 };
+// 案帳 DT-763 2回目の手直し（12/21 Shooter「「磨いた賽」はなくして、効果の入れ替えに一本化」）: 磨いた賽・二（v3_dice_power1・2）も返す
+const RETIRED_TREE_REFUNDS = { v3_reroll1: 80, v3_reroll2: 160, v3_reroll3: 300, v3_banish1: 120, v3_banish2: 240, v3_hero_pref1: 150, v3_hero_pref2: 300,
+  v3_dice_power1: 120, v3_dice_power2: 240 };
 function refundRetiredTreeNodes(p) {
   let refund = 0;
   for (const [id, cost] of Object.entries(RETIRED_TREE_REFUNDS)) {

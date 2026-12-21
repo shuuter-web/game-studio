@@ -499,7 +499,7 @@ function drawDiceOnTextLayer() {
     if (d.sx === undefined) continue;
     const rolling = d.t < DICE_ROLL_TIME;
     const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
-    const faces = activeDiceFaces();   // 案帳 DT-763: 恒常強化で入れ替え・磨いた面
+    const faces = activeDiceFaces();   // 案帳 DT-763: 恒常強化で入れ替え・重ね目の面
     const face = faces[rolling ? Math.floor(fxRandom() * faces.length) : d.face];
     const shownFace = faces[d.face];
     // 陥落の文字（寄せた位置＋浮き上がり）の画面の位置

@@ -292,7 +292,7 @@ const STRINGS = {
   // 案帳 DT-763: 王なる転卵・竜傑の転卵（三択の下の「引き直す」）と、恒常強化の木の中の設定
   royalRerollButton: (n) => `🥚 王なる転卵：引き直す（残り${n}）`,
   heroRerollButton: (n) => `🥚 竜傑の転卵：引き直す（残り${n}）`,
-  treeRefundToast: (n) => `やめた・作り直した恒常強化（迷いの爪・拒む牙・竜傑の好み）の ${GEM_ICON} ${n} を返しました`,
+  treeRefundToast: (n) => `やめた・作り直した恒常強化（迷いの爪・拒む牙・竜傑の好み・磨いた賽）の ${GEM_ICON} ${n} を返しました`,
   heroPrefHead: "竜傑ごとの出やすさ（竜傑の卵の三択の加入）",
   heroPrefNone: "解放した竜傑がまだいない",
   heroPrefLevelNames: { never: "出さない", rare: "出にくい", normal: "ふつう", often: "出やすい", most: "とても" },

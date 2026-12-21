@@ -22,7 +22,6 @@ const TREE_ICONS = {
   v3_hero_pref: "\u{1F49C}",
   v3_dice_swap1: "\u{1F504}", v3_dice_swap2: "\u{1F504}", v3_dice_swap3: "\u{1F504}",
   v3_dice_stack1: "\u2795", v3_dice_stack2: "\u2795",
-  v3_dice_power1: "\u{1F48E}", v3_dice_power2: "\u{1F48E}",
   v3_widemap: "\u{1F5FA}",
   v3_egg1: "\u{1F95A}", v3_egg2: "\u{1F423}",
 };

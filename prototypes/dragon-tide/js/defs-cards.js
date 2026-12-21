@@ -185,20 +185,6 @@ const DICE_SPARKS_FRAC     = 0.5;    // 飛び火の傷：建物の最大HPの�
 // 入れ替え（賽の目の入れ替え）・重ね目で選べる面。大当たりは選べず、大当たりの面も入れ替えられない（6面ぜんぶ大当たりにできないように）。
 // 後ろの6つ（DICE_EXTRA_FACES）は解放してから（diceFaceAvailable）
 const DICE_SWAP_CHOICES = ["bonus", "eggs", "breather", "collapse", "momentum", "wisdom", "haste", "guard", "magnet", "thunder", "sparks"];
-// 磨いた賽の1段ごとに足す量（面の id ごと）。ひと息・一斉崩しは量が無いので変わらない
-const DICE_POWER_PER_TIER = {
-  bonusCrystals:   1,    // ジェムの面の ジェム
-  eggs:            1,    // 卵の面の卵
-  momentumSec:     5,    // 勢いの秒数（勢い 20秒 → 25秒 → 30秒）
-  jackpotEggs:     1,    // 大当たりの卵
-  jackpotCrystals: 2,    // 大当たりの ジェム
-  wisdomFrac:      0.1,  // 叡智の割合（30% → 40% → 50%）
-  hasteSec:        5,    // 疾風の秒数
-  guardSec:        5,    // 守りの秒数
-  magnetSec:       5,    // 引き寄せの秒数
-  thunderFrac:     0.15, // 落雷の割合（大物にも同じだけ足す）
-  sparksFrac:      0.15, // 飛び火の割合
-};
 
 // 案帳 DT-763（12/17 Shooter「竜傑の個別の出やすさコントロール」）: 恒常強化「竜傑の好み」で竜傑ごとに選ぶ出やすさの段。
 // weight＝竜傑の卵の三択の加入カードを引くときの重み（ふつう＝1）。tier＝その段を選ぶのに、その竜傑で解放しておく段の数。
