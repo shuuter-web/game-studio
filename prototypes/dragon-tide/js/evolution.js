@@ -158,7 +158,8 @@ const EVO_SPECIAL_EFFECT_TEXT = {
 const SPECIES_EVO_SPEC = {
   fire: {
     L: [["火勢", { dmg: 0.15 }], ["長い舌炎", { range: 0.15 }], ["火勢・二", { dmg: 0.15 }], ["多重照射", { targets: 1 }]],
-    A: { name: "焔竜", tint: "#ffd9a0", scale: 1.1, eff: { arc: 40, dmg: 0.20 },
+    // 案帳 DT-773 手直し（Shooter「火竜→焔竜の時は、威力アップではなく攻撃対象+1が良い」）: 威力の上乗せをやめ、同時に焼ける相手 +1（倍率を掛けない effExact）
+    A: { name: "焔竜", tint: "#ffd9a0", scale: 1.1, eff: { arc: 40 }, effExact: { targets: 1 },
          next: [["焔の帳", { dmg: 0.20 }], ["天を焼く", { targets: 1, range: 0.15 }]] },
     B: { name: "炉竜", tint: "#8a1a10", scale: 1.2, eff: { charge: 1, hp: 0.20 },
          next: [["炉心", { chgDmg: 0.35 }], ["熱の角", { chgReach: 0.30, dmg: 0.20 }]] },
@@ -654,7 +655,8 @@ function evoValueOfStacks(key, stacks) {
       const b = spec[br];
       if (!b || folded.has(b)) continue;
       folded.add(b);
-      b.stacks = scaleStacks(b.eff, AWAKEN1_OWN_MULT, AWAKEN1_COUNT_MULT);
+      // effExact：倍率を掛けずにそのまま足す能力（Shooter が数を言い切ったもの。例：焔竜の「同時に焼ける相手 +1」）
+      b.stacks = addStacks(scaleStacks(b.eff, AWAKEN1_OWN_MULT, AWAKEN1_COUNT_MULT), scaleStacks(b.effExact || {}, 1, 1));
       b.eff = toEff(b.stacks);
       b.types = (b.next || []).map(([, eff]) => {
         const stacks = addStacks(b.stacks, scaleStacks(eff, AWAKEN2_OWN_MULT, AWAKEN2_COUNT_MULT));
