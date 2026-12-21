@@ -397,6 +397,10 @@ const DICE_SHOW_TIME    = 2.4;    // 目が出てから消えるまで（v3.117.
 const DICE_LABEL_PX     = 20;     // 目の名前の字の大きさ（画面上のpx）
 const DICE_DESC_PX      = 14;     // 説明の字の大きさ
 const DICE_GAP_PX       = 10;     // 陥落の文字とサイコロ・目の名前の間
+// 案帳 DT-763 4回目の手直し（Shooter「ゲーム中発動時にも表示したい」）: サイコロの上に、何のサイコロか（STRINGS.diceName）の小さな見出しを出す。
+// 恒常強化の木の枝と同じ名前を出し、木で入れ替えた面がここで振られていると結びつくように
+const DICE_CAPTION_PX   = 12;     // 見出しの字の大きさ
+const DICE_CAPTION_GAP_PX = 4;    // 見出しとサイコロの間
 
 // 案帳 DT-737（Shooter「サイコロ部分はサイコロの枠に効果のアイコンが載っている見た目に」）: 面は点の目ではなく、枠（面の色）の中に効果の印（DICE_FACES の icon）
 const DICE_ICON_SCALE   = 0.6;    // 印の大きさ（面の一辺に対して）
@@ -511,14 +515,24 @@ function drawDiceOnTextLayer() {
     // 案帳 DT-763 手直し: 重ね目の効き目は説明の2行目に
     const desc2 = !rolling && d.extra ? STRINGS.diceFaceDesc[d.extra](d.extraValue) : "";
     // 並べる高さ：サイコロ・目の名前・説明
-    const blockH = DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX + 6 + DICE_DESC_PX + (desc2 ? 4 + DICE_DESC_PX : 0);
+    const blockH = DICE_GAP_PX + DICE_CAPTION_PX + DICE_CAPTION_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX + 6 + DICE_DESC_PX + (desc2 ? 4 + DICE_DESC_PX : 0);
     const below = anchorY + DICE_GAP_PX + blockH <= viewH - 8;
     let y = below ? anchorY + DICE_GAP_PX : anchorY - WORLD_TEXT_FONT_PX - DICE_GAP_PX - blockH;
     // 説明が画面の左右からはみ出さないように、横の位置だけ内側へ寄せる
     ctx.font = `bold ${DICE_DESC_PX}px sans-serif`;
-    const halfW = Math.max(DICE_SIZE, desc ? ctx.measureText(desc).width : 0, desc2 ? ctx.measureText(desc2).width : 0) / 2 + 8;
+    const captionW = ctx.measureText(STRINGS.diceName).width * DICE_CAPTION_PX / DICE_DESC_PX + DICE_CAPTION_PX * 1.5;   // 見出しも画面に収める（印のぶんを足す）
+    const halfW = Math.max(DICE_SIZE, captionW, desc ? ctx.measureText(desc).width : 0, desc2 ? ctx.measureText(desc2).width : 0) / 2 + 8;
     const x = Math.max(halfW, Math.min(viewW - halfW, anchorX));
     ctx.globalAlpha = 1 - out;
+    // 何のサイコロかの見出し（案帳 DT-763 4回目の手直し）。振っている間も出す
+    y += DICE_CAPTION_PX;
+    ctx.font = `bold ${DICE_CAPTION_PX}px sans-serif`;
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,0.7)";
+    const caption = `\u{1F3B2} ${STRINGS.diceName}`;
+    ctx.strokeText(caption, x, y + DICE_GAP_PX);
+    ctx.fillStyle = "#ffe6a8";
+    ctx.fillText(caption, x, y + DICE_GAP_PX);
+    y += DICE_CAPTION_GAP_PX;
     // サイコロ
     ctx.save();
     const hop = rolling ? Math.abs(Math.sin(d.t * 14)) * 10 * (1 - d.t / DICE_ROLL_TIME) : 0;

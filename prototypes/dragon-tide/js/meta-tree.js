@@ -37,8 +37,8 @@ const TREE_DEFS = [
   // 案帳 DT-763 2回目の手直し（12/21 Shooter「「磨いた賽」はなくして、効果の入れ替えに一本化」）: 磨いた賽・二（目の効き目の上乗せ）は外した
   // 案帳 DT-763 3回目の手直し（12/21 Shooter「入れ替えは数を制限せず、アンロックしたものは最初から自由に選べる（1つの効果は1か所まで）」）:
   // 「賽の目の入れ替え」は買うノード（・二・三で数が増える）をやめ、最初から持っている入口（hub）にした。6面どれでも、解放した効き目に入れ替えられる
-  { id: "v3_dice_swap",   cat: "dice", name: "賽の目の入れ替え", hub: true, desc: "博打の賽の6面を、どれでも好きな効き目に入れ替える（同じ効き目は1か所まで）。叡智・疾風・守り・引き寄せ・落雷・飛び火の面もここで解放する。ここで選ぶ", cost: 0, prereq: [], effect: { type: "diceSwapHub", value: 1 } },
-  { id: "v3_dice_stack1", cat: "dice", name: "重ね目",   desc: "博打の賽の面の1つに、もう1つ効き目を重ねる（例：卵の面に落雷も。同じ効き目は賽ぜんぶで1か所まで）。買った後、ここで選ぶ", cost: 200, prereq: ["v3_dice_swap"], effect: { type: "diceStacks", value: 1 } },
+  { id: "v3_dice_swap",   cat: "dice", name: "賽の目の入れ替え", hub: true, desc: `${STRINGS.diceName}の6面を、どれでも好きな効き目に入れ替える（同じ効き目は1か所まで）。叡智・疾風・守り・引き寄せ・落雷・飛び火の面もここで解放する。ここで選ぶ`, cost: 0, prereq: [], effect: { type: "diceSwapHub", value: 1 } },
+  { id: "v3_dice_stack1", cat: "dice", name: "重ね目",   desc: `${STRINGS.diceName}の面の1つに、もう1つ効き目を重ねる（例：卵の面に落雷も。同じ効き目はサイコロぜんぶで1か所まで）。買った後、ここで選ぶ`, cost: 200, prereq: ["v3_dice_swap"], effect: { type: "diceStacks", value: 1 } },
   { id: "v3_dice_stack2", cat: "dice", name: "重ね目・二", desc: "効き目を重ねられる面がもう1つ増える",                                                                cost: 400, prereq: ["v3_dice_stack1"], effect: { type: "diceStacks", value: 1 } },
   // ── 地図（地域の選択）──
   { id: "v3_widemap", cat: "map", name: "広い地図", desc: "地域の選択肢が 3 → 4 つ", cost: 200, prereq: [], effect: { type: "regionExtra", value: 1 } },

@@ -9,7 +9,7 @@
 const TREE_CATEGORIES = [
   { id: "choice", label: "選択", icon: "\u{1F3B4}" },
   { id: "hero",   label: "竜傑", icon: "\u{1F409}" },   // 案帳 DT-763
-  { id: "dice",   label: "博打の賽", icon: "\u{1F3B2}" },   // 案帳 DT-763
+  { id: "dice",   label: STRINGS.diceName, icon: "\u{1F3B2}" },   // 案帳 DT-763
   { id: "map",    label: "地図", icon: "\u{1F5FA}" },
   { id: "nest",   label: "巣",   icon: "\u{1FAB9}" },
 ];
@@ -306,7 +306,7 @@ function diceMenuHtml(kind, slot, faces) {
 /** 賽の目の入れ替え：6面それぞれ、解放した効き目から好きに選ぶ（数の上限なし・同じ効き目は1か所まで） */
 function diceSwapSettingsHtml() {
   const faces = activeDiceFaces();
-  let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.diceSwapHead}</div>`;
+  let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.diceSwapHead(STRINGS.diceName)}</div>`;
   DICE_FACES.forEach((base, slot) => {
     const f = faces[slot];
     const open = treeDiceMenu && treeDiceMenu.kind === "face" && treeDiceMenu.slot === slot;

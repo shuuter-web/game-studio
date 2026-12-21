@@ -295,7 +295,10 @@ const STRINGS = {
   heroPrefHead: "竜傑ごとの出やすさ（竜傑の卵の三択の加入）",
   heroPrefNone: "解放した竜傑がまだいない",
   heroPrefLevelNames: { never: "出さない", rare: "出にくい", normal: "ふつう", often: "出やすい", most: "とても" },
-  diceSwapHead: "博打の賽の面（タップして効き目を選ぶ・同じ効き目は1か所まで）",
+  // 案帳 DT-763 4回目の手直し（Shooter「博打の賽という名称では何のことかユーザーにわからない」「ゲーム中発動時にも表示したい」）:
+  // 町の陥落で振るサイコロの名前。恒常強化の木の枝・面の欄・ノードの説明・ゲームの中で振ったときの見出しはすべてここを引く（名前を変えるときはここだけ直す）
+  diceName: "陥落のサイコロ",
+  diceSwapHead: (name) => `${name}の面（タップして効き目を選ぶ・同じ効き目は1か所まで）`,
   diceMenuUsed: (n) => `${n}面目で使用中`,
   diceMenuLocked: "🔒 下で解放すると選べる",
   diceSlotLabel: (n) => `${n}面目`,
@@ -681,7 +684,7 @@ const STRINGS = {
     f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが回復する（1枚目 35%・2枚目で全快）" },
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
     f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす（2枚で輪が広がる）" },   // 案帳 DT-400
-    f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム。2枚で宝の山が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
+    f_dice:      { name: "陥落のサイコロ",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム。2枚で宝の山が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
     f_sp_double: { name: "双つ魂",        desc: "連れている竜傑が2倍になる（あとから加わった竜傑も2倍）" },
     f_giant:     { name: "巨竜化",        desc: "群れの竜5匹が巨大になる（HP 4倍・まわりを踏みつぶす）" },
     f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
@@ -1101,7 +1104,8 @@ const STRINGS_EN = {
   heroPrefHead: "How often each hero appears (hero egg choices)",
   heroPrefNone: "No heroes unlocked yet",
   heroPrefLevelNames: { never: "Never", rare: "Rarely", normal: "Normal", often: "Often", most: "Very often" },
-  diceSwapHead: "Gambler's dice faces (tap to pick an effect; each effect only once)",
+  diceName: "Conquest Dice",
+  diceSwapHead: (name) => `${name} faces (tap to pick an effect; each effect only once)`,
   diceMenuUsed: (n) => `In use on face ${n}`,
   diceMenuLocked: "🔒 Unlock below to choose",
   diceSlotLabel: (n) => `Face ${n}`,
