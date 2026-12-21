@@ -10,7 +10,7 @@
                                // 数千棟でも per-frame コストはほぼ一定。
 const EGG_BEARER_RATIO_BASE = 0.18; // 基準割合（密度1倍のときの値）
 // 実効割合は BASE / 密度倍率。密度を上げた分だけ割合を下げて卵の総数を一定に。
-// v3.401.0（案帳 DT-613）: トロッコの走る鉱山の谷は、卵持ちの家（光る鉱石を積んだ家）が大陸の MINE_EGG_MULT 倍（町も小集落も）
+// v3.401.0（案帳 DT-613）: トロッコの走る鉱山の谷は、卵持ちの家が大陸の MINE_EGG_MULT 倍（町も小集落も）
 function eggBearerRatio() { return EGG_BEARER_RATIO_BASE / BUILDING_DENSITY_MULT * regionEggMult(); }
 function regionEggMult() { return worldShape === SHAPE_MINE ? MINE_EGG_MULT : 1; }
 

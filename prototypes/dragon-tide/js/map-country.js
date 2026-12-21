@@ -1904,9 +1904,11 @@ function generateStageLayout(stageIndex) {
   // v3.68.0（DT-490）: 小川は小集落より先に引く（家が小川の上に建たないように、下の keepLoose で退ける）
   startStreams = townRoadEdges.length > 0 && worldShape !== SHAPE_WASTELAND ? generateStartStreams(result) : [];   // v3.77.0: 荒地に小川は無い
   countryLanes = []; countrysideFields = []; countryWoods = [];
+  buildMineRails(townMetas, boss);   // v3.408.0（DT-613 手直し）: 鉱山の谷のレール（町の外だけ）。散らした家がレールをよけられるよう、家を撒く前に敷く
   const keepLoose = (b) => {
     if (onStartStream(b.wx, b.wy, (b.radius || 0) + 4)) return false;      // v3.68.0
     if (worldShape === SHAPE_MINE && mineInCliff(b.wx, b.wy, b.radius || 0)) return false;   // v3.401.0（DT-613）: 上下の崖の帯に家は建たない
+    if (worldShape === SHAPE_MINE && mineBuildingOnRail(b)) return false;   // v3.408.0（DT-613 手直し）: レールの上に家は建たない
     if (shapeUsesContinentMap(worldShape)) return !buildingBlockedByRiver(b);   // DT-770 手直し: 大陸でも川の上に家を建てない
     if (worldShape === SHAPE_ASTEROIDS) return false;   // 宇宙に地面は無い＝散らばった家も無い
     if (worldShape === SHAPE_SKYLAND) return skyIslandAt(b.wx, b.wy, (b.radius || 0) + 6) >= 0;   // v3.78.0: 雲海に家は建たない。島の上だけ
@@ -1976,11 +1978,12 @@ function generateStageLayout(stageIndex) {
     for (let i = result.length - 1; i >= 0; i--) if (buildingBlockedByRiver(result[i])) result.splice(i, 1);
   }
   // v3.401.0（案帳 DT-613）: 鉱山の谷の上下の崖の帯に掛かった町の建物・城壁を退ける（首都と町の先頭の棟は残す。先頭を落とすと町ごと消えるため）
+  // v3.408.0（DT-613 手直し）: レールに掛かった建物・城壁も退ける（道沿いの家並み・首都の城壁の輪など。城壁はレールの所が切れて門になる）
   if (worldShape === SHAPE_MINE) {
     for (let i = result.length - 1; i >= 0; i--) {
       const b = result[i];
       if (b.isBoss || b._isCapital || b._townMeta) continue;
-      if (mineInCliff(b.wx, b.wy, b.radius || 0)) result.splice(i, 1);
+      if (mineInCliff(b.wx, b.wy, b.radius || 0) || mineBuildingOnRail(b)) result.splice(i, 1);
     }
   }
 
@@ -2008,6 +2011,8 @@ function generateStageLayout(stageIndex) {
   if (worldShape === SHAPE_RAILWAY) {
     terrainObstacles = terrainObstacles.filter(o => !onRail(o.wx, o.wy, RAIL_CLEAR + (o.radius || 0)));
   }
+  // v3.408.0（DT-613 手直し・12/21 Shooter「線路の上に家が乗ってるのはおかしい」「畑とかも」）: 鉱山の谷のレールに掛かる畑・林・岩山・湖を外す
+  pruneMineRailOverlaps(result);
 
   // v0.17: 森（非ブロッキングの自然装飾。竜は上を飛ぶ）を空白地帯へ散布
   forestClusters = generateForests(result, boss);

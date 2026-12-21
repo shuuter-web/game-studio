@@ -2732,14 +2732,16 @@ function codexRegionCanvas(shape) {
     diamond(42, 10, 3); dot(4, 48, 2.2, CODEX_RG.start);
   } else if (shape === SHAPE_MINE) {
     // v3.401.0（案帳 DT-613）: 大陸と同じ町の散らばりと川。上下に茶色の崖と黒い坑道の口、町をレール（黒の枕木に銀）が結び、
-    // 青灰のトロッコが1台。卵持ちの家はゲームと同じ光る鉱石の山（drawMineOrePile）。色はゲームの MINE_COLORS
+    // 青灰のトロッコが1台。色はゲームの MINE_COLORS。v3.408.0（DT-613 手直し）: ゲームと同じく、レールは町の手前で終わる（町の中・家の上を通らない）
     c.fillStyle = mixColorRGB(CODEX_RG.ground, MINE_COLORS.groundTint, MINE_COLORS.groundTintAmount); c.fillRect(0, 0, S, S);
     c.strokeStyle = CODEX_RG.river; c.lineWidth = 1.5;
     c.beginPath(); c.moveTo(22, 6); c.bezierCurveTo(30, 18, 14, 32, 24, 46); c.stroke();
     const towns = [[12, 15], [34, 13], [10, 30], [30, 26], [16, 38], [40, 37]];
     const rails = [[0, 3], [1, 3], [2, 3], [2, 4], [3, 5]];
     for (const [a, b] of rails) {
-      const [x1, y1] = towns[a], [x2, y2] = towns[b];
+      const [ax, ay] = towns[a], [bx, by] = towns[b];
+      const len = Math.hypot(bx - ax, by - ay) || 1, inset = 5 / len;
+      const x1 = ax + (bx - ax) * inset, y1 = ay + (by - ay) * inset, x2 = bx - (bx - ax) * inset, y2 = by - (by - ay) * inset;
       c.strokeStyle = MINE_COLORS.sleeper; c.lineWidth = 2.6; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
       c.strokeStyle = MINE_COLORS.rail; c.lineWidth = 0.8; c.setLineDash([1.2, 1.4]); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]);
     }
@@ -2754,7 +2756,6 @@ function codexRegionCanvas(shape) {
     for (const [x, y] of [[14, 4], [40, 4], [24, 49]]) { c.fillStyle = MINE_COLORS.holeFill; c.beginPath(); c.ellipse(x, y, 2.6, 1.8, 0, 0, Math.PI * 2); c.fill(); }
     c.save(); c.translate(21, 20.5); c.rotate(Math.atan2(26 - 15, 30 - 12));
     c.fillStyle = MINE_COLORS.trolley; c.fillRect(-2.5, -1.6, 5, 3.2); c.restore();
-    drawMineOrePile(c, 34, 13, 2, 1, 0.4); drawMineOrePile(c, 16, 38, 2, 1, 0.4);
     dot(38, 31, 3.2, CODEX_RG.fort);
     diamond(45, 27, 3.5); dot(3, 26, 2.2, CODEX_RG.start);
   } else if (shape === SHAPE_BOMB) {

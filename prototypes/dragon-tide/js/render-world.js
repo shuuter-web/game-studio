@@ -541,8 +541,6 @@ function drawEggBearerMarkers(now) {
     // カメラズームに関係なくスクリーン上で最低 5px の半径を保証する。
     // ワールド座標半径 = max(5 / cam.scale, 5) で計算する。
     const worldR = Math.max(5 / cam.scale, 5);
-    // v3.401.0（案帳 DT-613）: 鉱山の谷の卵持ちの家は「光る鉱石を積んだ家」（屋根の上の黄の鉱石がぼんやり光る）
-    if (worldShape === SHAPE_MINE) { drawMineOrePile(ctx, ox, oy, worldR * 1.2, pulse, Math.max(0.5, 1.2 / cam.scale)); continue; }
 
     // 外側グロー（金色・広め・薄め）
     ctx.globalAlpha = pulse * 0.35;
