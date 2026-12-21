@@ -47,7 +47,7 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 は、決まった時代・地域（番号は `STAGE_SHAPES` の順）と竜種（`--species`。DT-691 から解放していない竜種もそのまま使う）でオートプレイを回し、式の値と画面の絵を取る（`--setup`・`--each` で群れを置き直せる）。
 指紋を比べる `dt-headless.mjs` と違い、新しい地域・敵が動いているか・どう見えるかを見るための道具。
 
-**Dragon Tide の図鑑の竜傑の演出の絵**（DT-697〜）: `DT_DPR=2 node tools/dt-codex-scenes.mjs` は、竜傑ごとに火竜の群れ（8匹）へ1体入れて小さな町のまわりを回し、決まったコマでその竜傑のまわりを撮って `prototypes/dragon-tide/assets/codex/special_<key>.jpg`（240px 角）に書く（図鑑の竜傑の行の「ゲーム中の見え方」の絵）。
+**Dragon Tide の図鑑の竜傑の演出の絵**（DT-697〜）: `DT_DPR=2 node tools/dt-codex-scenes.mjs` は、竜傑ごとにその竜傑を1体だけ（煽る風・癒し手・軍鼓のようにほかの竜に効く竜傑は、効く相手の火竜を3匹だけ連れて。SCENES の `others`）小さな町のまわりを回し、建物の HP の棒・卵の印を消して（DT-772「関係ないものは非表示にして撮って」）、決まったコマでその竜傑のまわりを撮って `prototypes/dragon-tide/assets/codex/special_<key>.jpg`（240px 角）に書く（図鑑の竜傑の行の「ゲーム中の見え方」の絵）。
 `--keys heal,aim` で一部だけ、`--candidates <フォルダ>` で全コマを候補として書き出す（演出が変わって撮り直すとき、候補を見てから道具の中の `SCENES` のコマの番号を選び直す）。竜傑を足したら `SCENES` に1行足す。
 
 **Dragon Tide の PV**（DT-711〜）: `node tools/dt-pv.mjs capture --work <作業> [--clean]` → `music --work <作業>` → `compose --work <作業>` で、

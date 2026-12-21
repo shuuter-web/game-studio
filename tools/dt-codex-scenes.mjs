@@ -3,8 +3,10 @@
 //
 //   DT_DPR=2 node tools/dt-codex-scenes.mjs [--keys heal,aim] [--candidates <フォルダ>] [--file …]
 //
-// 特殊個体ごとに、火竜の群れ（FLOCK 匹）へその特殊個体を1体入れ、小さな町のまわりを輪で回る（指を離した所を使う特殊個体は
-// 町の真ん中まで引いて離す）。決まったコマで、その特殊個体を真ん中にして撮り、
+// 特殊個体ごとに、その特殊個体を1体だけ（ほかの竜に効く特殊個体は、効く相手の火竜を少しだけ連れて）小さな町のまわりを輪で回る
+// （指を離した所を使う特殊個体は町の真ん中まで引いて離す）。決まったコマで、その特殊個体を真ん中にして撮り、
+// DT-772（12/21 Shooter「普通の竜がいっぱい映っていて何を見せたいかよくわからない。関係ないものは非表示にして撮って」）:
+// 関係の無い普通の竜を連れず、撮るコマでは建物の HP の棒・拾い物も描かない。
 // prototypes/dragon-tide/assets/codex/special_<key>.jpg に書く。
 // --candidates を付けると、全コマを <フォルダ>/<key>-NN.png に書く（SCENES のコマの番号を選び直すとき用。図鑑の絵は書かない）。
 // 時計は dt-harness で手で進めるので、同じ版・同じ引数なら同じ絵が撮れる。
@@ -22,7 +24,7 @@ const candidates = arg("candidates", "");
 const OUT_DIR = path.resolve(REPO_ROOT, "prototypes/dragon-tide/assets/codex");
 
 const SEED = "4242";
-const FLOCK = 8;             // 群れの数（多いと特殊個体が群れに埋もれる）
+const OTHERS = 0;            // 特殊個体と一緒に飛ぶ普通の竜の数（DT-772: 既定は0。普通の竜がいると何を見せたいか分からない）
 const STEP_MS = 16;
 const WARMUP_S = 4;          // 群れが町に着くまで撮らない
 const FRAME_EVERY_S = 0.5;   // コマの間隔
@@ -35,27 +37,28 @@ const LOOP_MARGIN_PX = 40, LOOP_REDRAW_S = 6, DART_EVERY_S = 4;
 const TOWN_MIN = 8, TOWN_MAX = 40;   // 撮る町の建物の数（小さめの町。大きな町だと建物で演出が埋もれる）
 
 // 特殊個体ごとの線の引き方（loop＝町を囲む輪 / dart＝町の真ん中まで引いて離す）と、使うコマ（候補の番号。候補を見て選んだ）。
-// flock・zoom を書いた特殊個体は、群れの数・寄りをその値にする（輪の大きな特殊個体は引く・群れに埋もれる特殊個体は群れを減らす）
+// others を書いた特殊個体は、普通の竜をその数だけ連れる（ほかの竜に効く能力＝効く相手が映っていないと何をするのか分からないものだけ）。
+// zoom を書いた特殊個体は、寄りをその値にする
 const SCENES = {
   rainbow: { pattern: "loop", frame: 6 },
-  beacon: { pattern: "loop", frame: 9 },
-  heavy: { pattern: "loop", frame: 0 },
-  deflect: { pattern: "loop", frame: 2 },
-  mecha: { pattern: "loop", frame: 7 },
-  wake: { pattern: "loop", frame: 9 },
-  wedge: { pattern: "loop", frame: 7 },
-  heal: { pattern: "loop", frame: 7 },
-  frost: { pattern: "loop", frame: 9 },
-  drum: { pattern: "loop", frame: 14 },
-  aim: { pattern: "dart", frame: 8 },
+  beacon: { pattern: "loop", frame: 6 },
+  heavy: { pattern: "loop", frame: 7 },
+  deflect: { pattern: "loop", frame: 13 },
+  mecha: { pattern: "loop", frame: 13 },
+  wake: { pattern: "loop", others: 3, frame: 11 },
+  wedge: { pattern: "loop", frame: 6 },
+  heal: { pattern: "loop", others: 3, frame: 4 },
+  frost: { pattern: "loop", frame: 12 },
+  drum: { pattern: "loop", others: 3, frame: 14 },
+  aim: { pattern: "dart", frame: 0 },
   recall: { pattern: "dart", frame: 8 },
-  hush: { pattern: "loop", frame: 12 },
+  hush: { pattern: "loop", frame: 7 },
   skybow: { pattern: "loop", frame: 2 },
-  broadside: { pattern: "loop", frame: 8 },
-  spirit: { pattern: "loop", frame: 1 },
-  barrier: { pattern: "dart", frame: 10 },
-  chain: { pattern: "loop", frame: 2 },
-  laser: { pattern: "loop", frame: 1 },
+  broadside: { pattern: "loop", frame: 9 },
+  spirit: { pattern: "loop", frame: 4 },
+  barrier: { pattern: "dart", frame: 9 },
+  chain: { pattern: "loop", frame: 5 },
+  laser: { pattern: "loop", frame: 12 },
 };
 
 const keys = arg("keys", Object.keys(SCENES).join(",")).split(",");
@@ -65,7 +68,7 @@ for (const key of keys) {
   if (!scene) throw new Error(`SCENES に ${key} が無い`);
   // 描かずに進め（描くと10倍ほど遅い）、撮る直前の RENDER_TAIL 歩だけ描く（描く中で進む見た目の演出を撮る時刻に合わせる）
   const { browser, page, errors } = await openGame({ file, seed: SEED, noRender: true });
-  await page.evaluate(({ key, FLOCK, TOWN_MIN, TOWN_MAX, ZOOM }) => {
+  await page.evaluate(({ key, OTHERS, TOWN_MIN, TOWN_MAX, ZOOM }) => {
     debugUnlockAllContinents();
     window.addXp = () => {}; window.queueLevelUp = () => {};   // レベルアップの画面で止まらないように
     optSet("damageNumbers", false); optSet("dragonDamageNumbers", false);   // 傷の数字で演出が隠れないように
@@ -87,10 +90,13 @@ for (const key of keys) {
     }
     let spread = 0;
     for (const i of best.idx) { const b = settlements[i]; spread = Math.max(spread, Math.hypot(b.wx - best.cx, b.wy - best.cy) + (b.radius || 0)); }
-    for (const i of best.idx) { const b = settlements[i]; b.hp = b.maxHp = 1e9; }   // 撮る間に町が落ちないように（撃ち返しはそのまま。弾を使う特殊個体のため）
+    for (const i of best.idx) { const b = settlements[i]; b.hp = b.maxHp = 1e9; }
+    // DT-772: 竜傑と関係の無いものを描かない。建物の HP の棒（町は落ちないよう HP を大きくしてあるので意味が無い）と、卵持ちの建物の卵の印
+    window.drawSettlementHPBars = () => {};
+    for (const b of settlements) if (b) { b.isEggBearer = false; b._heroEgg = false; }   // 撮る間に町が落ちないように（撃ち返しはそのまま。弾を使う特殊個体のため）
     debugClearEnemies();
-    for (let i = 0; i < N; i++) if (!boidDead[i] && countAliveBoids() > FLOCK) boidDead[i] = 1;
-    if (countAliveBoids() < FLOCK) debugAddDragons(FLOCK - countAliveBoids());
+    for (let i = 0; i < N; i++) if (!boidDead[i] && countAliveBoids() > OTHERS) boidDead[i] = 1;
+    if (countAliveBoids() < OTHERS) debugAddDragons(OTHERS - countAliveBoids());
     debugInvincible = true;
     const kind = Number(Object.keys(SPECIAL_DEFS).find((k) => SPECIAL_DEFS[k].key === key));
     addRunSpecial(kind);
@@ -101,7 +107,7 @@ for (const key of keys) {
     pathClear();
     for (const el of document.body.children) if (el.id !== "stage") el.style.visibility = "hidden";   // 画面の文字・ボタンを消す
     window.__scene = { cx: best.cx, cy: best.cy, spread, t: 0, kind, zoom: ZOOM };
-  }, { key, FLOCK: scene.flock ?? FLOCK, TOWN_MIN, TOWN_MAX, ZOOM: scene.zoom ?? ZOOM });
+  }, { key, OTHERS: scene.others ?? OTHERS, TOWN_MIN, TOWN_MAX, ZOOM: scene.zoom ?? ZOOM });
 
   // seconds だけ進め、最後に特殊個体を真ん中に寄せて描き直し、その画面の位置を返す（カメラは描いた後に戻す）
   const run = (seconds) => page.evaluate(({ seconds, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, RENDER_TAIL }) => {

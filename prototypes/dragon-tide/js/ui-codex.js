@@ -2323,10 +2323,13 @@ function codexSpecialCanvas(kind) {
   return cv;
 }
 
-/** DT-697: ゲームの中で撮った特殊個体の演出の絵（assets/codex/special_<key>.jpg。撮り方は tools/dt-codex-scenes.mjs） */
+/**
+ * DT-697: ゲームの中で撮った特殊個体の演出の絵（assets/codex/special_<key>.jpg。撮り方は tools/dt-codex-scenes.mjs）。
+ * DT-772: 撮り直した絵が公開先のキャッシュで古いまま出ないよう、版を付けて読む
+ */
 function codexSpecialSceneHtml(kind) {
   const key = SPECIAL_DEFS[kind].key;
-  return `<div class="cx-sp-scene"><img src="assets/codex/special_${key}.jpg" alt="" loading="lazy"><div class="cx-sp-scene-cap">ゲーム中の見え方</div></div>`;
+  return `<div class="cx-sp-scene"><img src="assets/codex/special_${key}.jpg?v=${GAME_VERSION}" alt="" loading="lazy"><div class="cx-sp-scene-cap">ゲーム中の見え方</div></div>`;
 }
 
 // -----------------------------------------------------------------
