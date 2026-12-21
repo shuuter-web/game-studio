@@ -122,9 +122,6 @@ const DICE_ATTACK_TIME  = 20;
 const diceRolls = [];   // {x, y, townIndex, t, face（DICE_FACES の添字）, shown}
 let diceLastFaceId = null;   // 前に出た面の id（おまけは続けて出ない）
 let diceAttackTimer = 0;
-// v3.119.0（DT-172 手直し）: 幸運の賽（6が出やすい）と大きな賽（卵・勢いが増える）は賽振りの進化（sp_dice_*）。途中セーブの互換のため数えたまま
-function diceLuck() { return upCount("sp_dice_luck"); }
-function diceBig()  { return upCount("sp_dice_big"); }
 /** 陥落した町の上でサイコロを振る（settlementFall の陥落から）。目はここで決め、出るのは転がり終わってから。
  *  案帳 DT-737（Shooter「博打の賽は常に有効に」）: もとはアーティファクト「博打の賽」（f_dice）を持っているときだけ。いまはいつも振る */
 function rollFallDice(townIndex) {
@@ -190,10 +187,9 @@ function diceHasteMult()  { return diceHasteTimer > 0 ? DICE_HASTE_MULT : 1; }
 function diceGuardMult()  { return diceGuardTimer > 0 ? DICE_GUARD_MULT : 1; }
 function diceMagnetMult() { return diceMagnetTimer > 0 ? DICE_MAGNET_MULT : 1; }
 const diceBolts = [];   // 落雷の見た目 {x, y, t}
-/** 面の出やすさ。おまけ（外れに近い面）は続けて出ない。宝の山は幸運の賽で出やすくなる */
+/** 面の出やすさ。おまけ（外れに近い面）は続けて出ない */
 function diceFaceWeight(f) {
   if (f.id === "bonus" && diceLastFaceId === "bonus") return 0;
-  if (f.id === "jackpot") return f.weight + DICE_LUCK_PER_UP * diceLuck();
   return f.weight;
 }
 function updateDiceRolls(dt) {
@@ -226,12 +222,12 @@ function applyDiceEffect(id, d) {
   let v = 0;
   switch (id) {
     case "bonus": v = DICE_CRYSTALS_1; awardCrystals(v); break;   // おまけ（次はおまけが出ない）
-    case "eggs": v = DICE_EGGS_2 + DICE_BIG_EGGS * diceBig(); diceDropEggs(d, v); break;
+    case "eggs": v = DICE_EGGS_2; diceDropEggs(d, v); break;
     case "breather": diceRestoreFlock(); break;
     case "collapse": diceCollapseTown(d.townIndex); break;
-    case "momentum": v = diceAttackTimer = DICE_ATTACK_TIME + DICE_BIG_TIME * diceBig(); break;
+    case "momentum": v = diceAttackTimer = DICE_ATTACK_TIME; break;
     case "jackpot":
-      v = DICE_EGGS_6 + 2 * DICE_BIG_EGGS * diceBig();
+      v = DICE_EGGS_6;
       diceDropEggs(d, v);
       awardCrystals(DICE_CRYSTALS_6);
       triggerFlash("rgba(255,210,80,0.35)", 0.3);
@@ -359,7 +355,6 @@ const CODEX_SPECIAL_POWERS = {
   [SPECIAL_BROADSIDE]: () => [{ label: "右舷のブレス", shot: BROADSIDE_DAMAGE }],
   [SPECIAL_SPIRIT]:  () => [{ label: "霊炎（育つ前・1つの相手に）", shot: SPIRIT_DAMAGE }],   // 案帳 DT-673
   [SPECIAL_BARRIER]: () => [{ label: "体当たり", direct: COLLISION_DAMAGE }],
-  [SPECIAL_DICE]:    () => [{ label: "体当たり", direct: COLLISION_DAMAGE }],
 };
 
 // v3.49.0: 暗幕は無い（カードの外は後ろの画面へ通して線を描ける）。カードの上の入力はカード側で止める

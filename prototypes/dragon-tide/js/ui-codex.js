@@ -538,7 +538,7 @@ function codexSpecialFireRates(kind) {
     case SPECIAL_SPIRIT:  return [every(SPIRIT_BURN_INTERVAL, SPIRIT_DAMAGE, "霊炎（育つ前・円の中の相手それぞれに）"),
                                   every(SPIRIT_BURN_INTERVAL, SPIRIT_DAMAGE * (1 + SPIRIT_GROW_DMG), `霊炎（ダウン中の竜が${SPIRIT_FULL_DOWNED}体で育ちきったとき）`)];   // 案帳 DT-673
     case SPECIAL_BUNDLE:  return [once(COLLISION_DAMAGE * BUNDLE_RAM_MULT, "体当たり（束ねた群れの1体）")];
-    case SPECIAL_HUSH: case SPECIAL_SHELL: case SPECIAL_SCATTER: case SPECIAL_BARRIER: case SPECIAL_DICE:
+    case SPECIAL_HUSH: case SPECIAL_SHELL: case SPECIAL_SCATTER: case SPECIAL_BARRIER:
       return [once(COLLISION_DAMAGE, "体当たり")];
   }
   return [];
@@ -2122,7 +2122,6 @@ const CODEX_SPECIAL_TAG = {
   [SPECIAL_HUSH]:    "★口封じ／群れの前を飛び、触れた建物と敵を黙らせる。撃ってくる相手をなでてから本命を壊す",
   [SPECIAL_SHELL]:   "★籠る殻／指を離すと群れごと殻にこもる。攻めと守りの切り替え",
   [SPECIAL_BUNDLE]:  "★束ね陣／群れを小さな塊に束ねる。1棟を突き崩す・細い道を抜ける",
-  [SPECIAL_DICE]:    "★賽振り／町が陥落するたびにサイコロ。陥落ごとに何が出るかの山ができる",
   [SPECIAL_BARRIER]: "★結界線／描いた線が壁になる。追ってくる敵・撃ってくる町との間に線を引いて守る",
   [SPECIAL_SKYBOW]:  "★虹弓／画面の中の砲台を虹の矢で先に射抜く。町に入る前に砲台を減らす",
   [SPECIAL_BROADSIDE]: "★右舷砲／自分の右側にだけ砲弾を撃つ。町を右手に見ながら横をすれ違う",
@@ -2174,11 +2173,6 @@ const CODEX_SPECIAL_DESC = {
     "<b>群れの広がりが半分になり、竜どうしがぎゅっと寄る</b>（線をなぞる隊列も、止まったときの輪も小さくなる）。" +
     "まとまっている分<b>群れ全員の体当たりが強くなり</b>、遠くから飛んでくる弾の傷も減る。そのかわり範囲の攻撃にはまとめて巻き込まれやすく、広い範囲を一度に焼けない。" +
     "細い通り道や、狙った1棟を突き崩すのに向く。広げ陣と反対の向き（両方いると打ち消し合う）。",
-  [SPECIAL_DICE]:
-    "<b>町が陥落するたびに、町の上で大きなサイコロを振る</b>（転がって目が出る）。出た目で次のことが起きる：" +
-    "1＝おまけ（" + GEM_ICON + "が少し。次は1が出ない）／2＝卵2個／3＝ひと息（群れの傷が全部治り、倒れている竜もすぐ起き上がる）／" +
-    "4＝一斉崩し（陥落した町に焼け残った建物が一斉に崩れる）／5＝勢い（20秒の間、群れの攻撃が1.5倍）／6＝宝の山（卵6個と" + GEM_ICON + "）。" +
-    "何匹連れていてもサイコロは1つ。自分の攻撃はふつうの体当たりだけで弱い。",
   [SPECIAL_BARRIER]:
     "<b>指を離した瞬間、いま描いた線が" + BARRIER_LIFE + "秒のあいだ水色に光る壁になる</b>。動く敵は壁を越えられず、敵がまっすぐ撃ってくる弾も壁で弾ける（山なりに落ちてくる砲弾は越えてくる）。" +
     "竜は壁を通り抜けられる。張った壁が消えたらすぐ次を張れる（竜のまわりの輪が一周したら張れる）。短いタップでは張らない。" +
@@ -2230,8 +2224,6 @@ const CODEX_SPECIAL_STAT = {
     `触れた建物・動く敵を ${HUSH_TIME}秒 撃てなくする ／ 体の縁から ${HUSH_REACH}px まで ／ HP ×${SPECIAL_DEFS[SPECIAL_HUSH].hpMult}`,
   [SPECIAL_BUNDLE]: () =>
     `群れの広がり ×${BUNDLE_SPREAD} ／ 群れの体当たり ×${BUNDLE_RAM_MULT} ／ 弾から受ける傷 ×${BUNDLE_SHOT_TAKEN_MULT} ／ HP ×${SPECIAL_DEFS[SPECIAL_BUNDLE].hpMult}`,
-  [SPECIAL_DICE]: () =>
-    `陥落ごとに1回 ／ 2＝卵${DICE_EGGS_2} ／ 5＝攻撃 ×${DICE_ATTACK_MULT}・${DICE_ATTACK_TIME}秒 ／ 6＝卵${DICE_EGGS_6}・${GEM_ICON}${DICE_CRYSTALS_6} ／ 攻撃は体当たりだけ ／ HP ×${SPECIAL_DEFS[SPECIAL_DICE].hpMult}`,
   [SPECIAL_BARRIER]: () =>
     `壁が残る ${BARRIER_LIFE}秒 ／ 張り直し 壁が消えたらすぐ ／ ${BARRIER_MIN_STROKE}px より短い線では張らない ／ 攻撃なし ／ HP ×${SPECIAL_DEFS[SPECIAL_BARRIER].hpMult}`,
   [SPECIAL_SPIRIT]: () =>   // 案帳 DT-673

@@ -55,7 +55,7 @@ const CARD_DEFS = [
   { id: "sp_hush",          icon: "\u{1F92B}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_HUSH, weight: 6 },    // v3.92.0（DT-163）
   // v3.140.0（案帳 DT-578・Shooter「籠る殻、束ね陣、広げ陣は特殊個体をやめてアーティファクトに」）: この3体は加わらない。
   // 効果はアーティファクト（f_shell・f_bundle・f_scatter）へ。SPECIAL_DEFS と進化の定義は途中セーブの互換のため残す
-  // v3.119.0（DT-172 手直し・Shooter「この効果は特殊個体ではなくレア強化カードの効果に」）: 賽振りは加わらない。サイコロはレアの強化カード「博打の賽」（f_dice）へ。定義は途中セーブの互換のため残す
+  // v3.119.0（DT-172 手直し）: 竜傑「賽振り」のサイコロは陥落のダイス（f_dice）へ移した。賽振りの定義は案帳 DT-763 で消した
   { id: "sp_barrier",       icon: "\u{1F6A7}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_BARRIER, weight: 6 },   // v3.96.0（DT-211）
   { id: "sp_skybow",        icon: "\u{1F3F9}", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_SKYBOW, weight: 6 },   // v3.95.0（DT-184）
   { id: "sp_broadside",     icon: "\u26F5", rarity: "star", max: SPECIAL_JOIN_MAX_PICKS, specialJoin: SPECIAL_BROADSIDE, weight: 6 },   // v3.142.0（DT-351）
@@ -141,7 +141,7 @@ const PERK_CARD_DEFS = [
 // pips＝面に並べる印の数（案帳 DT-737 手直し・Shooter「卵2個なら卵2個など効果とサイコロっぽさを両立できるやつはアイコンの数を調整」）。
 // 効き目に個数のある面は、その個数をサイコロの目の並び（1〜6）で載せる。省くと1つ
 const DICE_CRYSTALS_1   = 2;      // v3.117.0（DT-172 手直し・Shooter「ハズレはイラっとするので、実質ハズレにちかい弱い効果を」）: おまけの面は ジェムが少し
-const DICE_EGGS_2       = 2;      // 卵の面の卵の数（大きな賽で増える前）
+const DICE_EGGS_2       = 2;      // 卵の面の卵の数
 const DICE_FACES = [
   { id: "bonus",    icon: "gem",            color: "#9aa0aa", weight: 1, pips: DICE_CRYSTALS_1 },   // おまけ：ジェムが少し（次は出ない）
   { id: "eggs",     icon: "\u{1F95A}",        color: "#ffe08a", weight: 1, pips: DICE_EGGS_2 },       // 卵

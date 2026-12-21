@@ -1,6 +1,6 @@
 # Dragon Tide 名前の表（竜種・特殊個体・敵・強化カード・王なる卵の力・地域）
 
-ゲームの版 v3.410.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
+ゲームの版 v3.413.0 から `node tools/dt-names.mjs` で作った写し（案帳 DT-635）。名前の正本はコード（STRINGS・SPECIES_DEFS・CODEX_*）。名前を変えたら作り直す。
 「図鑑」は図鑑の各ページを組み立てて、その文字の中に画面の名前があるかで見ている。× は図鑑に載っていないもの。
 
 ## 竜種（29）
@@ -37,7 +37,7 @@
 | bone | 屍竜 | Bone Dragon | ○ | ○ | ○ |
 | wagyu | 黒毛和牛 | Kuroge Wagyu | ○ | ○ | ○ |
 
-## 特殊個体（23）
+## 特殊個体（22）
 
 | 内部の名前 | 画面の名前 | 説明 | 図鑑 |
 |---|---|---|---|
@@ -61,7 +61,6 @@
 | scatter | 広げ陣 | **×** | **×** |
 | skybow | 虹弓 | **×** | ○ |
 | barrier | 結界線 | **×** | ○ |
-| dice | 賽振り | **×** | **×** |
 | broadside | 右舷砲 | **×** | ○ |
 | spirit | 弔い火 | **×** | ○ |
 
@@ -293,18 +292,17 @@
 | 盾兵 | 鏡の盾兵 | 敵 | v3.225.0（デバッグの名札） | なし | なし | enemy-rush.js:54 |
 | 甲鉄艦 | 陸上甲鉄艦 | 敵 | v3.225.0（デバッグの名札） | なし | なし | なし |
 | 直撃の牙 | 鋭い爪牙 | 強化カード | v3.343.0（案帳 DT-717） | なし | なし | なし |
-| アーティファクト | 王なる卵（札は「王なる卵の力」） | 強化カードの総称 | v3.383.0（案帳 DT-755） | なし | なし | audio.js:718 audio.js:730 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:333 cards.js:334 cards.js:417 cards.js:418 cards.js:422 cards.js:427 cards.js:431 cards.js:431 cards.js:432 cards.js:432 cards.js:438 cards.js:446 cards.js:450 cards.js:508 cards.js:508 cards.js:527 cards.js:542 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:79 defs-cards.js:102 defs-cards.js:102 defs-cards.js:104 defs-cards.js:104 defs-cards.js:123 defs-cards.js:127 defs-cards.js:129 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:435 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1301 evolution.js:715 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:52 progression.js:197 progression.js:200 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:268 run-cycle.js:269 run-cycle.js:278 run-cycle.js:286 run-cycle.js:516 run-cycle.js:600 run-cycle.js:601 run-cycle.js:625 run-cycle.js:631 run-cycle.js:674 run-cycle.js:711 run-cycle.js:757 strings.js:663 strings.js:1270 strings.js:1271 strings.js:1271 strings.js:1290 strings.js:1304 strings.js:1305 strings.js:1337 ui-cards.js:96 ui-cards.js:99 ui-cards.js:203 ui-codex.js:1389 ui-codex.js:2338 ui-codex.js:2338 ui-run-screens.js:42 valhalla.js:37 |
-| 竜の進化 | 竜の覚醒（覚醒1・覚醒2。竜傑の進化は「進化」のまま） | 用語 | v3.412.0（案帳 DT-723） | なし | なし | cards.js:600 defs-cards.js:69 defs-stages.js:788 evolution.js:518 evolution.js:714 evolution.js:714 evolution.js:715 evolution.js:972 evolution.js:1013 evolution.js:1096 fx-evo-show.js:4 fx-evo-show.js:10 fx-evo-show.js:15 fx-evo-show.js:16 fx-evo-show.js:52 fx-evo-show.js:58 fx-evo-show.js:116 fx-evo-show.js:124 game-loop.js:45 game-loop.js:59 meta-save.js:13 progression.js:166 progression.js:167 progression.js:168 progression.js:194 progression.js:195 progression.js:196 progression.js:198 progression.js:200 progression.js:258 progression.js:263 progression.js:265 progression.js:274 progression.js:545 progression.js:581 render-evo-show.js:4 render-sprites.js:885 run-cycle.js:130 run-cycle.js:138 run-cycle.js:835 strings.js:97 strings.js:100 strings.js:653 strings.js:1337 ui-cards.js:34 ui-cards.js:96 ui-cards.js:209 ui-codex.js:2340 ui-shop.js:28 ui-shop.js:153 ui-shop.js:197 |
+| アーティファクト | 王なる卵（札は「王なる卵の力」） | 強化カードの総称 | v3.383.0（案帳 DT-755） | なし | なし | audio.js:718 audio.js:730 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:126 cards.js:329 cards.js:330 cards.js:412 cards.js:413 cards.js:417 cards.js:422 cards.js:426 cards.js:426 cards.js:427 cards.js:427 cards.js:433 cards.js:441 cards.js:445 cards.js:503 cards.js:503 cards.js:522 cards.js:537 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:79 defs-cards.js:102 defs-cards.js:102 defs-cards.js:104 defs-cards.js:104 defs-cards.js:123 defs-cards.js:127 defs-cards.js:129 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:435 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1301 evolution.js:710 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:52 progression.js:197 progression.js:200 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:268 run-cycle.js:269 run-cycle.js:278 run-cycle.js:286 run-cycle.js:516 run-cycle.js:600 run-cycle.js:601 run-cycle.js:625 run-cycle.js:631 run-cycle.js:674 run-cycle.js:711 run-cycle.js:757 strings.js:663 strings.js:1269 strings.js:1270 strings.js:1270 strings.js:1289 strings.js:1303 strings.js:1304 strings.js:1336 ui-cards.js:96 ui-cards.js:99 ui-cards.js:203 ui-codex.js:1389 ui-codex.js:2333 ui-codex.js:2333 ui-run-screens.js:42 valhalla.js:37 |
+| 竜の進化 | 竜の覚醒（覚醒1・覚醒2。竜傑の進化は「進化」のまま） | 用語 | v3.412.0（案帳 DT-723） | なし | なし | evolution.js:709 evolution.js:709 progression.js:166 progression.js:167 progression.js:258 strings.js:100 |
 
 ## そろっていない所
 
 - 特殊個体：籠る殻（shell）が図鑑に無い
 - 特殊個体：束ね陣（bundle）が図鑑に無い
 - 特殊個体：広げ陣（scatter）が図鑑に無い
-- 特殊個体：賽振り（dice）が図鑑に無い
 - 敵：（名前なし）（railgun_tail）に画面の名前が無い
 - 敵：（名前なし）（hero）に画面の名前が無い
 - 強化カード・王なる卵の力（図鑑の強化カード）：陥落のダイス（f_dice）が図鑑に無い
 - コメントに古い呼び名「盾兵」（今は「鏡の盾兵」）：enemy-rush.js:54
-- コメントに古い呼び名「アーティファクト」（今は「王なる卵（札は「王なる卵の力」）」）：audio.js:718 audio.js:730 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:129 cards.js:333 cards.js:334 cards.js:417 cards.js:418 cards.js:422 cards.js:427 cards.js:431 cards.js:431 cards.js:432 cards.js:432 cards.js:438 cards.js:446 cards.js:450 cards.js:508 cards.js:508 cards.js:527 cards.js:542 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:79 defs-cards.js:102 defs-cards.js:102 defs-cards.js:104 defs-cards.js:104 defs-cards.js:123 defs-cards.js:127 defs-cards.js:129 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:435 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1301 evolution.js:715 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:52 progression.js:197 progression.js:200 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:268 run-cycle.js:269 run-cycle.js:278 run-cycle.js:286 run-cycle.js:516 run-cycle.js:600 run-cycle.js:601 run-cycle.js:625 run-cycle.js:631 run-cycle.js:674 run-cycle.js:711 run-cycle.js:757 strings.js:663 strings.js:1270 strings.js:1271 strings.js:1271 strings.js:1290 strings.js:1304 strings.js:1305 strings.js:1337 ui-cards.js:96 ui-cards.js:99 ui-cards.js:203 ui-codex.js:1389 ui-codex.js:2338 ui-codex.js:2338 ui-run-screens.js:42 valhalla.js:37
-- コメントに古い呼び名「竜の進化」（今は「竜の覚醒（覚醒1・覚醒2。竜傑の進化は「進化」のまま）」）：cards.js:600 defs-cards.js:69 defs-stages.js:788 evolution.js:518 evolution.js:714 evolution.js:714 evolution.js:715 evolution.js:972 evolution.js:1013 evolution.js:1096 fx-evo-show.js:4 fx-evo-show.js:10 fx-evo-show.js:15 fx-evo-show.js:16 fx-evo-show.js:52 fx-evo-show.js:58 fx-evo-show.js:116 fx-evo-show.js:124 game-loop.js:45 game-loop.js:59 meta-save.js:13 progression.js:166 progression.js:167 progression.js:168 progression.js:194 progression.js:195 progression.js:196 progression.js:198 progression.js:200 progression.js:258 progression.js:263 progression.js:265 progression.js:274 progression.js:545 progression.js:581 render-evo-show.js:4 render-sprites.js:885 run-cycle.js:130 run-cycle.js:138 run-cycle.js:835 strings.js:97 strings.js:100 strings.js:653 strings.js:1337 ui-cards.js:34 ui-cards.js:96 ui-cards.js:209 ui-codex.js:2340 ui-shop.js:28 ui-shop.js:153 ui-shop.js:197
+- コメントに古い呼び名「アーティファクト」（今は「王なる卵（札は「王なる卵の力」）」）：audio.js:718 audio.js:730 autoplay.js:405 canvas-camera.js:82 cards.js:4 cards.js:19 cards.js:60 cards.js:60 cards.js:126 cards.js:329 cards.js:330 cards.js:412 cards.js:413 cards.js:417 cards.js:422 cards.js:426 cards.js:426 cards.js:427 cards.js:427 cards.js:433 cards.js:441 cards.js:445 cards.js:503 cards.js:503 cards.js:522 cards.js:537 combat.js:379 crash-log.js:202 defs-cards.js:56 defs-cards.js:57 defs-cards.js:79 defs-cards.js:102 defs-cards.js:102 defs-cards.js:104 defs-cards.js:104 defs-cards.js:123 defs-cards.js:127 defs-cards.js:129 defs-stages.js:799 defs-stages.js:800 dragon-flock.js:435 dragon-specials.js:645 dragon-specials.js:741 dragon-specials.js:741 dragon-specials.js:1301 evolution.js:710 game-loop.js:43 game-loop.js:45 meta-save.js:13 meta-unlocks.js:52 progression.js:197 progression.js:200 render-specials.js:289 run-cycle.js:57 run-cycle.js:57 run-cycle.js:58 run-cycle.js:60 run-cycle.js:268 run-cycle.js:269 run-cycle.js:278 run-cycle.js:286 run-cycle.js:516 run-cycle.js:600 run-cycle.js:601 run-cycle.js:625 run-cycle.js:631 run-cycle.js:674 run-cycle.js:711 run-cycle.js:757 strings.js:663 strings.js:1269 strings.js:1270 strings.js:1270 strings.js:1289 strings.js:1303 strings.js:1304 strings.js:1336 ui-cards.js:96 ui-cards.js:99 ui-cards.js:203 ui-codex.js:1389 ui-codex.js:2333 ui-codex.js:2333 ui-run-screens.js:42 valhalla.js:37
+- コメントに古い呼び名「竜の進化」（今は「竜の覚醒（覚醒1・覚醒2。竜傑の進化は「進化」のまま）」）：evolution.js:709 evolution.js:709 progression.js:166 progression.js:167 progression.js:258 strings.js:100

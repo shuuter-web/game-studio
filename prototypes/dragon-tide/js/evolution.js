@@ -139,8 +139,6 @@ const EVO_SPECIAL_EFFECT_TEXT = {
   sp_shell_mend:    (n) => `殻の中で毎秒 最大HPの${(SHELL_MEND_PER_UP * 100 * n).toFixed(1)}%回復`,
   sp_bundle_ram:    (n) => `束ねた群れの体当たり +${Math.round(BUNDLE_RAM_PER_UP * 100 * n)}%（基本 +${Math.round((BUNDLE_RAM_MULT - 1) * 100)}%）`,
   sp_bundle_guard:  (n) => `弾から受ける傷 さらに -${Math.round(BUNDLE_SHOT_GUARD_PER_UP * 100 * n)}%（基本 -${Math.round((1 - BUNDLE_SHOT_TAKEN_MULT) * 100)}%）`,
-  sp_dice_luck:     (n) => `宝の山の目が出やすい（重み ${1 + DICE_LUCK_PER_UP * n}／ほかの目は1）`,
-  sp_dice_big:      (n) => `目の効き目が大きい（卵 +${DICE_BIG_EGGS * n}個・勢い +${DICE_BIG_TIME * n}秒）`,
   sp_barrier_life:  (n) => `結界が残る時間 +${BARRIER_LIFE_PER_UP * n}秒（基本 ${BARRIER_LIFE}秒）`,
   sp_barrier_rate:  (n) => `張り直しの待ち -${Math.round((1 - Math.pow(BARRIER_RATE_PER_UP, n)) * 100)}%（基本は壁が消えたらすぐ）`,
   sp_skybow_dmg:    (n) => `虹の矢の威力 +${Math.round(SKYBOW_DMG_PER_UP * 100 * n)}%（基本 ${SKYBOW_DAMAGE}）`,
@@ -469,9 +467,6 @@ const SPECIAL_EVO_SPEC = {
   bundle:  { L: [["固い塊", { sp_bundle_ram: 1 }], ["鱗の壁", { sp_bundle_guard: 1 }], ["固い塊・二", { sp_bundle_ram: 1 }], ["鱗の壁・二", { sp_bundle_guard: 1 }]],
              A: { name: "破城の塊", tint: "#b06820", eff: { sp_bundle_ram: 2 } },
              B: { name: "鉄の亀甲", tint: "#f0c878", eff: { sp_bundle_guard: 2 } } },
-  dice:    { L: [["幸運の賽", { sp_dice_luck: 1 }], ["大きな賽", { sp_dice_big: 1 }], ["幸運の賽・二", { sp_dice_luck: 1 }], ["大きな賽・二", { sp_dice_big: 1 }]],
-             A: { name: "黄金の賽", tint: "#fff0a0", eff: { sp_dice_luck: 2 } },
-             B: { name: "重い賽", tint: "#b08020", eff: { sp_dice_big: 2 } } },   // v3.113.0（DT-172）
   barrier: { L: [["長い結界", { sp_barrier_life: 1 }], ["速い結界", { sp_barrier_rate: 1 }], ["長い結界・二", { sp_barrier_life: 1 }], ["速い結界・二", { sp_barrier_rate: 1 }]],
              A: { name: "千年の結界", tint: "#d8f8ff", eff: { sp_barrier_life: 2 } },
              B: { name: "早張りの結界", tint: "#40b0e0", eff: { sp_barrier_rate: 2 } } },   // v3.96.0（DT-211）

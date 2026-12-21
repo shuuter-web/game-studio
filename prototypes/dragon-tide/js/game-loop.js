@@ -82,7 +82,7 @@ function tick() {
     barrierMarkMovers();          // v3.96.0（DT-211）: 結界の壁を横切ったか見るため、動く前の位置を控える
     updateMovers(wdt * tierRush.haste); // v0.6-p4: 移動敵の巡回・攻撃（v3.16.0: 猛進で速まる）
     attackerNow = null;   // v3.106.0: 最後に動いた敵が後の処理の撃ち手に残らないように（口封じの判定が取り違えないため）
-    updateDiceRolls(wdt);         // v3.113.0（案帳 DT-172）: 賽振りのサイコロ（目が出たら効き目を出す）
+    updateDiceRolls(wdt);         // v3.113.0（案帳 DT-172）: 陥落のダイス（目が出たら効き目を出す）
     updateBlastFuses(wdt);        // v3.112.0（案帳 DT-168）: 倒された爆ぜ岩の導火（ラッシュが終わっても爆ぜきる）
     barrierStopMovers();          // v3.96.0: 壁を横切った敵を手前へ戻す
     updateBarrierWalls(wdt);      // v3.96.0: 結界の壁の寿命（殻・地中で特殊個体が休んでいても壁は消えていく）

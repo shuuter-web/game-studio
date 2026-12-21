@@ -360,7 +360,7 @@ function stageAttackMult() {
   if (upCount("f_egg_power") > 0) m *= 1 + Math.min(EGG_POWER_MAX, EGG_POWER_PER_EGG * totalEggCount);   // v3.49.0
   if (fallRoarTimer > 0) m *= 1 + FALL_ROAR_ATTACK * upCount("f_fall_roar");                            // v3.49.0
   if (heatSec > 0) m *= 1 + heatAttackAdd();                                                           // v3.213.0（DT-202）: いきり立つ血
-  if (diceAttackTimer > 0) m *= DICE_ATTACK_MULT;                                                      // v3.113.0（DT-172）: 賽振りの5の目
+  if (diceAttackTimer > 0) m *= DICE_ATTACK_MULT;                                                      // v3.113.0（DT-172）: 陥落のダイスの勢いの目
   if (flockOverflow > 0) m *= overflowAttackMult();                                                    // v3.67.0: 上限超えの竜（DT-594: 攻撃の分）
   return m;
 }

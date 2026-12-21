@@ -2275,7 +2275,6 @@ const DRAGON_PARTS_ALIAS = {
   // 案帳 DT-659: 双子竜は専用の絵（DRAGON_PART_SPRITES の twin）ができたので外した（v3.31.0〜 燕竜の絵を金に色寄せしていた）
   shell: "heavy",   // v3.92.0: 専用の絵ができるまで既存の絵を灰に
   bundle: "heavy", scatter: "swallow",   // v3.94.0
-  dice: "gargoyle_classic",  // v3.113.0: 専用の絵ができるまで石像の絵を金に
   wisp: "ice_classic",   // v3.36.0（ゲーム中は竜の絵を描かず灯で描く。図鑑などの見本用）
   // v3.261.0（DT-661・662・664）: 鉄鎖竜・鯨竜・光線竜は専用の絵ができたので外した
   // DT-663: 砲撃竜は専用の絵（真鍮の鎧の胴＋回る砲塔）ができたので外した

@@ -602,7 +602,7 @@ function resumeRun() {
   const legacyArtifactCards = new Set();
   if (Array.isArray(save.runSpecials)) for (const k of save.runSpecials) {
     if (LEGACY_SPECIAL_ARTIFACT[k | 0]) legacyArtifactCards.add(LEGACY_SPECIAL_ARTIFACT[k | 0]);
-    else if (SPECIAL_DEFS[k | 0]) runSpecials.push(k | 0);   // v3.228.0（DT-635）: 消した特殊個体（結び竜＝13）は読み捨てる
+    else if (SPECIAL_DEFS[k | 0]) runSpecials.push(k | 0);   // v3.228.0（DT-635）: 消した特殊個体（結び竜＝13・DT-763 の賽振り＝22 など）は読み捨てる
   }
   regionChoices = Array.isArray(save.regionChoices) ? save.regionChoices.map(clampShape) : [];
   // v3.185.0（DT-610）: 世界図を作り直す

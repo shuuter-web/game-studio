@@ -42,7 +42,6 @@ const SPECIAL_SHELL   = 17;   // v3.92.0 籠り竜→籠る殻：指を離して
 const SPECIAL_BUNDLE  = 18;   // v3.94.0 束ね竜→束ね陣：群れの広がりを半分にする（案帳 DT-203）
 const SPECIAL_BARRIER = 21;   // v3.96.0 結界線竜→結界線：指を離すと、描いた線が5秒の光る壁になる（案帳 DT-211）
 const SPECIAL_SKYBOW  = 20;   // v3.95.0 遠矢竜→虹弓：5秒ごとに、遠くの撃つ建物を1つ虹の矢で射抜く（案帳 DT-184。極光の単体・遠距離版）
-const SPECIAL_DICE    = 22;   // v3.113.0 博打竜→賽振り：町が陥落するたびに大きなサイコロを振り、出た目で6通りのことが起きる（案帳 DT-172）
 const SPECIAL_SCATTER = 19;   // v3.94.0 散らし竜→広げ陣：群れの広がりを1.4倍にする（案帳 DT-204。v3.295.0 DT-687 で 1.8 から）
 const SPECIAL_BROADSIDE = 23;   // v3.142.0 舷側竜→片舷砲（v3.147.1 右舷砲）：自分の右側にだけ、強いブレスを撃つ（案帳 DT-351）
 // 案帳 DT-673（Shooter「ダウン中の竜が多いほどサイズが大きくなり強くなる特殊個体に。大きくなるのは霊体部分＝残像」）:
@@ -50,6 +49,8 @@ const SPECIAL_BROADSIDE = 23;   // v3.142.0 舷側竜→片舷砲（v3.147.1 右
 const SPECIAL_SPIRIT  = 24;
 // 案帳 DT-733（12/9 Shooter「地走りはやはり没。ほかの竜種やアソビとのシナジーが少ないため」）: 25 は地走り
 // （DT-716 で土竜の「描いた線に沿う地割れ」を移した特殊個体）だったが没にして消した。古いセーブの 25 は run-cycle.js で読み捨てる
+// 案帳 DT-763（12/22 Shooter「賽振りを消して下さい」）: 22 は竜傑「賽振り」（v3.113.0 DT-172。v3.119.0 からはサイコロを陥落のダイスへ移して加わらなくなっていた）だったので、
+// 定義・進化・図鑑の文ごと消した。古いセーブの 22 も 25 と同じく読み捨てる
 
 // v2.15.0: 名前を「竜」を付けない二つ名にした（Shooter指示）。
 // v2.15.1: 効果・見た目に合うかっこよさで付け直した。v3.280.0（案帳 DT-635）で js/ のコメントは今の名前にそろえたが、
@@ -79,7 +80,7 @@ const SPECIAL_DEFS = {
   [SPECIAL_WAKE]:    { key: "wake",    name: "煽る風", color: "#9b7bff", hpMult: 1.6 },
   [SPECIAL_WEDGE]:   { key: "wedge",   name: "穿つ楔", color: "#5fbfa0", hpMult: 2.2 },
   // v3.8.0: 専用スプライトは後で作る。それまでは既存の絵（DRAGON_PARTS_ALIAS）を色替えして出す
-  // 案帳 DT-679: 癒し手〜右舷砲・天穿の11体は専用の絵ができたので spriteTint（色替え）を外した。残る spriteTint は籠る殻・束ね陣・賽振り・広げ陣の仮の絵
+  // 案帳 DT-679: 癒し手〜右舷砲・天穿の11体は専用の絵ができたので spriteTint（色替え）を外した。残る spriteTint は籠る殻・束ね陣・広げ陣の仮の絵
   [SPECIAL_HEAL]:    { key: "heal",    name: "癒し手", color: "#8ff0a8", hpMult: 1.8 },
   [SPECIAL_FROST]:   { key: "frost",   name: "凍て霧", color: "#c8ecff", hpMult: 2.0 },
   // v3.10.0: 合成個体（加入カードは無い。FUSION_RECIPES でだけ生まれる）
@@ -92,7 +93,6 @@ const SPECIAL_DEFS = {
   [SPECIAL_SHELL]:   { key: "shell",   name: "籠る殻", color: "#c8c0a8", hpMult: 2.6, spriteTint: "#b0a888" },   // v3.92.0 籠り竜 → 籠る殻（DT-164。還る槍・穿つ楔と同じ 3+2 の形）
   [SPECIAL_BUNDLE]:  { key: "bundle",  name: "束ね陣", color: "#e0a040", hpMult: 2.2, spriteTint: "#c88830" },   // v3.94.0 束ね竜 → 束ね陣（DT-203。群れを束ねる陣形）
   [SPECIAL_BARRIER]: { key: "barrier", name: "結界線", color: "#7ae8ff", hpMult: 2.0 },   // v3.96.0 結界線竜 → 結界線（DT-211。描いた線を結界にする）
-  [SPECIAL_DICE]:    { key: "dice",    name: "賽振り", color: "#f0c850", hpMult: 1.8, spriteTint: "#d8a838" },   // v3.113.0 博打竜 → 賽振り（DT-172。陥落ごとに運試し）
   [SPECIAL_SKYBOW]:  { key: "skybow",  name: "虹弓",   color: "#d8a8ff", hpMult: 2.0 },   // v3.95.0 遠矢竜 → 虹弓（DT-184。極光の虹を一本の矢にして遠くへ）
   [SPECIAL_SCATTER]: { key: "scatter", name: "広げ陣", color: "#a8d870", hpMult: 1.8, spriteTint: "#90c058" },   // v3.94.0 散らし竜 → 広げ陣（DT-204。束ね陣と対）
   [SPECIAL_BROADSIDE]: { key: "broadside", name: "右舷砲", color: "#6fb0e8", hpMult: 2.0 },   // v3.142.0 舷側竜 → 片舷砲（DT-351。船の片側の砲列＝右にだけ撃つ）

@@ -456,10 +456,6 @@ const HUSH_TIME_PER_UP   = 1.0;
 
 const HUSH_REACH_PER_UP  = 16;
 
-const DICE_LUCK_PER_UP  = 1;      // 幸運の賽：6の目の重みが1つにつき +1（ほかの目は1）
-const DICE_BIG_EGGS     = 1;      // 大きな賽：卵の出る目（2・6）が1つにつき +1個
-const DICE_BIG_TIME     = 5;      // 大きな賽：勢いが1つにつき +5秒
-
 const SHELL_TAKEN_MULT   = 0.3;
 const SHELL_GUARD_PER_UP = 0.05;   // 厚い殻：1つにつき さらに5%減
 

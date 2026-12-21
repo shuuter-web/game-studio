@@ -561,7 +561,7 @@ function settlementFall(settlementIndex) {
   // v3.43.0: 陥落したら強化カードを出す（v3.44.0: 竜の宝のある町だけ。警戒度はどの陥落でも進む。カードを選んでから上げる）
   // v3.49.0（案帳 DT-238）: 竜玉の町（施設の陥落）はレアのカードがすぐ出る。ほかの町は竜玉のかけらが1つ溜まり、3つでカード
   if (townJustSurrendered) {
-    if (settlement._townIndex !== undefined) rollFallDice(settlement._townIndex);   // v3.113.0（DT-172）: 賽振りがいればサイコロ
+    if (settlement._townIndex !== undefined) rollFallDice(settlement._townIndex);   // v3.113.0（DT-172）: 陥落のダイス（DT-737 からいつも振る）
     if (upCount("f_fall_roar") > 0) { fallRoarTimer = FALL_ROAR_TIME; pushWorldText(leader.x, leader.y - 40, perkCardText("f_fall_roar").name, "#ffb070"); }
     const triumph = upCount("f_triumph");
     if (triumph > 0) {
