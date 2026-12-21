@@ -62,7 +62,7 @@ const STRINGS = {
   clearRankByTier: (t) => `警戒度${t}で撃破`,
   hudLevel: (lv) => `Lv.${lv}`,   // v3.67.0: 数字はゲージの上（hudXpGauge）へ移した
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,   // v3.67.0（DT-497）
-  hudXpEvolved: (lv) => `Lv.${lv}　✨このステージの進化 済み`,   // 案帳 DT-759: このステージのレベルアップ（竜の進化1・進化2）が済んだ
+  hudXpEvolved: (lv) => `Lv.${lv}　✨このステージの覚醒 済み`,   // 案帳 DT-759: このステージのレベルアップ（竜の覚醒1・覚醒2）が済んだ（DT-723: 進化→覚醒）
   hudStarBoost: (mult) => `　⭐強化 ×${mult.toFixed(2)}`,   // v3.68.0（DT-497）: ★4以上で上がる強化倍率
   statStarBoost: "以降の強化倍率",   // 群れの攻撃・HP に掛かる（★4以上で上がる）
   statStarBoostUp: (add) => `+${Math.round(add * 100)}%`,
@@ -94,26 +94,26 @@ const STRINGS = {
   },
   serpentRingFreed: "蛇神の輪がほどけた",       // v3.103.0（案帳 DT-180）
   serpentGodFled: "蛇神が逃げた！ 神殿が焼ける",   // v3.67.0（DT-497）
-  // v3.59.0（案帳 DT-238・Shooter指示）: 竜の進化と特殊個体を別の画面に。「買う・購入」とは言わない
+  // v3.59.0（案帳 DT-238・Shooter指示）: 竜の覚醒と特殊個体を別の画面に。「買う・購入」とは言わない
   // v3.59.2（Shooter指示「タイトルは『竜の巣』ではなく、人を滅ぼして自由を謳歌している感じの一行に」）
   shopMood: "人の国は灰となり、\n竜たちは思うがままに栄えている",
-  shopTitleDragon: "竜の進化",
+  shopTitleDragon: "竜の覚醒",   // 案帳 DT-723（Shooter「覚醒で」）: ステージごとに戻る竜の進化は「覚醒」と呼ぶ（竜傑の進化はランのあいだ残るので「進化」のまま）
   shopTitleSpecial: "竜傑",
   shopWallet: (n) => `貯めた経験値 <b>${Math.floor(n).toLocaleString()}</b>`,
   shopCost: (n) => `✨${n.toLocaleString()}`,
   shopSold: "加えた",
   shopJoinHead: (have, max) => `竜傑を加える（${have}/${max}）`,
   shopReroll: (n) => `🎲 引き直す（✨${n.toLocaleString()}）`,
-  shopNoEvo: "いま選べる進化は無い",
+  shopNoEvo: "いま選べる覚醒は無い",
   shopSpecialHead: "竜傑の進化・合成",
   shopNextSpecial: "次へ（竜傑）",
-  shopBackDragon: "← 竜の進化",
+  shopBackDragon: "← 竜の覚醒",
   shopNext: "次へ（地域を選ぶ）",
   shopPickNode: "光っている姿を押すと、詳しい説明が出る",
   shopPickOption: "選択肢を押すと、上に選んだ後の顔ぶれが出る",
   shopPickSlotJoin: "上の枠を押すと、加える場所を変えられる（いる枠を押すと入れ替え）",
   shopPickSlotFull: "枠がいっぱい。上で入れ替える竜傑を押す",
-  shopConfirmEvo: (n) => `進化させる（✨${n.toLocaleString()}）`,
+  shopConfirmEvo: (n) => `覚醒させる（✨${n.toLocaleString()}）`,
   shopConfirmJoin: (n) => `加える（✨${n.toLocaleString()}）`,
   shopConfirmSwap: (n) => `入れ替える（✨${n.toLocaleString()}）`,
   shopConfirmFuse: (n) => `合成する（✨${n.toLocaleString()}）`,
@@ -124,8 +124,8 @@ const STRINGS = {
   shopInfoNow: "いまの姿",
   shopInfoDone: "通ってきた姿",
   shopInfoGone: "選ばなかった枝",
-  shopInfoLater: (name) => `まだ選べない（先に「${name}」へ進化する）`,
-  shopInfoUnknown: "まだ見ていない姿。ここまで進化すると分かる",
+  shopInfoLater: (name) => `まだ選べない（先に「${name}」へ覚醒する）`,
+  shopInfoUnknown: "まだ見ていない姿。ここまで覚醒すると分かる",
   shopTagJoin: "加入", shopTagSwap: "入れ替え", shopTagEvo: "進化", shopTagFuse: "合成",
   statXp: "総XP",
   toTitle: "タイトルへ",
@@ -281,7 +281,7 @@ const STRINGS = {
   fxRebuilt: (n) => `再建 ${n}棟`,
   fxFallen: "陥落",
   capitalFallBanner: "首都陥落",   // 案帳 DT-713: 首都が落ちたときの見出し
-  evoShowKicker: (from) => `進化　${from} →`,   // 案帳 DT-723: 竜の進化の見出しの上の小さい行（下に新しい名前を大きく）
+  evoShowKicker: (from) => `覚醒　${from} →`,   // 案帳 DT-723: 竜の覚醒の見出しの上の小さい行（下に新しい名前を大きく）
   fxJoined: (name) => `${name} 加入`,
   newBest: "自己ベスト更新",
   runPathNow: "今回",
@@ -325,10 +325,10 @@ const STRINGS = {
   // v3.4.2: 進化カードの札
   evoTag: (def) => def.tag === "fuse" ? "★ 竜傑の合成"
                  : def.tag === "cross" ? "★ 竜傑の突然変異"
-                 // 案帳 DT-759 手直し（Shooter「段・分岐・型の用語で進化の段階を示すのは紛らわしい。無ければ進化1と進化2で」）: 竜の進化は「進化1・進化2」と呼ぶ
-                 : def.tag === "branch" ? (def.tier === 20 ? "★ 竜の進化2" : def.tier === 10 ? "★ 竜の進化1" : "★ 竜傑の進化")
+                 // 案帳 DT-759 手直し（Shooter「段・分岐・型の用語で進化の段階を示すのは紛らわしい。無ければ進化1と進化2で」）: 竜の覚醒は「進化1・進化2」と呼ぶ → DT-723 で「覚醒1・覚醒2」に
+                 : def.tag === "branch" ? (def.tier === 20 ? "★ 竜の覚醒2" : def.tier === 10 ? "★ 竜の覚醒1" : "★ 竜傑の進化")
                  : def.tag === "special" ? "竜傑の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
-                 : "竜の進化",
+                 : "竜の覚醒",
   evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${GEM_ICON}`,
   // 竜種の解放の条件（特殊個体の組み合わせ）。竜種選択の鍵と図鑑の解放の一覧に出す
   lockedSpeciesPair: (needText) => `${needText} を連れて地域を滅ぼす`,
@@ -345,7 +345,7 @@ const STRINGS = {
   unlockShortLine: (short) => `${GEM_ICON}が足りない（あと ${short}）`,
   speciesPairNeed: (name, count) => count > 1 ? `${name}×${count}` : name,   // 1体ずつの組み合わせは「煽る風・穿つ楔」
   // v3.52.0: 進化ツリーの選択画面
-  treeDragon: "竜の進化", treeSpecials: "竜傑の進化", treeJoin: "竜傑の加入", treeOther: "そのほか",
+  treeDragon: "竜の覚醒", treeSpecials: "竜傑の進化", treeJoin: "竜傑の加入", treeOther: "そのほか",
   treeMutation: "突然変異", treeFuse: "合成",
   treeCanEvo: "",   // DT-502 手直し: 選択肢の外の説明文はカット
   treeNow: "いま",
@@ -649,8 +649,8 @@ const STRINGS = {
   stageJoinName: (name) => `${name}の加勢`,   // v3.58.0: ステージ限定の特殊個体の加入
   stageJoinDesc: (name, have, max) => `${name}がこのステージの間だけ加わる（加勢 ${have}/${max}・連れ歩きの枠とは別）`,
   stageCardListHead: "取った強化",
-  levelUpEvo: "レベルアップ — 竜の進化",       // v3.65.0
-  // 案帳 DT-759: レベルアップは竜の進化だけになったので、竜傑の三択は「LEVEL UP」と呼ばない。
+  levelUpEvo: "レベルアップ — 竜の覚醒",       // v3.65.0
+  // 案帳 DT-759: レベルアップは竜の覚醒だけになったので、竜傑の三択は「LEVEL UP」と呼ばない。
   // 案帳 DT-758: 竜傑の三択は竜傑の卵からだけ出るので、見出しも「竜傑の卵」
   levelUpSpecial: "竜傑の卵",   // DT-502 手直し → DT-759 → DT-758
   heroEggPicked: "竜傑の卵！",   // 案帳 DT-758: 拾った所に出す
@@ -914,7 +914,7 @@ const STRINGS_EN = {
   statStageXp: "XP earned this stage",
   clearRankByTier: (t) => `Cleared at alert ${t}`,
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,
-  hudXpEvolved: (lv) => `Lv.${lv}　✨Fully evolved this stage`,
+  hudXpEvolved: (lv) => `Lv.${lv}　✨Fully awakened this stage`,
   hudStarBoost: (mult) => `　⭐Boost ×${mult.toFixed(2)}`,
   statStarBoost: "Boost from now on",
   hudRoar: (name, pct, sec) => `📢 ${name} ATK +${pct}%　${sec}s`,
@@ -942,22 +942,22 @@ const STRINGS_EN = {
   serpentRingFreed: "The serpent god's coil came loose",
   serpentGodFled: "The serpent god fled! The temple burns",
   shopMood: "The human nations are ash,\nand the dragons flourish as they please",
-  shopTitleDragon: "Dragon evolution",
+  shopTitleDragon: "Dragon awakening",
   shopTitleSpecial: "Heroes",
   shopWallet: (n) => `XP saved <b>${Math.floor(n).toLocaleString()}</b>`,
   shopSold: "Added",
   shopJoinHead: (have, max) => `Add a hero (${have}/${max})`,
   shopReroll: (n) => `🎲 Reroll (✨${n.toLocaleString()})`,
-  shopNoEvo: "No evolution available right now",
+  shopNoEvo: "No awakening available right now",
   shopSpecialHead: "Evolve and fuse heroes",
   shopNextSpecial: "Next (heroes)",
-  shopBackDragon: "← Dragon evolution",
+  shopBackDragon: "← Dragon awakening",
   shopNext: "Next (choose a region)",
   shopPickNode: "Tap a glowing form to see its details",
   shopPickOption: "Tap a choice to preview the lineup above",
   shopPickSlotJoin: "Tap a slot above to change where it goes (tap a filled slot to swap)",
   shopPickSlotFull: "All slots are full. Tap the hero to replace above",
-  shopConfirmEvo: (n) => `Evolve (✨${n.toLocaleString()})`,
+  shopConfirmEvo: (n) => `Awaken (✨${n.toLocaleString()})`,
   shopConfirmJoin: (n) => `Add (✨${n.toLocaleString()})`,
   shopConfirmSwap: (n) => `Swap (✨${n.toLocaleString()})`,
   shopConfirmFuse: (n) => `Fuse (✨${n.toLocaleString()})`,
@@ -968,8 +968,8 @@ const STRINGS_EN = {
   shopInfoNow: "Current form",
   shopInfoDone: "A form you passed through",
   shopInfoGone: "A branch you didn't take",
-  shopInfoLater: (name) => `Not yet available (evolve into "${name}" first)`,
-  shopInfoUnknown: "A form you haven't seen. Evolve this far to find out",
+  shopInfoLater: (name) => `Not yet available (awaken into "${name}" first)`,
+  shopInfoUnknown: "A form you haven't seen. Awaken this far to find out",
   shopTagJoin: "Join", shopTagSwap: "Swap", shopTagEvo: "Evolve", shopTagFuse: "Fuse",
   statXp: "Total XP",
   toTitle: "To title",
@@ -1095,7 +1095,7 @@ const STRINGS_EN = {
   fxRebuilt: (n) => `${n} rebuilt`,
   fxFallen: "Fallen",
   capitalFallBanner: "CAPITAL FALLEN",
-  evoShowKicker: (from) => `EVOLVED  ${from} →`,
+  evoShowKicker: (from) => `AWAKENED  ${from} →`,
   fxJoined: (name) => `${name} joined`,
   newBest: "New best",
   runPathNow: "Now",
@@ -1130,9 +1130,9 @@ const STRINGS_EN = {
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
   evoTag: (def) => def.tag === "fuse" ? "★ Hero fusion"
                  : def.tag === "cross" ? "★ Hero mutation"
-                 : def.tag === "branch" ? (def.tier === 20 ? "★ Dragon evolution 2" : def.tier === 10 ? "★ Dragon evolution 1" : "★ Hero evolution")
+                 : def.tag === "branch" ? (def.tier === 20 ? "★ Dragon awakening 2" : def.tier === 10 ? "★ Dragon awakening 1" : "★ Hero evolution")
                  : def.tag === "special" ? "Hero evolution"
-                 : "Dragon evolution",
+                 : "Dragon awakening",
   evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${GEM_ICON}`,
   lockedSpeciesPair: (needText) => `Destroy a region with ${needText} in your flock`,
   unlockCondAnyRegion: (stars) => stars > 0 ? `destroy a region of difficulty ★${stars} or higher` : "destroy a region",
@@ -1146,7 +1146,7 @@ const STRINGS_EN = {
   unlockReadyToast: (names) => `🔓 You met the unlock conditions for ${names} (unlock it with ${GEM_ICON} from "Spend ${GEM_ICON}" on the title screen or the dragon select screen)`,
   unlockReadyLine: (cost) => `Unlock for ${GEM_ICON}${cost}`,
   unlockShortLine: (short) => `Not enough ${GEM_ICON} (${short} more)`,
-  treeDragon: "Dragon evolution", treeSpecials: "Hero evolution", treeJoin: "Hero joins", treeOther: "Other",
+  treeDragon: "Dragon awakening", treeSpecials: "Hero evolution", treeJoin: "Hero joins", treeOther: "Other",
   treeMutation: "Mutation", treeFuse: "Fusion",
   treeNow: "Now",
   treePick: "Choose this",
@@ -1175,7 +1175,7 @@ const STRINGS_EN = {
   stageJoinName: (name) => `${name} reinforcement`,
   stageJoinDesc: (name, have, max) => `${name} joins for this stage only (reinforcements ${have}/${max}, separate from your regular slots)`,
   stageCardListHead: "Upgrades taken",
-  levelUpEvo: "LEVEL UP — Dragon evolution",
+  levelUpEvo: "LEVEL UP — Dragon awakening",
   levelUpSpecial: "HERO EGG",   // 案帳 DT-759 → DT-758
   heroEggPicked: "Hero egg!",
   hudHeroEggs: (got, total) => `Hero eggs ${got}/${total}`,
@@ -1334,7 +1334,7 @@ let stageLevelUps = 0;       // このステージで取ったレベルアップ
 // カード表示中はワールドを SLOWMO_SCALE 倍速で進める。線描画は継続でき、
 // SLOWMO_DURATION 秒たつと通常速度に戻る（カードは選ぶまで残る）。
 // v3.124.1（DT-539 手直し）時点の止め方：スロー＝強化カード・特殊個体の三択（#perk-offer）。
-// 時間を止める＝竜の進化の画面（この #levelup-overlay の .lv-center）とアーティファクトの三択（#perk-offer.artifact）。
+// 時間を止める＝竜の覚醒の画面（この #levelup-overlay の .lv-center）とアーティファクトの三択（#perk-offer.artifact）。
 // スロー・止めるの切り替えは tick の先頭で行う
 // -----------------------------------------------------------------
 const levelupOverlayEl = document.getElementById("levelup-overlay");

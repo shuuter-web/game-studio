@@ -882,7 +882,7 @@ const DRAGON_PART_SPRITES = {
     bodyDrawH: 27,
     wingDrawW: 25,
   },
-  // v3.188.0（DT-609）: 宝石の竜の進化の段階の絵（Shooter「最初は原石、1進化で色が変わり、2進化でカットが入り宝石化」）。
+  // v3.188.0（DT-609）: 宝石の竜の覚醒の段階の絵（Shooter「最初は原石、1進化で色が変わり、2進化でカットが入り宝石化」）。
   // *_rough＝原石（進化前）、*_sparkle＝全身カットの宝石（2回目の進化。gem-sparkle-sample.html の見本の絵）。
   // 原石の絵はいまの宝石の絵を下絵に渡して形を保ったまま描き直したもの。寸法は tools/sprite_meta.py の実測、肩は宝石の絵の手詰め値との差を写した
   fire_rough: {

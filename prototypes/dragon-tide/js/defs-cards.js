@@ -66,7 +66,7 @@ const CARD_DEFS = [
 const CARD_ORB = { id: "orb", icon: "\u{1F48E}", rarity: "common", max: Infinity };
 
 // v3.43.0: 強化カード（v3.43.0 は町の陥落で選ぶステージ限定の強化だった。今は経験値のレベルアップと竜玉の町の三択で出て、ランのあいだ効く）（案帳 DT-128・Shooter指示）。
-// 群れ全体の通常強化はレベルアップの三択から外してここへ移した（レベルアップは特殊個体の加入・強化と竜の進化が中心になる）。
+// 群れ全体の通常強化はレベルアップの三択から外してここへ移した（レベルアップは特殊個体の加入・強化と竜の覚醒が中心になる）。
 // 取った枚数は stageCards に入り、ステージが変わると消える。upCount に足されるので eff* はそのまま効く。
 const GENERAL_CARD_IDS = new Set(["scale", "tide", "magnet", "resonance", "cat_direct", "cat_shot", "cat_blast", "cat_impact"]);
 // 案帳 DT-511（Shooter「形見の卵は強すぎるのでステージ限定強化のカテゴリに。大繁殖もカテゴリを移して増える数を50に」）:

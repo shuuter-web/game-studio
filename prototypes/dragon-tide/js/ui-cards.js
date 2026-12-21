@@ -31,7 +31,7 @@ function openNextPerkOffer() {
   const clearArtifact = ((gameState === "stage-clear" || stageClearResumePick) && stageClearPhase === "artifact") || inStageClearHeroEggs();   // 案帳 DT-758: 取り逃した竜傑の卵の三択も   // DT-742 手直し: つづきから出し直した三択も   // v3.230.0（DT-645）: ステージクリアの後の三択
   if ((gameState !== "playing" && !clearArtifact) || perkOfferQueue.length === 0) return;
   if (upgradeCardsVisible) return;   // v3.49.0: レベルアップを選んでいる間は待つ（閉じたら開く）
-  if (!clearArtifact && evoShowHoldsPerkOffer()) return;   // 案帳 DT-723 手直し: 竜の進化の見せ場の間は待つ（終わったら updateEvoShow が開く）
+  if (!clearArtifact && evoShowHoldsPerkOffer()) return;   // 案帳 DT-723 手直し: 竜の覚醒の見せ場の間は待つ（終わったら updateEvoShow が開く）
   const offer = perkOfferQueue.shift();
   const { townIndex, rare, artifact, kind } = offer;
   perkOfferCurrent = offer;
@@ -93,7 +93,7 @@ function openNextPerkOffer() {
     return btn;
   }));
   perkOfferVisible = true;
-  // v3.124.0（DT-539・Shooter「三択表示の際は時間を止めて画面中央に出して」）: アーティファクトは竜の進化と同じく時間を止める（tick が止める）。
+  // v3.124.0（DT-539・Shooter「三択表示の際は時間を止めて画面中央に出して」）: アーティファクトは竜の覚醒と同じく時間を止める（tick が止める）。
   // ほかの三択は v3.49.0 のとおり止めずにスロー
   perkOfferArtifact = !!artifact && picks.every(d => d.artifact);
   if (perkOfferArtifact) sfxChime();   // v3.176.0（DT-075）: アーティファクトの三択
@@ -206,7 +206,7 @@ function renderStageCardIcons() {
   }));
 }
 
-// v3.352.0（案帳 DT-724・PC の操作）: キーボードの数字（1〜）で三択のカードを選ぶ。竜の進化の画面は数字で選んで Enter（か Space）で「これにする」。
+// v3.352.0（案帳 DT-724・PC の操作）: キーボードの数字（1〜）で三択のカードを選ぶ。竜の覚醒の画面は数字で選んで Enter（か Space）で「これにする」。
 // 押して離したときに選ぶ作り（uiRelease・bindCardRelease）をそのまま通すため、カードに押して離したのと同じ合図を送る。
 // 出てすぐは押せない（armed が付くまで）のもマウス・指と同じ
 const CHOICE_KEY_POINTER_ID = 9001;   // 指・マウスと混ざらない合図の番号

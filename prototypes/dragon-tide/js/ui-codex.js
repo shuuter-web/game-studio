@@ -1377,7 +1377,7 @@ function codexIntentHtml() {
     capRows.push([`${i + 1}`, fmt(hp), `${Math.round(hp / a.dps)}秒`]);
   }
   html += box("首都と想定の群れ（DT-594）",
-    `想定の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃を上げる王なる卵の力${a.attackCards}つ・竜の進化${a.evo}。` +
+    `想定の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃を上げる王なる卵の力${a.attackCards}つ・竜の覚醒${a.evo}。` +
     `この群れが時代Iの首都に入れる傷は1秒あたり約${a.dps}（tools/dt-capital-bench.mjs で測った値）。` +
     `首都のHPは時代ごとの値 × 別格の硬さ×${FIXED_TIER_BOOST.hp} × 首都×${CAPITAL_POWER_MULT} × 想定の群れ合わせ×${CAPITAL_ASSUMED_SWARM_HP_MULT}。` +
     `目標は想定の群れで約${CAPITAL_TARGET_SECONDS}秒（首都だけを相手に撃たれずに測った秒数）。` +
@@ -1414,12 +1414,12 @@ function codexIntentHtml() {
     const need = STAGE_CARD_XP_BASE * Math.pow(STAGE_CARD_XP_GROWTH, k) * early;
     sum += need;
     const lvAt = LEVELUP_AT_STEPS.indexOf(k + 1);
-    // 案帳 DT-759 手直し: 「段」は竜の進化の段階と紛らわしいので、経験値の区切りは「警戒度の目盛り」（HUD の「次の警戒度まで」の1マス）と呼ぶ
-    xpRows.push([`${k + 1}つ目`, fmt(need), fmt(sum), lvAt >= 0 ? `レベルアップ（竜の進化${lvAt + 1}）＋目盛り1つ` : "警戒度の目盛り1つ"]);
+    // 案帳 DT-759 手直し: 「段」は竜の覚醒の段階と紛らわしいので、経験値の区切りは「警戒度の目盛り」（HUD の「次の警戒度まで」の1マス）と呼ぶ
+    xpRows.push([`${k + 1}つ目`, fmt(need), fmt(sum), lvAt >= 0 ? `レベルアップ（竜の覚醒${lvAt + 1}）＋目盛り1つ` : "警戒度の目盛り1つ"]);
   }
   html += box("警戒度の目盛り1つに要る経験値（ステージ1）",
     `元 ${STAGE_CARD_XP_BASE} × ${STAGE_CARD_XP_GROWTH}^(目盛り-1)。最初の${STAGE_CARD_EARLY_CARDS}つは軽くする（1つ目は×${STAGE_CARD_EARLY_MULT}）。ステージが1つ進むごとに×(1+${STAGE_CARD_XP_STAGE}×ステージ)。` +
-    `レベルアップ（竜の進化）は目盛りが ${LEVELUP_AT_STEPS.join("・")} つたまったときだけ（DT-759）`,
+    `レベルアップ（竜の覚醒）は目盛りが ${LEVELUP_AT_STEPS.join("・")} つたまったときだけ（DT-759）`,
     table(["目盛り", "要る量", "累計", "起きること"], xpRows));
 
   // 地域の建物数（いまのステージ）
@@ -1567,7 +1567,7 @@ function codexAutoplayHtml() {
       `<li>砲撃竜は狙った建物に${pct(AUTO_CANNON_FLAG_CHANCE)}の割合で旗を立てる</li>` +
     `</ul></div>` +
     `<div class="cx-box"><div class="cx-name">三択の選び方</div><ul class="cx-bullets">` +
-      `<li>点の高いものを取る：合成 ${AUTO_CARD_SCORE.fuse}・突然変異 ${AUTO_CARD_SCORE.mutation}・竜の進化 ${AUTO_CARD_SCORE.evo}・王なる卵の力 ${AUTO_CARD_SCORE.ultra}・加入 ${AUTO_CARD_SCORE.join}・ステージ限定 ${AUTO_CARD_SCORE.rare}・そのほか ${AUTO_CARD_SCORE.base}</li>` +
+      `<li>点の高いものを取る：合成 ${AUTO_CARD_SCORE.fuse}・突然変異 ${AUTO_CARD_SCORE.mutation}・竜の覚醒 ${AUTO_CARD_SCORE.evo}・王なる卵の力 ${AUTO_CARD_SCORE.ultra}・加入 ${AUTO_CARD_SCORE.join}・ステージ限定 ${AUTO_CARD_SCORE.rare}・そのほか ${AUTO_CARD_SCORE.base}</li>` +
       `<li>すでに持っているカードは +${AUTO_CARD_SCORE.stackBonus}、どれにも 0〜${AUTO_CARD_SCORE.jitter} のくじを足す</li>` +
     `</ul></div>`;
 }
@@ -1708,7 +1708,7 @@ function codexDragonMainAttackRaw(def) {
                      `たたくと旗：射程${CANNON_BARRAGE_RANGE}の竜が全員止まって少し間隔をとり、${CANNON_AIM_TIME}秒で砲身を旗へ向けてから、端から順に旗へ` +
                      (def.straightShell ? `まっすぐ砲弾を斉射（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px。途中の敵・建物・城壁に当たるとそこで爆ぜる） ／ `   // DT-714 手直し: 射撃竜
                                         : `山なりの砲弾を斉射（1発 威力${CANNON_BARRAGE_DAMAGE}・半径${CANNON_BARRAGE_BLAST_R}px） ／ `) +
-                     `撃つと反動で${ATTACK_DEFS.cannonshell.recoilDist}px下がる ／ 次の旗まで${CANNON_FLAG_COOLDOWN}秒 ／ 連砲系・連射系に進化すると斉射の間も速さ${Math.round(CANNON_HOLD_MULT_EVOLVED * 100)}%で動ける（攻城系・徹甲系は止まったまま一発が重い）` };   // DT-714 手直し5
+                     `撃つと反動で${ATTACK_DEFS.cannonshell.recoilDist}px下がる ／ 次の旗まで${CANNON_FLAG_COOLDOWN}秒 ／ 連砲系・連射系に覚醒すると斉射の間も速さ${Math.round(CANNON_HOLD_MULT_EVOLVED * 100)}%で動ける（攻城系・徹甲系は止まったまま一発が重い）` };   // DT-714 手直し5
     case "mist":       // v3.172.0（DT-290）
       return { power: { label: label + "（霧1つ・刻み1回）", shot: MIST_TICK_DAMAGE },
                stat: `射程 ${MIST_RANGE} ／ ${MIST_INTERVAL}秒ごとに半径${MIST_RADIUS}pxの霧を吐く ／ 霧は${MIST_LIFE}秒残り、${MIST_TICK}秒ごとに中の相手を蝕む（重なると重なった分だけ） ／ ` +
@@ -1722,7 +1722,7 @@ function codexDragonMainAttackRaw(def) {
                stat: `狙わずに向いている前へ ／ ${RAY_INTERVAL}秒ごと ／ ${RAY_TRAVEL}px 飛ぶ ／ 敵を貫く（同じ相手には1回）` };
     case "fireball":   // v3.98.0（DT-530）
       return { power: { label: label + "（1発）", shot: FIREBALL_DAMAGE },
-               stat: `射程 ${FIREBALL_RANGE}（進化でも変わらない） ／ ${FIREBALL_INTERVAL}秒ごと ／ 当たると半径${FIREBALL_BLAST_R}pxで爆ぜる ／ 体当たりで押す（衝撃${WYVERN_RAM_IMPACT}）${arc}` };
+               stat: `射程 ${FIREBALL_RANGE}（覚醒でも変わらない） ／ ${FIREBALL_INTERVAL}秒ごと ／ 当たると半径${FIREBALL_BLAST_R}pxで爆ぜる ／ 体当たりで押す（衝撃${WYVERN_RAM_IMPACT}）${arc}` };
     case "boulder":
       return { power: { label: label + "（1発）", shot: BOULDER_DAMAGE, impact: BOULDER_IMPACT },
                stat: `射程 ${BOULDER_RANGE} ／ ${BOULDER_INTERVAL}秒ごと ／ 弾速 ${BOULDER_SPEED}（とても遅い）・1つにだけ当たって押す${arc}` +
@@ -2340,9 +2340,9 @@ function codexSpecialSceneHtml(kind) {
 function codexCardHtml() {
   // v3.66.0（案帳 DT-497）: レベルアップで出る強化カード（永続）の一覧。v3.124.0（DT-539）: 通常・ステージ限定・アーティファクト（まれにアーティファクトだけの三択）
   let html =
-    // 案帳 DT-757・DT-759: レベルアップは竜の進化だけ（1ステージ最大2回。DT-759 手直しで5段目・10段目）。進化はステージごとに戻る
-    `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに最大${LEVELUP_AT_STEPS.length}回で、<b>竜の進化</b>だけを選ぶ（1回目が<b>進化1</b>、2回目が<b>進化2</b>。2回目まで経験値が届かなければ、そのステージは進化1のまま）。` +
-      `竜の進化はそのステージの中だけの強化で、次のステージの始めに基本の竜種へ戻り、進化1から選び直す。` +
+    // 案帳 DT-757・DT-759: レベルアップは竜の覚醒だけ（1ステージ最大2回。DT-759 手直しで5段目・10段目）。進化はステージごとに戻る
+    `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに最大${LEVELUP_AT_STEPS.length}回で、<b>竜の覚醒</b>だけを選ぶ（1回目が<b>覚醒1</b>、2回目が<b>覚醒2</b>。2回目まで経験値が届かなければ、そのステージは覚醒1のまま）。` +
+      `竜の覚醒はそのステージの中だけの強化で、次のステージの始めに鎮まって基本の竜種へ戻り、覚醒1から選び直す。` +
       `<b>竜傑</b>はレベルアップでは加わらず、街の建物に置かれた<b>竜傑の卵</b>から加わる（DT-758）。竜傑の卵はどのステージも${HERO_EGGS_PER_STAGE}個で、開始地点に近い街に${HERO_EGGS_EARLY_TOWNS}個・ほかはランダムな街にある。建物を壊すと卵が出て、拾うと竜傑の三択（加える・進化・合成。選べる竜傑が無いときは${GEM_ICON} +${LEVELUP_FALLBACK_CRYSTALS}）。取り逃した卵は、ステージクリアの結果の後に残った数だけ三択が出る。竜傑の進化・合成はランのあいだ残る。` +
       `ステージをクリアするたびに<b>王なる卵</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
@@ -2423,7 +2423,7 @@ function codexEvoFullHtml() {
   const swatch = (c) => c ? `<span class="evo-swatch" style="background:${c}"></span>` : "";
   const head = (text) => `<div class="evo-line" style="color:#ffd08a;margin-top:6px">${text}</div>`;
   const line = (text, pad = 8) => `<div class="evo-line" style="padding-left:${pad}px">${text}</div>`;
-  let html = `<div class="tree-hint">（デバッグ表示）竜は進化1で2通り（A・B）から、進化2でその先の2通りから選ぶ。下の数字はその進化で上がる分。` +
+  let html = `<div class="tree-hint">（デバッグ表示）竜は覚醒1で2通り（A・B）から、覚醒2でその先の2通りから選ぶ。下の数字はその覚醒で上がる分。` +
              `竜傑は形態ごとに Lv1〜${FORM_LV_MAX}、Lv${FORM_LV_MAX} で竜傑の進化・突然変異。` +
              `竜傑の強さ（上げた回数）は 1〜${EVO_LV_MAX}。もう一度押すと元の表示に戻る。</div><div class="cx-list">`;
   for (const sid of Object.keys(SPECIES_EVO_SPEC)) {
@@ -2436,8 +2436,8 @@ function codexEvoFullHtml() {
     // v3.197.0（DT-618 2回目）: 共通の分は分岐・型の能力に足し込んだので、「うち、共通の分」の添え書きもやめた
     for (const br of ["A", "B"]) {
       const b = spec[br];
-      html += head(`${swatch(b.tint)}進化1 ${br}：${b.name}`) + line(evoEffectText(b.eff, kind));
-      for (const o of tier2Options(sid, br)) html += line(`${swatch(o.tint)}進化2：${o.name} ／ ${evoEffectText(o.eff, kind)}`, 16);
+      html += head(`${swatch(b.tint)}覚醒1 ${br}：${b.name}`) + line(evoEffectText(b.eff, kind));
+      for (const o of tier2Options(sid, br)) html += line(`${swatch(o.tint)}覚醒2：${o.name} ／ ${evoEffectText(o.eff, kind)}`, 16);
     }
     const pair = speciesPairUnlockText(sid);
     if (pair) html += head("解放") + line(pair);
@@ -2478,8 +2478,8 @@ function codexEvoHtml() {
     const spec = SPECIES_EVO_SPEC[sid];
     const entries = [];
     for (const br of ["A", "B"]) {
-      entries.push({ e: `d:${sid}.${br}`, name: `進化1 ${spec[br].name}`, tint: spec[br].tint, desc: evoEffectText(spec[br].eff, kind) });
-      for (const o of tier2Options(sid, br)) entries.push({ e: `d:${sid}.${o.id}`, name: `進化2 ${o.name}`, tint: o.tint, desc: evoEffectText(o.eff, kind) });
+      entries.push({ e: `d:${sid}.${br}`, name: `覚醒1 ${spec[br].name}`, tint: spec[br].tint, desc: evoEffectText(spec[br].eff, kind) });
+      for (const o of tier2Options(sid, br)) entries.push({ e: `d:${sid}.${o.id}`, name: `覚醒2 ${o.name}`, tint: o.tint, desc: evoEffectText(o.eff, kind) });
     }
     const got = entries.filter(x => seen[x.e]).length;
     const known = isSpeciesUnlocked(sid) || got > 0;

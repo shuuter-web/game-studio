@@ -1,19 +1,19 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の竜の進化の見せ場（塗り替えの波：スロー・カメラの寄り・群れの真ん中から広がる光の輪で姿が替わる・新しい名前の見出し）（案帳 DT-723）
+// Dragon Tide の竜の覚醒の見せ場（塗り替えの波：スロー・カメラの寄り・群れの真ん中から広がる光の輪で姿が替わる・新しい名前の見出し）（案帳 DT-723）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
 // 案帳 DT-723（DT-711 の PV の洗い出しの6番・12/9 Shooter「Bでお願いします」）:
-// 竜の進化（分岐・型）を選んでも姿は1コマで切り替わり、画面が光っている間に替わり終わっていたので、前の姿と新しい姿を見比べる瞬間が無かった。
+// 竜の覚醒（分岐・型）を選んでも姿は1コマで切り替わり、画面が光っている間に替わり終わっていたので、前の姿と新しい姿を見比べる瞬間が無かった。
 // レベルアップの画面を閉じたら見せ場を挟む（首都陥落の見せ場 DT-713 の小さい版）。
 // DT-723 手直し（12/9 Shooter「特殊個体の加入演出と被ってしまいあまり見栄えがよくない」「演出もかなり短い印象。もっとゆっくり見せて欲しい」）:
 //   ・約1.4秒 → 約3.4秒（見出しは約4秒まで）に延ばし、溜め・輪・弾みをそれぞれゆっくりにした
 //   ・特殊個体の三択（加入・分岐・合成）と重ならないよう順番にした：見せ場の間は特殊個体の三択を出さずに待たせ、終わってから出す。
-//     逆に特殊個体を選んだ直後は EVO_SHOW_WAIT_AFTER_SPECIAL_S だけ竜の進化の画面を待たせる（加入の文字と光を見終えてから進化へ）。
-//     （Lv20・40 はもともと竜の進化だけの回。重なっていたのは、同時に上がった隣のレベルや宝の町の特殊個体の三択が、進化の画面の前後にすぐ出ていたため）
+//     逆に特殊個体を選んだ直後は EVO_SHOW_WAIT_AFTER_SPECIAL_S だけ竜の覚醒の画面を待たせる（加入の文字と光を見終えてから進化へ）。
+//     （Lv20・40 はもともと竜の覚醒だけの回。重なっていたのは、同時に上がった隣のレベルや宝の町の特殊個体の三択が、進化の画面の前後にすぐ出ていたため）
 // 時刻は見せ場の始まりから（実時間）:
 //   0〜1.2秒   溜め：前の姿のまま、竜が分岐の色に明滅し、まわりから光の粒が群れへ集まる
 //   1.2〜2.4秒 塗り替えの波：群れの真ん中から白い光の輪がゆっくり広がり、輪が通った竜から新しい姿へ（その竜に出現の光）
@@ -49,13 +49,13 @@ const EVO_SHOW_MOTE_DELAY_S = 0.65;   // 光の粒の出る時刻のばらつき
 const EVO_SHOW_MOTE_FLY_S   = 0.5;    // 光の粒が群れの真ん中へ着くまで
 const EVO_SHOW_FLASH_ALPHA  = 0.3;    // 輪が出たときの画面の光（今までは選んだ瞬間に 0.45）
 const EVO_SHOW_FLASH_S      = 0.35;
-// DT-723 手直し: 特殊個体の三択で選んだ直後は、竜の進化の画面をこの秒数（実時間）待たせる（加入の文字と光が進化の見せ場に重ならないように）
+// DT-723 手直し: 特殊個体の三択で選んだ直後は、竜の覚醒の画面をこの秒数（実時間）待たせる（加入の文字と光が進化の見せ場に重ならないように）
 const EVO_SHOW_WAIT_AFTER_SPECIAL_S = 1.5;
 
 let evoShowWaitAfterSpecial = 0;   // 特殊個体を選んでからの待ちの残り（実時間の秒）
 let evoShow = null;   // { t, sid, oldBranch, tint, fromName, toName, cx, cy, ringMaxR, switched, switchedAll, appearStep, appearCount, flashDone, motes }
 
-/** 竜の進化（分岐・型）を選んだ瞬間に applyEvoNode から呼ぶ。oldBranch は選ぶ前の分岐の写し（輪の外の竜をこれで描く） */
+/** 竜の覚醒（分岐・型）を選んだ瞬間に applyEvoNode から呼ぶ。oldBranch は選ぶ前の分岐の写し（輪の外の竜をこれで描く） */
 function startEvoShow(sid, oldBranch, tint, fromName, toName) {
   const c = calcFriendlyCentroid();
   let spread = 0;
@@ -113,7 +113,7 @@ function updateEvoShow(dt) {
   }
 }
 
-/** DT-723 手直し: 特殊個体の三択で選んだ（takeSpecialLevel）。しばらく竜の進化の画面を待たせる */
+/** DT-723 手直し: 特殊個体の三択で選んだ（takeSpecialLevel）。しばらく竜の覚醒の画面を待たせる */
 function noteSpecialPickedForEvoShow() {
   if (gameState === "playing") evoShowWaitAfterSpecial = EVO_SHOW_WAIT_AFTER_SPECIAL_S;
 }
@@ -121,7 +121,7 @@ function noteSpecialPickedForEvoShow() {
 function evoShowHoldsPerkOffer() {
   return gameState === "playing" && !!evoShow;
 }
-/** DT-723 手直し: 竜の進化の画面を出すのを待つか（進化の見せ場の最中・特殊個体を選んだ直後） */
+/** DT-723 手直し: 竜の覚醒の画面を出すのを待つか（進化の見せ場の最中・特殊個体を選んだ直後） */
 function evoShowHoldsLevelUp() {
   return !!evoShow || evoShowWaitAfterSpecial > 0;
 }

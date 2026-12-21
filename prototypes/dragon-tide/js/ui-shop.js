@@ -25,7 +25,7 @@ function rollShopJoins() {
   while (shopJoinOffers.length < SHOP_JOIN_OFFERS && pool.length > 0) shopJoinOffers.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
   shopBought.clear();
 }
-/** 竜の進化の選択肢（形態のレベルは見ない）と値段 */
+/** 竜の覚醒の選択肢（形態のレベルは見ない）と値段 */
 function shopDragonOffers() {
   const sid = flockSpecies, out = [];
   if (SPECIES_EVO_SPEC[sid]) {
@@ -51,7 +51,7 @@ function shopSpecialOffers() {
   return out.filter(o => o.def);
 }
 // v3.59.0（案帳 DT-238・Shooter指示）: 店を2画面に分けた。同じ経験値を両方に使う。
-//   1. 竜の進化：ツリーだけ。基本のツリー（基本 → 分岐 A／B → 型4つ）を全部出す。光っている姿を押すと説明、確定で進化
+//   1. 竜の覚醒：ツリーだけ。基本のツリー（基本 → 分岐 A／B → 型4つ）を全部出す。光っている姿を押すと説明、確定で進化
 //   2. 特殊個体：上に連れている特殊個体（と空き枠）を横に並べ、下に選択肢。選ぶと上が選んだ後の顔ぶれになり、確定で決まる。
 //      加える選択肢は、上の枠を押して加える場所を選べる（いる枠を押すと入れ替え）。特殊個体の突然変異はやめた
 let shopPage = "dragon";
@@ -150,7 +150,7 @@ function renderShop() {
   shopConfirmButton();
 }
 
-// ---- 1. 竜の進化（ツリーだけ） ----
+// ---- 1. 竜の覚醒（ツリーだけ） ----
 function renderShopDragon() {
   shopSetTitle(STRINGS.shopTitleDragon);
   const offers = shopDragonOffers();
@@ -194,7 +194,7 @@ function buildShopDragonTree(offers) {
   const offerById = new Map(offers.map(o => [o.def.id, o]));
   const br = runSpeciesBranch[sid] || {};
   const wrap = document.createElement("div");
-  wrap.className = "tr-wrap shop-tree";   // 見出し（竜の進化）は画面の名前に出ているので、ツリーには付けない
+  wrap.className = "tr-wrap shop-tree";   // 見出し（竜の覚醒）は画面の名前に出ているので、ツリーには付けない
   const links = [];   // [親の nid, 子の nid]
   const cardText = (id) => STRINGS.cards[id] || { name: "", desc: "" };
   // nid＝線を引くための名前。info＝選べないときに出す説明

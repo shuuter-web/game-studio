@@ -165,7 +165,7 @@ function stageCardNeed() { return stageStepNeed(stageCardLevel); }
 
 // 案帳 DT-759（Shooter「レベルアップは進化のみ」・B「レベルアップの回数を減らし、竜の進化の段に合わせる」）と
 // DT-757（Shooter「竜の進化はステージ内の強化。ステージごとにリセット」「分岐・型は今のまま最大2回」「毎ステージ分岐を選び直せる」）:
-// レベルアップは1ステージに2回だけで、1回目が竜の進化の分岐、2回目が型（ステージの始めに基本の竜種へ戻る。resetDragonEvoForStage）。
+// レベルアップは1ステージに2回だけで、1回目が竜の覚醒の分岐、2回目が型（ステージの始めに基本の竜種へ戻る。resetDragonEvoForStage）。
 // 経験値の段（stageCardLevel。1ステージ約9段・必要量は今までの stageStepNeed のまま）はそのまま数え、
 // 段の数がここに届いたときだけレベルが上がる。警戒度は今までどおり段の数で上がるので、警戒度の速さは変わらない。
 // レベルアップでない段は警戒度に数えるだけ。前はこの段で竜傑の三択を出していた（DT-759 のつなぎ）が、
@@ -191,13 +191,13 @@ function levelUpGauge() {
   return { cur, need };
 }
 // ---- v3.65.0（案帳 DT-497・Shooter指示）: 店（竜の巣）をやめ、ステージ中の三択＝レベルアップに戻す ----
-// 1回のレベルアップは、強化カードだけ／特殊個体（加える・進化・合成）だけ／竜の進化と突然変異だけ、のどれか1つから選ぶ。
-// 強化カードは下に出る三択（スロー）、特殊個体と竜の進化はツリーつきの画面（時間を止める）。
-// v3.66.0 から：時間を止めたツリーつきの画面は竜の進化だけ。特殊個体は強化カードと同じ下の三択（スロー）。
+// 1回のレベルアップは、強化カードだけ／特殊個体（加える・進化・合成）だけ／竜の覚醒と突然変異だけ、のどれか1つから選ぶ。
+// 強化カードは下に出る三択（スロー）、特殊個体と竜の覚醒はツリーつきの画面（時間を止める）。
+// v3.66.0 から：時間を止めたツリーつきの画面は竜の覚醒だけ。特殊個体は強化カードと同じ下の三択（スロー）。
 // v3.124.0 から：強化カードのレベルアップの5%はアーティファクトの三択（時間を止めて中央）
-// 竜の進化は分岐だけ（細かいレベルは刻まない）。進化した直後に続けて進化が出ないよう、間を空ける
+// 竜の覚醒は分岐だけ（細かいレベルは刻まない）。進化した直後に続けて進化が出ないよう、間を空ける
 // v3.140.0（案帳 DT-578・Shooter「加入頻度をもう少し増やし」）: special 3→4（強化カード5に対して。特殊個体の回は 37.5%→44%）
-// DT-593（v3.162.0・Shooter「通常の強化カードは無くして、全部アーティファクトに統合」）: レベルアップは特殊個体と竜の進化だけ。
+// DT-593（v3.162.0・Shooter「通常の強化カードは無くして、全部アーティファクトに統合」）: レベルアップは特殊個体と竜の覚醒だけ。
 // 強化カードの回は無くした。特殊個体で選べるもの（加入・分岐・合成）が無いときは、竜晶を LEVELUP_FALLBACK_CRYSTALS だけ
 const LEVELUP_FALLBACK_CRYSTALS = 3;
 function levelUpFallback() {
@@ -260,9 +260,9 @@ function specialLevelOptions() {
 function rollLevelUpCategory(isLevelUp) {
   if (!isLevelUp) return "step";
   if (dragonEvoOptions().length > 0) return "evo";
-  return "fallback";   // 竜の進化が済んでいる（DT-593: 強化カードの回は無い）
+  return "fallback";   // 竜の覚醒が済んでいる（DT-593: 強化カードの回は無い）
 }
-/** 経験値の段が1つたまった。段の数が LEVELUP_AT_STEPS に届いたらレベルアップ（竜の進化）、ほかは警戒度に数えるだけ（案帳 DT-759・DT-758） */
+/** 経験値の段が1つたまった。段の数が LEVELUP_AT_STEPS に届いたらレベルアップ（竜の覚醒）、ほかは警戒度に数えるだけ（案帳 DT-759・DT-758） */
 function queueLevelUp() {
   const isLevelUp = LEVELUP_AT_STEPS.includes(stageCardLevel);
   if (isLevelUp) { levelUpsSinceEvo++; playerLevel++; }   // ランを通したレベル（案帳 DT-759 から1ステージ2つずつ上がる）
@@ -271,7 +271,7 @@ function queueLevelUp() {
   // 画面には何も出さない（HUD のゲージはレベルアップからレベルアップまでなので、段の区切りは見えない）
   if (cat === "step") { countStageLevelUp(); maybeAdvanceTier(true); return; }
   // 案帳 DT-400: 祝砲はゲージがたまった瞬間に鳴る（強化カードの三択はスローなのでスローの中で広がる）。
-  // 竜の進化の画面は時間が止まるので、閉じて動き出したときに鳴らす（止まった画面の裏で鳴っても見えない）
+  // 竜の覚醒の画面は時間が止まるので、閉じて動き出したときに鳴らす（止まった画面の裏で鳴っても見えない）
   if (cat === "evo" || upgradeCardsVisible) saluteAfterEvo++; else fireSalute();
   if (cat === "fallback") { levelUpFallback(); return; }   // DT-593
   levelUpCats.push(cat);
@@ -542,7 +542,7 @@ function triggerChargeHitStop(i) {
 }
 
 /**
- * pendingCards が残っていれば竜の進化の画面を出す。tick の playing 分岐末尾から呼ぶ。
+ * pendingCards が残っていれば竜の覚醒の画面を出す。tick の playing 分岐末尾から呼ぶ。
  * v3.50.0 から時間を止めて画面の中央に出す（v0.6.1 の「止めない・画面下部」は前の仕組み）。表示中は新たに開かない（選択後に次を開く）。
  */
 function maybeShowLevelUp() {
@@ -578,4 +578,4 @@ function maybeShowLevelUp() {
 const MELEE_HP_MULT            = 1.5;   // 個体最大HP倍率
 
 
-let saluteAfterEvo = 0;   // 竜の進化の画面（時間が止まる）の間に上がったレベルの数。閉じて動き出した瞬間に鳴らす
+let saluteAfterEvo = 0;   // 竜の覚醒の画面（時間が止まる）の間に上がったレベルの数。閉じて動き出した瞬間に鳴らす

@@ -42,7 +42,7 @@ function tick() {
   } else if (gameState === "playing" && (upgradeCardsVisible || (perkOfferVisible && perkOfferArtifact))) {
     // 止める（描画だけは下で続く）。v3.124.0（DT-539）: アーティファクトの三択も止める
   } else if (gameState === "playing") {
-    // v0.6.1: カード表示中はスローモー（強化カード・特殊個体の三択。竜の進化・アーティファクトは上で止めている）。
+    // v0.6.1: カード表示中はスローモー（強化カード・特殊個体の三択。竜の覚醒・アーティファクトは上で止めている）。
     // timeScale はイージングで目標値に寄せ、急停止・急再開のカクつきを防ぐ。
     // v0.51: 時代遷移も同じスローモー枠を使う（プレイは止めない。
     // ラン中に3回起きるので、止めるとテンポを殺すため）。
@@ -56,7 +56,7 @@ function tick() {
     const hitStopScale = chargeHitStopTimer > 0 ? CHARGE_HITSTOP_SCALE : 1;
     chargeHitStopTimer = Math.max(0, chargeHitStopTimer - dt);
     chargeHitStopGap   = Math.max(0, chargeHitStopGap - dt);
-    updateEvoShow(dt);            // 案帳 DT-723: 竜の進化の見せ場（実時間。レベルアップの画面が開いている間は上の枝で止まっていて進まない）
+    updateEvoShow(dt);            // 案帳 DT-723: 竜の覚醒の見せ場（実時間。レベルアップの画面が開いている間は上の枝で止まっていて進まない）
     const wdt = dt * timeScale * hitStopScale * evoShowWorldScale();   // 案帳 DT-723: 見せ場の間は 0.3倍のスロー
 
     updateAsteroids(wdt);         // v1.5.0: 岩塊を軌道に沿って動かす（当たり判定より先に位置を確定）

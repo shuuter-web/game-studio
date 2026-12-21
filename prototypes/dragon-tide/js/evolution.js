@@ -383,7 +383,7 @@ SPECIES_EVO_SPEC.twin = {
 // v3.249.0（案帳 DT-651）: 惑竜は追尾レーザーになったので、爆竜の写しをやめて自分のツリーにした（分岐の名前は前のまま）
 SPECIES_EVO_SPEC.wayward = {
   L: [["強い光", { dmg: 0.15 }], ["速い連射", { rate: 0.18 }], ["遠い光", { range: 0.15 }], ["強い光・二", { dmg: 0.15 }]],
-  A: { name: "彷徨う災い", tint: "#6040a0", scale: 1.15, eff: { count: 1, dmg: 0.10 }, note: "1回に撃つレーザー +1",
+  A: { name: "彷徨う災い", tint: "#6040a0", scale: 1.15, eff: { count: 1, dmg: 0.10 },   // 案帳 DT-773: note「1回に撃つレーザー +1」は数字の行と重なるので外した
        next: [["光の嵐", { count: 1 }], ["焼き尽くす光", { dmg: 0.25 }]] },
   B: { name: "気まぐれな雲", tint: "#f0c8ff", scale: 1.0, eff: { rate: 0.25 },
        next: [["遠回りの光", { range: 0.20 }], ["絶え間ない光", { rate: 0.18, dmg: 0.15 }]] },
@@ -515,13 +515,20 @@ const FORM_LV_MAX       = 3;          // 形態ごとのレベルの上限（こ
 const EVO_LV_MAX        = 10;         // 特殊個体の強さの上限（基本の形態→進化で6。突然変異・合成で先へ）
 const EVO_LV_PER_SLOPE  = 2;          // この回数で「傾き」1つぶん伸びる（1回で傾きの半分）
 // v3.194.0（案帳 DT-618・Shooter指示「B」）: 竜の「強さ」（runDragonLv）の仕組みをやめ、伸びは進化そのものに付けた。
-// v3.197.0（DT-618 2回目）: 竜の進化は1ランで2回だけ
+// v3.197.0（DT-618 2回目）: 竜の覚醒は1ランで2回だけ
 //   （1回目＝分岐、2回目＝型）。v3.194.0 で「どの分岐・型でも付く共通の分」として分けて持っていた量（傾き L の 3/2.8 ずつ。
 //   もとは進化で強さ +3）は、起動時に各分岐（1回目の分）・各型（2回目の分）の能力へ足し込み、分けて持たない（foldDragonEvoSpec）。
 //   1回目・2回目の進化の後の強さは v3.196 と同じ（数で数える効果は以前どおり2回ぶんを足してから切り捨てた数）。
-const DRAGON_EVO_FOLD_UNITS      = 3;     // 進化1回で足し込む量（傾き L の 3/2.8）。以前の「進化で強さ +3」と同じ量
-const DRAGON_EVO_UNITS_PER_SLOPE = 2.8;   // この量で傾き1つぶん
-const EVO_TIER2_MULT    = 2;          // Lv20 の型は旧ツリーの続き（1段ぶん）の2倍
+// 案帳 DT-773: 共通の分（傾き L の 3/2.8 ずつ）はやめ、その分岐・型だけの能力を強める（foldDragonEvoSpec）
+const AWAKEN1_OWN_MULT   = 3;     // 覚醒1（分岐）の能力の倍率（枚数に掛ける）
+const AWAKEN2_OWN_MULT   = 5;     // 覚醒2（型）の能力の倍率（旧ツリーの続き1段ぶんに掛ける。共通の分があったころは2倍）
+const AWAKEN1_COUNT_MULT = 2;     // 数で数える効果の倍率（覚醒1）。共通の分があったころは +1 されていたのと同じくらい
+const AWAKEN2_COUNT_MULT = 3;     // 数で数える効果の倍率（覚醒2）
+// 倍にしない効果（できる・できない）と、倍率の上限を決める効果
+const AWAKEN_FLAG_KEYS = { charge: 1, chgEase: 1 };
+// 群れの速さは強めすぎると線をなぞりにくい。突進中の軽減は上限（CHARGE_GUARD_MAX）に当たるので以前と同じ2倍まで。
+// 攻撃の間隔は撃つ数が増えて重くなるので 2.5倍まで（2回の覚醒を重ねた手数が、共通の分があったころと同じくらいになる）
+const AWAKEN_KEY_MULT_MAX = { speed: 2, chgGuard: 2, rate: 2.5 };
 const EVO_TIER2_SCALE   = 1.08;       // Lv20 の型を選ぶと少し大きくなる
 // 数で数える効果（切り捨てる）
 const EVO_INTEGER_KEYS = { targets: 1, pierce: 1, count: 1, charge: 1, chgEase: 1, sp_mecha_count: 1 };   // ロケットは2発ずつ増える
@@ -614,15 +621,30 @@ function evoValueOfStacks(key, stacks) {
 }
 
 // v3.197.0（案帳 DT-618 2回目）: 竜の分岐・型の能力を作る。
-//   分岐（1回目の進化）の後の強さ ＝ 傾き L の 3/2.8 ＋ その分岐の能力
-//   型（2回目の進化）の後の強さ   ＝ 傾き L の 6/2.8 ＋ 分岐の能力 ＋ 型の能力（型は旧ツリーの続きの EVO_TIER2_MULT 倍）
-//   傾き L の分は v3.196 までの「共通の分」と同じ量で、ここで足し込んで分けて持たない。数で数える効果は L の分を切り捨ててから足す。
-//   強さは枚数（stacks）で持つ。攻撃の間隔のように掛け算で効く効果も v3.196 と同じ枚数にするため（値で足すとずれる）。
-//   eff（カード・図鑑・竜の巣の本文）はその進化で上がる分（型なら分岐の後からの差）を値に戻したもの。
+// 案帳 DT-773（Shooter「共通で上がる部分が多すぎて数字を全部読まないと特徴がわからない。共通の強化はやめて、もっと分岐の特徴がわかるように」）:
+//   v3.197.0〜 は覚醒（旧・竜の進化）のたびに、どの分岐・型でも付く共通の分（傾き L の 3/2.8）を足し込んでいたので、
+//   2つの選択肢に同じ行がいくつも並び、違いが数字の大小でしか読めなかった。共通の分はやめ、その分岐・型だけの能力を強める。
+//   覚醒1の後の強さ ＝ その分岐の能力 × AWAKEN1_OWN_MULT
+//   覚醒2の後の強さ ＝ 覚醒1の強さ ＋ その型の能力 × AWAKEN2_OWN_MULT
+//   倍率は「全竜種の平均で、共通の分を足していたときに近い枚数（強さ）」になるように決めた（前：覚醒1 約6.5枚・覚醒2 約7.8枚／今：約6.1枚・約7.0枚）。
+//   数で数える効果（相手の数・弾の数など）は別の倍率（AWAKEN*_COUNT_MULT）、できる・できないの効果（突進など）は倍にしない。
+//   強さは枚数（stacks）で持ち、倍率も枚数に掛ける（攻撃の間隔のように掛け算で効く効果も、ほかと同じ強さの量で強める）。
+//   eff（カード・図鑑・竜の巣の本文）はその覚醒で上がる分（型なら分岐の後からの差）を値に戻したもの。
+//   傾き L（SPECIES_EVO_SPEC の L）は、竜については今は使っていない（竜種ごとの得意の目安として残す）。
 (function foldDragonEvoSpec() {
-  const toStacks = (parts) => {
+  const scaleStacks = (eff, mult, countMult) => {
     const out = {};
-    for (const eff of parts) for (const k in eff) out[k] = (out[k] || 0) + evoStacksOf(k, eff[k]);
+    for (const k in eff) {
+      const stacks = evoStacksOf(k, eff[k]);
+      if (AWAKEN_FLAG_KEYS[k]) out[k] = stacks;
+      else if (EVO_INTEGER_KEYS[k]) out[k] = Math.round(stacks * countMult);
+      else out[k] = stacks * Math.min(mult, AWAKEN_KEY_MULT_MAX[k] || mult);
+    }
+    return out;
+  };
+  const addStacks = (a, b) => {
+    const out = Object.assign({}, a);
+    for (const k in b) out[k] = (out[k] || 0) + b[k];
     return out;
   };
   const toEff = (stacks, before) => {
@@ -630,24 +652,17 @@ function evoValueOfStacks(key, stacks) {
     for (const k in stacks) { const d = stacks[k] - ((before && before[k]) || 0); if (d > 1e-9) out[k] = evoValueOfStacks(k, d); }
     return out;
   };
+  const folded = new Set();   // 同じ分岐の物を2回強めないため（惑竜の分岐は爆竜の分岐の写し）
   for (const sid in SPECIES_EVO_SPEC) {
     const spec = SPECIES_EVO_SPEC[sid];
-    const slope = sumEffects(spec.L.map(l => l[1]));
-    const slopePart = (evos) => {
-      const m = DRAGON_EVO_FOLD_UNITS * evos / DRAGON_EVO_UNITS_PER_SLOPE;
-      const out = {};
-      for (const k in slope) { const v = slope[k] * m; out[k] = EVO_INTEGER_KEYS[k] ? Math.floor(v + 1e-9) : v; }
-      return out;
-    };
-    const first = slopePart(1), second = slopePart(2);
     for (const br of ["A", "B"]) {
-      const b = spec[br];   // 惑竜の分岐は爆竜の分岐の写し（Object.assign）なので、それぞれの写しに書く
-      if (!b) continue;
-      const own = b.eff;
-      b.stacks = toStacks([first, own]);
+      const b = spec[br];
+      if (!b || folded.has(b)) continue;
+      folded.add(b);
+      b.stacks = scaleStacks(b.eff, AWAKEN1_OWN_MULT, AWAKEN1_COUNT_MULT);
       b.eff = toEff(b.stacks);
       b.types = (b.next || []).map(([, eff]) => {
-        const stacks = toStacks([second, sumEffects([own, scaleEffects(eff, EVO_TIER2_MULT)])]);
+        const stacks = addStacks(b.stacks, scaleStacks(eff, AWAKEN2_OWN_MULT, AWAKEN2_COUNT_MULT));
         return { stacks, eff: toEff(stacks, b.stacks) };
       });
     }
@@ -697,7 +712,7 @@ function initEvoForRun() {
 
 /**
  * 案帳 DT-757（Shooter「竜の進化はステージ内の強化。ステージごとにリセット」「戻すのは竜の進化だけ」「毎ステージ分岐を選び直せる」）:
- * ステージの始めに竜の進化（分岐・型）を外し、基本の竜種に戻す。竜傑の進化・合成とアーティファクトはランのあいだ残す。
+ * ステージの始めに竜の覚醒（分岐・型）を外し、基本の竜種に戻す。竜傑の進化・合成とアーティファクトはランのあいだ残す。
  * ヴァルハラ（残した群れを眺めるラン）は、残したときの姿のまま戦うので戻さない。
  */
 function resetDragonEvoForStage() {
@@ -791,7 +806,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     get lv() { return runFormLv + 1; }, lvCount: FORM_LV_MAX,
     label: () => `${currentFormName()} Lv${runFormLv + 1}`,
     // v3.194.0（DT-618）: 強さの仕組みをやめたので、形態のレベルを進めるだけ（伸びは進化のときに付く）
-    desc: () => `竜種のレベルアップ（Lv${FORM_LV_MAX} で進化できる）／ 進化への段だけ進む`,
+    desc: () => `竜種のレベルアップ（Lv${FORM_LV_MAX} で覚醒できる）／ 覚醒への段だけ進む`,   // 案帳 DT-723: 竜の進化→覚醒
   });
   // 同系統の分岐（Lv10: A/B、Lv20: 型）
   for (const sid in SPECIES_EVO_SPEC) {
@@ -801,10 +816,10 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     for (const br of ["A", "B"]) {
       const b = SPECIES_EVO_SPEC[sid][br];
       defineEvoCard(`evo.br.${sid}.${br}`, { sid, tier: 10, opt: br, icon: "\u{1F409}", rarity: "star", tag: "branch", color: b.tint,
-        label: `${def.ja}→【${b.name}】`, desc: () => "姿が変わる ／ " + (b.note ? b.note + "、" : "") + evoEffectText(b.eff, kind) });
+        label: `${def.ja}→【${b.name}】`, desc: () => (b.note ? b.note + "、" : "") + evoEffectText(b.eff, kind) });   // 案帳 DT-773: 「姿が変わる」は書かない（覚醒は必ず姿が変わる）
       for (const o of tier2Options(sid, br)) {
         defineEvoCard(`evo.br.${sid}.${o.id}`, { sid, tier: 20, opt: o.id, parent: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
-          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => "さらに姿が変わる ／ " + (o.note ? o.note + "、" : "") + evoEffectText(o.eff, kind) });
+          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => (o.note ? o.note + "、" : "") + evoEffectText(o.eff, kind) });
       }
     }
   }
@@ -954,7 +969,7 @@ function spFormName(key) {
 /** 進化カードを取った。ステージ中のその場で効かせる（変身は群れ全体）。 */
 function applyEvoNode(node, oldMaxHp) {
   let flashTint = null;
-  let evoShowStart = null;   // 案帳 DT-723: 竜の進化（分岐・型）で見せ場を挟むときの控え
+  let evoShowStart = null;   // 案帳 DT-723: 竜の覚醒（分岐・型）で見せ場を挟むときの控え
   if (node.fuse) {             // v3.10.0: 特殊個体の合成
     doFusion(node.fuse);
     flashTint = node.color;
@@ -995,7 +1010,7 @@ function applyEvoNode(node, oldMaxHp) {
     if (!boidDead[i] && !boidDowned[i] && boidSpecial[i] === SPECIAL_NONE) boidHp[i] = Math.min(newMax, boidHp[i] * ratio);
   }
   if (flashTint && evoShowStart) {
-    // 案帳 DT-723: 竜の進化は約1.4秒の見せ場（塗り替えの波）で見せる。出現の光・画面の光・見出しは見せ場の中で出す（fx-evo-show.js）。
+    // 案帳 DT-723: 竜の覚醒は約1.4秒の見せ場（塗り替えの波）で見せる。出現の光・画面の光・見出しは見せ場の中で出す（fx-evo-show.js）。
     // 強さ（能力・HP の引き上げ）は上で今までどおりこの瞬間に効いている。遅らせるのは姿の切り替えの見た目だけ
     startEvoShow(evoShowStart.sid, evoShowStart.oldBranch, flashTint, evoShowStart.fromName, currentFormName());
   } else if (flashTint) {
@@ -1078,7 +1093,7 @@ let pendingOfferMark = null;
 // =====================================================================
 // ステージ中のレベルアップをやめ、貯めた経験値を通貨にして、ここで加入と進化を買う（balatro の店の感じ）。
 // ・特殊個体の加入：解放済みの特殊個体から3体を抽選して並べる。引き直しは通貨を払う（引くたびに高くなる）
-// ・竜の進化（分岐・型）：レベルを刻まず、いきなり進化する
+// ・竜の覚醒（分岐・型）：レベルを刻まず、いきなり進化する
 // ・特殊個体の進化（分岐）・突然変異・合成：同じくいきなり
 // 買うとその場で効き、途中セーブにも残る。「次へ」で地域3択へ進む。
 const EVO_STRENGTH_STEP = 3;   // 特殊個体の進化1回で上がる強さ（以前の形態 Lv1〜3 とその進化ぶん）。竜は分岐・型の能力に足し込んだ（DT-618）

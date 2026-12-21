@@ -127,7 +127,7 @@ let runHeroRerollsLeft  = 0;     // 竜傑の卵の三択の引き直し
 function startStage(shape, seedIndex = runStageNumber - 1) {
   soundStageStart();   // DT-624 手直し: ステージの始めは竜の主題を吹かない
   clearStageCards(true);   // v3.65.0（DT-497）: 強化カードは永続（ステージの宝・警戒度の数だけ戻す）
-  resetDragonEvoForStage();   // 案帳 DT-757: 竜の進化はステージの中だけ（群れを作り直す前に戻す）
+  resetDragonEvoForStage();   // 案帳 DT-757: 竜の覚醒はステージの中だけ（群れを作り直す前に戻す）
   runShape      = clampShape(shape);
   runEra        = clampEra(runStageIndex);
   runWorldSeed  = stageWorldSeed(seedIndex);
@@ -135,7 +135,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   wipeGraceTimer = 0;
   wipeShowTimer  = 0;   // v3.12.2: 全滅の見せ場の途中でステージが変わっても持ち越さない
   clearCapitalFallShow();   // 案帳 DT-713: 首都陥落の見せ場・カメラの寄りも持ち越さない
-  clearEvoShow();   // 案帳 DT-723: 竜の進化の見せ場も持ち越さない
+  clearEvoShow();   // 案帳 DT-723: 竜の覚醒の見せ場も持ち越さない
   stageEpitaphEl.textContent = "";   // v3.13.0
   runRoyalRerollsLeft = permaBuff.royalRerolls;   // 案帳 DT-763: 引き直しはステージごとに戻る
   runHeroRerollsLeft  = permaBuff.heroRerolls;
@@ -832,7 +832,7 @@ function returnToTitle(opts = {}) {
   regionPicking   = false;   // v3.12.1: 地域選択の最中に戻っても HUD を隠したままにしない
   wipeShowTimer   = 0;       // v3.12.2
   clearCapitalFallShow();    // 案帳 DT-713
-  clearEvoShow();   // 案帳 DT-723: 竜の進化の見せ場も持ち越さない
+  clearEvoShow();   // 案帳 DT-723: 竜の覚醒の見せ場も持ち越さない
   stageEpitaphEl.textContent = "";   // v3.13.0
   stageOverlayEl.classList.remove("visible");
   document.body.classList.remove("region-picking");

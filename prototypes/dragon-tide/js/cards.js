@@ -597,7 +597,7 @@ function takeSpecialLevel(def) {
   // 案帳 DT-758: 竜傑の卵の三択は警戒度に数えない（警戒度は経験値の段の数で上がる）
   const fromHeroEgg = perkOfferHeroEgg;
   if (!fromHeroEgg) countStageLevelUp();   // DT-593
-  noteSpecialPickedForEvoShow();   // 案帳 DT-723 手直し: 加入・分岐・合成の演出を見終えてから竜の進化の画面を出す
+  noteSpecialPickedForEvoShow();   // 案帳 DT-723 手直し: 加入・分岐・合成の演出を見終えてから竜の覚醒の画面を出す
   closePerkOffer();
   if (fromHeroEgg && noteHeroEggChoiceDone()) return;   // ステージクリアの後の取り逃しの三択：次の卵か王なる卵へ
   maybeAdvanceTier(true);
