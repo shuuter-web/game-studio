@@ -68,6 +68,12 @@ function defaultProfile() {
     heroPrefs: {},
     // 案帳 DT-763: 恒常強化「賽の目の入れ替え」で選んだ面（並び＝博打の賽の面。null・元と同じ id は入れ替えない）
     diceFaces: [],
+    // 案帳 DT-763 手直し: 竜傑ごとに解放した「竜傑の好み」の段（加入カードid sp_… → 1・2。無ければ 0）
+    heroPrefTiers: {},
+    // 案帳 DT-763 手直し: 解放した博打の賽の新しい面（面の id → true。DICE_FACE_UNLOCK_COST）
+    diceFaceUnlocks: {},
+    // 案帳 DT-763 手直し: 恒常強化「重ね目」で選んだ、面に重ねる効き目（並び＝博打の賽の面。null は重ねない）
+    diceStacks: [],
     // 案帳 DT-763: やめた恒常強化を返した ジェムのうち、まだ知らせていない分（強化の木を開いたときに知らせる）
     treeRefundNotice: 0,
   };
@@ -75,7 +81,9 @@ function defaultProfile() {
 
 // 案帳 DT-763（12/17 Shooter「拒む牙はカット」・迷いの爪は王なる転卵・竜傑の転卵に分けた）: やめた恒常強化と、買った値段。
 // 古いプロファイルで買ってあったら、読み込み時に外して同じだけ ジェムを返す（外すので2回は返らない）
-const RETIRED_TREE_REFUNDS = { v3_reroll1: 80, v3_reroll2: 160, v3_reroll3: 300, v3_banish1: 120, v3_banish2: 240 };
+// 案帳 DT-763 手直し（12/21 Shooter「竜傑の重み付けは、竜傑ごとに個別にアンロックできるように」）: 全員まとめての「竜傑の好み」（v3_hero_pref1・2）も
+// 竜傑ごとの解放に作り直したので返す。選んであった出やすさ（profile.heroPrefs）は残し、その竜傑の段を解放するとまた効く
+const RETIRED_TREE_REFUNDS = { v3_reroll1: 80, v3_reroll2: 160, v3_reroll3: 300, v3_banish1: 120, v3_banish2: 240, v3_hero_pref1: 150, v3_hero_pref2: 300 };
 function refundRetiredTreeNodes(p) {
   let refund = 0;
   for (const [id, cost] of Object.entries(RETIRED_TREE_REFUNDS)) {
@@ -121,6 +129,9 @@ function loadProfile() {
     p.evoSeen = p.evoSeen || {};
     if (!p.heroPrefs || typeof p.heroPrefs !== "object") p.heroPrefs = {};   // 案帳 DT-763
     if (!Array.isArray(p.diceFaces)) p.diceFaces = [];
+    if (!p.heroPrefTiers || typeof p.heroPrefTiers !== "object") p.heroPrefTiers = {};   // 案帳 DT-763 手直し
+    if (!p.diceFaceUnlocks || typeof p.diceFaceUnlocks !== "object") p.diceFaceUnlocks = {};
+    if (!Array.isArray(p.diceStacks)) p.diceStacks = [];
     refundRetiredTreeNodes(p);
   }
   migratePanelUnlocks(p);   // v1.2.0

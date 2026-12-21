@@ -151,21 +151,59 @@ const DICE_FACES = [
   { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵とジェム・金の柱
 ];
 
+// 案帳 DT-763 手直し（12/21 Shooter「博打の賽の入れ替え強化について、もっと様々な効果を入れ替え追加強化出来るように」）:
+// 最初の6面に無い面。恒常強化の木の「賽の目の入れ替え」の欄で1つずつ解放すると（DICE_FACE_UNLOCK_COST）、入れ替え先・重ね目に選べる
+const DICE_EXTRA_FACES = [
+  { id: "wisdom",  icon: "\u{1F4D6}",        color: "#8ad0ff", weight: 1 },   // 叡智：経験値（いまの段の必要量の割合）
+  { id: "haste",   icon: "\u{1F4A8}",        color: "#9af0e0", weight: 1 },   // 疾風：しばらく群れが速い
+  { id: "guard",   icon: "\u{1F6E1}\uFE0F", color: "#9ab8ff", weight: 1 },   // 守り：しばらく群れの受ける傷が減る
+  { id: "magnet",  icon: "\u{1F9F2}",        color: "#f4a6c8", weight: 1 },   // 引き寄せ：しばらく経験値の粒を遠くから拾う
+  { id: "thunder", icon: "\u26A1",           color: "#ffe860", weight: 1 },   // 落雷：まわりの敵に雷
+  { id: "sparks",  icon: "\u2604\uFE0F",    color: "#ff7040", weight: 1 },   // 飛び火：まわりの町の建物に火の粉
+];
+/** 面の id から面の中身（最初の6面と、解放で増える面のどちらでも） */
+function diceFaceDef(id) { return DICE_FACES.find(f => f.id === id) || DICE_EXTRA_FACES.find(f => f.id === id) || null; }
+// 解放の値段（Dコイン）。最初の面（ジェム・卵・ひと息・一斉崩し・勢い）は解放しなくても選べる
+const DICE_FACE_UNLOCK_COST = { wisdom: 80, haste: 80, guard: 100, magnet: 60, thunder: 120, sparks: 120 };
+// 新しい面の効き目の量
+const DICE_WISDOM_FRAC     = 0.3;    // 叡智：いまの経験値の段の必要量の 30%
+const DICE_HASTE_TIME      = 20;     // 疾風の秒数
+const DICE_HASTE_MULT      = 1.3;    // 疾風の速さの倍率
+const DICE_GUARD_TIME      = 20;     // 守りの秒数
+const DICE_GUARD_MULT      = 0.5;    // 守りの間の受ける傷の倍率
+const DICE_MAGNET_TIME     = 15;     // 引き寄せの秒数
+const DICE_MAGNET_MULT     = 3;      // 引き寄せの間の拾う範囲の倍率
+const DICE_THUNDER_RADIUS  = 380;    // 落雷が届く、陥落した町の中心からの距離
+const DICE_THUNDER_MAX     = 10;     // 落雷が当たる敵の数（近い順）
+const DICE_THUNDER_FRAC    = 0.5;    // 落雷の傷：敵の最大HPの割合
+const DICE_THUNDER_BIG_FRAC = 0.1;   // 英雄・巨大な敵（部位のある敵など）には最大HPのこの割合だけ（大物を一撃で消さないため）
+const DICE_SPARKS_RADIUS   = 480;    // 飛び火が届く、陥落した町の中心からの距離（ほかの町の建物だけ）
+const DICE_SPARKS_MAX      = 8;      // 飛び火が当たる建物の数（近い順）
+const DICE_SPARKS_FRAC     = 0.5;    // 飛び火の傷：建物の最大HPの割合（城壁・王城などは当たらない）
+
 // 案帳 DT-763（12/17 Shooter「街の陥落時のダイス効果の入れ替え、強化を恒常強化に」）: 博打の賽の恒常強化の中身。
-// 入れ替え（賽の目の入れ替え）で選べる面。大当たりは入れ替え先に選べず、大当たりの面も入れ替えられない（6面ぜんぶ大当たりにできないように）
-const DICE_SWAP_CHOICES = ["bonus", "eggs", "breather", "collapse", "momentum"];
-// 磨いた賽の1段ごとに足す量（面の id ごと）。個数のある面だけ。ひと息・一斉崩しは量が無いので変わらない
+// 入れ替え（賽の目の入れ替え）・重ね目で選べる面。大当たりは選べず、大当たりの面も入れ替えられない（6面ぜんぶ大当たりにできないように）。
+// 後ろの6つ（DICE_EXTRA_FACES）は解放してから（diceFaceAvailable）
+const DICE_SWAP_CHOICES = ["bonus", "eggs", "breather", "collapse", "momentum", "wisdom", "haste", "guard", "magnet", "thunder", "sparks"];
+// 磨いた賽の1段ごとに足す量（面の id ごと）。ひと息・一斉崩しは量が無いので変わらない
 const DICE_POWER_PER_TIER = {
   bonusCrystals:   1,    // ジェムの面の ジェム
   eggs:            1,    // 卵の面の卵
   momentumSec:     5,    // 勢いの秒数（勢い 20秒 → 25秒 → 30秒）
   jackpotEggs:     1,    // 大当たりの卵
   jackpotCrystals: 2,    // 大当たりの ジェム
+  wisdomFrac:      0.1,  // 叡智の割合（30% → 40% → 50%）
+  hasteSec:        5,    // 疾風の秒数
+  guardSec:        5,    // 守りの秒数
+  magnetSec:       5,    // 引き寄せの秒数
+  thunderFrac:     0.15, // 落雷の割合（大物にも同じだけ足す）
+  sparksFrac:      0.15, // 飛び火の割合
 };
 
 // 案帳 DT-763（12/17 Shooter「竜傑の個別の出やすさコントロール」）: 恒常強化「竜傑の好み」で竜傑ごとに選ぶ出やすさの段。
-// weight＝竜傑の卵の三択の加入カードを引くときの重み（ふつう＝1）。tier＝その段を選ぶのに要る「竜傑の好み」の段の数。
+// weight＝竜傑の卵の三択の加入カードを引くときの重み（ふつう＝1）。tier＝その段を選ぶのに、その竜傑で解放しておく段の数。
 // 並び＝画面のボタンの並び（左ほど出にくい）
+// 案帳 DT-763 手直し（12/21 Shooter「竜傑の重み付けは、竜傑ごとに個別にアンロックできるように」）: 段は竜傑ごとに解放する（HERO_PREF_TIER_COST）
 const HERO_PREF_LEVELS = [
   { id: "never",  weight: 0,   tier: 2 },
   { id: "rare",   weight: 0.5, tier: 1 },
@@ -173,3 +211,5 @@ const HERO_PREF_LEVELS = [
   { id: "often",  weight: 2,   tier: 1 },
   { id: "most",   weight: 4,   tier: 2 },
 ];
+// 竜傑1体ごとの段の解放の値段（Dコイン）。[段1（出にくい・出やすい）, 段2（出さない・とても）]
+const HERO_PREF_TIER_COST = [40, 80];

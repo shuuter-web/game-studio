@@ -75,7 +75,8 @@ const STRINGS = {
   // 案帳 DT-737: 面に効果の印を載せたので、目の名前から数字を外した。面の id（DICE_FACES）で引く
   // 案帳 DT-737 手直し（Shooter「説明の『おまけ』と、次は出ない〜の説明は一瞬で見せる情報としては過多なのでカット」）:
   // おまけの面は目の名前を出さず、説明の一行（ジェム +n）だけにする
-  diceFaceText: { bonus: "", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！" },   // v3.113.0（DT-172）
+  diceFaceText: { bonus: "", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！",
+    wisdom: "叡智！", haste: "疾風！", guard: "守り！", magnet: "引き寄せ！", thunder: "落雷！", sparks: "飛び火！" },   // 案帳 DT-763 手直し: 解放で増える面   // v3.113.0（DT-172）
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
   diceFaceDesc: {
     bonus:    (n) => `ジェム +${n}`,   // canvas の文字なので印は入れられず名前で（DT-734 12/20）
@@ -84,6 +85,12 @@ const STRINGS = {
     collapse: () => "町の焼け残りが一斉に崩れる",
     momentum: (n) => `${n}秒間 群れの攻撃 ×1.5`,
     jackpot:  (n) => `卵${n}個とジェム +10`,
+    wisdom:   (n) => `経験値 +${n}`,
+    haste:    (n) => `${n}秒間 群れの速さ ×${DICE_HASTE_MULT}`,
+    guard:    (n) => `${n}秒間 群れの受ける傷 ×${DICE_GUARD_MULT}`,
+    magnet:   (n) => `${n}秒間 経験値を遠くから拾う`,
+    thunder:  (n) => n > 0 ? `まわりの敵${n}体に雷` : "雷が落ちた（まわりに敵はいない）",
+    sparks:   (n) => n > 0 ? `まわりの町の建物${n}棟に火の粉` : "火の粉が散った（まわりに町は無い）",
   },
   serpentRingFreed: "蛇神の輪がほどけた",       // v3.103.0（案帳 DT-180）
   serpentGodFled: "蛇神が逃げた！ 神殿が焼ける",   // v3.67.0（DT-497）
@@ -285,13 +292,30 @@ const STRINGS = {
   // 案帳 DT-763: 王なる転卵・竜傑の転卵（三択の下の「引き直す」）と、恒常強化の木の中の設定
   royalRerollButton: (n) => `🥚 王なる転卵：引き直す（残り${n}）`,
   heroRerollButton: (n) => `🥚 竜傑の転卵：引き直す（残り${n}）`,
-  treeRefundToast: (n) => `やめた恒常強化（迷いの爪・拒む牙）の ${GEM_ICON} ${n} を返しました`,
+  treeRefundToast: (n) => `やめた・作り直した恒常強化（迷いの爪・拒む牙・竜傑の好み）の ${GEM_ICON} ${n} を返しました`,
   heroPrefHead: "竜傑ごとの出やすさ（竜傑の卵の三択の加入）",
   heroPrefNone: "解放した竜傑がまだいない",
   heroPrefLevelNames: { never: "出さない", rare: "出にくい", normal: "ふつう", often: "出やすい", most: "とても" },
   diceSwapHead: (used, max) => `博打の賽の面（入れ替え ${used}/${max}）`,
   diceSlotLabel: (n) => `${n}面目`,
-  diceFaceName: { bonus: "ジェム",   /* <option> の文字なので印は入れられない */ eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "大当たり" },
+  diceFaceName: { bonus: "ジェム",   /* <option> の文字なので印は入れられない */ eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "大当たり",
+    wisdom: "叡智", haste: "疾風", guard: "守り", magnet: "引き寄せ", thunder: "落雷", sparks: "飛び火" },
+  // 案帳 DT-763 手直し: 竜傑ごとの段の解放・博打の賽の新しい面の解放・重ね目
+  heroPrefUnlockBtn: (tier, cost) => `🔓 段${tier} ${GEM_ICON}${cost}`,
+  heroPrefLockedNote: "段を解放すると選べる",
+  diceUnlockHead: "新しい面の解放（入れ替え・重ね目に選べるようになる）",
+  diceUnlockDesc: {
+    wisdom:  "経験値（いまの段の必要量の30%）",
+    haste:   `${DICE_HASTE_TIME}秒間 群れの速さ ×${DICE_HASTE_MULT}`,
+    guard:   `${DICE_GUARD_TIME}秒間 群れの受ける傷 ×${DICE_GUARD_MULT}`,
+    magnet:  `${DICE_MAGNET_TIME}秒間 経験値を拾う範囲 ×${DICE_MAGNET_MULT}`,
+    thunder: `まわりの敵（${DICE_THUNDER_MAX}体まで）に最大HPの${Math.round(DICE_THUNDER_FRAC * 100)}%の雷（英雄・巨大な敵は${Math.round(DICE_THUNDER_BIG_FRAC * 100)}%）`,
+    sparks:  `まわりの町の建物（${DICE_SPARKS_MAX}棟まで）に最大HPの${Math.round(DICE_SPARKS_FRAC * 100)}%の火の粉`,
+  },
+  diceUnlocked: "解放済み",
+  diceStackHead: (used, max) => `重ねる効き目（重ね目 ${used}/${max}）`,
+  diceStackNone: "重ねない",
+  diceStackFull: "重ねられる面の数に達している（ほかの面を「重ねない」に戻すと選べる）",
   diceSwapFull: "入れ替えられる面の数に達している（ほかの面を元に戻すと選べる）",
   unlockedToast: (names) => `🔓 解放: ${names}`,
   // v3.4.2: 進化カードの札
@@ -895,7 +919,8 @@ const STRINGS_EN = {
   hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,
   hudSpringTideReady: (name) => `🌕 ${name} ◎ your next line sweeps`,
   rageRoarText: "Wrath!",
-  diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!" },
+  diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!",
+    wisdom: "Wisdom!", haste: "Gale!", guard: "Guard!", magnet: "Lure!", thunder: "Thunder!", sparks: "Wildfire!" },
   diceFaceDesc: {
     bonus:    (n) => `Gems +${n}`,
     eggs:     (n) => `${n} eggs pop out`,
@@ -903,6 +928,12 @@ const STRINGS_EN = {
     collapse: () => "Every burning ruin in the towns collapses at once",
     momentum: (n) => `Flock attack ×1.5 for ${n}s`,
     jackpot:  (n) => `${n} eggs and Gems +10`,
+    wisdom:   (n) => `XP +${n}`,
+    haste:    (n) => `Flock speed ×${DICE_HASTE_MULT} for ${n}s`,
+    guard:    (n) => `Flock damage taken ×${DICE_GUARD_MULT} for ${n}s`,
+    magnet:   (n) => `Pick up XP from afar for ${n}s`,
+    thunder:  (n) => n > 0 ? `Lightning strikes ${n} nearby enemies` : "Lightning struck (no enemies nearby)",
+    sparks:   (n) => n > 0 ? `Embers hit ${n} buildings in nearby towns` : "Embers scattered (no towns nearby)",
   },
   serpentRingFreed: "The serpent god's coil came loose",
   serpentGodFled: "The serpent god fled! The temple burns",
@@ -1067,13 +1098,29 @@ const STRINGS_EN = {
   speciesUnlocked: (name) => `🔓 ${name} unlocked (choose it from your next run)`,
   royalRerollButton: (n) => `🥚 Royal Egg Turn: reroll (${n} left)`,
   heroRerollButton: (n) => `🥚 Hero Egg Turn: reroll (${n} left)`,
-  treeRefundToast: (n) => `Refunded ${GEM_ICON} ${n} for retired upgrades`,
+  treeRefundToast: (n) => `Refunded ${GEM_ICON} ${n} for retired or reworked upgrades`,
   heroPrefHead: "How often each hero appears (hero egg choices)",
   heroPrefNone: "No heroes unlocked yet",
   heroPrefLevelNames: { never: "Never", rare: "Rarely", normal: "Normal", often: "Often", most: "Very often" },
   diceSwapHead: (used, max) => `Gambler's dice faces (swapped ${used}/${max})`,
   diceSlotLabel: (n) => `Face ${n}`,
-  diceFaceName: { bonus: "Gems", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Jackpot" },
+  diceFaceName: { bonus: "Gems", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Jackpot",
+    wisdom: "Wisdom", haste: "Gale", guard: "Guard", magnet: "Lure", thunder: "Thunder", sparks: "Wildfire" },
+  heroPrefUnlockBtn: (tier, cost) => `🔓 Tier ${tier} ${GEM_ICON}${cost}`,
+  heroPrefLockedNote: "Unlock a tier to choose",
+  diceUnlockHead: "Unlock new faces (for swaps and stacked faces)",
+  diceUnlockDesc: {
+    wisdom:  "XP (30% of the current step)",
+    haste:   `Flock speed ×${DICE_HASTE_MULT} for ${DICE_HASTE_TIME}s`,
+    guard:   `Flock damage taken ×${DICE_GUARD_MULT} for ${DICE_GUARD_TIME}s`,
+    magnet:  `XP pickup range ×${DICE_MAGNET_MULT} for ${DICE_MAGNET_TIME}s`,
+    thunder: `Lightning on up to ${DICE_THUNDER_MAX} nearby enemies (${Math.round(DICE_THUNDER_FRAC * 100)}% max HP; ${Math.round(DICE_THUNDER_BIG_FRAC * 100)}% on heroes and giants)`,
+    sparks:  `Embers on up to ${DICE_SPARKS_MAX} buildings in nearby towns (${Math.round(DICE_SPARKS_FRAC * 100)}% max HP)`,
+  },
+  diceUnlocked: "Unlocked",
+  diceStackHead: (used, max) => `Stacked effects (${used}/${max})`,
+  diceStackNone: "None",
+  diceStackFull: "All stacks used (set another face to None to change this one)",
   diceSwapFull: "All swaps used (reset another face to change this one)",
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
   evoTag: (def) => def.tag === "fuse" ? "★ Hero fusion"

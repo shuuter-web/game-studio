@@ -27,12 +27,18 @@ const TREE_DEFS = [
   { id: "v3_hero_turn2",  cat: "choice", name: "竜傑の転卵・二", desc: "竜傑の卵の三択を引き直せる（ステージごとに +1回）", cost: 160, prereq: ["v3_hero_turn1"], effect: { type: "heroRerolls", value: 1 } },
   { id: "v3_hero_turn3",  cat: "choice", name: "竜傑の転卵・三", desc: "竜傑の卵の三択を引き直せる（ステージごとに +1回）", cost: 300, prereq: ["v3_hero_turn1"], effect: { type: "heroRerolls", value: 1 } },
   // ── 竜傑（案帳 DT-763: 竜傑ごとの出やすさ。段の中身は defs-cards.js の HERO_PREF_LEVELS）──
-  { id: "v3_hero_pref1", cat: "hero", name: "竜傑の好み",   desc: "竜傑の卵の三択に加入で出る竜傑の出やすさを、竜傑ごとに「出にくい・ふつう・出やすい」から選べる（買った後、ここで選ぶ）", cost: 150, prereq: [],                effect: { type: "heroPrefTier", value: 1 } },
-  { id: "v3_hero_pref2", cat: "hero", name: "竜傑の好み・二", desc: "竜傑の好みに「出さない」「とても出やすい」も足す",                                                           cost: 300, prereq: ["v3_hero_pref1"], effect: { type: "heroPrefTier", value: 1 } },
+  // 案帳 DT-763 手直し（12/21 Shooter「竜傑の重み付けは、竜傑ごとに個別にアンロックできるように」）: 木のノードは最初から持っている入口（hub）で、
+  // 段（HERO_PREF_TIER_COST）は詳細の欄で竜傑ごとに解放する。前の「竜傑の好み」「竜傑の好み・二」（全員まとめて）は買った分を返した（meta-save.js）
+  { id: "v3_hero_pref", cat: "hero", name: "竜傑の好み", hub: true, desc: "竜傑の卵の三択に加入で出る竜傑の出やすさを、竜傑ごとに解放して選ぶ（段1 " + GEM_ICON + HERO_PREF_TIER_COST[0] + "：出にくい・出やすい／段2 " + GEM_ICON + HERO_PREF_TIER_COST[1] + "：出さない・とても出やすい）。ここで選ぶ", cost: 0, prereq: [], effect: { type: "heroPrefHub", value: 1 } },
   // ── 博打の賽（案帳 DT-763: 町の陥落で振るサイコロの面の入れ替えと強化。DT-737「恒常強化でこの中身を強化・追加・入れ替え」）──
-  { id: "v3_dice_swap1",  cat: "dice", name: "賽の目の入れ替え",   desc: "博打の賽の面を1つ、ほかの面（" + GEM_ICON + "・卵・ひと息・一斉崩し・勢い）に入れ替えられる（買った後、ここで選ぶ）", cost: 150, prereq: [],                effect: { type: "diceSwaps", value: 1 } },
+  // 案帳 DT-763 手直し（12/21 Shooter「もっと様々な効果を入れ替え追加強化出来るように」）: 新しい面（叡智・疾風・守り・引き寄せ・落雷・飛び火）を
+  // 入れ替えの欄で1つずつ解放する。入れ替え・三と、面にもう1つ効き目を重ねる「重ね目」を足した
+  { id: "v3_dice_swap1",  cat: "dice", name: "賽の目の入れ替え",   desc: "博打の賽の面を1つ、ほかの面に入れ替えられる。叡智・疾風・守り・引き寄せ・落雷・飛び火の面もここで解放できる（買った後、ここで選ぶ）", cost: 150, prereq: [],                effect: { type: "diceSwaps", value: 1 } },
   { id: "v3_dice_swap2",  cat: "dice", name: "賽の目の入れ替え・二", desc: "入れ替えられる面がもう1つ増える",                                                                   cost: 300, prereq: ["v3_dice_swap1"], effect: { type: "diceSwaps", value: 1 } },
-  { id: "v3_dice_power1", cat: "dice", name: "磨いた賽",   desc: "博打の賽の目の効き目が大きくなる（" + GEM_ICON + " +1・卵 +1個・勢い +5秒・大当たりは卵 +1個と " + GEM_ICON + " +2）", cost: 120, prereq: [],                 effect: { type: "dicePower", value: 1 } },
+  { id: "v3_dice_swap3",  cat: "dice", name: "賽の目の入れ替え・三", desc: "入れ替えられる面がもう1つ増える",                                                                   cost: 450, prereq: ["v3_dice_swap2"], effect: { type: "diceSwaps", value: 1 } },
+  { id: "v3_dice_stack1", cat: "dice", name: "重ね目",   desc: "博打の賽の面の1つに、もう1つ効き目を重ねる（例：卵の面に落雷も）。大当たりの面にも重ねられる（買った後、ここで選ぶ）", cost: 200, prereq: ["v3_dice_swap1"], effect: { type: "diceStacks", value: 1 } },
+  { id: "v3_dice_stack2", cat: "dice", name: "重ね目・二", desc: "効き目を重ねられる面がもう1つ増える",                                                                cost: 400, prereq: ["v3_dice_stack1"], effect: { type: "diceStacks", value: 1 } },
+  { id: "v3_dice_power1", cat: "dice", name: "磨いた賽",   desc: "博打の賽の目の効き目が大きくなる（" + GEM_ICON + " +1・卵 +1個・勢い・疾風・守り・引き寄せ +5秒・叡智 +10%・落雷・飛び火 +15%・大当たりは卵 +1個と " + GEM_ICON + " +2）", cost: 120, prereq: [],                 effect: { type: "dicePower", value: 1 } },
   { id: "v3_dice_power2", cat: "dice", name: "磨いた賽・二", desc: "博打の賽の目の効き目がさらに大きくなる（磨いた賽と同じだけ足す）",                                     cost: 240, prereq: ["v3_dice_power1"], effect: { type: "dicePower", value: 1 } },
   // ── 地図（地域の選択）──
   { id: "v3_widemap", cat: "map", name: "広い地図", desc: "地域の選択肢が 3 → 4 つ", cost: 200, prereq: [], effect: { type: "regionExtra", value: 1 } },
@@ -45,20 +51,25 @@ const TREE_DEFS = [
 // ノードの状態: "owned"（購入済み）/ "available"（購入可）/ "locked"（前提未達）
 function treeNodeState(id) {
   const st = profile.tree[id];
+  if (TREE_HUB_IDS.has(id)) return "owned";   // 案帳 DT-763 手直し: 入口のノードは買わずに持っている（中で竜傑ごとに解放する）
   if (st && st.unlocked) return "owned";
   const node = TREE_DEFS.find(n => n.id === id);
   const ok = node.prereq.every(p => profile.tree[p] && profile.tree[p].unlocked);
   return ok ? "available" : "locked";
 }
 
+// 案帳 DT-763 手直し: 最初から持っている入口のノード。profile.tree に無ければ recomputePermaBuff が ON で作る（OFF にもできる）
+const TREE_HUB_IDS = new Set(TREE_DEFS.filter(n => n.hub).map(n => n.id));
+
 // 足し算で重ねる効果（ほかは掛け算）。案帳 DT-763 で回数・段の効果を足した
 const ADDITIVE_PERMA_BUFFS = new Set(["startFlock", "flockCap", "specialSlots", "chargeEase", "chargeGuard", "chargeStart", "regionExtra",
-  "royalRerolls", "heroRerolls", "heroPrefTier", "diceSwaps", "dicePower"]);
+  "royalRerolls", "heroRerolls", "heroPrefHub", "diceSwaps", "dicePower", "diceStacks"]);
 
 // enabled かつ unlocked なノードの効果を集計して permaBuff を作り直す。
 function recomputePermaBuff() {
   const b = defaultPermaBuff();
   for (const node of TREE_DEFS) {
+    if (node.hub && !profile.tree[node.id]) profile.tree[node.id] = { unlocked: true, enabled: true };   // 入口は最初から持っていて ON
     const st = profile.tree[node.id];
     if (!st || !st.unlocked || !st.enabled) continue;
     const e = node.effect;

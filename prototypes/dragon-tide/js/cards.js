@@ -145,18 +145,26 @@ function rollFallDice(townIndex) {
 /**
  * 案帳 DT-763: いまの博打の賽の6面（並び＝面）。恒常強化「賽の目の入れ替え」で選んだ面（profile.diceFaces）を、
  * 買った数（permaBuff.diceSwaps）までだけ並びの前から入れ替え、「磨いた賽」の段だけ面の印の数（pips）を増やす。
+ * 案帳 DT-763 手直し: 「重ね目」で選んだ面（profile.diceStacks）は、買った数（permaBuff.diceStacks）までだけ extra（重ねた面の id）を持つ。
  * 恒常強化が無ければ DICE_FACES と同じ並び・同じ重みなので、サイコロの乱数の使い方は前と変わらない
  */
 function activeDiceFaces() {
   const chosen = Array.isArray(profile.diceFaces) ? profile.diceFaces : [];
+  const stacked = Array.isArray(profile.diceStacks) ? profile.diceStacks : [];
   const power = permaBuff.dicePower;
   let swapsLeft = permaBuff.diceSwaps;
+  let stacksLeft = permaBuff.diceStacks;
   return DICE_FACES.map((base, slot) => {
     let f = base;
     const want = chosen[slot];
-    if (swapsLeft > 0 && base.id !== "jackpot" && want && want !== base.id && DICE_SWAP_CHOICES.includes(want)) {
-      f = DICE_FACES.find(x => x.id === want);
+    if (swapsLeft > 0 && base.id !== "jackpot" && want && want !== base.id && diceFaceAvailable(want)) {
+      f = diceFaceDef(want);
       swapsLeft--;
+    }
+    const extra = stacked[slot];
+    if (stacksLeft > 0 && extra && extra !== f.id && diceFaceAvailable(extra)) {
+      f = { ...f, extra };
+      stacksLeft--;
     }
     if (power <= 0) return f;
     if (f.id === "bonus") return { ...f, pips: DICE_CRYSTALS_1 + DICE_POWER_PER_TIER.bonusCrystals * power };
@@ -164,6 +172,18 @@ function activeDiceFaces() {
     return f;
   });
 }
+/** 入れ替え先・重ね目に選べる面か（大当たりは選べない。解放で増える面は解放してから） */
+function diceFaceAvailable(id) {
+  if (!DICE_SWAP_CHOICES.includes(id)) return false;
+  if (!(id in DICE_FACE_UNLOCK_COST)) return true;
+  return !!(profile.diceFaceUnlocks && profile.diceFaceUnlocks[id]);
+}
+// 案帳 DT-763 手直し: 解放で増える面（疾風・守り・引き寄せ）の残り秒数
+let diceHasteTimer = 0, diceGuardTimer = 0, diceMagnetTimer = 0;
+function diceHasteMult()  { return diceHasteTimer > 0 ? DICE_HASTE_MULT : 1; }
+function diceGuardMult()  { return diceGuardTimer > 0 ? DICE_GUARD_MULT : 1; }
+function diceMagnetMult() { return diceMagnetTimer > 0 ? DICE_MAGNET_MULT : 1; }
+const diceBolts = [];   // 落雷の見た目 {x, y, t}
 /** 面の出やすさ。おまけ（外れに近い面）は続けて出ない。大当たりは幸運の賽で出やすくなる */
 function diceFaceWeight(f) {
   if (f.id === "bonus" && diceLastFaceId === "bonus") return 0;
@@ -172,6 +192,10 @@ function diceFaceWeight(f) {
 }
 function updateDiceRolls(dt) {
   if (diceAttackTimer > 0) diceAttackTimer = Math.max(0, diceAttackTimer - dt);
+  if (diceHasteTimer > 0) diceHasteTimer = Math.max(0, diceHasteTimer - dt);
+  if (diceMagnetTimer > 0) diceMagnetTimer = Math.max(0, diceMagnetTimer - dt);
+  if (diceGuardTimer > 0) diceGuardTimer = Math.max(0, diceGuardTimer - dt);
+  for (let k = diceBolts.length - 1; k >= 0; k--) { diceBolts[k].t += dt; if (diceBolts[k].t >= DICE_BOLT_LIFE) diceBolts.splice(k, 1); }
   for (let k = diceRolls.length - 1; k >= 0; k--) {
     const d = diceRolls[k];
     d.t += dt;
@@ -185,22 +209,80 @@ function updateDiceRolls(dt) {
     if (d.t >= DICE_ROLL_TIME + DICE_SHOW_TIME) diceRolls.splice(k, 1);
   }
 }
+/** 目が出た：面の効き目と、重ね目があればその効き目も出す（案帳 DT-763 手直し） */
 function applyDiceFace(d) {
+  const f = activeDiceFaces()[d.face];
+  d.value = applyDiceEffect(f.id, d);
+  if (f.extra) { d.extra = f.extra; d.extraValue = applyDiceEffect(f.extra, d); }
+}
+/** 面 id の効き目を出し、説明の一行に出す量を返す */
+function applyDiceEffect(id, d) {
   const power = permaBuff.dicePower;   // 案帳 DT-763: 恒常強化「磨いた賽」の段
-  switch (activeDiceFaces()[d.face].id) {
-    case "bonus": d.value = DICE_CRYSTALS_1 + DICE_POWER_PER_TIER.bonusCrystals * power; awardCrystals(d.value); break;   // おまけ（次はおまけが出ない）
-    case "eggs": d.value = DICE_EGGS_2 + DICE_BIG_EGGS * diceBig() + DICE_POWER_PER_TIER.eggs * power; diceDropEggs(d, d.value); break;
+  const P = DICE_POWER_PER_TIER;
+  let v = 0;
+  switch (id) {
+    case "bonus": v = DICE_CRYSTALS_1 + P.bonusCrystals * power; awardCrystals(v); break;   // おまけ（次はおまけが出ない）
+    case "eggs": v = DICE_EGGS_2 + DICE_BIG_EGGS * diceBig() + P.eggs * power; diceDropEggs(d, v); break;
     case "breather": diceRestoreFlock(); break;
     case "collapse": diceCollapseTown(d.townIndex); break;
-    case "momentum": d.value = diceAttackTimer = DICE_ATTACK_TIME + DICE_BIG_TIME * diceBig() + DICE_POWER_PER_TIER.momentumSec * power; break;
+    case "momentum": v = diceAttackTimer = DICE_ATTACK_TIME + DICE_BIG_TIME * diceBig() + P.momentumSec * power; break;
     case "jackpot":
-      d.value = DICE_EGGS_6 + 2 * DICE_BIG_EGGS * diceBig() + DICE_POWER_PER_TIER.jackpotEggs * power;
-      diceDropEggs(d, d.value);
-      awardCrystals(DICE_CRYSTALS_6 + DICE_POWER_PER_TIER.jackpotCrystals * power);
+      v = DICE_EGGS_6 + 2 * DICE_BIG_EGGS * diceBig() + P.jackpotEggs * power;
+      diceDropEggs(d, v);
+      awardCrystals(DICE_CRYSTALS_6 + P.jackpotCrystals * power);
       triggerFlash("rgba(255,210,80,0.35)", 0.3);
       hapticPulse(180);
       break;
+    // 案帳 DT-763 手直し: 解放で増える面
+    case "wisdom": v = Math.max(1, Math.round(stageCardNeed() * (DICE_WISDOM_FRAC + P.wisdomFrac * power))); addXp(v); break;
+    case "haste":  v = diceHasteTimer  = DICE_HASTE_TIME  + P.hasteSec  * power; break;
+    case "guard":  v = diceGuardTimer  = DICE_GUARD_TIME  + P.guardSec  * power; break;
+    case "magnet": v = diceMagnetTimer = DICE_MAGNET_TIME + P.magnetSec * power; break;
+    case "thunder": v = diceThunder(d, power); break;
+    case "sparks":  v = diceSparks(d, power); break;
   }
+  return v;
+}
+const DICE_BOLT_LIFE = 0.35;   // 落雷の光の残る秒数
+/** 落雷：陥落した町のまわりの敵（近い順に DICE_THUNDER_MAX 体）に、最大HPの割合の傷。当てた数を返す */
+function diceThunder(d, power) {
+  const r2 = DICE_THUNDER_RADIUS * DICE_THUNDER_RADIUS;
+  const near = [];
+  for (const m of movers) {
+    if (!m.alive || m.submerged) continue;
+    const dx = m.wx - d.x, dy = m.wy - d.y, d2 = dx * dx + dy * dy;
+    if (d2 < r2) near.push({ m, d2 });
+  }
+  near.sort((a, b) => a.d2 - b.d2);
+  const hits = near.slice(0, DICE_THUNDER_MAX);
+  for (const { m } of hits) {
+    const big = m.def.hero || m.def.heroMate || m.def.part || m.def.walker || m.def.titan || m.def.rockGiant || m.def.serpentHead || m.def.behemothReward || m.def.fortressParts;
+    const frac = (big ? DICE_THUNDER_BIG_FRAC : DICE_THUNDER_FRAC) + DICE_POWER_PER_TIER.thunderFrac * power;
+    diceBolts.push({ x: m.wx, y: m.wy, t: 0 });
+    damageMover(m, (m.maxHp || m.hp) * frac, d.x, d.y);
+  }
+  if (hits.length > 0) { triggerFlash("rgba(255,250,200,0.25)", 0.15); triggerShake(1.5, 0.08); }
+  return hits.length;
+}
+/** 飛び火：まわりのほかの町の建物（近い順に DICE_SPARKS_MAX 棟。城壁・王城は除く）に、最大HPの割合の傷。当てた数を返す */
+function diceSparks(d, power) {
+  const r2 = DICE_SPARKS_RADIUS * DICE_SPARKS_RADIUS;
+  const near = [];
+  for (const s of settlements) {
+    if (!s || s.fallen || s.isBoss || s._isWall || s._townIndex === d.townIndex || !s.maxHp) continue;
+    const dx = s.wx - d.x, dy = s.wy - d.y, d2 = dx * dx + dy * dy;
+    if (d2 < r2) near.push({ s, d2 });
+  }
+  near.sort((a, b) => a.d2 - b.d2);
+  const hits = near.slice(0, DICE_SPARKS_MAX);
+  const frac = DICE_SPARKS_FRAC + DICE_POWER_PER_TIER.sparksFrac * power;
+  for (const { s } of hits) {
+    const idx = settlements.indexOf(s);   // 崩す途中で配列が作り直されることがあるので1棟ずつ引き直す
+    if (idx < 0 || s.fallen) continue;
+    spawnExplosionFx(s.wx, s.wy, 30, { fire: 0.6 });
+    damageBuilding(idx, s.maxHp * frac);
+  }
+  return hits.length;
 }
 function diceDropEggs(d, n) {
   for (let k = 0; k < n; k++) {
@@ -239,7 +321,10 @@ function diceCollapseTown(townIndex) {
   triggerShake(2.0, 0.1);
 }
 
-function resetDiceForStage() { diceRolls.length = 0; diceAttackTimer = 0; diceLastFaceId = null; }
+function resetDiceForStage() {
+  diceRolls.length = 0; diceAttackTimer = 0; diceLastFaceId = null;
+  diceHasteTimer = 0; diceGuardTimer = 0; diceMagnetTimer = 0; diceBolts.length = 0;   // 案帳 DT-763 手直し
+}
 
 // v3.140.0（案帳 DT-578・Shooter「籠る殻、束ね陣、広げ陣は特殊個体をやめてアーティファクトに」）:
 // 3つとも、その特殊個体が生きているかではなく、アーティファクト（f_shell・f_bundle・f_scatter）を持っているかで効く。

@@ -162,11 +162,13 @@ function resetHeroEggsForRun() {
 
 /**
  * 案帳 DT-763: 恒常強化「竜傑の好み」で選んだ、竜傑の加入カード cardId（sp_…）の出やすさの段（HERO_PREF_LEVELS の1つ）。
- * 好みを買っていない・切っているときは「ふつう」。買った段より上の段（出さない・とても出やすい）を選んだまま二を切ったときは、ふつうの側へ1つ寄せる
+ * 案帳 DT-763 手直し（12/21 Shooter「竜傑ごとに個別にアンロック」）: 段は竜傑ごとに解放する（profile.heroPrefTiers）。
+ * その竜傑の段を解放していない・竜傑の好みを OFF にしているときは「ふつう」。解放した段より上の段を選んであるときは、ふつうの側へ寄せる
  */
+function heroPrefTierOf(cardId) { return (profile.heroPrefTiers && profile.heroPrefTiers[cardId]) | 0; }
 function heroPrefLevel(cardId) {
   const normal = HERO_PREF_LEVELS.findIndex(l => l.id === "normal");
-  const tier = permaBuff.heroPrefTier;
+  const tier = permaBuff.heroPrefHub > 0 ? heroPrefTierOf(cardId) : 0;
   if (tier <= 0) return HERO_PREF_LEVELS[normal];
   const chosen = profile.heroPrefs && profile.heroPrefs[cardId];
   let k = HERO_PREF_LEVELS.findIndex(l => l.id === chosen);

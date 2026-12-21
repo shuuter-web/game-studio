@@ -438,8 +438,33 @@ function drawGem(x, y, size) {
 }
 /** サイコロ（転がっている間は目が入れ替わる）・6の金の柱・5の勢いの間の群れの金の炎 */
 function drawDiceRolls() {
-  if (diceRolls.length === 0 && diceAttackTimer <= 0) return;
+  if (diceRolls.length === 0 && diceAttackTimer <= 0 && diceHasteTimer <= 0 && diceGuardTimer <= 0 && diceBolts.length === 0) return;
   ctx.save();
+  // 案帳 DT-763 手直し: 守り＝群れの竜に青い輪、疾風＝薄い水色の尾（勢いの炎と同じく数を間引く）
+  if (diceGuardTimer > 0 || diceHasteTimer > 0) {
+    const step = Math.max(1, Math.floor(N / 60));
+    ctx.lineWidth = 2;
+    for (let i = 0; i < N; i += step) {
+      if (boidDead[i] || boidDowned[i]) continue;
+      if (diceGuardTimer > 0) {
+        ctx.globalAlpha = 0.45; ctx.strokeStyle = "#9ab8ff";
+        ctx.beginPath(); ctx.arc(px[i], py[i], 11, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (diceHasteTimer > 0) {
+        ctx.globalAlpha = 0.4; ctx.strokeStyle = "#9af0e0";
+        ctx.beginPath(); ctx.moveTo(px[i], py[i]); ctx.lineTo(px[i] - vx[i] * 0.12, py[i] - vy[i] * 0.12); ctx.stroke();
+      }
+    }
+  }
+  // 落雷：上から敵へジグザグの光
+  for (const b of diceBolts) {
+    const u = 1 - b.t / DICE_BOLT_LIFE;
+    ctx.globalAlpha = u; ctx.strokeStyle = "#fff6a0"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(b.x + 20, b.y - 160);
+    for (let k = 1; k <= 4; k++) ctx.lineTo(b.x + (k % 2 ? -14 : 12) * (1 - k / 4), b.y - 160 + 40 * k);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
   if (diceAttackTimer > 0) {   // 勢い：群れの竜に金の炎（数を間引いて軽く）
     const step = Math.max(1, Math.floor(N / 60));
     ctx.fillStyle = "#ffb030";
@@ -483,13 +508,15 @@ function drawDiceOnTextLayer() {
     const anchorX = fx && fx.sx !== undefined ? fx.sx : d.sx;
     const anchorY = (fx && fx.sy !== undefined ? fx.sy : d.sy) - 26 * riseT * cam.scale;   // 陥落の文字のベースライン
     const desc = rolling ? "" : STRINGS.diceFaceDesc[shownFace.id](d.value);
+    // 案帳 DT-763 手直し: 重ね目の効き目は説明の2行目に
+    const desc2 = !rolling && d.extra ? STRINGS.diceFaceDesc[d.extra](d.extraValue) : "";
     // 並べる高さ：サイコロ・目の名前・説明
-    const blockH = DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX + 6 + DICE_DESC_PX;
+    const blockH = DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX + DICE_LABEL_PX + 6 + DICE_DESC_PX + (desc2 ? 4 + DICE_DESC_PX : 0);
     const below = anchorY + DICE_GAP_PX + blockH <= viewH - 8;
     let y = below ? anchorY + DICE_GAP_PX : anchorY - WORLD_TEXT_FONT_PX - DICE_GAP_PX - blockH;
     // 説明が画面の左右からはみ出さないように、横の位置だけ内側へ寄せる
     ctx.font = `bold ${DICE_DESC_PX}px sans-serif`;
-    const halfW = Math.max(DICE_SIZE, desc ? ctx.measureText(desc).width : 0) / 2 + 8;
+    const halfW = Math.max(DICE_SIZE, desc ? ctx.measureText(desc).width : 0, desc2 ? ctx.measureText(desc2).width : 0) / 2 + 8;
     const x = Math.max(halfW, Math.min(viewW - halfW, anchorX));
     ctx.globalAlpha = 1 - out;
     // サイコロ
@@ -513,10 +540,11 @@ function drawDiceOnTextLayer() {
     const pips = Math.max(1, Math.min(DICE_PIP_LAYOUTS.length - 1, face.pips || 1));
     if (pips === 1) drawDiceFaceIcon(face.icon, 0, 0, S * DICE_ICON_SCALE);
     else for (const [ox, oy] of DICE_PIP_LAYOUTS[pips]) drawDiceFaceIcon(face.icon, ox * S * DICE_PIP_OFFSET, oy * S * DICE_PIP_OFFSET, S * DICE_PIP_ICON_SCALE);
+    if (face.extra) drawDiceFaceIcon(diceFaceDef(face.extra).icon, S * 0.42, -S * 0.42, S * 0.36);   // 案帳 DT-763 手直し: 重ね目の印を右上の角に
     ctx.restore();
     if (rolling) continue;
     // 目の名前と説明の一行（サイコロの下）。目の名前の無い面（おまけ・DT-737 手直し）は説明の一行をそのすぐ下に詰める
-    const label = STRINGS.diceFaceText[shownFace.id];
+    const label = [STRINGS.diceFaceText[shownFace.id], d.extra ? STRINGS.diceFaceText[d.extra] : ""].filter(Boolean).join("＋");
     y += DICE_GAP_PX + DICE_SIZE + DICE_GAP_PX;
     ctx.strokeStyle = "rgba(0,0,0,0.7)";
     if (label) {
@@ -534,6 +562,13 @@ function drawDiceOnTextLayer() {
       ctx.strokeText(desc, x, y);
       ctx.fillStyle = "#fff8e8";
       ctx.fillText(desc, x, y);
+    }
+    if (desc2) {
+      y += DICE_DESC_PX + 4;
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(desc2, x, y);
+      ctx.fillStyle = diceFaceDef(d.extra).color;
+      ctx.fillText(desc2, x, y);
     }
   }
   ctx.restore();

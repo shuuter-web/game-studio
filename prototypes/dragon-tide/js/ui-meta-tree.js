@@ -19,8 +19,9 @@ const TREE_CATEGORIES = [
 const TREE_ICONS = {
   v3_royal_turn1: "\u{1F451}", v3_royal_turn2: "\u{1F451}", v3_royal_turn3: "\u{1F451}",   // 案帳 DT-763
   v3_hero_turn1: "\u{1F95A}", v3_hero_turn2: "\u{1F95A}", v3_hero_turn3: "\u{1F95A}",
-  v3_hero_pref1: "\u{1F49C}", v3_hero_pref2: "\u{1F49C}",
-  v3_dice_swap1: "\u{1F504}", v3_dice_swap2: "\u{1F504}",
+  v3_hero_pref: "\u{1F49C}",
+  v3_dice_swap1: "\u{1F504}", v3_dice_swap2: "\u{1F504}", v3_dice_swap3: "\u{1F504}",
+  v3_dice_stack1: "\u2795", v3_dice_stack2: "\u2795",
   v3_dice_power1: "\u{1F48E}", v3_dice_power2: "\u{1F48E}",
   v3_widemap: "\u{1F5FA}",
   v3_egg1: "\u{1F95A}", v3_egg2: "\u{1F423}",
@@ -223,32 +224,54 @@ function bindTreeUnlockSection() {
   });
 }
 
-// ---- 案帳 DT-763: 買った後に中身を選ぶ恒常強化（竜傑の好み・賽の目の入れ替え）の設定。詳細シートの下に出す ----
+// ---- 案帳 DT-763: 買った後に中身を選ぶ恒常強化（竜傑の好み・賽の目の入れ替え・重ね目）の設定。詳細シートの下に出す ----
 /** 詳細シートの設定の欄。買って ON のノードだけ（OFF のときは効かないので出さない） */
 function treeSettingsHtml(node, state) {
   const st = profile.tree[node.id];
   if (state !== "owned" || !st || !st.enabled) return "";
-  if (node.effect.type === "heroPrefTier") return heroPrefSettingsHtml();
-  if (node.effect.type === "diceSwaps") return diceSwapSettingsHtml();
+  if (node.effect.type === "heroPrefHub") return heroPrefSettingsHtml();
+  if (node.effect.type === "diceSwaps") return diceSwapSettingsHtml() + diceUnlockSettingsHtml();
+  if (node.effect.type === "diceStacks") return diceStackSettingsHtml() + diceUnlockSettingsHtml();
   return "";
 }
-/** 竜傑の好み：解放した竜傑ごとに、出やすさの段のボタンを並べる（買った段で選べる段だけ） */
+/** 段の解放のボタン（Dコインが足りないときは押しても何もしない見た目） */
+function treeBuyBtnHtml(attr, label, cost) {
+  return `<button class="ts-seg-btn ts-buy${profile.crystals < cost ? " poor" : ""}" ${attr}>${label}</button>`;
+}
+/** 竜傑の好み：解放した竜傑ごとに、解放した段で選べる出やすさのボタンと、次の段の解放のボタンを並べる
+ *  （案帳 DT-763 手直し・12/21 Shooter「竜傑ごとに個別にアンロック」） */
 function heroPrefSettingsHtml() {
-  const tier = permaBuff.heroPrefTier;
-  const levels = HERO_PREF_LEVELS.filter(l => l.tier <= tier);
   const cards = CARD_DEFS.filter(d => d.specialJoin !== undefined && isSpecialUnlocked(d.specialJoin));
   let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.heroPrefHead}</div>`;
   if (cards.length === 0) html += `<div class="ts-set-note">${STRINGS.heroPrefNone}</div>`;
   for (const d of cards) {
     const sp = SPECIAL_DEFS[d.specialJoin];
+    const tier = heroPrefTierOf(d.id);
     const now = heroPrefLevel(d.id).id;
     html += `<div class="ts-set-row"><span class="ts-set-name" style="color:${sp.color}">${d.icon} ${sp.name}</span><span class="ts-seg">`;
-    for (const l of levels) {
-      html += `<button class="ts-seg-btn lv-${l.id}${l.id === now ? " on" : ""}" data-hero-pref="${d.id}" data-level="${l.id}">${STRINGS.heroPrefLevelNames[l.id]}</button>`;
+    if (tier > 0) {
+      for (const l of HERO_PREF_LEVELS.filter(l => l.tier <= tier)) {
+        html += `<button class="ts-seg-btn lv-${l.id}${l.id === now ? " on" : ""}" data-hero-pref="${d.id}" data-level="${l.id}">${STRINGS.heroPrefLevelNames[l.id]}</button>`;
+      }
+    } else {
+      html += `<span class="ts-set-note">${STRINGS.heroPrefLockedNote}</span>`;
+    }
+    if (tier < HERO_PREF_TIER_COST.length) {
+      const cost = HERO_PREF_TIER_COST[tier];
+      html += treeBuyBtnHtml(`data-hero-tier="${d.id}"`, STRINGS.heroPrefUnlockBtn(tier + 1, cost), cost);
     }
     html += `</span></div>`;
   }
   return html + `</div>`;
+}
+/** 入れ替え先・重ね目に選べる面の <option> を並べる（いま選んでいる面は、解放が外れていても残す） */
+function diceChoiceOptionsHtml(now, skipId) {
+  let html = "";
+  for (const id of DICE_SWAP_CHOICES) {
+    if (id === skipId || (id !== now && !diceFaceAvailable(id))) continue;
+    html += `<option value="${id}"${id === now ? " selected" : ""}>${STRINGS.diceFaceName[id]}</option>`;
+  }
+  return html;
 }
 /** 賽の目の入れ替え：大当たりの面を除く面ごとに、入れ替え先を選ぶ。入れ替えられる数に達したら、元のままの面は選べない */
 function diceSwapSettingsHtml() {
@@ -263,10 +286,45 @@ function diceSwapSettingsHtml() {
     if (base.id === "jackpot") { html += `<span class="ts-set-fixed">${STRINGS.diceFaceName[base.id]}</span></div>`; return; }
     const locked = !swapped && used >= max;
     html += `<select class="ts-dice-sel" data-dice-slot="${slot}"${locked ? ` disabled title="${STRINGS.diceSwapFull}"` : ""}>`;
-    for (const id of DICE_SWAP_CHOICES) html += `<option value="${id}"${id === now ? " selected" : ""}>${STRINGS.diceFaceName[id]}</option>`;
+    html += diceChoiceOptionsHtml(now, null);
     html += `</select></div>`;
   });
   return html + `</div>`;
+}
+/** 重ね目：面ごとに、重ねる効き目を選ぶ（その面と同じ効き目と大当たりは選べない）。重ねられる数に達したら、重ねていない面は選べない */
+function diceStackSettingsHtml() {
+  const faces = activeDiceFaces();
+  const max = permaBuff.diceStacks;
+  const used = faces.filter(f => f.extra).length;
+  let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.diceStackHead(used, max)}</div>`;
+  faces.forEach((f, slot) => {
+    const locked = !f.extra && used >= max;
+    html += `<div class="ts-set-row"><span class="ts-set-name">${STRINGS.diceSlotLabel(slot + 1)} ${STRINGS.diceFaceName[f.id]}</span>`;
+    html += `<select class="ts-dice-sel" data-dice-stack="${slot}"${locked ? ` disabled title="${STRINGS.diceStackFull}"` : ""}>`;
+    html += `<option value=""${f.extra ? "" : " selected"}>${STRINGS.diceStackNone}</option>`;
+    html += diceChoiceOptionsHtml(f.extra || "", f.id);
+    html += `</select></div>`;
+  });
+  return html + `</div>`;
+}
+/** 新しい面の解放（入れ替え・重ね目のどちらの欄にも出す） */
+function diceUnlockSettingsHtml() {
+  let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.diceUnlockHead}</div>`;
+  for (const f of DICE_EXTRA_FACES) {
+    const cost = DICE_FACE_UNLOCK_COST[f.id];
+    html += `<div class="ts-set-row"><span class="ts-set-name" style="color:${f.color}">${f.icon} ${STRINGS.diceFaceName[f.id]}` +
+      `<span class="ts-set-sub">${STRINGS.diceUnlockDesc[f.id]}</span></span>`;
+    html += diceFaceAvailable(f.id) ? `<span class="ts-set-fixed">${STRINGS.diceUnlocked}</span>`
+                                    : treeBuyBtnHtml(`data-dice-unlock="${f.id}"`, STRINGS.shopUnlockBuy(cost), cost);
+    html += `</div>`;
+  }
+  return html + `</div>`;
+}
+/** 設定の欄の中で Dコインを払う（足りなければ何もしない） */
+function spendTreeCrystals(cost) {
+  if (profile.crystals < cost) return false;
+  profile.crystals -= cost;
+  return true;
 }
 function bindTreeSettings() {
   for (const btn of treeOverlayEl.querySelectorAll("[data-hero-pref]")) {
@@ -279,6 +337,29 @@ function bindTreeSettings() {
       renderTree();
     });
   }
+  for (const btn of treeOverlayEl.querySelectorAll("[data-hero-tier]")) {
+    uiTap(btn, (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute("data-hero-tier");
+      const tier = heroPrefTierOf(id);
+      if (tier >= HERO_PREF_TIER_COST.length || !spendTreeCrystals(HERO_PREF_TIER_COST[tier])) return;
+      if (!profile.heroPrefTiers) profile.heroPrefTiers = {};
+      profile.heroPrefTiers[id] = tier + 1;
+      saveProfile();
+      renderTree();
+    });
+  }
+  for (const btn of treeOverlayEl.querySelectorAll("[data-dice-unlock]")) {
+    uiTap(btn, (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute("data-dice-unlock");
+      if (diceFaceAvailable(id) || !spendTreeCrystals(DICE_FACE_UNLOCK_COST[id])) return;
+      if (!profile.diceFaceUnlocks) profile.diceFaceUnlocks = {};
+      profile.diceFaceUnlocks[id] = true;
+      saveProfile();
+      renderTree();
+    });
+  }
   for (const sel of treeOverlayEl.querySelectorAll("[data-dice-slot]")) {
     sel.addEventListener("pointerdown", (e) => e.stopPropagation());
     sel.addEventListener("change", () => {
@@ -286,6 +367,17 @@ function bindTreeSettings() {
       const chosen = DICE_FACES.map((f, k) => activeDiceFaces()[k].id);   // いま効いている並びから選び直す（効いていない古い選びは捨てる）
       chosen[slot] = sel.value;
       profile.diceFaces = chosen.map((id, k) => id === DICE_FACES[k].id ? null : id);
+      saveProfile();
+      renderTree();
+    });
+  }
+  for (const sel of treeOverlayEl.querySelectorAll("[data-dice-stack]")) {
+    sel.addEventListener("pointerdown", (e) => e.stopPropagation());
+    sel.addEventListener("change", () => {
+      const slot = Number(sel.getAttribute("data-dice-stack"));
+      const chosen = activeDiceFaces().map(f => f.extra || null);   // いま効いている重ねから選び直す
+      chosen[slot] = sel.value || null;
+      profile.diceStacks = chosen;
       saveProfile();
       renderTree();
     });

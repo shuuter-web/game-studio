@@ -55,8 +55,8 @@ function defaultPermaBuff() {
     chargeGuard: 0,
     // v3.3.0: 選択肢を広げる強化（加算）。地域の選択肢の追加
     regionExtra: 0,
-    // 案帳 DT-763: 王なる卵・竜傑の卵の三択の引き直し（ステージごとの回数）、竜傑の好みの段、博打の賽の入れ替えられる面の数・磨いた段（すべて加算）
-    royalRerolls: 0, heroRerolls: 0, heroPrefTier: 0, diceSwaps: 0, dicePower: 0,
+    // 案帳 DT-763: 王なる卵・竜傑の卵の三択の引き直し（ステージごとの回数）、竜傑の好み（ON・OFF。段は竜傑ごとに profile.heroPrefTiers）、博打の賽の入れ替えられる面の数・磨いた段・重ね目の数（すべて加算）
+    royalRerolls: 0, heroRerolls: 0, heroPrefHub: 0, diceSwaps: 0, dicePower: 0, diceStacks: 0,
   };
 }
 let permaBuff = defaultPermaBuff();
@@ -66,9 +66,9 @@ let permaBuff = defaultPermaBuff();
 function effHpMult()        { return (1 + 0.20 * genCount("scale")) * permaBuff.flockHp; }
 // v3.1.0: 速度は竜種の個性（move）。三択の「疾風」は撤去した
 // v3.2.0: 進化の「速度 +」はここに乗る（三択の疾風は撤去したまま。wind は進化の換算先）
-function effSpeedMult()     { return (1 + 0.08 * upCount("wind")) * permaBuff.flockSpeed; }
+function effSpeedMult()     { return (1 + 0.08 * upCount("wind")) * permaBuff.flockSpeed * diceHasteMult(); }   // 案帳 DT-763 手直し: 博打の賽の疾風
 function effReviveMult()    { return Math.pow(0.85, upCount("tide")) * permaBuff.reviveMult; }
-function effMagnetRadius()  { return XP_MAGNET_RADIUS_BASE * (1 + 0.40 * genCount("magnet")) * permaBuff.magnet; }
+function effMagnetRadius()  { return XP_MAGNET_RADIUS_BASE * (1 + 0.40 * genCount("magnet")) * permaBuff.magnet * diceMagnetMult(); }   // 案帳 DT-763 手直し: 博打の賽の引き寄せ
 // v0.51: 群れは時代をまたいでも削らない。代わりに時代ごとに天井が開く。
 // 「敵が強くなる」と同時に「増やせる数が増える」ので、遷移が損ではなく解放になる。
 // v3.24.0: 警戒度で上限が開く仕組み（55%→70%→85%→100%）をやめ、最初から最大まで育てられるようにした
@@ -104,7 +104,7 @@ function setFlockOverflow(count) {
   if (ratio === 1) return;
   for (let i = 0; i < N; i++) if (!boidDead[i] && !boidDowned[i]) boidHp[i] *= ratio;
 }
-function effDmgTakenMult()  { return Math.pow(0.88, genCount("resonance")) * permaBuff.dmgTakenMult * rageDmgTakenMult(); }   // v3.101.0: 逆鱗
+function effDmgTakenMult()  { return Math.pow(0.88, genCount("resonance")) * permaBuff.dmgTakenMult * rageDmgTakenMult() * diceGuardMult(); }   // v3.101.0: 逆鱗。案帳 DT-763 手直し: 博打の賽の守り
 // 武器別強化はタイプ別に保持される（転換しても消えず、そのタイプに戻れば効く。§5.4-C）
 function effWeaponDmgMult(weapon)   { return (1 + 0.15 * upCount("dmg_" + weapon)) * permaBuff.weaponDmg * drumDamageMult(weapon); }   // v3.31.0: 軍鼓
 function effWeaponRangeMult(weapon) { return (1 + 0.15 * upCount("range_" + weapon)) * permaBuff.weaponRange; }
