@@ -143,32 +143,42 @@ function rollFallDice(townIndex) {
   diceRolls.push({ x: st.cx, y: st.cy, townIndex, t: 0, face, shown: false, label: label || null, value: 0 });
 }
 /**
- * 案帳 DT-763: いまの博打の賽の6面（並び＝面）。恒常強化「賽の目の入れ替え」で選んだ面（profile.diceFaces）を、
- * 買った数（permaBuff.diceSwaps）までだけ並びの前から入れ替える（「磨いた賽」は 12/21 にやめた）。
- * 案帳 DT-763 手直し: 「重ね目」で選んだ面（profile.diceStacks）は、買った数（permaBuff.diceStacks）までだけ extra（重ねた面の id）を持つ。
+ * 案帳 DT-763: いまの博打の賽の6面（並び＝面）。恒常強化「賽の目の入れ替え」（最初から持っている入口）が ON なら、
+ * 選んだ面（profile.diceFaces）に入れ替える。
+ * 案帳 DT-763 3回目の手直し（12/21 Shooter「特別扱いで入れ替えできないのもやめましょう」「入れ替えは数を制限せず、アンロックしたものは最初から自由に選べる（1つの効果は1か所まで）」）:
+ * 宝の山の面も入れ替えられ、入れ替える数に上限は無い。そのかわり、同じ効き目は賽ぜんぶ（面と重ね目）で1か所まで（6面ぜんぶ宝の山にはできない）。
+ * 「重ね目」で選んだ面（profile.diceStacks）は、買った数（permaBuff.diceStacks）までだけ extra（重ねた面の id）を持つ。
  * 恒常強化が無ければ DICE_FACES と同じ並び・同じ重みなので、サイコロの乱数の使い方は前と変わらない
  */
 function activeDiceFaces() {
-  const chosen = Array.isArray(profile.diceFaces) ? profile.diceFaces : [];
+  const chosen = permaBuff.diceSwapHub > 0 && Array.isArray(profile.diceFaces) ? profile.diceFaces : [];
   const stacked = Array.isArray(profile.diceStacks) ? profile.diceStacks : [];
-  let swapsLeft = permaBuff.diceSwaps;
-  let stacksLeft = permaBuff.diceStacks;
-  return DICE_FACES.map((base, slot) => {
-    let f = base;
+  // 選んだ面を当てはめ、同じ効き目が2か所に出たら、入れ替えた側を元の面に戻す（元の6面はどれも違うので、戻し切れば必ず重ならない）
+  const ids = DICE_FACES.map((base, slot) => {
     const want = chosen[slot];
-    if (swapsLeft > 0 && base.id !== "jackpot" && want && want !== base.id && diceFaceAvailable(want)) {
-      f = diceFaceDef(want);
-      swapsLeft--;
+    return want && want !== base.id && diceFaceAvailable(want) ? want : base.id;
+  });
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let slot = 0; slot < ids.length; slot++) {
+      if (ids[slot] === DICE_FACES[slot].id) continue;
+      if (ids.some((id, k) => k !== slot && id === ids[slot])) { ids[slot] = DICE_FACES[slot].id; changed = true; }
     }
+  }
+  const used = new Set(ids);
+  let stacksLeft = permaBuff.diceStacks;
+  return ids.map((id, slot) => {
+    let f = diceFaceDef(id);
     const extra = stacked[slot];
-    if (stacksLeft > 0 && extra && extra !== f.id && diceFaceAvailable(extra)) {
+    if (stacksLeft > 0 && extra && !used.has(extra) && diceFaceAvailable(extra)) {
       f = { ...f, extra };
+      used.add(extra);
       stacksLeft--;
     }
     return f;
   });
 }
-/** 入れ替え先・重ね目に選べる面か（大当たりは選べない。解放で増える面は解放してから） */
+/** 入れ替え先・重ね目に選べる面か（解放で増える面は解放してから） */
 function diceFaceAvailable(id) {
   if (!DICE_SWAP_CHOICES.includes(id)) return false;
   if (!(id in DICE_FACE_UNLOCK_COST)) return true;
@@ -180,7 +190,7 @@ function diceHasteMult()  { return diceHasteTimer > 0 ? DICE_HASTE_MULT : 1; }
 function diceGuardMult()  { return diceGuardTimer > 0 ? DICE_GUARD_MULT : 1; }
 function diceMagnetMult() { return diceMagnetTimer > 0 ? DICE_MAGNET_MULT : 1; }
 const diceBolts = [];   // 落雷の見た目 {x, y, t}
-/** 面の出やすさ。おまけ（外れに近い面）は続けて出ない。大当たりは幸運の賽で出やすくなる */
+/** 面の出やすさ。おまけ（外れに近い面）は続けて出ない。宝の山は幸運の賽で出やすくなる */
 function diceFaceWeight(f) {
   if (f.id === "bonus" && diceLastFaceId === "bonus") return 0;
   if (f.id === "jackpot") return f.weight + DICE_LUCK_PER_UP * diceLuck();

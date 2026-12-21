@@ -19,7 +19,8 @@ const TREE_DEFS = [
   // ── 選択（三択への介入）──
   // 案帳 DT-763（12/17 Shooter「迷いの爪は王なる卵の引き直しと竜傑の卵の引き直しに。二つは分ける。どっちも卵なので名称も変更」「拒む牙はカット」）:
   // 前の「迷いの爪」（v3_reroll*）は DT-593 で強化カードの三択が無くなってから効いていなかった。王なる卵の三択と竜傑の卵の三択の引き直しに分け、
-  // 卵を転がし直す（孵卵の「転卵」）名前にした。前の「迷いの爪」「拒む牙」を買っていた分は、読み込み時に ジェムで返す（meta-save.js の RETIRED_TREE_REFUNDS）
+  // 卵を転がし直す（孵卵の「転卵」）名前にした。
+  // 12/21 Shooter「まだサービスインしていません。Dコインを返す処理やフローは不要」: やめたノードの Dコインは返さない（前に買った id は効かずに残るだけ）
   { id: "v3_royal_turn1", cat: "choice", name: "王なる転卵",   desc: "王なる卵の三択を引き直せる（ステージごとに +1回）", cost: 80,  prereq: [],                 effect: { type: "royalRerolls", value: 1 } },
   { id: "v3_royal_turn2", cat: "choice", name: "王なる転卵・二", desc: "王なる卵の三択を引き直せる（ステージごとに +1回）", cost: 160, prereq: ["v3_royal_turn1"], effect: { type: "royalRerolls", value: 1 } },
   { id: "v3_royal_turn3", cat: "choice", name: "王なる転卵・三", desc: "王なる卵の三択を引き直せる（ステージごとに +1回）", cost: 300, prereq: ["v3_royal_turn1"], effect: { type: "royalRerolls", value: 1 } },
@@ -28,16 +29,16 @@ const TREE_DEFS = [
   { id: "v3_hero_turn3",  cat: "choice", name: "竜傑の転卵・三", desc: "竜傑の卵の三択を引き直せる（ステージごとに +1回）", cost: 300, prereq: ["v3_hero_turn1"], effect: { type: "heroRerolls", value: 1 } },
   // ── 竜傑（案帳 DT-763: 竜傑ごとの出やすさ。段の中身は defs-cards.js の HERO_PREF_LEVELS）──
   // 案帳 DT-763 手直し（12/21 Shooter「竜傑の重み付けは、竜傑ごとに個別にアンロックできるように」）: 木のノードは最初から持っている入口（hub）で、
-  // 段（HERO_PREF_TIER_COST）は詳細の欄で竜傑ごとに解放する。前の「竜傑の好み」「竜傑の好み・二」（全員まとめて）は買った分を返した（meta-save.js）
+  // 段（HERO_PREF_TIER_COST）は詳細の欄で竜傑ごとに解放する。前の「竜傑の好み」「竜傑の好み・二」（全員まとめて）は外した
   { id: "v3_hero_pref", cat: "hero", name: "竜傑の好み", hub: true, desc: "竜傑の卵の三択に加入で出る竜傑の出やすさを、竜傑ごとに解放して選ぶ（段1 " + GEM_ICON + HERO_PREF_TIER_COST[0] + "：出にくい・出やすい／段2 " + GEM_ICON + HERO_PREF_TIER_COST[1] + "：出さない・とても出やすい）。ここで選ぶ", cost: 0, prereq: [], effect: { type: "heroPrefHub", value: 1 } },
   // ── 博打の賽（案帳 DT-763: 町の陥落で振るサイコロの面の入れ替えと強化。DT-737「恒常強化でこの中身を強化・追加・入れ替え」）──
   // 案帳 DT-763 手直し（12/21 Shooter「もっと様々な効果を入れ替え追加強化出来るように」）: 新しい面（叡智・疾風・守り・引き寄せ・落雷・飛び火）を
   // 入れ替えの欄で1つずつ解放する。入れ替え・三と、面にもう1つ効き目を重ねる「重ね目」を足した
-  // 案帳 DT-763 2回目の手直し（12/21 Shooter「「磨いた賽」はなくして、効果の入れ替えに一本化」）: 磨いた賽・二（目の効き目の上乗せ）は外し、買った分は返す（meta-save.js）
-  { id: "v3_dice_swap1",  cat: "dice", name: "賽の目の入れ替え",   desc: "博打の賽の面を1つ、ほかの面に入れ替えられる。叡智・疾風・守り・引き寄せ・落雷・飛び火の面もここで解放できる（買った後、ここで選ぶ）", cost: 150, prereq: [],                effect: { type: "diceSwaps", value: 1 } },
-  { id: "v3_dice_swap2",  cat: "dice", name: "賽の目の入れ替え・二", desc: "入れ替えられる面がもう1つ増える",                                                                   cost: 300, prereq: ["v3_dice_swap1"], effect: { type: "diceSwaps", value: 1 } },
-  { id: "v3_dice_swap3",  cat: "dice", name: "賽の目の入れ替え・三", desc: "入れ替えられる面がもう1つ増える",                                                                   cost: 450, prereq: ["v3_dice_swap2"], effect: { type: "diceSwaps", value: 1 } },
-  { id: "v3_dice_stack1", cat: "dice", name: "重ね目",   desc: "博打の賽の面の1つに、もう1つ効き目を重ねる（例：卵の面に落雷も）。大当たりの面にも重ねられる（買った後、ここで選ぶ）", cost: 200, prereq: ["v3_dice_swap1"], effect: { type: "diceStacks", value: 1 } },
+  // 案帳 DT-763 2回目の手直し（12/21 Shooter「「磨いた賽」はなくして、効果の入れ替えに一本化」）: 磨いた賽・二（目の効き目の上乗せ）は外した
+  // 案帳 DT-763 3回目の手直し（12/21 Shooter「入れ替えは数を制限せず、アンロックしたものは最初から自由に選べる（1つの効果は1か所まで）」）:
+  // 「賽の目の入れ替え」は買うノード（・二・三で数が増える）をやめ、最初から持っている入口（hub）にした。6面どれでも、解放した効き目に入れ替えられる
+  { id: "v3_dice_swap",   cat: "dice", name: "賽の目の入れ替え", hub: true, desc: "博打の賽の6面を、どれでも好きな効き目に入れ替える（同じ効き目は1か所まで）。叡智・疾風・守り・引き寄せ・落雷・飛び火の面もここで解放する。ここで選ぶ", cost: 0, prereq: [], effect: { type: "diceSwapHub", value: 1 } },
+  { id: "v3_dice_stack1", cat: "dice", name: "重ね目",   desc: "博打の賽の面の1つに、もう1つ効き目を重ねる（例：卵の面に落雷も。同じ効き目は賽ぜんぶで1か所まで）。買った後、ここで選ぶ", cost: 200, prereq: ["v3_dice_swap"], effect: { type: "diceStacks", value: 1 } },
   { id: "v3_dice_stack2", cat: "dice", name: "重ね目・二", desc: "効き目を重ねられる面がもう1つ増える",                                                                cost: 400, prereq: ["v3_dice_stack1"], effect: { type: "diceStacks", value: 1 } },
   // ── 地図（地域の選択）──
   { id: "v3_widemap", cat: "map", name: "広い地図", desc: "地域の選択肢が 3 → 4 つ", cost: 200, prereq: [], effect: { type: "regionExtra", value: 1 } },
@@ -62,7 +63,7 @@ const TREE_HUB_IDS = new Set(TREE_DEFS.filter(n => n.hub).map(n => n.id));
 
 // 足し算で重ねる効果（ほかは掛け算）。案帳 DT-763 で回数・段の効果を足した
 const ADDITIVE_PERMA_BUFFS = new Set(["startFlock", "flockCap", "specialSlots", "chargeEase", "chargeGuard", "chargeStart", "regionExtra",
-  "royalRerolls", "heroRerolls", "heroPrefHub", "diceSwaps", "diceStacks"]);
+  "royalRerolls", "heroRerolls", "heroPrefHub", "diceSwapHub", "diceStacks"]);
 
 // enabled かつ unlocked なノードの効果を集計して permaBuff を作り直す。
 function recomputePermaBuff() {

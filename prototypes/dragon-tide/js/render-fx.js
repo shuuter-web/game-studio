@@ -387,7 +387,7 @@ function drawXpGems() {
 // 町が陥落するたびに、陥落した町の上で大きなサイコロを振る（何匹連れていても1つ）。DICE_ROLL_TIME 秒転がってから目が出て、その目の効き目が出る。
 // 陥落の報酬が毎回同じ量で単調、という問題に「何が出るか」の山で効かせる。目の期待値はふつうの陥落の報酬より少し上
 //   1＝おまけ（竜晶が少し。次の1回は1が出ない。v3.117.0 までは何も起きない外れ）／2＝卵／3＝ひと息（全回復・倒れた竜もすぐ起きる）／
-//   4＝一斉崩し（その町の焼け残りが一斉に崩れる）／5＝勢い（群れの攻撃×1.5）／6＝大当たり（卵と竜晶・金の柱）
+//   4＝一斉崩し（その町の焼け残りが一斉に崩れる）／5＝勢い（群れの攻撃×1.5）／6＝宝の山（卵と竜晶・金の柱）
 // サイコロの目は random()（ゲームの乱数）で決める＝?seed で同じ目が出る。転がる絵の目は fxRandom()（見た目だけ）
 const DICE_ROLL_TIME    = 0.9;    // 転がる時間（秒）
 const DICE_SHOW_TIME    = 2.4;    // 目が出てから消えるまで（v3.117.0: 1.6→2.4。説明の一行を読めるように。陥落の文字（3.4秒）より先に消える）
@@ -477,7 +477,7 @@ function drawDiceRolls() {
   for (const d of diceRolls) {
     const rolling = d.t < DICE_ROLL_TIME;
     const out = Math.max(0, d.t - DICE_ROLL_TIME - DICE_SHOW_TIME + 0.4) / 0.4;
-    if (!rolling && activeDiceFaces()[d.face].id === "jackpot") {   // 大当たり：金の柱（町の上の地面から立つ）
+    if (!rolling && activeDiceFaces()[d.face].id === "jackpot") {   // 宝の山：金の柱（町の上の地面から立つ）
       const u = Math.min(1, (d.t - DICE_ROLL_TIME) / 0.3);
       const g = ctx.createLinearGradient(d.x, d.y - 220, d.x, d.y);
       g.addColorStop(0, "rgba(255,220,90,0)"); g.addColorStop(1, "rgba(255,220,90,0.55)");

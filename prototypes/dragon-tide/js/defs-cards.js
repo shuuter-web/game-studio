@@ -148,7 +148,7 @@ const DICE_FACES = [
   { id: "breather", icon: "\u{1F49A}",        color: "#7ad89a", weight: 1 },   // ひと息：群れが全快
   { id: "collapse", icon: "\u{1F3DA}\uFE0F", color: "#ffe08a", weight: 1 },   // 一斉崩し：焼け残りが崩れる
   { id: "momentum", icon: "\u{1F525}",        color: "#ff9a40", weight: 1 },   // 勢い：しばらく攻撃×1.5
-  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 大当たり：卵とジェム・金の柱
+  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 宝の山：卵とジェム・金の柱（12/21 DT-763「大当たり」から改名。id は jackpot のまま）
 ];
 
 // 案帳 DT-763 手直し（12/21 Shooter「博打の賽の入れ替え強化について、もっと様々な効果を入れ替え追加強化出来るように」）:
@@ -182,9 +182,9 @@ const DICE_SPARKS_MAX      = 8;      // 飛び火が当たる建物の数（近�
 const DICE_SPARKS_FRAC     = 0.5;    // 飛び火の傷：建物の最大HPの割合（城壁・王城などは当たらない）
 
 // 案帳 DT-763（12/17 Shooter「街の陥落時のダイス効果の入れ替え、強化を恒常強化に」）: 博打の賽の恒常強化の中身。
-// 入れ替え（賽の目の入れ替え）・重ね目で選べる面。大当たりは選べず、大当たりの面も入れ替えられない（6面ぜんぶ大当たりにできないように）。
-// 後ろの6つ（DICE_EXTRA_FACES）は解放してから（diceFaceAvailable）
-const DICE_SWAP_CHOICES = ["bonus", "eggs", "breather", "collapse", "momentum", "wisdom", "haste", "guard", "magnet", "thunder", "sparks"];
+// 入れ替え（賽の目の入れ替え）・重ね目で選べる面。12/21 3回目の手直しで宝の山も選べるようにした（同じ効き目は1か所までなので、6面ぜんぶ宝の山にはならない）。
+// 後ろの6つ（DICE_EXTRA_FACES）は解放してから（diceFaceAvailable）。並び＝選ぶメニューの並び
+const DICE_SWAP_CHOICES = ["bonus", "eggs", "breather", "collapse", "momentum", "jackpot", "wisdom", "haste", "guard", "magnet", "thunder", "sparks"];
 
 // 案帳 DT-763（12/17 Shooter「竜傑の個別の出やすさコントロール」）: 恒常強化「竜傑の好み」で竜傑ごとに選ぶ出やすさの段。
 // weight＝竜傑の卵の三択の加入カードを引くときの重み（ふつう＝1）。tier＝その段を選ぶのに、その竜傑で解放しておく段の数。

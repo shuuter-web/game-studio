@@ -55,8 +55,8 @@ function defaultPermaBuff() {
     chargeGuard: 0,
     // v3.3.0: 選択肢を広げる強化（加算）。地域の選択肢の追加
     regionExtra: 0,
-    // 案帳 DT-763: 王なる卵・竜傑の卵の三択の引き直し（ステージごとの回数）、竜傑の好み（ON・OFF。段は竜傑ごとに profile.heroPrefTiers）、博打の賽の入れ替えられる面の数・重ね目の数（すべて加算）
-    royalRerolls: 0, heroRerolls: 0, heroPrefHub: 0, diceSwaps: 0, diceStacks: 0,
+    // 案帳 DT-763: 王なる卵・竜傑の卵の三択の引き直し（ステージごとの回数）、竜傑の好み（ON・OFF。段は竜傑ごとに profile.heroPrefTiers）、博打の賽の入れ替え（ON・OFF。12/21 から数の上限なし）・重ね目の数（すべて加算）
+    royalRerolls: 0, heroRerolls: 0, heroPrefHub: 0, diceSwapHub: 0, diceStacks: 0,
   };
 }
 let permaBuff = defaultPermaBuff();

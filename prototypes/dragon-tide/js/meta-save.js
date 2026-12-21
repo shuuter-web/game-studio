@@ -74,28 +74,7 @@ function defaultProfile() {
     diceFaceUnlocks: {},
     // 案帳 DT-763 手直し: 恒常強化「重ね目」で選んだ、面に重ねる効き目（並び＝博打の賽の面。null は重ねない）
     diceStacks: [],
-    // 案帳 DT-763: やめた恒常強化を返した ジェムのうち、まだ知らせていない分（強化の木を開いたときに知らせる）
-    treeRefundNotice: 0,
   };
-}
-
-// 案帳 DT-763（12/17 Shooter「拒む牙はカット」・迷いの爪は王なる転卵・竜傑の転卵に分けた）: やめた恒常強化と、買った値段。
-// 古いプロファイルで買ってあったら、読み込み時に外して同じだけ ジェムを返す（外すので2回は返らない）
-// 案帳 DT-763 手直し（12/21 Shooter「竜傑の重み付けは、竜傑ごとに個別にアンロックできるように」）: 全員まとめての「竜傑の好み」（v3_hero_pref1・2）も
-// 竜傑ごとの解放に作り直したので返す。選んであった出やすさ（profile.heroPrefs）は残し、その竜傑の段を解放するとまた効く
-// 案帳 DT-763 2回目の手直し（12/21 Shooter「「磨いた賽」はなくして、効果の入れ替えに一本化」）: 磨いた賽・二（v3_dice_power1・2）も返す
-const RETIRED_TREE_REFUNDS = { v3_reroll1: 80, v3_reroll2: 160, v3_reroll3: 300, v3_banish1: 120, v3_banish2: 240, v3_hero_pref1: 150, v3_hero_pref2: 300,
-  v3_dice_power1: 120, v3_dice_power2: 240 };
-function refundRetiredTreeNodes(p) {
-  let refund = 0;
-  for (const [id, cost] of Object.entries(RETIRED_TREE_REFUNDS)) {
-    if (!p.tree[id]) continue;
-    if (p.tree[id].unlocked) refund += cost;
-    delete p.tree[id];
-  }
-  if (refund <= 0) return;
-  p.crystals = (p.crystals | 0) + refund;
-  p.treeRefundNotice = (p.treeRefundNotice | 0) + refund;
 }
 
 // 旧ベスト2キーを profile.best へ吸収（存在すれば）。破壊はせず読むだけ。
@@ -134,7 +113,6 @@ function loadProfile() {
     if (!p.heroPrefTiers || typeof p.heroPrefTiers !== "object") p.heroPrefTiers = {};   // 案帳 DT-763 手直し
     if (!p.diceFaceUnlocks || typeof p.diceFaceUnlocks !== "object") p.diceFaceUnlocks = {};
     if (!Array.isArray(p.diceStacks)) p.diceStacks = [];
-    refundRetiredTreeNodes(p);
   }
   migratePanelUnlocks(p);   // v1.2.0
   p.version = PROFILE_VERSION;

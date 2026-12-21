@@ -20,7 +20,7 @@ const TREE_ICONS = {
   v3_royal_turn1: "\u{1F451}", v3_royal_turn2: "\u{1F451}", v3_royal_turn3: "\u{1F451}",   // 案帳 DT-763
   v3_hero_turn1: "\u{1F95A}", v3_hero_turn2: "\u{1F95A}", v3_hero_turn3: "\u{1F95A}",
   v3_hero_pref: "\u{1F49C}",
-  v3_dice_swap1: "\u{1F504}", v3_dice_swap2: "\u{1F504}", v3_dice_swap3: "\u{1F504}",
+  v3_dice_swap: "\u{1F504}",
   v3_dice_stack1: "\u2795", v3_dice_stack2: "\u2795",
   v3_widemap: "\u{1F5FA}",
   v3_egg1: "\u{1F95A}", v3_egg2: "\u{1F423}",
@@ -129,14 +129,9 @@ let treeSelectedId = null;   // 詳細シートに出しているノード（nul
 function openTree() {
   leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから（竜晶の買い物が保存されるように）
   treeSelectedId = null;
+  treeDiceMenu = null;
   treeOverlayEl.classList.add("visible");   // 先に出す＝拡大率の計算で幅を測れる
   renderTree();
-  // 案帳 DT-763: やめた恒常強化（迷いの爪・拒む牙）を返した ジェムを1回だけ知らせる
-  if ((profile.treeRefundNotice | 0) > 0) {
-    showUnlockToast(STRINGS.treeRefundToast(profile.treeRefundNotice));
-    profile.treeRefundNotice = 0;
-    saveProfile();
-  }
 }
 
 function closeTree() {
@@ -229,7 +224,7 @@ function treeSettingsHtml(node, state) {
   const st = profile.tree[node.id];
   if (state !== "owned" || !st || !st.enabled) return "";
   if (node.effect.type === "heroPrefHub") return heroPrefSettingsHtml();
-  if (node.effect.type === "diceSwaps") return diceSwapSettingsHtml() + diceUnlockSettingsHtml();
+  if (node.effect.type === "diceSwapHub") return diceSwapSettingsHtml() + diceUnlockSettingsHtml();
   if (node.effect.type === "diceStacks") return diceStackSettingsHtml() + diceUnlockSettingsHtml();
   return "";
 }
@@ -263,46 +258,82 @@ function heroPrefSettingsHtml() {
   }
   return html + `</div>`;
 }
-/** 入れ替え先・重ね目に選べる面の <option> を並べる（いま選んでいる面は、解放が外れていても残す） */
-function diceChoiceOptionsHtml(now, skipId) {
-  let html = "";
-  for (const id of DICE_SWAP_CHOICES) {
-    if (id === skipId || (id !== now && !diceFaceAvailable(id))) continue;
-    html += `<option value="${id}"${id === now ? " selected" : ""}>${STRINGS.diceFaceName[id]}</option>`;
-  }
-  return html;
+// 案帳 DT-763 3回目の手直し（12/21 Shooter「プルダウンから選ぶのではなく、効果とアイコンが見えるメニューから選ぶ」）:
+// 面ごとの行は、いまの効き目（印・名前・説明）のボタン。押すとその下に、選べる効き目を印と説明つきで並べたメニューが開く
+let treeDiceMenu = null;   // 開いているメニュー { kind: "face" | "stack", slot }（null なら閉じている）
+/** 面の印（ジェムの面は絵文字ではなく ジェムの印） */
+function diceFaceIconHtml(f) { return f.icon === "gem" ? GEM_ICON : f.icon; }
+/** メニューに出す、効き目の説明（陥落のときに出る説明と同じ文。量は強化の前の量） */
+function diceFaceMenuDesc(id) {
+  if (STRINGS.diceUnlockDesc[id]) return STRINGS.diceUnlockDesc[id];
+  const amount = { bonus: DICE_CRYSTALS_1, eggs: DICE_EGGS_2, momentum: DICE_ATTACK_TIME, jackpot: DICE_EGGS_6 }[id];
+  return STRINGS.diceFaceDesc[id](amount);
 }
-/** 賽の目の入れ替え：大当たりの面を除く面ごとに、入れ替え先を選ぶ。入れ替えられる数に達したら、元のままの面は選べない */
+/** 効き目1つ分の見た目（印・名前・説明） */
+function diceFaceBodyHtml(f, note) {
+  return `<span class="td-icon" style="color:${f.color}">${diceFaceIconHtml(f)}</span>` +
+    `<span class="td-body"><span class="td-name" style="color:${f.color}">${STRINGS.diceFaceName[f.id]}` +
+    `${note ? `<span class="td-note">${note}</span>` : ""}</span>` +
+    `<span class="td-desc">${diceFaceMenuDesc(f.id)}</span></span>`;
+}
+/** いま賽のどこかに出ている効き目と、その場所（面の番号）。同じ効き目は1か所まで */
+function diceUsedSlots(faces) {
+  const used = new Map();
+  faces.forEach((f, slot) => { used.set(f.id, slot); if (f.extra) used.set(f.extra, slot); });
+  return used;
+}
+/** 開いたメニュー：選べる効き目を並べる。ほかの面で使っている効き目・まだ解放していない効き目は押せない */
+function diceMenuHtml(kind, slot, faces) {
+  const used = diceUsedSlots(faces);
+  const now = kind === "face" ? faces[slot].id : (faces[slot].extra || "");
+  let html = `<div class="ts-dice-menu">`;
+  if (kind === "stack") {
+    html += `<button class="ts-dice-opt${now ? "" : " on"}" data-dice-pick="">` +
+      `<span class="td-icon">\u2205</span><span class="td-body"><span class="td-name">${STRINGS.diceStackNone}</span></span></button>`;
+  }
+  for (const id of DICE_SWAP_CHOICES) {
+    const f = diceFaceDef(id);
+    const at = used.get(id);
+    let note = "", off = false;
+    if (id === now) { /* いま選んでいる効き目は、そのまま印を付けて出す */ }
+    else if (!diceFaceAvailable(id)) { note = STRINGS.diceMenuLocked; off = true; }
+    else if (at !== undefined) { note = STRINGS.diceMenuUsed(at + 1); off = true; }
+    html += `<button class="ts-dice-opt${id === now ? " on" : ""}${off ? " off" : ""}" data-dice-pick="${id}"${off ? " disabled" : ""}>` +
+      diceFaceBodyHtml(f, note) + `</button>`;
+  }
+  return html + `</div>`;
+}
+/** 賽の目の入れ替え：6面それぞれ、解放した効き目から好きに選ぶ（数の上限なし・同じ効き目は1か所まで） */
 function diceSwapSettingsHtml() {
   const faces = activeDiceFaces();
-  const max = permaBuff.diceSwaps;
-  const used = faces.filter((f, slot) => f.id !== DICE_FACES[slot].id).length;
-  let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.diceSwapHead(used, max)}</div>`;
+  let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.diceSwapHead}</div>`;
   DICE_FACES.forEach((base, slot) => {
-    const now = faces[slot].id;
-    const swapped = now !== base.id;
-    html += `<div class="ts-set-row"><span class="ts-set-name">${STRINGS.diceSlotLabel(slot + 1)}${swapped ? ` <s>${STRINGS.diceFaceName[base.id]}</s>` : ""}</span>`;
-    if (base.id === "jackpot") { html += `<span class="ts-set-fixed">${STRINGS.diceFaceName[base.id]}</span></div>`; return; }
-    const locked = !swapped && used >= max;
-    html += `<select class="ts-dice-sel" data-dice-slot="${slot}"${locked ? ` disabled title="${STRINGS.diceSwapFull}"` : ""}>`;
-    html += diceChoiceOptionsHtml(now, null);
-    html += `</select></div>`;
+    const f = faces[slot];
+    const open = treeDiceMenu && treeDiceMenu.kind === "face" && treeDiceMenu.slot === slot;
+    html += `<div class="ts-set-row ts-dice-row"><span class="ts-set-name">${STRINGS.diceSlotLabel(slot + 1)}` +
+      `${f.id !== base.id ? `<s>${STRINGS.diceFaceName[base.id]}</s>` : ""}</span>` +
+      `<button class="ts-dice-pick${open ? " open" : ""}" data-dice-menu="face" data-slot="${slot}">${diceFaceBodyHtml(f)}<span class="td-caret">\u25BE</span></button></div>`;
+    if (open) html += diceMenuHtml("face", slot, faces);
   });
   return html + `</div>`;
 }
-/** 重ね目：面ごとに、重ねる効き目を選ぶ（その面と同じ効き目と大当たりは選べない）。重ねられる数に達したら、重ねていない面は選べない */
+/** 重ね目：面ごとに、重ねる効き目を選ぶ（同じ効き目は賽ぜんぶで1か所まで）。重ねられる数に達したら、重ねていない面は選べない */
 function diceStackSettingsHtml() {
   const faces = activeDiceFaces();
   const max = permaBuff.diceStacks;
   const used = faces.filter(f => f.extra).length;
   let html = `<div class="ts-settings"><div class="ts-set-head">${STRINGS.diceStackHead(used, max)}</div>`;
+  if (used >= max) html += `<div class="ts-set-note">${STRINGS.diceStackFull}</div>`;
   faces.forEach((f, slot) => {
     const locked = !f.extra && used >= max;
-    html += `<div class="ts-set-row"><span class="ts-set-name">${STRINGS.diceSlotLabel(slot + 1)} ${STRINGS.diceFaceName[f.id]}</span>`;
-    html += `<select class="ts-dice-sel" data-dice-stack="${slot}"${locked ? ` disabled title="${STRINGS.diceStackFull}"` : ""}>`;
-    html += `<option value=""${f.extra ? "" : " selected"}>${STRINGS.diceStackNone}</option>`;
-    html += diceChoiceOptionsHtml(f.extra || "", f.id);
-    html += `</select></div>`;
+    const open = !locked && treeDiceMenu && treeDiceMenu.kind === "stack" && treeDiceMenu.slot === slot;
+    html += `<div class="ts-set-row ts-dice-row"><span class="ts-set-name">${STRINGS.diceSlotLabel(slot + 1)} ` +
+      `<span style="color:${f.color}">${diceFaceIconHtml(f)} ${STRINGS.diceFaceName[f.id]}</span></span>`;
+    if (locked) { html += `</div>`; return; }
+    const body = f.extra ? diceFaceBodyHtml(diceFaceDef(f.extra))
+                         : `<span class="td-icon">\u2795</span><span class="td-body"><span class="td-name">${STRINGS.diceStackNone}</span></span>`;
+    html += `<button class="ts-dice-pick${open ? " open" : ""}" data-dice-menu="stack" data-slot="${slot}">${body}<span class="td-caret">\u25BE</span></button></div>`;
+    if (open) html += diceMenuHtml("stack", slot, faces);
   });
   return html + `</div>`;
 }
@@ -359,27 +390,38 @@ function bindTreeSettings() {
       renderTree();
     });
   }
-  for (const sel of treeOverlayEl.querySelectorAll("[data-dice-slot]")) {
-    sel.addEventListener("pointerdown", (e) => e.stopPropagation());
-    sel.addEventListener("change", () => {
-      const slot = Number(sel.getAttribute("data-dice-slot"));
-      const chosen = DICE_FACES.map((f, k) => activeDiceFaces()[k].id);   // いま効いている並びから選び直す（効いていない古い選びは捨てる）
-      chosen[slot] = sel.value;
-      profile.diceFaces = chosen.map((id, k) => id === DICE_FACES[k].id ? null : id);
+  for (const btn of treeOverlayEl.querySelectorAll("[data-dice-menu]")) {
+    uiTap(btn, (e) => {
+      e.stopPropagation();
+      const kind = btn.getAttribute("data-dice-menu"), slot = Number(btn.getAttribute("data-slot"));
+      const same = treeDiceMenu && treeDiceMenu.kind === kind && treeDiceMenu.slot === slot;
+      treeDiceMenu = same ? null : { kind, slot };
+      renderTree();
+    });
+  }
+  for (const btn of treeOverlayEl.querySelectorAll("[data-dice-pick]")) {
+    uiTap(btn, (e) => {
+      e.stopPropagation();
+      if (!treeDiceMenu || btn.disabled) return;
+      chooseDiceFace(treeDiceMenu.kind, treeDiceMenu.slot, btn.getAttribute("data-dice-pick") || null);
+      treeDiceMenu = null;
       saveProfile();
       renderTree();
     });
   }
-  for (const sel of treeOverlayEl.querySelectorAll("[data-dice-stack]")) {
-    sel.addEventListener("pointerdown", (e) => e.stopPropagation());
-    sel.addEventListener("change", () => {
-      const slot = Number(sel.getAttribute("data-dice-stack"));
-      const chosen = activeDiceFaces().map(f => f.extra || null);   // いま効いている重ねから選び直す
-      chosen[slot] = sel.value || null;
-      profile.diceStacks = chosen;
-      saveProfile();
-      renderTree();
-    });
+}
+/** 面（kind "face"）か重ね目（kind "stack"）に効き目を選ぶ。いま効いている並びから選び直す（効いていない古い選びは捨てる） */
+function chooseDiceFace(kind, slot, id) {
+  const faces = activeDiceFaces();
+  if (kind === "face") {
+    const ids = faces.map(f => f.id);
+    ids[slot] = id || DICE_FACES[slot].id;
+    profile.diceFaces = ids.map((v, k) => v === DICE_FACES[k].id ? null : v);
+    profile.diceStacks = faces.map((f, k) => f.extra && f.extra !== ids[slot] ? f.extra : null);   // 面に選んだ効き目と同じ重ね目は外す
+  } else {
+    const extras = faces.map(f => f.extra || null);
+    extras[slot] = id;
+    profile.diceStacks = extras;
   }
 }
 
@@ -496,6 +538,7 @@ function renderTree() {
       e.stopPropagation();
       // タップは「選ぶ」だけ。実行は詳細シートのボタン。
       treeSelectedId = btn.dataset.id;
+      treeDiceMenu = null;
       renderTree();
     });
   });

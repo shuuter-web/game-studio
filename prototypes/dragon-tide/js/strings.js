@@ -75,7 +75,7 @@ const STRINGS = {
   // 案帳 DT-737: 面に効果の印を載せたので、目の名前から数字を外した。面の id（DICE_FACES）で引く
   // 案帳 DT-737 手直し（Shooter「説明の『おまけ』と、次は出ない〜の説明は一瞬で見せる情報としては過多なのでカット」）:
   // おまけの面は目の名前を出さず、説明の一行（ジェム +n）だけにする
-  diceFaceText: { bonus: "", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "大当たり！",
+  diceFaceText: { bonus: "", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "宝の山！",
     wisdom: "叡智！", haste: "疾風！", guard: "守り！", magnet: "引き寄せ！", thunder: "落雷！", sparks: "飛び火！" },   // 案帳 DT-763 手直し: 解放で増える面   // v3.113.0（DT-172）
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
   diceFaceDesc: {
@@ -292,13 +292,14 @@ const STRINGS = {
   // 案帳 DT-763: 王なる転卵・竜傑の転卵（三択の下の「引き直す」）と、恒常強化の木の中の設定
   royalRerollButton: (n) => `🥚 王なる転卵：引き直す（残り${n}）`,
   heroRerollButton: (n) => `🥚 竜傑の転卵：引き直す（残り${n}）`,
-  treeRefundToast: (n) => `やめた・作り直した恒常強化（迷いの爪・拒む牙・竜傑の好み・磨いた賽）の ${GEM_ICON} ${n} を返しました`,
   heroPrefHead: "竜傑ごとの出やすさ（竜傑の卵の三択の加入）",
   heroPrefNone: "解放した竜傑がまだいない",
   heroPrefLevelNames: { never: "出さない", rare: "出にくい", normal: "ふつう", often: "出やすい", most: "とても" },
-  diceSwapHead: (used, max) => `博打の賽の面（入れ替え ${used}/${max}）`,
+  diceSwapHead: "博打の賽の面（タップして効き目を選ぶ・同じ効き目は1か所まで）",
+  diceMenuUsed: (n) => `${n}面目で使用中`,
+  diceMenuLocked: "🔒 下で解放すると選べる",
   diceSlotLabel: (n) => `${n}面目`,
-  diceFaceName: { bonus: "ジェム",   /* <option> の文字なので印は入れられない */ eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "大当たり",
+  diceFaceName: { bonus: "ジェム", eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "宝の山",
     wisdom: "叡智", haste: "疾風", guard: "守り", magnet: "引き寄せ", thunder: "落雷", sparks: "飛び火" },
   // 案帳 DT-763 手直し: 竜傑ごとの段の解放・博打の賽の新しい面の解放・重ね目
   heroPrefUnlockBtn: (tier, cost) => `🔓 段${tier} ${GEM_ICON}${cost}`,
@@ -315,8 +316,7 @@ const STRINGS = {
   diceUnlocked: "解放済み",
   diceStackHead: (used, max) => `重ねる効き目（重ね目 ${used}/${max}）`,
   diceStackNone: "重ねない",
-  diceStackFull: "重ねられる面の数に達している（ほかの面を「重ねない」に戻すと選べる）",
-  diceSwapFull: "入れ替えられる面の数に達している（ほかの面を元に戻すと選べる）",
+  diceStackFull: "重ね目の数に達している（ほかの面を「重ねない」に戻すと選べる）",
   unlockedToast: (names) => `🔓 解放: ${names}`,
   // v3.4.2: 進化カードの札
   evoTag: (def) => def.tag === "fuse" ? "★ 竜傑の合成"
@@ -681,7 +681,7 @@ const STRINGS = {
     f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが回復する（1枚目 35%・2枚目で全快）" },
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
     f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす（2枚で輪が広がる）" },   // 案帳 DT-400
-    f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり（2枚で6が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
+    f_dice:      { name: "博打の賽",      desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム。2枚で宝の山が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
     f_sp_double: { name: "双つ魂",        desc: "連れている竜傑が2倍になる（あとから加わった竜傑も2倍）" },
     f_giant:     { name: "巨竜化",        desc: "群れの竜5匹が巨大になる（HP 4倍・まわりを踏みつぶす）" },
     f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
@@ -747,7 +747,7 @@ const STRINGS = {
     sp_hush:           { name: "口封じ",     desc: "群れの前を飛び、自分が触れた建物と動く敵を3秒のあいだ撃てなくする竜傑が加わる。自分の攻撃は弱い" },
     sp_shell:          { name: "籠る殻",     desc: "指を離している間、群れ全体を殻で包んで受ける傷を7割減らす竜傑が加わる。殻の中では誰も攻撃しない" },
     sp_bundle:         { name: "束ね陣",     desc: "群れの広がりを半分に束ねる竜傑が加わる。体当たりが強くなり、遠くからの弾の傷が減る。広く薙ぐのは苦手" },
-    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る竜傑が加わる。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝大当たり。自分の攻撃は弱い" },
+    sp_dice:           { name: "賽振り",     desc: "町が陥落するたびに町の上で大きなサイコロを振る竜傑が加わる。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム）。自分の攻撃は弱い" },
     sp_barrier:        { name: "結界線",     desc: "指を離すと、描いた線が5秒のあいだ光る壁になる竜傑が加わる。動く敵と敵の弾は越えられず、竜は通れる。壁が消えたらすぐ張り直せる" },
     sp_skybow:         { name: "虹弓",       desc: "5秒ごとに、画面の中のいちばん遠い砲台など（民家は除く）を1つ、虹の矢で射抜く竜傑が加わる。近くの相手は狙わない" },
     sp_broadside:      { name: "右舷砲",     desc: "自分の右側にだけ、扇の中の相手みんなへ砲弾を撃つ竜傑が加わる。前や左には撃たない。町を右手に見ながら横をすれ違うと撃ち続ける" },
@@ -919,7 +919,7 @@ const STRINGS_EN = {
   hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,
   hudSpringTideReady: (name) => `🌕 ${name} ◎ your next line sweeps`,
   rageRoarText: "Wrath!",
-  diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Jackpot!",
+  diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Treasure Trove!",
     wisdom: "Wisdom!", haste: "Gale!", guard: "Guard!", magnet: "Lure!", thunder: "Thunder!", sparks: "Wildfire!" },
   diceFaceDesc: {
     bonus:    (n) => `Gems +${n}`,
@@ -1098,13 +1098,14 @@ const STRINGS_EN = {
   speciesUnlocked: (name) => `🔓 ${name} unlocked (choose it from your next run)`,
   royalRerollButton: (n) => `🥚 Royal Egg Turn: reroll (${n} left)`,
   heroRerollButton: (n) => `🥚 Hero Egg Turn: reroll (${n} left)`,
-  treeRefundToast: (n) => `Refunded ${GEM_ICON} ${n} for retired or reworked upgrades`,
   heroPrefHead: "How often each hero appears (hero egg choices)",
   heroPrefNone: "No heroes unlocked yet",
   heroPrefLevelNames: { never: "Never", rare: "Rarely", normal: "Normal", often: "Often", most: "Very often" },
-  diceSwapHead: (used, max) => `Gambler's dice faces (swapped ${used}/${max})`,
+  diceSwapHead: "Gambler's dice faces (tap to pick an effect; each effect only once)",
+  diceMenuUsed: (n) => `In use on face ${n}`,
+  diceMenuLocked: "🔒 Unlock below to choose",
   diceSlotLabel: (n) => `Face ${n}`,
-  diceFaceName: { bonus: "Gems", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Jackpot",
+  diceFaceName: { bonus: "Gems", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Treasure Trove",
     wisdom: "Wisdom", haste: "Gale", guard: "Guard", magnet: "Lure", thunder: "Thunder", sparks: "Wildfire" },
   heroPrefUnlockBtn: (tier, cost) => `🔓 Tier ${tier} ${GEM_ICON}${cost}`,
   heroPrefLockedNote: "Unlock a tier to choose",
@@ -1121,7 +1122,6 @@ const STRINGS_EN = {
   diceStackHead: (used, max) => `Stacked effects (${used}/${max})`,
   diceStackNone: "None",
   diceStackFull: "All stacks used (set another face to None to change this one)",
-  diceSwapFull: "All swaps used (reset another face to change this one)",
   unlockedToast: (names) => `🔓 Unlocked: ${names}`,
   evoTag: (def) => def.tag === "fuse" ? "★ Hero fusion"
                  : def.tag === "cross" ? "★ Hero mutation"
