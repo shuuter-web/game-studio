@@ -2421,15 +2421,14 @@ function codexEvoFullHtml() {
   for (const sid of Object.keys(SPECIES_EVO_SPEC)) {
     const def = SPECIES_DEFS[sid];
     if (!def) continue;
-    const kind = speciesKind(sid);
     const spec = SPECIES_EVO_SPEC[sid];
     html += `<div class="cx-row"><div class="cx-body"><div class="cx-name">${def.icon} ${def.ja}${isSpeciesUnlocked(sid) ? "" : "　🔒"}</div>`;
     // v3.194.0（DT-618・Shooter指示「B」）: 「レベルごとの能力」「強さ」の段はやめ、進化ごとに上がる分を出す
     // v3.197.0（DT-618 2回目）: 共通の分は分岐・型の能力に足し込んだので、「うち、共通の分」の添え書きもやめた
     for (const br of ["A", "B"]) {
       const b = spec[br];
-      html += head(`${swatch(b.tint)}覚醒1 ${br}：${b.name}`) + line(evoEffectText(b.eff, kind));
-      for (const o of tier2Options(sid, br)) html += line(`${swatch(o.tint)}覚醒2：${o.name} ／ ${evoEffectText(o.eff, kind)}`, 16);
+      html += head(`${swatch(b.tint)}覚醒1 ${br}：${b.name}`) + line(evoBranchText(sid, br, b.eff));
+      for (const o of tier2Options(sid, br)) html += line(`${swatch(o.tint)}覚醒2：${o.name} ／ ${evoBranchText(sid, o.id, o.eff)}`, 16);
     }
     const pair = speciesPairUnlockText(sid);
     if (pair) html += head("解放") + line(pair);
@@ -2466,12 +2465,11 @@ function codexEvoHtml() {
   for (const sid of Object.keys(SPECIES_EVO_SPEC)) {
     const def = SPECIES_DEFS[sid];
     if (!def) continue;
-    const kind = speciesKind(sid);
     const spec = SPECIES_EVO_SPEC[sid];
     const entries = [];
     for (const br of ["A", "B"]) {
-      entries.push({ e: `d:${sid}.${br}`, name: `覚醒1 ${spec[br].name}`, tint: spec[br].tint, desc: evoEffectText(spec[br].eff, kind) });
-      for (const o of tier2Options(sid, br)) entries.push({ e: `d:${sid}.${o.id}`, name: `覚醒2 ${o.name}`, tint: o.tint, desc: evoEffectText(o.eff, kind) });
+      entries.push({ e: `d:${sid}.${br}`, name: `覚醒1 ${spec[br].name}`, tint: spec[br].tint, desc: evoBranchText(sid, br, spec[br].eff) });
+      for (const o of tier2Options(sid, br)) entries.push({ e: `d:${sid}.${o.id}`, name: `覚醒2 ${o.name}`, tint: o.tint, desc: evoBranchText(sid, o.id, o.eff) });
     }
     const got = entries.filter(x => seen[x.e]).length;
     const known = isSpeciesUnlocked(sid) || got > 0;

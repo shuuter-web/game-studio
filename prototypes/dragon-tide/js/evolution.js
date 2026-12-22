@@ -64,26 +64,75 @@ function evoStacksOf(key, value) {
   return value;
 }
 
-/** 効果の読める説明（カードの本文）。 */
-function evoEffectText(effects, kind) {
+// 案帳 DT-773 手直し2（12/22 Shooter「攻撃の威力アップとあるが、ブレスと爪牙と衝撃全部が上がるということ？」「攻撃の間隔・攻撃が届く距離も対象が分からない」）:
+// dmg・range・rate はその竜種の攻撃（ATTACK_DEFS の名前。火竜なら「炎息」）だけに効く（progression.js の effWeaponDmgMult などは攻撃の種類ごと）。
+// カテゴリ（ブレス・爪牙・衝撃・爆発）全部に効くのではないので、文には攻撃の正式な名前を入れる。
+// 平方根で効く広さ（雷の橋の幅・突き上げ・吸い込み）と、振る勢いに読み替わる鉄球は、実際に変わる量を出す。
+/** その竜種の攻撃の正式な名前（STRINGS は持たないので ATTACK_DEFS の ja）。竜傑（sid なし）は「攻撃」 */
+function evoAttackName(sid) {
+  if (!sid || !SPECIES_DEFS[sid]) return "攻撃";
+  const atk = ATTACK_DEFS[SPECIES_DEFS[sid].attack];
+  return atk.kind === "shell" ? "砲弾と機銃" : atk.ja;   // 砲撃竜・射撃竜の強化は斉射の砲弾と機銃の両方に効く
+}
+/** 効果の読める説明（カードの本文）。sid＝竜種（竜傑の効果なら null） */
+function evoEffectText(effects, sid) {
   const pct = (v) => Math.round(v * 100) + "%";
+  const sqrtPct = (v) => pct(Math.sqrt(1 + v) - 1);   // 半径に √ で効く広さ
+  const kind = sid && SPECIES_DEFS[sid] ? speciesKind(sid) : null;
+  const A = evoAttackName(sid);
+  const rangeText = (v) => {
+    switch (kind) {
+      case "bomb": case "divebomb": return `${A}の広さ +${pct(v)}`;
+      case "satellite": return `${A}の当たる大きさ +${pct(v)}`;
+      case "magnet":    return `${A}が破片を集める範囲と破片の数 +${pct(v)}`;
+      case "flail":     return `鉄球の鎖の長さ +${pct(v)}`;
+      case "arc":       return `${A}の幅 +${sqrtPct(v)}`;
+      case "erupt": case "inhale": return `${A}の広さ +${sqrtPct(v)}`;
+      case "wisp":      return `${A}が取り憑く広さと燃やす広さ +${pct(v)}`;
+      case "mist":      return `${A}が届く距離 +${pct(v)}（霧の広さは +${pct(v / 2)}）`;
+      case "chain":     return `${A}が届く距離と飛び移れる距離 +${pct(v)}`;
+    }
+    return `${A}が届く距離 +${pct(v)}`;
+  };
+  const rateText = (v) => {
+    switch (kind) {
+      case "magnet":  return `破片が同じ相手に続けて当たる間隔 -${pct(v)}`;
+      case "flail":   return `鉄球を振る勢い +${pct(1 / (1 - v) - 1)}`;
+      case "inhale":  return `${A}が広がりきるまでの時間 -${pct(v)}`;
+      case "erupt":   return `${A}の後、潜り直せるまでの待ち -${pct(v)}`;
+      case "wisp":    return `${A}の灯が次へ進む間隔 -${pct(v)}`;
+      case "shell":   return `斉射の砲弾の間と機銃を撃つ間隔 -${pct(v)}`;
+      case "blade":   return `${A}を振る間隔 -${pct(v)}`;
+      case "scatter": return `${A}を撒く間隔 -${pct(v)}`;
+      case "bomb":    return `${A}の爆弾を落とす間隔 -${pct(v)}`;
+      case "mist":    return `${A}を吐く間隔 -${pct(v)}`;
+      case "chain":   return `${A}を落とす間隔 -${pct(v)}`;
+      case "divebomb": case "tongue": return `${A}の間隔 -${pct(v)}`;
+    }
+    return `${A}を撃つ間隔 -${pct(v)}`;
+  };
+  const countText = (v) => {
+    switch (kind) {
+      case "satellite": return `周りを飛ぶ${A} +${v}`;
+      case "chain":     return `${A}が飛び移る回数 +${v}`;
+      case "homing":    return `一度に撃つ${A} +${v}`;
+    }
+    return `一度に撒く${A} +${v}`;
+  };
   const parts = [];
   for (const k in effects) {
     const v = effects[k];
     switch (k) {
-      // v3.5.1: 何がどう変わるかが読めば分かる言い方に（Shooter指示「分かりやすい文言に」）
-      case "dmg":      parts.push("攻撃の威力 +" + pct(v)); break;
-      case "range":    parts.push((kind === "bomb" || kind === "divebomb" ? "攻撃が届く範囲 +" : "攻撃が届く距離 +") + pct(v)); break;
-      // v3.43.2: 念竜は「1つの破片が同じ相手に続けて当たれるまでの間」が縮む（案帳 DT-047。「手数が増える」では何が増えるか分からなかった）
-      case "rate":     parts.push(kind === "magnet" ? "破片が続けて当たる間隔 -" + pct(v) + "（1つの破片が当たる回数が増える）"
-                                                    : "攻撃の間隔 -" + pct(v) + "（手数が増える）"); break;
-      case "count":    parts.push((kind === "satellite" ? "周りを飛ぶ蜂 +" : kind === "chain" ? "雷が飛び移る回数 +" : kind === "homing" ? "一度に撃つレーザー +" : "一度に撒く弾 +") + v); break;
-      case "targets":  parts.push("同時に焼ける相手 +" + v); break;
-      case "pierce":   parts.push("弾が貫いて当たる数 +" + v); break;
-      case "aoe":      parts.push("爆発の広さ +" + pct(v)); break;
+      case "dmg":      parts.push(`${A}の威力 +${pct(v)}`); break;
+      case "range":    parts.push(rangeText(v)); break;
+      case "rate":     parts.push(rateText(v)); break;
+      case "count":    parts.push(countText(v)); break;
+      case "targets":  parts.push(`${A}で同時に焼ける相手 +${v}`); break;
+      case "pierce":   parts.push(`${A}が貫いて当たる数 +${v}`); break;
+      case "aoe":      parts.push(`${A}の爆発の広さ +${pct(v)}`); break;
       case "hp":       parts.push("竜のHP +" + pct(v)); break;
       case "speed":    parts.push("群れの速さ +" + pct(v)); break;
-      case "arc":      parts.push("攻撃できる向きの幅 +" + v + "°"); break;
+      case "arc":      parts.push(`${A}が届く向きの幅 +${v}°`); break;
       case "charge":   parts.push("最高速で飛ぶと突進できるようになる"); break;
       case "chgDmg":   parts.push("突進の体当たりの威力 +" + pct(v)); break;
       case "chgReach": parts.push("突進の体当たりが届く距離 +" + pct(v)); break;
@@ -309,61 +358,61 @@ SPECIES_EVO_SPEC.whale = {
 };
 // v3.98.0（案帳 DT-530）: 飛竜。角度と射程は進化でも変えない（Shooter指示）ので range・arc は入れない。
 // A＝ブレス系（A1 連射系・A2 単発系）、B＝突進系。弾と体当たりの性質の違いは WYVERN_FIRE_FORMS・WYVERN_RAM_FORMS。
-// note は進化の選択肢に出す一言（eff の数字では伝わらない、形そのものの変化）
+// 形の変わる分（WYVERN_FIRE_FORMS・WYVERN_RAM_FORMS）は選択肢の文に evoFormLines が数字で書く
 SPECIES_EVO_SPEC.wyvern = {
   L: [["火勢", { dmg: 0.15 }], ["速い息", { rate: 0.18 }], ["火勢・二", { dmg: 0.15 }], ["硬い鱗", { hp: 0.20 }]],
-  A: { name: "炎翼竜", tint: "#c8d850", scale: 1.1, eff: { dmg: 0.20, rate: 0.10 }, note: "ブレス系（次に連射か単発を選ぶ）",
-       next: [["連ね火", { rate: 0.18 }, "小さな火炎弾を倍以上の速さで連射する"],
-              ["大火球", { dmg: 0.25 }, "大きな火球をゆっくり撃つ。広く爆ぜて相手を押す"]] },
-  B: { name: "角飛竜", tint: "#1e4a24", scale: 1.2, eff: { charge: 1, hp: 0.20 }, note: "突進系（体当たりの威力 ×1.5・押す力 ×1.6）",
-       next: [["衝角", { chgDmg: 0.35 }, "体当たりの威力がさらに上がる"],
-              ["鎧翼", { hp: 0.30, chgReach: 0.30 }, "体当たりで押す力がさらに強くなる"]] },
+  A: { name: "炎翼竜", tint: "#c8d850", scale: 1.1, eff: { dmg: 0.20, rate: 0.10 },
+       next: [["連ね火", { rate: 0.18 }],
+              ["大火球", { dmg: 0.25 }]] },
+  B: { name: "角飛竜", tint: "#1e4a24", scale: 1.2, eff: { charge: 1, hp: 0.20 },
+       next: [["衝角", { chgDmg: 0.35 }],
+              ["鎧翼", { hp: 0.30, chgReach: 0.30 }]] },
 };
 // v3.104.0（案帳 DT-174）: 砲撃竜。A＝攻城系（砲撃の一発が重い・広く爆ぜる）、B＝連砲系（斉射の回数が多く・早く立て直せる。DT-714 手直し）。
 // DT-714 手直し5: A は止まったまま斉射の一発が重く広く（火力）、B だけが斉射の間も低速で動ける（cannonHoldSpeedMult）。
 // 斉射を2回撃つのは B の Lv20 の型（速射砲・長砲）だけ
-// 形ごとの砲撃の性質は CANNON_FORMS（eff の数字では伝わらない分を note に書く）
+// 形ごとの砲撃の性質は CANNON_FORMS（選択肢の文には evoFormLines が数字で書く）
 SPECIES_EVO_SPEC.cannon = {
   L: [["重い砲弾", { dmg: 0.15 }], ["速い装填", { rate: 0.18 }], ["重い砲弾・二", { dmg: 0.15 }], ["硬い鱗", { hp: 0.20 }]],
-  A: { name: "攻城竜", tint: "#d89040", scale: 1.15, eff: { dmg: 0.20 }, note: "攻城系（止まったまま撃つ。斉射の一発 ×1.3・爆発の広さ ×1.3）",
-       next: [["城崩し", { dmg: 0.25 }, "斉射の一発がさらに重く（×1.6）、さらに広く爆ぜる"],
-              ["散弾砲", { rate: 0.15 }, "斉射の一発が重く（×1.4）、砲弾が旗のまわりに広く散って、町の一角を焼く"]] },
-  B: { name: "連砲竜", tint: "#f0e080", scale: 1.0, eff: { rate: 0.15, hp: 0.10 }, note: "連砲系（斉射の間も低速で動ける。3.75秒で次の旗）",
-       next: [["速射砲", { rate: 0.20 }, "斉射を2回撃つ。機銃の撃つ間隔がさらに短くなり、次の旗も早い"],
-              ["長砲", { range: 0.20 }, "斉射を2回撃つ。旗と機銃が遠くへ届く"]] },
+  A: { name: "攻城竜", tint: "#d89040", scale: 1.15, eff: { dmg: 0.20 },
+       next: [["城崩し", { dmg: 0.25 }],
+              ["散弾砲", { rate: 0.15 }]] },
+  B: { name: "連砲竜", tint: "#f0e080", scale: 1.0, eff: { rate: 0.15, hp: 0.10 },
+       next: [["速射砲", { rate: 0.20 }],
+              ["長砲", { range: 0.20 }]] },
 };
 // 案帳 DT-714 手直し: 射撃竜。砲撃竜と同じ仕組みの形（CANNON_FORMS・cannonForm）で、名前と説明だけ「まっすぐ撃つ」砲弾に合わせる。
 // A＝徹甲系（止まったまま砲弾の一発が重い・広く爆ぜる）、B＝連射系（斉射の間も動ける・早く立て直せる。Lv20 で斉射2回）
 SPECIES_EVO_SPEC.rifle = {
   L: [["重い砲弾", { dmg: 0.15 }], ["速い装填", { rate: 0.18 }], ["重い砲弾・二", { dmg: 0.15 }], ["硬い鱗", { hp: 0.20 }]],
-  A: { name: "徹甲竜", tint: "#9aa850", scale: 1.15, eff: { dmg: 0.20 }, note: "徹甲系（止まったまま撃つ。斉射の一発 ×1.3・爆発の広さ ×1.3）",
-       next: [["壁崩し", { dmg: 0.25 }, "斉射の一発がさらに重く（×1.6）、当たった所でさらに広く爆ぜる"],
-              ["散弾砲", { rate: 0.15 }, "斉射の一発が重く（×1.4）、砲弾が旗のまわりに広く散って、手前の敵や壁をまとめて崩す"]] },
-  B: { name: "連射竜", tint: "#c8d890", scale: 1.0, eff: { rate: 0.15, hp: 0.10 }, note: "連射系（斉射の間も低速で動ける。3.75秒で次の旗）",
-       next: [["速射砲", { rate: 0.20 }, "斉射を2回撃つ。機銃の撃つ間隔がさらに短くなり、次の旗も早い"],
-              ["長砲", { range: 0.20 }, "斉射を2回撃つ。旗と機銃が遠くへ届く"]] },
+  A: { name: "徹甲竜", tint: "#9aa850", scale: 1.15, eff: { dmg: 0.20 },
+       next: [["壁崩し", { dmg: 0.25 }],
+              ["散弾砲", { rate: 0.15 }]] },
+  B: { name: "連射竜", tint: "#c8d890", scale: 1.0, eff: { rate: 0.15, hp: 0.10 },
+       next: [["速射砲", { rate: 0.20 }],
+              ["長砲", { range: 0.20 }]] },
 };
 // v3.150.0（案帳 DT-581）: 光線竜。A＝重い光（一発が重い）、B＝連なる光（撃つ間隔が短い）
 // v3.154.0（DT-581 手直し・Shooter「威力の方はより攻撃頻度を下げて高威力で長くて太いレーザーに、もう一方は連射ではなくて3方向レーザーに。角度は狭く」）:
 // A＝撃つ間隔を延ばして一発を重く、光線弾を長く太く。B＝撃つ間隔は元のまま、狭い角度の3方向に撃つ。形ごとの撃ち方は RAY_FORMS
 SPECIES_EVO_SPEC.ray = {
   L: [["強い光", { dmg: 0.15 }], ["速い連射", { rate: 0.18 }], ["長い光", { range: 0.15 }], ["強い光・二", { dmg: 0.15 }]],
-  A: { name: "貫光竜", tint: "#c0f8ff", scale: 1.1, eff: { dmg: 0.25 }, note: "撃つ間隔が長いかわりに、一発が重く、長く太い光線弾",
-       next: [["極光線", { dmg: 0.25 }, "光線弾がさらに長く太く、一発がさらに重くなる"],
-              ["遠光", { range: 0.25 }, "光線弾がさらに遠くまで飛ぶ"]] },
-  B: { name: "連光竜", tint: "#40a8ff", scale: 1.0, eff: { dmg: 0.15 }, note: "光線弾を狭い角度の3方向に撃つ",
-       next: [["五筋の光", { dmg: 0.10 }, "光線弾を狭い角度の5方向に撃つ"],
-              ["光の鱗", { hp: 0.30 }, "体が硬くなる"]] },
+  A: { name: "貫光竜", tint: "#c0f8ff", scale: 1.1, eff: { dmg: 0.25 },
+       next: [["極光線", { dmg: 0.25 }],
+              ["遠光", { range: 0.25 }]] },
+  B: { name: "連光竜", tint: "#40a8ff", scale: 1.0, eff: { dmg: 0.15 },
+       next: [["五筋の光", { dmg: 0.10 }],
+              ["光の鱗", { hp: 0.30 }]] },
 };
 // v3.172.0（案帳 DT-290）: 屍竜。A＝霧系（霧が長く残る）、B＝骨の兵系（骨の兵が強い）。形ごとの違いは BONE_FORMS
 SPECIES_EVO_SPEC.bone = {
   L: [["濃い霧", { dmg: 0.15 }], ["速い息", { rate: 0.18 }], ["広がる霧", { range: 0.15 }], ["濃い霧・二", { dmg: 0.15 }]],
-  A: { name: "冥霧竜", tint: "#9a60e0", scale: 1.1, eff: { dmg: 0.20 }, note: "霧系（霧が残る時間 ×1.4）",
-       next: [["死の帳", { dmg: 0.25 }, "霧の威力がさらに上がる"],
-              ["墓所の霧", { range: 0.25 }, "霧がさらに遠くまで届き、広がる"]] },
-  B: { name: "骸王竜", tint: "#f4f0e0", scale: 1.0, eff: { hp: 0.20 }, note: "骨の兵系（骨の兵の叩く威力 ×1.5・1発多く耐える）",
-       next: [["骨の軍勢", { dmg: 0.10 }, "瓦礫から起き上がる骨の兵が1体ずつ多い"],
-              ["鉄の骨", { hp: 0.30 }, "骨の兵がさらに硬くなり（さらに1発多く耐える）、群れの体も硬くなる"]] },
+  A: { name: "冥霧竜", tint: "#9a60e0", scale: 1.1, eff: { dmg: 0.20 },
+       next: [["死の帳", { dmg: 0.25 }],
+              ["墓所の霧", { range: 0.25 }]] },
+  B: { name: "骸王竜", tint: "#f4f0e0", scale: 1.0, eff: { hp: 0.20 },
+       next: [["骨の軍勢", { dmg: 0.10 }],
+              ["鉄の骨", { hp: 0.30 }]] },
 };
 SPECIES_EVO_SPEC.wisp = {
   L: [["強い火", { dmg: 0.15 }], ["広い灯", { range: 0.15 }], ["早い明滅", { rate: 0.18 }], ["強い火・二", { dmg: 0.15 }]],
@@ -391,14 +440,80 @@ SPECIES_EVO_SPEC.wayward = {
 // 12/16 の thread のおすすめどおり（Shooter から別の指定は無かった）
 SPECIES_EVO_SPEC.wagyu = {
   L: [["硬い角", { dmg: 0.15 }], ["突進の角", { chgDmg: 0.35 }], ["硬い角・二", { dmg: 0.15 }], ["厚い肉", { hp: 0.20 }]],
-  A: { name: "剛角牛", tint: "#e8d0a0", scale: 1.2, eff: { chgDmg: 0.35, dmg: 0.15 }, note: "角を太く（角撃の威力 ×1.25・押す力 ×1.6）",
-       next: [["鋼の角", { chgDmg: 0.35 }, "角撃の威力がさらに上がる（×1.5）"],
-              ["大角", { hp: 0.30, chgReach: 0.30 }, "角撃で押す力がさらに強くなる（×2.4）"]] },
-  B: { name: "疾風牛", tint: "#c04030", scale: 1.0, eff: { speed: 0.10, chgRamp: 0.25 }, note: "速さ（最高速が上がり、突進が早く溜まる）",
-       next: [["韋駄天", { speed: 0.10 }, "最高速がさらに上がる"],
-              ["猛進", { chgRamp: 0.20, chgDmg: 0.35 }, "突進がさらに早く溜まり、強く当たる"]] },
+  A: { name: "剛角牛", tint: "#e8d0a0", scale: 1.2, eff: { chgDmg: 0.35, dmg: 0.15 },
+       next: [["鋼の角", { chgDmg: 0.35 }],
+              ["大角", { hp: 0.30, chgReach: 0.30 }]] },
+  B: { name: "疾風牛", tint: "#c04030", scale: 1.0, eff: { speed: 0.10, chgRamp: 0.25 },
+       next: [["韋駄天", { speed: 0.10 }],
+              ["猛進", { chgRamp: 0.20, chgDmg: 0.35 }]] },
 };
 
+// 案帳 DT-773 手直し2（12/22 Shooter「分岐の方針の説明が混ざっている。シンプルに強化内容を数値込みで」）:
+// 形そのものが変わる竜種（飛竜・砲撃竜・射撃竜・光線竜・屍竜・黒毛和牛）は、前は note に「ブレス系（次に連射か単発を選ぶ）」のような
+// 方針の言葉を手で書いていた。形の表（WYVERN_FIRE_FORMS など）から、変わる値だけを数字で書く（表を直せば文も変わる）。
+// 覚醒1 は素の値からの倍率（×1.3）、覚醒2 は覚醒1 からの変わり方（×1.3→×1.6）で書く。
+// 表は後のファイル（dragon-attacks.js）にあるので、ここでは読み込み時に触らず、文を作るときに引く。
+const evoFmtMult = (v) => "×" + (Math.round(v * 100) / 100);
+const evoMultField = (label) => (from, to) => from === 1 ? `${label} ${evoFmtMult(to)}` : `${label} ${evoFmtMult(from)}→${evoFmtMult(to)}`;
+const EVO_FORM_TEXT = {
+  wyvern: [
+    { table: () => WYVERN_FIRE_FORMS, fields: {
+      interval: evoMultField("火炎弾を撃つ間隔"), dmg: evoMultField("火炎弾の威力"), blast: evoMultField("火炎弾が爆ぜる広さ"), size: evoMultField("火炎弾の大きさ"),
+      impact: (from, to) => from === 0 ? "火炎弾が当たった相手を押し退ける" : null } },
+    { table: () => WYVERN_RAM_FORMS, fields: { dmg: evoMultField("体当たりの威力"), impact: evoMultField("体当たりで押す力") } },
+  ],
+  cannon: "cannonForms", rifle: "cannonForms",
+  ray: [
+    { table: () => RAY_FORMS, fields: {
+      interval: evoMultField("光線弾を撃つ間隔"), dmg: evoMultField("光線弾の威力"), len: evoMultField("光線弾の長さと太さ"),
+      ways: (from, to) => `光線弾を撃つ向き ${from}→${to}方向`, reach: evoMultField("光線弾が届く距離") } },
+  ],
+  bone: [
+    { table: () => BONE_FORMS, fields: {
+      mistLife: evoMultField("屍の霧が残る時間"), soldierDmg: evoMultField("骨の兵の威力"),
+      soldierHits: (from, to) => `骨の兵が耐える弾 +${to - from}発`, soldierExtra: (from, to) => `瓦礫から起き上がる骨の兵 +${to - from}体` } },
+  ],
+  wagyu: [
+    { table: () => WAGYU_RAM_FORMS, fields: { dmg: evoMultField("角撃の威力"), impact: evoMultField("角撃で押す力") } },
+  ],
+};
+EVO_FORM_TEXT.cannon = EVO_FORM_TEXT.rifle = [
+  { table: () => CANNON_FORMS, fields: {
+    dmg: evoMultField("斉射の砲弾の威力"), blast: evoMultField("斉射の砲弾が爆ぜる広さ"), spread: evoMultField("斉射の砲弾の散らばり"),
+    salvos: (from, to) => `旗1本で撃つ斉射 ${from}→${to}回`,
+    cooldown: (from, to) => `次の旗を立てられるまで ${CANNON_FLAG_COOLDOWN * from}→${CANNON_FLAG_COOLDOWN * to}秒`,
+    move: (from, to) => to && !from ? `斉射の間も動ける（速さ ${evoFmtMult(CANNON_HOLD_MULT_EVOLVED)}）` : null } },
+];
+/** 覚醒の分岐・型で形そのものが変わる分の文（数字つき）。opt＝"A"/"B"（覚醒1）・"A1" など（覚醒2） */
+function evoFormLines(sid, opt) {
+  const out = [];
+  for (const group of EVO_FORM_TEXT[sid] || []) {
+    const table = group.table();
+    const formOf = (key) => table[key] || (key.length > 1 ? formOf(key[0]) : table.base);
+    const now = formOf(opt), before = opt.length > 1 ? formOf(opt[0]) : table.base;
+    for (const k in group.fields) {
+      if (now[k] === before[k]) continue;
+      const t = group.fields[k](before[k], now[k]);
+      if (t) out.push(t);
+    }
+  }
+  return out;
+}
+/** 覚醒1・覚醒2 のカードの本文の行（図鑑・見本ページも同じ）：形の変わる分 → 能力の上乗せ。
+ *  同じ値に形の倍率と上乗せの両方が掛かるとき（光線弾の威力 ×1.8 と +75% など）は、1行にまとめる（別の行だと同じ物が2回出て読みにくい） */
+function evoBranchLines(sid, opt, eff) {
+  const out = evoFormLines(sid, opt);
+  for (const k in eff) {
+    const t = evoEffectText({ [k]: eff[k] }, sid);
+    if (!t) continue;
+    const m = t.match(/^(.+?) ([+-].*)$/);
+    const i = m ? out.findIndex((line) => line.startsWith(m[1] + " ×")) : -1;
+    if (i >= 0) out[i] += `（さらに ${m[2]}）`;
+    else out.push(t);
+  }
+  return out;
+}
+function evoBranchText(sid, opt, eff) { return evoBranchLines(sid, opt, eff).join("、"); }
 /** v3.197.0（DT-618）: その竜種の解放の条件の文（「ロケットマン×2 を連れてステージをクリア」）。組み合わせで解放する竜種でなければ ""。 */
 function speciesPairUnlockText(sid) {
   if (SPECIES_UNLOCK_PLAN[sid]) return STRINGS.unlockCondWithCost(speciesUnlockText(sid), STRINGS.unlockCostLine(speciesUnlockCost(sid)));   // v3.237.0（DT-644）: 段と地域の条件・値段
@@ -691,7 +806,7 @@ function levelGain(slope, L, max = EVO_LV_MAX, perSlope = EVO_LV_PER_SLOPE) {
 function tier2Options(sid, t10) {
   const b = SPECIES_EVO_SPEC[sid]?.[t10];
   if (!b || !b.next) return [];
-  return b.next.map(([name, , note], i) => ({ id: `${t10}${i + 1}`, name: `${b.name}・${name}`, note,   // v3.98.0: note（形そのものの変化の一言）
+  return b.next.map(([name], i) => ({ id: `${t10}${i + 1}`, name: `${b.name}・${name}`,   // 案帳 DT-773 手直し2: 形の変わる分は evoFormLines（前は手で書いた note）
     eff: b.types[i].eff, stacks: b.types[i].stacks, tint: b.tint, scale: (b.scale || 1) * EVO_TIER2_SCALE }));
 }
 
@@ -809,14 +924,13 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
   for (const sid in SPECIES_EVO_SPEC) {
     const def = SPECIES_DEFS[sid];
     if (!def) continue;
-    const kind = speciesKind(sid);
     for (const br of ["A", "B"]) {
       const b = SPECIES_EVO_SPEC[sid][br];
       defineEvoCard(`evo.br.${sid}.${br}`, { sid, tier: 10, opt: br, icon: "\u{1F409}", rarity: "star", tag: "branch", color: b.tint,
-        label: `${def.ja}→【${b.name}】`, desc: () => (b.note ? b.note + "、" : "") + evoEffectText(b.eff, kind) });   // 案帳 DT-773: 「姿が変わる」は書かない（覚醒は必ず姿が変わる）
+        label: `${def.ja}→【${b.name}】`, desc: () => evoBranchText(sid, br, b.eff) });   // 案帳 DT-773: 「姿が変わる」は書かない（覚醒は必ず姿が変わる）
       for (const o of tier2Options(sid, br)) {
         defineEvoCard(`evo.br.${sid}.${o.id}`, { sid, tier: 20, opt: o.id, parent: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
-          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => (o.note ? o.note + "、" : "") + evoEffectText(o.eff, kind) });
+          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => evoBranchText(sid, o.id, o.eff) });
       }
     }
   }

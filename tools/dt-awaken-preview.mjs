@@ -32,11 +32,9 @@ let data;
 const shots = [];   // 絵（JPEG）の並び。data の shot はこの番号
 try {
   data = await page.evaluate(() => {
-    // 1つの効果ずつ、カードの本文と同じ関数（evoEffectText）で文にする。つないだ物がカードの本文と同じかも確かめる
-    const lines = (cardId, note, eff, kind) => {
-      const items = [];
-      if (note) items.push(note);
-      for (const k in eff) { const t = evoEffectText({ [k]: eff[k] }, kind); if (t) items.push(t); }
+    // 1行ずつ、カードの本文と同じ関数（evoBranchLines）で文にする。つないだ物がカードの本文と同じかも確かめる
+    const lines = (cardId, sid, opt, eff) => {
+      const items = evoBranchLines(sid, opt, eff);   // 案帳 DT-773 手直し2: 形の変わる分（数字つき）→ 能力の上乗せ
       const desc = STRINGS.cards[cardId].desc;
       if (items.join("、") !== desc) throw new Error(`${cardId} の本文が合わない：${desc} ／ ${items.join("、")}`);
       return items;
@@ -48,7 +46,6 @@ try {
     for (const { species: sid } of SPECIES_CHOICES) {
       const def = SPECIES_DEFS[sid], spec = SPECIES_EVO_SPEC[sid];
       if (!def || !spec) continue;
-      const kind = speciesKind(sid);
       const branches = [];
       for (const br of ["A", "B"]) {
         const b = spec[br];
@@ -56,11 +53,11 @@ try {
         const branchShot = shot(sid, { tier: 1, opt: br });
         branches.push({
           opt: br, name: b.name, tint: b.tint, shot: branchShot,
-          items: lines(`evo.br.${sid}.${br}`, b.note, b.eff, kind),
+          items: lines(`evo.br.${sid}.${br}`, sid, br, b.eff),
           types: tier2Options(sid, br).map((o) => {
             const typeShot = shot(sid, { tier: 2, opt: o.id });
             return { opt: o.id, name: o.name, tint: o.tint, shot: typeShot, sameAs: branchShot,
-              items: lines(`evo.br.${sid}.${o.id}`, o.note, o.eff, kind) };
+              items: lines(`evo.br.${sid}.${o.id}`, sid, o.id, o.eff) };
           }),
         });
       }
@@ -125,7 +122,7 @@ const section =
   `<section id="dt773"><h2>覚醒の分岐の一覧：竜種ごとに2つの分岐を並べて（12/22 DT-773・${esc(data.version)} のゲームの中身）</h2>` +
   `<p class="d">Shooter（12/22）「見本ページでわかりやすく表示してくれますか。また、分岐を比較したいので分岐選択の2つを並べて表示して下さい。」` +
   `上の段が覚醒1の2つの分岐、下の段がそれぞれの分岐の先で選ぶ覚醒2の2つの型です（スマホの幅では、覚醒2は分岐ごとに1段ずつ。覚醒2の名前は「分岐・型」）。` +
-  `文はゲームのカードの文そのまま（覚醒2はその型で上乗せされる分）、絵は図鑑の絵です（覚醒2で絵が変わらない竜種は、覚醒2の絵を省きます）。` +
+  `文はゲームのカードの文そのまま（覚醒2はその型で上乗せされる分。形の変わる分は「覚醒1→覚醒2」の倍率）、絵は図鑑の絵です（覚醒2で絵が変わらない竜種は、覚醒2の絵を省きます）。` +
   `<code>tools/dt-awaken-preview.mjs</code> がゲームを開いて書いたもので、分岐の中身を変えたら流し直します。</p>` +
   `<nav>${nav}</nav>${body}</section>`;
 
