@@ -6,7 +6,9 @@
 // 特殊個体ごとに、その特殊個体を1体だけ（ほかの竜に効く特殊個体は、効く相手の火竜を少しだけ連れて）小さな町のまわりを輪で回る
 // （指を離した所を使う特殊個体は町の真ん中まで引いて離す）。決まったコマで、その特殊個体を真ん中にして撮り、
 // DT-772（12/21 Shooter「普通の竜がいっぱい映っていて何を見せたいかよくわからない。関係ないものは非表示にして撮って」）:
-// 関係の無い普通の竜を連れず、撮るコマでは建物の HP の棒・拾い物も描かない。
+// 関係の無い普通の竜を連れない。DT-772 手直し（12/22 Shooter「一番気になるのは火竜のブレス。不要なものは全部非表示に」）:
+// ゲームの撮影用の非表示（js/debug-panel.js の CAPTURE_HIDE_ITEMS）で、竜の攻撃（竜傑自身のブレス・爪も）・火と煙・爆発・当たりの粒・拾い物・
+// 卵の印・HP の棒・動く敵・敵の弾・引いた線・文字・HUD を描かない。その竜傑の能力に要るものだけ SCENES の show で残す。
 // prototypes/dragon-tide/assets/codex/special_<key>.jpg に書く。
 // --candidates を付けると、全コマを <フォルダ>/<key>-NN.png に書く（SCENES のコマの番号を選び直すとき用。図鑑の絵は書かない）。
 // 時計は dt-harness で手で進めるので、同じ版・同じ引数なら同じ絵が撮れる。
@@ -35,20 +37,23 @@ const JPEG_QUALITY = 80;
 const RENDER_TAIL = 15;      // 撮る前に描きながら進める歩数
 const LOOP_MARGIN_PX = 40, LOOP_REDRAW_S = 6, DART_EVERY_S = 4;
 const TOWN_MIN = 8, TOWN_MAX = 40;   // 撮る町の建物の数（小さめの町。大きな町だと建物で演出が埋もれる）
+// 撮るときに隠すもの（CAPTURE_HIDE_ITEMS の key）。普通の竜（dragons）は連れないか、効く相手として連れるときは見せたいので隠さない
+const HIDE = ["breath", "fire", "explosions", "particles", "pickups", "eggMarks", "hpBars", "enemies", "enemyShots", "trail", "text", "ui"];
 
 // 特殊個体ごとの線の引き方（loop＝町を囲む輪 / dart＝町の真ん中まで引いて離す）と、使うコマ（候補の番号。候補を見て選んだ）。
 // others を書いた特殊個体は、普通の竜をその数だけ連れる（ほかの竜に効く能力＝効く相手が映っていないと何をするのか分からないものだけ）。
-// zoom を書いた特殊個体は、寄りをその値にする
+// zoom を書いた特殊個体は、寄りをその値にする。warmup・every は撮り始めとコマの間隔（秒）、startGap は町から離して置く距離を足す（px）、
+// firstCd はその竜傑の最初の発動までの秒（町の上で撃つと出た所で当たって爆ぜるロケットマンを、町の手前の野原で撃たせるため）。show を書いた特殊個体は、HIDE のうちその能力に要るものを隠さない
 const SCENES = {
   rainbow: { pattern: "loop", frame: 6 },
   beacon: { pattern: "loop", frame: 6 },
   heavy: { pattern: "loop", frame: 7 },
-  deflect: { pattern: "loop", frame: 13 },
-  mecha: { pattern: "loop", frame: 13 },
+  deflect: { pattern: "loop", frame: 4, show: ["enemyShots"] },   // 吸う弾
+  mecha: { pattern: "loop", frame: 6, zoom: 1.5, startGap: 300, firstCd: 0.2, warmup: 0.6, every: 0.15, show: ["explosions"] },   // 飛ぶロケットと爆発。ロケットが小さいので寄る
   wake: { pattern: "loop", others: 3, frame: 11 },
   wedge: { pattern: "loop", frame: 6 },
-  heal: { pattern: "loop", others: 3, frame: 4 },
-  frost: { pattern: "loop", frame: 12 },
+  heal: { pattern: "loop", others: 3, frame: 12 },   // 癒しの輪の中に効く相手
+  frost: { pattern: "loop", frame: 12, show: ["enemyShots"] },     // 霧の中で遅くなる弾
   drum: { pattern: "loop", others: 3, frame: 14 },
   aim: { pattern: "dart", frame: 0 },
   recall: { pattern: "dart", frame: 8 },
@@ -56,7 +61,7 @@ const SCENES = {
   skybow: { pattern: "loop", frame: 2 },
   broadside: { pattern: "loop", frame: 9 },
   spirit: { pattern: "loop", frame: 4 },
-  barrier: { pattern: "dart", frame: 9 },
+  barrier: { pattern: "dart", frame: 9, show: ["enemyShots"] },    // 壁で止まる弾
   chain: { pattern: "loop", frame: 5 },
   laser: { pattern: "loop", frame: 12 },
 };
@@ -68,7 +73,7 @@ for (const key of keys) {
   if (!scene) throw new Error(`SCENES に ${key} が無い`);
   // 描かずに進め（描くと10倍ほど遅い）、撮る直前の RENDER_TAIL 歩だけ描く（描く中で進む見た目の演出を撮る時刻に合わせる）
   const { browser, page, errors } = await openGame({ file, seed: SEED, noRender: true });
-  await page.evaluate(({ key, OTHERS, TOWN_MIN, TOWN_MAX, ZOOM }) => {
+  await page.evaluate(({ key, OTHERS, TOWN_MIN, TOWN_MAX, ZOOM, START_GAP, FIRST_CD, hide }) => {
     debugUnlockAllContinents();
     window.addXp = () => {}; window.queueLevelUp = () => {};   // レベルアップの画面で止まらないように
     optSet("damageNumbers", false); optSet("dragonDamageNumbers", false);   // 傷の数字で演出が隠れないように
@@ -91,23 +96,23 @@ for (const key of keys) {
     let spread = 0;
     for (const i of best.idx) { const b = settlements[i]; spread = Math.max(spread, Math.hypot(b.wx - best.cx, b.wy - best.cy) + (b.radius || 0)); }
     for (const i of best.idx) { const b = settlements[i]; b.hp = b.maxHp = 1e9; }
-    // DT-772: 竜傑と関係の無いものを描かない。建物の HP の棒（町は落ちないよう HP を大きくしてあるので意味が無い）と、卵持ちの建物の卵の印
-    window.drawSettlementHPBars = () => {};
-    for (const b of settlements) if (b) { b.isEggBearer = false; b._heroEgg = false; }   // 撮る間に町が落ちないように（撃ち返しはそのまま。弾を使う特殊個体のため）
+    // DT-772 手直し: 竜傑と関係の無いものをゲームの撮影用の非表示で描かない（動きはそのまま。撃ち返しも弾を使う竜傑のために残る）
+    for (const hideKey of hide) setCaptureHidden(hideKey, true);
+    document.getElementById("hud-version").style.visibility = "hidden";   // 非表示の ui はパネルの入口の版の表示を残すので、撮るときは消す
     debugClearEnemies();
     for (let i = 0; i < N; i++) if (!boidDead[i] && countAliveBoids() > OTHERS) boidDead[i] = 1;
     if (countAliveBoids() < OTHERS) debugAddDragons(OTHERS - countAliveBoids());
     debugInvincible = true;
     const kind = Number(Object.keys(SPECIAL_DEFS).find((k) => SPECIAL_DEFS[k].key === key));
     addRunSpecial(kind);
-    const tx = best.cx - spread - 160, ty = best.cy;
+    if (FIRST_CD !== null) for (let i = 0; i < N; i++) if (boidSpecial[i] === kind) boidSpecialCd[i] = FIRST_CD;
+    const tx = best.cx - spread - 160 - START_GAP, ty = best.cy;
     let k = 0;
     for (let i = 0; i < N; i++) { if (boidDead[i]) continue; px[i] = tx + (k % 5) * 18; py[i] = ty - 40 + Math.floor(k / 5) * 18; k++; }
     leader.x = tx; leader.y = ty; leader.vx = 0; leader.vy = 0;
     pathClear();
-    for (const el of document.body.children) if (el.id !== "stage") el.style.visibility = "hidden";   // 画面の文字・ボタンを消す
     window.__scene = { cx: best.cx, cy: best.cy, spread, t: 0, kind, zoom: ZOOM };
-  }, { key, OTHERS: scene.others ?? OTHERS, TOWN_MIN, TOWN_MAX, ZOOM: scene.zoom ?? ZOOM });
+  }, { key, OTHERS: scene.others ?? OTHERS, TOWN_MIN, TOWN_MAX, ZOOM: scene.zoom ?? ZOOM, START_GAP: scene.startGap ?? 0, FIRST_CD: scene.firstCd ?? null, hide: HIDE.filter((hideKey) => !(scene.show || []).includes(hideKey)) });
 
   // seconds だけ進め、最後に特殊個体を真ん中に寄せて描き直し、その画面の位置を返す（カメラは描いた後に戻す）
   const run = (seconds) => page.evaluate(({ seconds, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, RENDER_TAIL }) => {
@@ -152,10 +157,10 @@ for (const key of keys) {
     return null;
   }, { seconds, pattern: scene.pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, RENDER_TAIL });
 
-  await run(WARMUP_S);
+  await run(scene.warmup ?? WARMUP_S);
   const vp = page.viewportSize();
   for (let f = 0; f < FRAMES; f++) {
-    const pos = await run(FRAME_EVERY_S);
+    const pos = await run(scene.every ?? FRAME_EVERY_S);
     if (!candidates && f !== scene.frame) continue;
     if (!pos) { console.log(`${key}: コマ ${f} で特殊個体が見つからない`); continue; }
     const S = CLIP_CSS;

@@ -47,7 +47,12 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 は、決まった時代・地域（番号は `STAGE_SHAPES` の順）と竜種（`--species`。DT-691 から解放していない竜種もそのまま使う）でオートプレイを回し、式の値と画面の絵を取る（`--setup`・`--each` で群れを置き直せる）。
 指紋を比べる `dt-headless.mjs` と違い、新しい地域・敵が動いているか・どう見えるかを見るための道具。
 
-**Dragon Tide の図鑑の竜傑の演出の絵**（DT-697〜）: `DT_DPR=2 node tools/dt-codex-scenes.mjs` は、竜傑ごとにその竜傑を1体だけ（煽る風・癒し手・軍鼓のようにほかの竜に効く竜傑は、効く相手の火竜を3匹だけ連れて。SCENES の `others`）小さな町のまわりを回し、建物の HP の棒・卵の印を消して（DT-772「関係ないものは非表示にして撮って」）、決まったコマでその竜傑のまわりを撮って `prototypes/dragon-tide/assets/codex/special_<key>.jpg`（240px 角）に書く（図鑑の竜傑の行の「ゲーム中の見え方」の絵）。
+**Dragon Tide の撮影用の非表示**（DT-772 手直し・12/22 Shooter「デバッグ撮影用の機能として各種非表示を」）: 画面の描画だけを種類ごとに止める（動き・乱数は変えない）。
+デバッグパネルの「🙈 撮影用の非表示…」で1つずつ切り替えるか、URL に `?hide=breath,dragons`（`?hide=all` で全部）を付けて開く。
+種類（`js/debug-panel.js` の `CAPTURE_HIDE_ITEMS`）：`dragons`（普通の竜。竜傑は残る）・`breath`（竜の攻撃：ブレス・弾・爆弾・爪・突進。竜傑自身のブレスも）・`fire`（燃える建物の火・煙）・`explosions`（爆発の炎）・`particles`（当たりの粒）・`pickups`（経験値の粒・卵）・`eggMarks`（卵の印）・`hpBars`・`enemies`（動く敵）・`enemyShots`（敵の弾）・`trail`（引いた線・指の輪）・`text`（文字・ダメージの数字）・`ui`（HUD。版の表示はパネルの入口なので残る）。
+描画の関数から `captureHidden("key")` で見る。新しい描画を足して撮影で邪魔になりそうなら、近い種類の `captureHidden` で囲む（新しい種類は `CAPTURE_HIDE_ITEMS` に1行足す）。
+
+**Dragon Tide の図鑑の竜傑の演出の絵**（DT-697〜）: `DT_DPR=2 node tools/dt-codex-scenes.mjs` は、竜傑ごとにその竜傑を1体だけ（煽る風・癒し手・軍鼓のようにほかの竜に効く竜傑は、効く相手の火竜を3匹だけ連れて。SCENES の `others`）小さな町のまわりを回し、上の撮影用の非表示で竜の攻撃（竜傑自身のブレスも）・火・爆発・粒・拾い物・卵の印・HP の棒・動く敵・敵の弾・線・文字・HUD を隠して（DT-772。その竜傑に要るものだけ SCENES の `show` で残す。例：暴食・凍て霧・結界線は敵の弾、ロケットマンは爆発）、決まったコマでその竜傑のまわりを撮って `prototypes/dragon-tide/assets/codex/special_<key>.jpg`（240px 角）に書く（図鑑の竜傑の行の「ゲーム中の見え方」の絵）。
 `--keys heal,aim` で一部だけ、`--candidates <フォルダ>` で全コマを候補として書き出す（演出が変わって撮り直すとき、候補を見てから道具の中の `SCENES` のコマの番号を選び直す）。竜傑を足したら `SCENES` に1行足す。
 
 **Dragon Tide の PV**（DT-711〜）: `node tools/dt-pv.mjs capture --work <作業> [--clean]` → `music --work <作業>` → `compose --work <作業>` で、

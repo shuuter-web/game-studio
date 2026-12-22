@@ -67,6 +67,8 @@ const _breathMuzzleBuf = [];
 
 function drawBreathAttacks(now) {
   if (activeBreaths.length === 0) return;
+  if (captureHidden("breath")) return;   // 案帳 DT-772 手直し: 撮影用の非表示（竜傑自身のブレスも隠す）
+  const hideFlockBreath = captureHidden("dragons");   // 隠した普通の竜のブレスだけが宙に浮いて見えないように
 
   ctx.save();
   ctx.lineCap = "round";
@@ -77,6 +79,7 @@ function drawBreathAttacks(now) {
     const breath = activeBreaths[k];
     const bIdx = breath.boidIdx;
     if (boidDead[bIdx]) continue;
+    if (hideFlockBreath && boidSpecial[bIdx] === SPECIAL_NONE) continue;
 
     // ブレスは体の中心でなく顔の前（口元）から出す。
     // 竜の描画原点は画像の質量重心（DRAGON_PART_SPRITES[el].bodyPivot、中心ではない）なので、
@@ -290,6 +293,7 @@ function overflowScaledSprites(shaded, drawPx) {
 }
 function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody, sparkle, turretArt = null) {
   if (N < 2) return;
+  if (captureHidden("dragons")) return;   // 案帳 DT-772 手直し: 撮影用の非表示
   const count = Math.min(flockOverflow, OVERFLOW_DRAW_MAX);
   // 群れの重心・広がり・進む向き（平均の速度）と、向きのそろい具合（0＝ばらばら・回っている／1＝一方向）
   let cx = 0, cy = 0, mvx = 0, mvy = 0, sumSpeed = 0, alive = 0;
@@ -637,11 +641,13 @@ function drawBoids() {
   // 案帳 DT-626: 蜂竜の衛星蜂は竜を1匹描くたびにすぐ描く（後の竜の本体が前の竜の蜂より上、自分の蜂は自分の上）
   const satCount = flockWeapon === "satellite" ? effSatCount() : 0;
   satellitesDrawnWithBoids = satCount > 0;
+  const hideFlock = captureHidden("dragons");
   for (let pass = 0; pass < 2; pass++) {
   if (pass === 1 && (!hasSpecialToDraw || evoLookPass === 1)) break;   // 案帳 DT-723: 前の姿の周では特殊個体を描かない（新しい姿の周で上に描く）
   if (pass === 1) drawSpecialMarks();   // 案帳 DT-703: 弔い火の残像は通常の竜の上、特殊個体の本体の下（足元リングは 12/6 にやめた）
   for (let i = 0; i < N; i++) {
     if ((boidSpecial[i] !== SPECIAL_NONE) !== (pass === 1)) { if (pass === 0) hasSpecialToDraw = true; continue; }
+    if (pass === 0 && hideFlock) continue;   // 案帳 DT-772 手直し: 撮影用の非表示「普通の竜」
     // dead かつフェード完了 → スキップ（従来通り）
     if (boidDead[i] && boidFadeTimer[i] <= 0) continue;
     // 変更2: ダウン中でフェードアウト完了（boidFadeTimer=0）かつ復帰フェードイン未開始 → 非表示
@@ -940,6 +946,7 @@ function drawTrail(now) {
     trailPoints.shift();
   }
   if (trailPoints.length < 2) return;
+  if (captureHidden("trail")) return;   // 案帳 DT-772 手直し: 撮影用の非表示（古い点を捨てた後で抜ける）
   if (mv().controlScheme === "sling") return;   // 古い点を捨てた後で抜ける（捨てずに抜けると点がたまり続ける）。 DT-747 手直し: 蛙竜は引いた線の代わりに抽象化したパチンコ（drawSlingBand）を出す
 
   for (let i = 1; i < trailPoints.length; i++) {

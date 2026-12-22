@@ -175,7 +175,10 @@ function postFxBuildGlowLayer(worldMatrix) {
     n++;
   };
   // 燃える建物（炎そのもの）。燃え尽きに向けて弱める
+  // 案帳 DT-772 手直し: 撮影用の非表示で隠したものは光らせない（光だけが残らないように）
+  const hideFire = captureHidden("fire"), hideBreath = captureHidden("breath"), hideFlock = captureHidden("dragons");
   for (let i = 0; i < MAX_FIRES; i++) {
+    if (hideFire) break;
     if (!fireActive[i]) continue;
     const k = Math.min(1, fireLife[i] / 0.8);
     put(spr.fire, fireX[i], fireY[i], G.fireR * fireScale[i], G.fireA * k);
@@ -183,12 +186,14 @@ function postFxBuildGlowLayer(worldMatrix) {
   // 火の粉（煙は光らない）。重い段では描く火の粉と同じ間引き
   const emberStride = gfxStride("ember");
   for (let i = 0; i < MAX_EMBERS; i += emberStride) {
+    if (hideFire) break;
     if (!emberActive[i] || emberType[i] === 1) continue;
     const t = emberLife[i] / emberMaxLife[i];
     put(spr.ember, emberX[i], emberY[i], G.emberR, G.emberA * t);
   }
   // 爆発の炎（加算で描いている種類だけ）
   for (let k = 0; k < EXPL_MAX; k++) {
+    if (captureHidden("explosions")) break;
     const kind = explKind[k];
     if ((kind !== 1 && kind !== 4) || explAge[k] < 0) continue;
     const t = explAge[k] / explLife[k];
@@ -199,10 +204,12 @@ function postFxBuildGlowLayer(worldMatrix) {
   for (let k = 0; k < activeBreaths.length; k++) {
     const br = activeBreaths[k];
     if (boidDead[br.boidIdx]) continue;
+    if (hideBreath || (hideFlock && boidSpecial[br.boidIdx] === SPECIAL_NONE)) continue;
     put(spr.fire, br.targetWx, br.targetWy, G.breathR, G.breathA);
   }
   // 飛竜の火炎弾の燃え残り
   for (let k = 0; k < fireHitFx.length; k++) {
+    if (hideBreath) break;
     const f = fireHitFx[k];
     const life = f.t / FIRE_BURN_LIFE;
     if (life >= 1) continue;
@@ -211,6 +218,7 @@ function postFxBuildGlowLayer(worldMatrix) {
   // 出現・やられ・斬撃の火花（ブレスの粒は数が多いのでブレスの当たりの光にまとめる）
   const sparkStride = gfxStride("spark");
   for (let i = 0; i < MAX_PARTICLES; i += sparkStride) {
+    if (captureHidden("particles")) break;
     if (!partActive[i]) continue;
     const ty = partType[i];
     if (ty !== 1 && ty !== 2 && ty !== 3) continue;
@@ -219,11 +227,13 @@ function postFxBuildGlowLayer(worldMatrix) {
   }
   // 経験値の粒
   for (let i = 0; i < MAX_GEMS; i++) {
+    if (captureHidden("pickups")) break;
     if (!gemActive[i]) continue;
     put(spr.xp, gemX[i], gemY[i], G.xpR * (gemVal[i] >= 25 ? 1.5 * gemSizeMult(gemVal[i]) / 2 : 1), G.xpA);
   }
   // 卵
   for (let i = 0; i < MAX_EGGS; i++) {
+    if (captureHidden("pickups")) break;
     if (!eggActive[i]) continue;
     if (eggHero[i]) put(spr.laser, eggWx[i], eggWy[i], G.heroEggR, G.heroEggA);   // 案帳 DT-758: 竜傑の卵は紫の光
     else put(spr.egg, eggWx[i], eggWy[i], G.eggR, G.eggA);
@@ -235,7 +245,7 @@ function postFxBuildGlowLayer(worldMatrix) {
     put(spr.spark, f.x, f.y, f.r * 0.6, G.fallSparkA * (1 - k));
   }
   // 惑竜の追尾レーザー：先と、尾の少し後ろ2か所（v3.283.0 DT-651 手直し「もう少し光ってる感じ」）
-  if (homingLasers.length > 0) {
+  if (homingLasers.length > 0 && !hideBreath) {
     const laserSpr = spr[LASER_STYLE.glow];
     for (const b of homingLasers) {
       put(laserSpr, b.x, b.y, G.laserR, G.laserA);

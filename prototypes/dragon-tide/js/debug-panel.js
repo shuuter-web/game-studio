@@ -126,7 +126,58 @@ function debugCycleRecoil() {
 //   ③ 竜を無敵: 群れが落ちないので敵の動きだけを観察できる
 let debugShowEnemyLabels = false;
 let debugInvincible      = false;
-let debugPage            = "main";   // "main" | "enemies" | "specials"
+let debugPage            = "main";   // "main" | "enemies" | "specials" | "hide" …
+
+// -----------------------------------------------------------------
+// 案帳 DT-772 手直し（12/22 Shooter「不要なものは全部非表示にできませんか。今後も使うことがありそうなので、デバッグ撮影用の機能として各種非表示を」）:
+// 撮影用の非表示。見せたいもの（例：図鑑の竜傑の能力）だけを撮るために、画面の描画だけを種類ごとに止める。
+// 描かないだけでゲームの動き（当たり・乱数）は変えない（撮った絵が本物の場面のままになるように）。
+// デバッグパネルの「🙈 撮影用の非表示…」で1つずつ切り替えるか、URL に ?hide=breath,dragons（?hide=all で全部）を付けて開く。
+// 図鑑の竜傑の絵を撮る tools/dt-codex-scenes.mjs もこれを使う。
+// -----------------------------------------------------------------
+const CAPTURE_HIDE_ITEMS = [
+  { key: "dragons",   label: "普通の竜（竜傑だけ残す）" },
+  { key: "breath",    label: "竜の攻撃（ブレス・弾・爆弾・爪・突進）" },
+  { key: "fire",      label: "燃える建物の火・煙" },
+  { key: "explosions", label: "爆発の炎" },
+  { key: "particles", label: "当たりの粒・火花" },
+  { key: "pickups",   label: "拾い物（経験値の粒・卵）" },
+  { key: "eggMarks",  label: "卵の印（卵持ちの建物）" },
+  { key: "hpBars",    label: "建物の HP の棒" },
+  { key: "enemies",   label: "動く敵" },
+  { key: "enemyShots", label: "敵の弾" },
+  { key: "trail",     label: "引いた線・指の輪" },
+  { key: "text",      label: "文字・ダメージの数字" },
+  { key: "ui",        label: "画面の文字・ボタン（HUD）" },
+];
+const captureHide = Object.create(null);   // key → true（隠している）
+
+/** 撮影用の非表示で key を隠しているか（描画の関数が呼ぶ） */
+function captureHidden(key) { return captureHide[key] === true; }
+
+/** key を隠す・出す。"ui" は HTML の画面（HUD・ボタン）なので、ゲームの canvas（#stage）とデバッグパネル以外を見えなくする */
+function setCaptureHidden(key, on) {
+  if (on) captureHide[key] = true; else delete captureHide[key];
+  if (key === "ui") {
+    for (const el of document.body.children) {
+      if (el.id === "stage" || el.id === "debug-panel" || el.tagName === "SCRIPT") continue;
+      el.style.visibility = on ? "hidden" : "";
+    }
+    // 版の表示はデバッグパネルの入口なので、隠した後も押せるように残す（撮影の道具は自分で消す）
+    const versionEl = document.getElementById("hud-version");
+    if (versionEl) versionEl.style.visibility = on ? "visible" : "";
+  }
+}
+
+// ?hide=breath,dragons / ?hide=all で開いたときから隠す（撮影の道具やスマホで URL だけで撮れるように）
+{
+  const hideParam = new URLSearchParams(location.search).get("hide");
+  if (hideParam) {
+    const wanted = hideParam === "all" ? CAPTURE_HIDE_ITEMS.map((item) => item.key) : hideParam.split(",");
+    const applyHide = () => { for (const key of wanted) if (CAPTURE_HIDE_ITEMS.some((item) => item.key === key)) setCaptureHidden(key, true); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyHide); else applyHide();
+  }
+}
 
 // 敵の表示名（デバッグ専用。ゲーム内の文言ではないので STRINGS には置かない）
 // v3.225.0（案帳 DT-635）: 名札は図鑑（CODEX_ENEMY_NAMES）の名前にそろえる（鏡の盾兵・陸上甲鉄艦）。ずれは node tools/dt-names.mjs の表で見る
@@ -352,6 +403,7 @@ const DEBUG_ACTIONS = [
   { label: "✨ 竜傑を出す…",      run: () => { debugPage = "specials"; }, keepOpen: true },
   { label: "🏷 敵の名札",            run: () => { debugShowEnemyLabels = !debugShowEnemyLabels; }, keepOpen: true },
   { label: "🧭 街の向き",            run: () => { debugShowTownFront = !debugShowTownFront; }, keepOpen: true },
+  { label: "🙈 撮影用の非表示…",     run: () => { debugPage = "hide"; }, keepOpen: true },   // 案帳 DT-772 手直し
   { label: "📊 群れの計測",          run: () => { debugShowFlockMetrics = !debugShowFlockMetrics; }, keepOpen: true },
   { label: "🔢 ダメージ数字",        run: () => { optSet("damageNumbers", !optDamageNumbers()); if (!optDamageNumbers()) clearDamageNumbers(); }, keepOpen: true },
   { label: "🛡 竜を無敵",            run: () => { debugInvincible = !debugInvincible; }, keepOpen: true },
@@ -434,6 +486,7 @@ function debugStatusLine() {
          `竜傑:${sp}(枠${effSpecialSlots()}) / ` +
          `${debugShowTownFront ? "【街の向きON】 " : ""}` +
          `${debugShowFlockMetrics ? "【群れ計測ON】 " : ""}${cont}` +
+         `${Object.keys(captureHide).length ? `【非表示:${Object.keys(captureHide).join(",")}】 ` : ""}` +
          `state:${gameState} / stage:${stg} / Lv.${lv} / 竜:${flock} / ` +
          `ジェム:${profile.crystals} / runs:${profile.runsStarted} / clears:${profile.clears} / ` +
          `動き:${move} / 反動:${rec} / ` +
@@ -688,6 +741,32 @@ function renderDebugPanel() {
       addBtn(`▶ ${STAGE_SHAPES[sh].icon} ${STRINGS.shapeShortNames[sh]}`,
              () => { debugStartStage(debugStageEra, sh); toggleDebugPanel(false); });
     }
+    dbgTap(debugPanelEl.querySelector(".dbg-close"), (e) => {
+      e.stopPropagation();
+      toggleDebugPanel(false);
+    });
+    return;
+  }
+
+  // 案帳 DT-772 手直し: 撮影用の非表示のページ。押すたびに隠す・出すが切り替わる（パネルは開いたまま）
+  if (debugPage === "hide") {
+    grid.classList.add("enemies");
+    const addBtn = (text, fn, opts = {}) => {
+      const b = document.createElement("button");
+      b.className = "dbg-btn";
+      if (opts.full) b.style.gridColumn = "1 / -1";
+      if (opts.on) { b.style.borderColor = "#ffd08a"; b.style.color = "#ffd08a"; }
+      b.textContent = text;
+      dbgTap(b, (e) => { e.stopPropagation(); e.preventDefault(); fn(); renderDebugPanel(); });
+      grid.appendChild(b);
+    };
+    addBtn("← もどる", () => { debugPage = "main"; }, { full: true });
+    for (const item of CAPTURE_HIDE_ITEMS) {
+      const on = captureHidden(item.key);
+      addBtn(`${on ? "🙈 隠し中" : "👁 表示中"}：${item.label}`, () => setCaptureHidden(item.key, !on), { on });
+    }
+    addBtn("全部隠す（HUD 以外）", () => { for (const item of CAPTURE_HIDE_ITEMS) if (item.key !== "ui") setCaptureHidden(item.key, true); });
+    addBtn("全部出す", () => { for (const item of CAPTURE_HIDE_ITEMS) setCaptureHidden(item.key, false); });
     dbgTap(debugPanelEl.querySelector(".dbg-close"), (e) => {
       e.stopPropagation();
       toggleDebugPanel(false);

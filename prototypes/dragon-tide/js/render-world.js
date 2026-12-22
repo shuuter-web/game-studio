@@ -67,14 +67,16 @@ function render(now) {
   // v0.14: 建物の攻撃射程リング（薄い円の大量表示）は視覚ノイズだったため廃止
 
   // HP バーは動的なので毎フレーム描画
-  if (!autoplayHidesUi()) drawSettlementHPBars();   // v3.121.0（DT-538 手直し）: オートプレイはUIを出さない
+  if (!autoplayHidesUi() && !captureHidden("hpBars")) drawSettlementHPBars();   // v3.121.0（DT-538 手直し）: オートプレイはUIを出さない
   drawSanctuaryWard();       // v1.4.0: 聖地の結界（祠から首都へ伸びる光と首都を包む輪）
 
-  drawEggBearerMarkers(now);
-  drawHeroEggMarkers(now);   // 案帳 DT-758
-  drawEggs(now);
-  if (!forestActive) drawEmbers();   // v0.10: 燃える建物の火の粉・煙（建物の上・ユニットの下）。大樹海では樹冠の上で描く
-  drawXpGems();              // v0.6: XPジェム（青白ダイヤ。金色の卵と区別）
+  if (!captureHidden("eggMarks")) {   // 案帳 DT-772 手直し: 撮影用の非表示（debug-panel.js の CAPTURE_HIDE_ITEMS）
+    drawEggBearerMarkers(now);
+    drawHeroEggMarkers(now);   // 案帳 DT-758
+  }
+  if (!captureHidden("pickups")) drawEggs(now);
+  if (!forestActive && !captureHidden("fire")) drawEmbers();   // v0.10: 燃える建物の火の粉・煙（建物の上・ユニットの下）。大樹海では樹冠の上で描く
+  if (!captureHidden("pickups")) drawXpGems();              // v0.6: XPジェム（青白ダイヤ。金色の卵と区別）
   refreshOneShotHp();        // v3.80.0（DT-513）: 一発で落ちる体力をこのフレームぶん出す
   drawStoneTitanUnder();     // v3.74.0: 岩脚の巨像の岩の山・予告の輪・脚（胴の下に敷く）
   drawRockGiantUnder();      // v3.77.0（案帳 DT-509）: 岩の巨人の足・予告の輪・扇の予告
@@ -89,6 +91,7 @@ function render(now) {
   // 別の層に描いて、画面の上下の帯でぼかす。予告の輪・毒や爆弾の弾は上（層の外・くっきり）に残すため、
   // 残骸・脚・大蛇をこれまでの「予告の輪の下」からこの層の中（予告の輪の上・生きている敵の下）へ移した
   beginPostFxTiltEnemies();
+  if (!captureHidden("enemies")) {   // 案帳 DT-772 手直し: 撮影用の非表示
   drawMoverWrecks();         // v2.6.0: 崩れかけ／残骸の本体（生きている敵より下）
   drawFlungMovers();         // v3.44.1: 鉄球で吹き飛ばした敵（見た目だけ）
   drawBehemothLimbs();       // v1.7.0: 巨獣の関節（コア・拳の下に敷く）
@@ -104,6 +107,7 @@ function render(now) {
   drawFlowerFx();            // 包む瞬間の輪・吐き出し・枯れる蔓
   drawMushroomMoverCaps();   // v3.131.0（DT-551 手直し）: 増えるキノコの里の動く敵にキノコの笠
   drawRailExtras();          // v2.0.0: 前照灯・粘着編成の標識
+  }
   endPostFxTiltEnemies();    // v3.286.0（DT-674 手直し）: 動く敵の層の帯をぼかして画面へ重ねる
   drawCanopy();              // v3.17.0: 大樹海の樹冠（敵と街の上・竜とブレスの下）
   drawBeachOverheadDecor();  // v3.212.0（DT-293 手直し）: 宿借りの浜の椰子（家・地上の敵の上、竜の下）
@@ -113,10 +117,12 @@ function render(now) {
   drawMineTrolleys(now);     // v3.401.0（案帳 DT-613）: 鉱山の谷の飾りのトロッコ（当たらない。竜の下）
   drawFallFx();              // v3.36.0: 陥落の輪・煙・逃げる住民・光の粒（竜の下）
   drawCapitalFallFx();       // 案帳 DT-713: 首都陥落の衝撃の輪（竜の下）
-  if (forestActive) drawEmbers();   // v3.19.2: 燃える樹冠の火の粉・煙が葉に隠れないよう樹冠の上で描く
+  if (forestActive && !captureHidden("fire")) drawEmbers();   // v3.19.2: 燃える樹冠の火の粉・煙が葉に隠れないよう樹冠の上で描く
   drawWorldTree();           // v3.19.0: 巨大樹の樹冠・灯・心臓
   drawMotherBreathFx();      // v0.24.1: 母竜ブレスの残像（フェードアウト）
-  drawBreathAttacks(now);
+  drawBreathAttacks(now);    // 撮影用の非表示（breath・dragons）は中で見る
+  // 案帳 DT-772 手直し（Shooter「一番気になるのは火竜のブレス」）: 撮影用の非表示「竜の攻撃」で竜種の攻撃の絵をまとめて隠す
+  if (!captureHidden("breath")) {
   drawDragonProjectiles();   // v0.6-p2: 自軍の氷弾・ミサイル
   drawBoulders();            // v3.9.11: 亀竜の甲羅弾
   drawFireballs();           // v3.98.0: 飛竜の火炎弾
@@ -124,6 +130,7 @@ function render(now) {
   drawRayBolts();            // v3.150.0: 光線竜の光線弾
   drawHomingLasers();        // v3.249.0（DT-651）: 惑竜の追尾レーザー
   drawMistClouds();          // v3.172.0（DT-290）: 屍竜の紫の霧（建物・地上の敵の上、竜の下）
+  }
   drawHazards();             // v0.42: 持続する範囲攻撃（地面に敷く＝竜より下）
   drawLaserStrikes();        // v0.48: 極太レーザー（予兆＋照射）
   drawTierRushWorld();       // v3.16.0: 流星・一斉射撃の予告線・火の輪
@@ -133,12 +140,12 @@ function render(now) {
   drawDiceRolls();           // v3.113.0: 陥落した町の上のサイコロと、金の柱・群れの金の炎
   drawFlood();               // v0.43: 洪水（地面の上・竜より下）
   drawDams();                // v0.43: 堰の見た目
-  drawHazardShots();         // v0.63: 危険地帯の見せ弾（誰が撃ったかを見せる）
+  if (!captureHidden("enemyShots")) drawHazardShots();         // v0.63: 危険地帯の見せ弾（誰が撃ったかを見せる）
   drawEmplacements();        // v0.57: 時代兵器の目印（輪の色で種類が分かる）
   drawImpactFx();            // v2.5.3: 衝撃がダメージとして入った印（淡い水色）
-  drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
-  drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
-  drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
+  if (!captureHidden("breath")) drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
+  if (!captureHidden("explosions")) drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
+  if (!captureHidden("breath")) drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
   drawSpecialUnder();        // v0.85: 光剣の光条（竜の下）。弔い火の残像は DT-703 から drawBoids が通常の竜の上に描く
   drawMoleCracks();   // v3.29.0: 土竜の盛り上がる地面
   drawTwinArcs();     // v3.31.0: 双子竜の雷のアーチ
@@ -166,7 +173,7 @@ function render(now) {
   drawEvoShowWorld();      // 案帳 DT-723: 進化の見せ場の溜めの明滅・集まる光の粒・塗り替えの光の輪（竜の上）
   drawHeatGlow();          // v3.213.0（DT-202）: いきり立つ血の熱（竜の赤い光と湯気）
   drawGiantRocksAir();     // v3.141.0（DT-315）: 岩の巨人が投げて飛んでいる岩（竜の上）
-  drawCannonShellsAir();   // 案帳 DT-714: 砲撃竜の飛んでいる砲弾（竜の上。影と旗は drawCannon で竜の下）
+  if (!captureHidden("breath")) drawCannonShellsAir();   // 案帳 DT-714: 砲撃竜の飛んでいる砲弾（竜の上。影と旗は drawCannon で竜の下）
   drawRollBallHpGauge();   // v3.35.0: 塊竜の群れ全体のHPゲージ（玉の下）
   drawHeroFx();            // v3.35.0: 英雄の斬撃・割れた竜・光の筋（竜の上）
   drawDrumRings();         // v3.31.0: 軍鼓の拍の輪
@@ -174,37 +181,39 @@ function render(now) {
   drawWakeCharged();         // v1.1.0: 次の一撃が乗っている竜の輪（竜の上）
   drawLance();               // v3.125.0（DT-548）: 一番槍の金の縁取りと突き
   drawChargeHitFx();         // v0.88: 突進が乗った一撃の衝撃（当たった面なので竜の上）
-  drawClawFx();              // 案帳 DT-754: 衝撃の無い爪牙の爪痕。手直し2 で竜の上へ（竜と爆発の炎に隠れて、どの竜の爪か分からなかった）
+  if (!captureHidden("breath")) drawClawFx();              // 案帳 DT-754: 衝撃の無い爪牙の爪痕。手直し2 で竜の上へ（竜と爆発の炎に隠れて、どの竜の爪か分からなかった）
   drawSpecialOver();         // v0.85: 暴食が溜めている弾（竜の上）
   drawSpecialBolts();        // v0.85: 暴食が撃ち返した弾
   drawMechaRockets();        // v0.95: ロケットマンのロケット
   drawSatellites();          // v0.35: 蜂竜の衛星蜂。DT-626 からは drawBoids が竜ごとに描き、ここは竜を描かない場面（鬼火・地中）だけ
   drawChainFx();             // v0.43: 連鎖電撃（竜の上に描く）
   drawEnemyDebugLabels();    // v0.44: デバッグ「敵の名札」（既定OFF）
-  drawTongueFx();            // v0.37.1: 蛙竜の舌（竜の上に描く）
-  drawProjectiles();
-  drawParticles();
+  if (!captureHidden("breath")) drawTongueFx();            // v0.37.1: 蛙竜の舌（竜の上に描く）
+  if (!captureHidden("enemyShots")) drawProjectiles();
+  if (!captureHidden("particles")) drawParticles();
   drawPostFx();            // v3.277.0（案帳 DT-674）: 画面の仕上げ（光るもののにじみ・色の味付け・周辺減光）。文字・引いた線・数字はこの上に描いて沈めない
   drawTownFrontMarkers();  // v0.80: 街の向きの仮表示（デバッグメニューで消せる）
-  if (!autoplayHidesUi()) drawWorldTextFx();    // v3.121.0: オートプレイは文字を出さない。 v0.79/81: 陥落・逃走の表示（建物の上・竜の下）
-  drawDiceOnTextLayer(); // v3.117.0（DT-172 手直し）: 陥落のダイスは陥落の文字と同じ層に、文字に重ならないよう下に並べる
+  if (!autoplayHidesUi() && !captureHidden("text")) drawWorldTextFx();    // v3.121.0: オートプレイは文字を出さない。 v0.79/81: 陥落・逃走の表示（建物の上・竜の下）
+  if (!captureHidden("text")) drawDiceOnTextLayer(); // v3.117.0（DT-172 手直し）: 陥落のダイスは陥落の文字と同じ層に、文字に重ならないよう下に並べる
   drawAppearEffects();  // 変更2: 竜出現リングエフェクト（ワールド座標系）
   drawDownEffects();    // 変更2(追加): 竜やられリングエフェクト（ワールド座標系）
 
   // 軌跡はワールド座標で保持しているのでカメラ変換の内側で描く。
   // これでドラゴンが実際に追う経路と一致し、地面に固定されたまま流れる。
   drawTrail(now);
+  if (!captureHidden("trail")) {
   drawVectorAim();           // v0.38: 爆竜の進路矢印（ワールド座標）
   drawSlingAim();            // 案帳 DT-747: 蛙竜の跳ぶ先の予告（ワールド座標）
+  }
   drawFlockMetricsWorld();   // v0.86: 群れの重心・速度矢印・広がりの楼円（デバッグ）
-  if (!autoplayHidesUi()) drawDamageNumbers();       // v3.121.0: オートプレイは出さない。 v0.99: 敵に入ったダメージの数字（一番上）
+  if (!autoplayHidesUi() && !captureHidden("text")) drawDamageNumbers();       // v3.121.0: オートプレイは出さない。 v0.99: 敵に入ったダメージの数字（一番上）
 
   ctx.restore();
 
   drawSkylandWind();         // v3.78.0: 浮き城の空の風の筋（画面座標・竜より上）
   drawTierRushScreen();      // v3.16.0: 暗夜・猛進の赤い縁・風の筋・予告の矢印（画面座標）
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
-  if (!autoplayHidesUi()) drawTouchRing();
+  if (!autoplayHidesUi() && !captureHidden("trail")) drawTouchRing();
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
   drawBossIntroBanner();     // 案帳 DT-722: 首都が画面に入ったときの名前の見出し
   drawEvoShowBanner();       // 案帳 DT-723: 「進化　火竜 →」「焔竜」の見出し（首都の名前の見出しと同じ場所。見せ場の間はそちらを出さない）
