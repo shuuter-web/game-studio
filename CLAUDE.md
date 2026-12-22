@@ -21,7 +21,7 @@
   - 地域・竜種・特殊個体・ラッシュイベント・敵などの案は、チャットに並べず案帳に1案1チケットで出す
   - 案帳：https://claude.ai/artifact/QCAvoU291kLKCVQsKuQahX
   - 案帳のチケットを読む・書く・実装する前に読む
-- **案帳の定時チェックの回し方（司令塔だけ）** → [`docs/process/dragon-tide-board-check.md`](docs/process/dragon-tide-board-check.md)
+- **案帳の定時チェックの回し方（司令塔だけ）** → [`docs/process/dragon-tide-board-check.md`](docs/process/dragon-tide-board-check.md)（ふだん使わない手順は [`dragon-tide-board-check-rare.md`](docs/process/dragon-tide-board-check-rare.md)）
 - **報告ポスト・ゲーム側の「📝」・案帳の本文の折りたたみ** → [`docs/process/dragon-tide-board-post.md`](docs/process/dragon-tide-board-post.md)（それらを触るときだけ）
 - **Dragon Tide の道具とプレビューの落とし穴** → [`docs/process/dragon-tide-tools.md`](docs/process/dragon-tide-tools.md)
   - 道具：`dt-headless.mjs`（決定的に回して指紋を比べる＝リファクタの前後の確かめ）・`dt-run-stats.mjs`（ランの記録。`--perf` で重い場面）・
