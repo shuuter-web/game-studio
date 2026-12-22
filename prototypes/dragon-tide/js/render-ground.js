@@ -15,9 +15,9 @@ let settlements = [];
 // 田園の畑の濃さ（DT-490 手直し2: 町の畑の絵の淡さに合わせて下げた。前は fill 0.42・furrow 0.28・edge 0.5・hedge 0.85）
 const COUNTRY_FIELD_ALPHA = { fill: 0.2, furrow: 0.13, edge: 0.2, hedge: 0.45 };
 
-/** 田園（畑・林・小川・野道）を地面に焼く */
+/** 田園（畑・小川・野道）を地面に焼く。小さな林は drawCountryWoodsOnLayer（DT-774） */
 function drawCountrysideOnLayer(bctx, bounds) {
-  if (startStreams.length === 0 && countryLanes.length === 0 && countrysideFields.length === 0 && countryWoods.length === 0) return;
+  if (startStreams.length === 0 && countryLanes.length === 0 && countrysideFields.length === 0) return;
   const config = STAGE_CONFIGS[currentStage];
   bctx.save();
   // 畑：作物の色＋畝の筋＋畦の線。生け垣は長い辺の外側に濃い緑の粒を並べる
@@ -52,33 +52,6 @@ function drawCountrysideOnLayer(bctx, bounds) {
       bctx.fill();
     }
     bctx.restore();
-  }
-  // 小さな林（隠れ里のまわりの林・畑の合間の林）。DT-752 手直し（12/19 Shooter「隠れ集落？の周りの樹も同じようにできますか。低木よりは大きめの樹で」）:
-  // 森の絵1枚をやめ、元からの森と同じ「小さな部品の寄せ集め」に。木は町の裏手の木立（DT-706・半径11〜18）より大きい半径22〜32。
-  // 木ごとに右下へ影を、先に全部敷く（隣の木の上に影が乗らないように）。絵が無いときは濃い緑の丸
-  const forestImg = terrainImages.forest;
-  const W = COUNTRY_WOOD_DRAW;
-  const shownWoods = [];
-  for (const o of countryWoods) {
-    if (layerBoundsHitCircle(bounds, o.x, o.y, o.r + W.treeR[1] * TERRAIN_PARTS_DRAW.partSpriteScale)) shownWoods.push(o);
-  }
-  if (shownWoods.length > 0 && forestImg) {
-    bctx.save();
-    bctx.globalAlpha = TERRAIN_PARTS_DRAW.shadowAlpha;
-    bctx.fillStyle = "#000000";
-    bctx.beginPath();
-    for (const o of shownWoods) addTerrainPartShadows(bctx, countryWoodTreeParts(o));
-    bctx.fill();
-    for (const o of shownWoods) drawTerrainPartSprites(bctx, forestImg, countryWoodTreeParts(o), TERRAIN_SPRITE_ALPHA.forest + TERRAIN_PARTS_DRAW.forestAlphaAdd);
-    bctx.restore();
-  } else {
-    for (const o of shownWoods) {
-      bctx.globalAlpha = 0.7;
-      bctx.fillStyle = "#2c4524";
-      bctx.beginPath();
-      bctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
-      bctx.fill();
-    }
   }
   // DT-770: 小川も川・湖と同じ水の描き方で（細いので岸の縁を細く）。川に注ぐ所は川の水を塗り直して、小川が川に溶けて終わるように
   for (const line of startStreams) drawWaterLineOnLayer(bctx, line, START_STREAM_W, true, bounds);
@@ -408,7 +381,7 @@ function paintGroundTile(bctx, bounds) {
   // v0.9.1: 街と街をつなぐ街道（地形より下＝湖にかかる部分は湖が上書きして途切れる）
   if (worldShape === SHAPE_MINE) drawMineRailsOnLayer(bctx, bounds);   // v3.401.0（案帳 DT-613）: 鉱山の谷は街道の代わりにレール
   else drawInterTownRoadsOnLayer(bctx);
-  drawCountrysideOnLayer(bctx, bounds);   // v3.68.0（DT-490）: 田園の畑・林・小川・野道
+  drawCountrysideOnLayer(bctx, bounds);   // v3.68.0（DT-490）: 田園の畑・小川・野道（林は DT-774 で drawCountryWoodsOnLayer に分けて岩山・湖の後へ）
 
   // v0.10: 橋（川×街道の交点。川と街道の両方の上に乗る）
   drawBridgesOnLayer(bctx);
@@ -417,6 +390,7 @@ function paintGroundTile(bctx, bounds) {
   drawTerrainOnLayer(bctx, bounds);
 
   // v0.17: 森（非ブロッキングの自然装飾。文明の外側に広がる林）
+  drawCountryWoodsOnLayer(bctx, bounds);   // DT-774: 田園の小さな林は小川・岩山・湖より上（木が水や岩の下に潜らないように）
   drawForestsOnLayer(bctx, bounds);
   drawBackdropGrovesOnLayer(bctx, bounds);   // DT-706（A）: 町の裏手と小集落の脇の木立
   drawSwordwayOnLayer(bctx, bounds);   // v3.122.0（案帳 DT-535）: 竹林の帯と、首都への参道「剣の道」
@@ -1552,6 +1526,45 @@ function drawTownRoadsOnLayer(bctx, meta) {
   bctx.arc(cx, cy, plazaR - 4, 0, Math.PI * 2);
   bctx.stroke();
   bctx.restore();
+}
+
+/**
+ * 田園の小さな林を地面に焼く。DT-774（12/22 Shooter「川が木より上に来るのは変です。池・岩も同様」）:
+ * 前は畑と同じ drawCountrysideOnLayer の中で小川・岩山・湖より先に描いていたので、水や岩が木の上に乗っていた。
+ * 木は地面の上に立つ物なので、水・岩山・湖を焼いた後（元からの森の直前）に描く
+ */
+function drawCountryWoodsOnLayer(bctx, bounds) {
+  if (countryWoods.length === 0) return;
+  bctx.save();
+  // 小さな林（隠れ里のまわりの林・畑の合間の林）。DT-752 手直し（12/19 Shooter「隠れ集落？の周りの樹も同じようにできますか。低木よりは大きめの樹で」）:
+  // 森の絵1枚をやめ、元からの森と同じ「小さな部品の寄せ集め」に。木は町の裏手の木立（DT-706・半径11〜18）より大きい半径22〜32。
+  // 木ごとに右下へ影を、先に全部敷く（隣の木の上に影が乗らないように）。絵が無いときは濃い緑の丸
+  const forestImg = terrainImages.forest;
+  const W = COUNTRY_WOOD_DRAW;
+  const shownWoods = [];
+  for (const o of countryWoods) {
+    if (layerBoundsHitCircle(bounds, o.x, o.y, o.r + W.treeR[1] * TERRAIN_PARTS_DRAW.partSpriteScale)) shownWoods.push(o);
+  }
+  if (shownWoods.length > 0 && forestImg) {
+    bctx.save();
+    bctx.globalAlpha = TERRAIN_PARTS_DRAW.shadowAlpha;
+    bctx.fillStyle = "#000000";
+    bctx.beginPath();
+    for (const o of shownWoods) addTerrainPartShadows(bctx, countryWoodTreeParts(o));
+    bctx.fill();
+    for (const o of shownWoods) drawTerrainPartSprites(bctx, forestImg, countryWoodTreeParts(o), TERRAIN_SPRITE_ALPHA.forest + TERRAIN_PARTS_DRAW.forestAlphaAdd);
+    bctx.restore();
+  } else {
+    for (const o of shownWoods) {
+      bctx.globalAlpha = 0.7;
+      bctx.fillStyle = "#2c4524";
+      bctx.beginPath();
+      bctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+      bctx.fill();
+    }
+  }
+  bctx.restore();
+  bctx.globalAlpha = 1;
 }
 
 /**
