@@ -101,6 +101,8 @@ ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、�
 - ChatGPT がブランチに置いた絵は、仕上げた絵を master に入れれば足りる（そのブランチはマージしない。元の大きな絵を master に入れないため）
 
 
+**Dragon Tide の覚醒の分岐の一覧**（DT-773〜）: `node tools/dt-awaken-preview.mjs` は、ゲームを開いて竜種ごとの覚醒1の2つの分岐と覚醒2の型を、ゲームのカードの文・正式な名前・図鑑の絵から作り、見本ページ（`design-preview.html#dt773`）の印の間を書き換える（絵は `assets/design_candidates/dt773/`）。覚醒の中身（`SPECIES_EVO_SPEC`・倍率・`evoEffectText`）を変えたら流し直す（手で写すと見本だけ古くなるため）。
+
 ## プロトタイプ検証の既知の落とし穴（preview_* ツール）
 
 `prototypes/` の単一HTMLゲームを Claude Code のプレビューで検証するときの実証済みの罠。
