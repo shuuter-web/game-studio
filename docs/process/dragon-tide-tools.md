@@ -85,7 +85,7 @@ ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、�
   `open`（依頼中・ChatGPT の番）→ `partial`（一部届いた・ChatGPT の番）→ `delivered`（全部届いた・Claude の番）→ `received`（Claude が仕上げて assets/ に置いた・組み込みは Claude の番）→ `done`（ゲームに組み込んで master に反映した）。
   ChatGPT が書くのは partial・delivered だけで、ほかは Claude が書く（finish が received、done が done と log を自動で書く）。
   ChatGPT がブランチ（`chore/dt-xxx-images`）に置くと master の依頼票は open のままなので、`finish_sprite_requests.py` の一覧はブランチ側の依頼票の status と、絵が実際に届いているかの両方から「次の番」を出し、
-  最後の行に「Claude の番の依頼票: DT-xxx, …」を出す（定時チェックはこの行で拾う。`dragon-tide-board-check.md`）。
+  最後の行に「Claude の番の依頼票: DT-xxx, …」を出す（定時チェックはこの行で拾う。`dragon-tide-board-check-rare.md` の「ChatGPT に絵を頼んだチケット」）。
   なぜ：12/5 まで進み具合は ChatGPT が書く `delivered` だけで、ブランチに置かれると master からは open のまま見え、Claude が受け取っても組み込んだかどうかは依頼票に残らなかった。ChatGPT も定期チェックで動くようになったので、同じ絵を二度描かないよう両方が同じ欄で判断する
 - **受け取る**：`python3 tools/finish_sprite_requests.py` で一覧（origin を fetch して master と全ブランチの `assets/incoming/DT-xxx/` を見る。
   ChatGPT がブランチやプルリクエストで置いても拾える）。`python3 tools/finish_sprite_requests.py finish [DT-xxx]` で、
