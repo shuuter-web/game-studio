@@ -54,6 +54,7 @@ function reinforceSettlementForTier(settlement, baseTier) {
   let hp = randInt(sizeParams.hpMin, sizeParams.hpMax);
   if (settlement._landmark) hp = Math.round(hp * 1.3);
   hp = Math.round(hp * boost.hp);
+  if (settlement._courtyardHpScale) hp = Math.max(1, Math.round(hp * settlement._courtyardHpScale));
   settlement.maxHp = hp;
   settlement.hp    = hp * hpRatio;   // 丸めない（削った HP はもともと小数。丸めると小さな建物で割合がずれる）
 

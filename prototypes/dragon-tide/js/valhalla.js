@@ -39,7 +39,7 @@ const AUTO_SWEEP_CHANCE     = 0.3;   // 囲む代わりに、建物を突き抜�
 // 始めた直後に残した群れの形へ差し替える。全滅しても残機は減らず、世界を呑み尽くしたら同じ群れで新しい世界へ。
 // 次の回：自分の群れは手動に切り替え／竜晶で開くオプション（AI の性向・出る地域・敵の出方）／URL で共有
 // =====================================================================
-const VALHALLA_KEY = "dragonTide_valhalla";
+const VALHALLA_KEY = courtyardStorageKey("dragonTide_valhalla");
 const VALHALLA_VERSION = 1;
 const VALHALLA_MAX = 30;   // 残す群れの数（古いものから消す）。localStorage の容量を食い過ぎないように
 
@@ -61,7 +61,7 @@ function spendToUnlockValhalla() {
 // 前回のヴァルハラの設定が読み込まれ、ひとまずランが始まる」）: 見ている人ごとの好みなので端末に覚える（消えても困らない）。
 // arena＝挑む場所（世界をめぐる／選んだ地域をめぐる）、flockId＝最後にヴァルハラで選んだ群れ（タイトルの裏のランもこの群れ）。
 // 3回目の「操作（眺める／自分で操作する）」はやめた：入るといつも眺めるランが走っていて、一時停止の窓から手動に切り替える
-const VALHALLA_PREFS_KEY = "dragonTide.valhallaPrefs";
+const VALHALLA_PREFS_KEY = courtyardStorageKey("dragonTide.valhallaPrefs");
 // v3.274.0（DT-642 6回目）: 「regions」＝選んだ地域をめぐる（竜晶で解放）
 // v3.278.0（DT-034・12/2 Shooter「完全に没」）: 挑む場所「星形の巨城」（starfort）はカットした。端末に覚えた・共有された戦場の starfort は "world" に読み替わる
 const VALHALLA_ARENAS = ["world", "regions"];

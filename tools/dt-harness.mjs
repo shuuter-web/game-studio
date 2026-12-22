@@ -17,7 +17,7 @@ const { chromium } = require("playwright");
  * 描かないと8〜10倍速く回る。オートプレイの判断は v3.192.0 から描画と別の乱数なので、描いても描かなくても同じランになる
  * （指紋で確かめた）。画面の絵を撮る道具（dt-probe の --shot）では描く。
  */
-export async function openGame({ file, seed, noRender = false, viewport = { width: 390, height: 844 } }) {
+export async function openGame({ file, seed, noRender = false, viewport = { width: 390, height: 844 }, query = {}, baseUrl = null }) {
   const browser = await chromium.launch();
   // DT-694: 環境変数 DT_DPR で端末の画素比を変えられる（既定 1。スマホは 2〜3 で、竜の絵を焼く大きさ・描く重さが変わるので、絵の細かさの比べは 2 で測る）
   const deviceScaleFactor = Number(process.env.DT_DPR) || 1;
@@ -82,7 +82,7 @@ export async function openGame({ file, seed, noRender = false, viewport = { widt
     try { localStorage.clear(); } catch (e) { /* 無くてよい */ }
   });
 
-  const url = pathToFileURL(file).href + `?seed=${encodeURIComponent(seed)}`;
+  const url = (baseUrl || pathToFileURL(file).href) + "?" + new URLSearchParams({ ...query, seed: String(seed) });
   await page.goto(url);
   // 起動（画像の読み込み待ち）は本物の時間で進むので、ゲームループが登録されるまで外から待つ
   for (let waited = 0; !(await page.evaluate(() => window.__dtTicks.length > 0)); waited += 100) {

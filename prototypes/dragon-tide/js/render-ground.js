@@ -427,6 +427,7 @@ function paintGroundTile(bctx, bounds) {
 
   // 道路ラインを先に描く（建物の下に来る）
   drawRoadsOnLayer(bctx, bounds);
+  drawCourtyardFoundationOnLayer(bctx, bounds);
   drawMetroRoadsOnLayer(bctx, bounds);   // v3.22.0: 大都会の碁盤の目の道路
 
   // v2.0.0: 鉄路は町の下地・道路の上（線路は街を貫いて敷かれている）
@@ -1606,4 +1607,35 @@ function drawTerrainOnLayer(bctx, bounds) {
       bctx.fill();
     }
   }
+}
+
+// The foundation stays after collapse; roofs and rubble remain in the invalidated building layer.
+const COURTYARD_GROUND_DRAW = { margin: 12, paving: "#8c8574", foundation: "#625d51", alpha: 0.38, foundationAlpha: 0.24 };
+function drawCourtyardFoundationOnLayer(bctx, bounds) {
+  const site = courtyardPreviewSite;
+  if (!site) return;
+  const parts = site.buildings.filter(building => building._courtyardPart !== "market");
+  if (!parts.length) return;
+  const style = COURTYARD_GROUND_DRAW;
+  const minX = Math.min(...parts.map(part => part.wx - part.radius)) - style.margin;
+  const maxX = Math.max(...parts.map(part => part.wx + part.radius)) + style.margin;
+  const minY = Math.min(...parts.map(part => part.wy - part.radius)) - style.margin;
+  const maxY = Math.max(...parts.map(part => part.wy + part.radius)) + style.margin;
+  if (maxX < bounds.x0 || minX > bounds.x1 || maxY < bounds.y0 || minY > bounds.y1) return;
+  bctx.save();
+  bctx.globalAlpha = style.alpha;
+  bctx.fillStyle = style.paving;
+  bctx.beginPath();
+  site.foundation.forEach((point, index) => index === 0 ? bctx.moveTo(point.x, point.y) : bctx.lineTo(point.x, point.y));
+  bctx.closePath(); bctx.fill();
+  bctx.globalAlpha = style.foundationAlpha;
+  bctx.fillStyle = style.foundation;
+  for (const part of parts) {
+    bctx.save();
+    bctx.translate(part.wx, part.wy);
+    bctx.rotate(part._courtyardAngle ?? 0);
+    bctx.fillRect(-part.radius, -part.radius, part.radius * 2, part.radius * 2);
+    bctx.restore();
+  }
+  bctx.restore();
 }

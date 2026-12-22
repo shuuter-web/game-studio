@@ -1990,6 +1990,7 @@ function generateStageLayout(stageIndex) {
   mapFingerprintMark("壁", result);   // 案帳 DT-602: 城壁・線路の退けの後
   // v3.175.0（案帳 DT-089）竜檻 → 案帳 DT-739: 町の種類（竜檻・石の街・盾の街）を1つの表で配る
   assignTownKinds(result, boss, stageIndex, config, keepLoose);
+  applyCourtyardLayout(result, stageIndex);
 
   // v3.68.0（案帳 DT-490）: 道のある地図では、開始地点まわりを田園にする（集落の間を縫う野道・空き地を埋める畑・林）。
   // 家・町・城壁・線路の退けが全部済んでから敷く（野道も畑も家をよけるため）。岩山・湖・森はこのあと畑をよけて置く

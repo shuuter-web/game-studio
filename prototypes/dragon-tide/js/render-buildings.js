@@ -208,6 +208,7 @@ function getTintedBuildingSprite(sizeKey, rawColor) {
 /** 建物に使うスプライトのサイズキーを返す（対象外の建物は null）。 */
 function buildingSpriteKeyFor(settlement) {
   if (settlement._isWall || settlement.isBoss) return null;
+  if (settlement._courtyardRoof && buildingImages.e3_small_row) return "e3_small_row";
   if (settlement._stone) return null;   // 案帳 DT-739: 石の街の石造りの建物は絵を使わず描く（drawStoneBuildingOnCtx）
   if (TOWN_WEAPON_BODY_KEYS[settlement._emplacement]) return null;   // 案帳 DT-740: 煙幕櫓・破裂砲も絵を使わず描く（drawTownWeaponBodyOnCtx）
   // v0.70: 時代兵器は**機能ごとの専用の絵**（どの文明でも同じ）。
@@ -326,7 +327,7 @@ function drawSettlementOnLayer(bctx, settlement) {
     const drawH = drawW * (tinted.height / tinted.width);
     // 座標由来の決定的な左右反転でタイル感を減らす。
     // v0.84: 向きに意味がある建物（前哨堡）は反転すると砲口が逆を向くので切る。
-    const flip = settlement._noFlip
+    const flip = settlement._courtyardPart || settlement._noFlip
       ? 1
       : ((Math.floor(settlement.wx * 7 + settlement.wy * 13) % 2 === 0) ? 1 : -1);
     // v3.313.0（DT-695）: 絵の形の影を右下へずらして先に敷く（ずらす向きは回す前の地面の向き）
@@ -335,7 +336,7 @@ function drawSettlementOnLayer(bctx, settlement) {
       bctx.save();
       bctx.globalAlpha = alpha * GROUND_SHADOW_ALPHA;
       bctx.translate(settlement.wx + settlement.radius * GROUND_SHADOW_SHIFT_X, settlement.wy + settlement.radius * GROUND_SHADOW_SHIFT_Y);
-      bctx.rotate(settlement._faceAngle ?? 0);
+      bctx.rotate(settlement._courtyardAngle ?? settlement._faceAngle ?? 0);
       bctx.scale(flip, 1);
       drawImageMip(bctx, shadow, -drawW * GROUND_SHADOW_GROW / 2, -drawH * GROUND_SHADOW_GROW / 2, drawW * GROUND_SHADOW_GROW, drawH * GROUND_SHADOW_GROW);
       bctx.restore();
@@ -343,7 +344,7 @@ function drawSettlementOnLayer(bctx, settlement) {
     bctx.save();
     bctx.translate(settlement.wx, settlement.wy);
     // v0.10: 通りに面する向きで建物を回転（有機的な街並みの核）
-    bctx.rotate(settlement._faceAngle ?? 0);
+    bctx.rotate(settlement._courtyardAngle ?? settlement._faceAngle ?? 0);
     bctx.scale(flip, 1);
     // v3.316.0（案帳 DT-698）: 色を付けた絵（長辺 160px 前後）を 14〜64px に縮めて焼くので、半分ずつ縮めた段（描く大きさの1〜2倍）から描く。
     // そのまま 5〜9分の1に縮めると、近くの数画素しか混ぜないので屋根の線や縁がギザギザ・まだらになっていた
@@ -403,7 +404,8 @@ function drawSettlementOnLayer(bctx, settlement) {
 
   // v0.7: 要塞都市の建物は「明らかに強そう」な装飾を重ねる
   // （黒鉄の太い輪郭＋屋上の深紅の軍旗。fallen 後は通常の瓦礫と同じ見た目に落ちる）
-  if (settlement._fortified && !settlement.fallen) {
+  // The district perimeter already marks this keep; per-cell rings would hide the connected roofs.
+  if (settlement._fortified && !settlement.fallen && !settlement._courtyardRoof && settlement._courtyardPart !== "market") {
     const wx = settlement.wx;
     const wy = settlement.wy;
     const r  = settlement.radius;

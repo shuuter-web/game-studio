@@ -30,10 +30,10 @@ const titleOverlayEl = document.getElementById("title-overlay");
 //   dragonTide_run     … 進行中ランの再開チェックポイント（ステージ開始位置）
 // 旧 dragonTide_bestTimeMs / _bestKills は初回読込で profile.best へ移行する。
 // -----------------------------------------------------------------
-const BEST_TIME_KEY  = "dragonTide_bestTimeMs";   // 旧キー（移行元としてのみ参照）
-const BEST_KILLS_KEY = "dragonTide_bestKills";    // 旧キー（移行元としてのみ参照）
-const PROFILE_KEY     = "dragonTide_profile";
-const RUN_SAVE_KEY    = "dragonTide_run";
+const BEST_TIME_KEY  = courtyardStorageKey("dragonTide_bestTimeMs");   // 旧キー（移行元としてのみ参照）
+const BEST_KILLS_KEY = courtyardStorageKey("dragonTide_bestKills");    // 旧キー（移行元としてのみ参照）
+const PROFILE_KEY     = courtyardStorageKey("dragonTide_profile");
+const RUN_SAVE_KEY    = courtyardStorageKey("dragonTide_run");
 const PROFILE_VERSION = 1;
 const RUN_SAVE_VERSION = 3;   // v3.0.0: 8ステージ構成（v1 は読み捨てる＝未サービスイン）。v3.185.0（DT-610）: 世界図（v2 は読み捨てる）
 
