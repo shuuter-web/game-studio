@@ -519,6 +519,12 @@
   #hud-rage.on { display: block; }
   #hud-rage .roar-track { height: 4px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; margin-top: 1px; }
   #hud-rage .roar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #d0201a, #ff8a70); }
+  /* 案帳 DT-763 手直し（12/22 Shooter「一定時間強化する効果は発動中に残り時間のゲージを」）: 陥落のダイスの勢い・疾風・守り・引き寄せの残り時間。
+     行は ui-hud.js の updateDiceBuffHud が効き目ごとに作る。文字とゲージの色は面の色（DICE_FACES の color） */
+  #hud-dice-buffs .dice-buff { display: none; margin-top: 2px; font-size: 11px; }
+  #hud-dice-buffs .dice-buff.on { display: block; }
+  #hud-dice-buffs .roar-track { height: 4px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; margin-top: 1px; }
+  #hud-dice-buffs .roar-fill { height: 100%; width: 0%; }
   @keyframes xpPulse { from { filter: brightness(1.0); } to { filter: brightness(1.7); } }
 
   /* v0.6.1: レベルアップ3択カード（非モーダル・画面下部）の器。下部だけを覆い、pointer-events:none で背後のcanvasへ線描画を通す。
@@ -1700,6 +1706,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
   <div id="hud-heat"><span id="heat-text"></span><div class="roar-track"><div class="roar-fill" id="heat-fill"></div></div></div>
   <div id="hud-tide"><span id="tide-text"></span><div class="roar-track"><div class="roar-fill" id="tide-fill"></div></div></div>
   <div id="hud-rage"><span id="rage-text"></span><div class="roar-track"><div class="roar-fill" id="rage-fill"></div></div></div>
+  <div id="hud-dice-buffs"></div>
 </div>
 
 <!-- 右上: ミニマップ -->

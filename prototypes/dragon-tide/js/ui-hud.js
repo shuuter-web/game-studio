@@ -96,6 +96,50 @@ function updateRoarHud() {
   roarFillEl.style.width = (fallRoarTimer / FALL_ROAR_TIME * 100).toFixed(1) + "%";
 }
 
+// 案帳 DT-763 手直し（12/22 Shooter「一定時間強化する効果は発動中に残り時間のゲージを出して」）:
+// 陥落のダイスの時間つきの面（勢い・疾風・守り・引き寄せ）が効いている間、陥落の咆哮・逆鱗と同じ形で名前・効き目・残り秒とゲージを出す。
+// 2つ以上が同時に効いていれば行が重なって並ぶ。full＝ゲージの満タンの秒（目が出たときに入る秒）
+const DICE_BUFF_HUD = [
+  { id: "momentum", timer: () => diceAttackTimer, full: () => DICE_ATTACK_TIME },
+  { id: "haste",    timer: () => diceHasteTimer,  full: () => DICE_HASTE_TIME },
+  { id: "guard",    timer: () => diceGuardTimer,  full: () => DICE_GUARD_TIME },
+  { id: "magnet",   timer: () => diceMagnetTimer, full: () => DICE_MAGNET_TIME },
+];
+const diceBuffHudRows = {};   // id → { el, text, fill, sec }。初めて使うときに作る
+function diceBuffHudRow(id) {
+  let row = diceBuffHudRows[id];
+  if (row) return row;
+  const box = document.getElementById("hud-dice-buffs");
+  if (!box) return null;
+  const color = (diceFaceDef(id) || {}).color || "#ffffff";
+  const el = document.createElement("div");
+  el.className = "dice-buff";
+  el.style.color = color;
+  const text = document.createElement("span");
+  const track = document.createElement("div"); track.className = "roar-track";
+  const fill = document.createElement("div"); fill.className = "roar-fill"; fill.style.background = color;
+  track.appendChild(fill); el.appendChild(text); el.appendChild(track); box.appendChild(el);
+  row = diceBuffHudRows[id] = { el, text, fill, sec: -1, on: false };
+  return row;
+}
+function updateDiceBuffHud() {
+  for (const b of DICE_BUFF_HUD) {
+    const left = b.timer();
+    const on = left > 0 && gameState === "playing";
+    let row = diceBuffHudRows[b.id];
+    if (!on) { if (row && row.on) { row.on = false; row.el.classList.remove("on"); row.sec = -1; } continue; }
+    row = diceBuffHudRow(b.id);
+    if (!row) continue;
+    if (!row.on) { row.on = true; row.el.classList.add("on"); }
+    const sec = Math.ceil(left);
+    if (sec !== row.sec) {   // 文字は秒が変わったときだけ書き換える（毎フレームのDOM書き換えを避ける）
+      row.sec = sec;
+      row.text.textContent = STRINGS.hudDiceBuff[b.id](STRINGS.diceFaceName[b.id], sec);
+    }
+    row.fill.style.width = (Math.min(1, left / b.full()) * 100).toFixed(1) + "%";
+  }
+}
+
 // ---- v0.6: XPバー・レベルHUD（続き。この節の説明は ui-levelup.js）----
 function updateXpHud() {
   // v3.56.0: バーは次の強化カードまで。案帳 DT-759: 次のレベルアップ（竜の覚醒）まで。このステージで済んでいれば満タン

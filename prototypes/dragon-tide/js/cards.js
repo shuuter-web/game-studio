@@ -482,6 +482,7 @@ function updateStageCardEffects(dt) {
   updateHeat(dt); updateHeatHud();   // v3.213.0（DT-202）: いきり立つ血
   updateRage(dt); updateRageHud();   // v3.101.0（DT-201）
   updateSpringTideHud();   // 案帳 DT-720: 大潮の潮のゲージ
+  updateDiceBuffHud();     // 案帳 DT-763 手直し: 陥落のダイスの勢い・疾風・守り・引き寄せの残り時間
   refillFlockFromOverflow();   // v3.67.0: 本物の竜が減ったら、上限超えの分から戻す
   updateLance(dt);             // v3.125.0（DT-548）
   updateParentCall(dt);        // v3.129.0（DT-546）: 親竜の呼び声

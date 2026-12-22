@@ -71,6 +71,13 @@ const STRINGS = {
   hudRage: (name, sec) => `😡 ${name} 攻撃の速さ×1.5・傷半分　${sec}秒`,   // v3.101.0（DT-201）
   hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,   // 案帳 DT-720: 潮のたまり具合
   hudSpringTideReady: (name) => `🌕 ${name} ◎ 次に描いた線で押し流す`,
+  // 案帳 DT-763 手直し（12/22 Shooter「一定時間強化する効果は発動中に残り時間のゲージを」）: 陥落のダイスの時間つきの面の残り時間。名前は diceFaceName
+  hudDiceBuff: {
+    momentum: (name, sec) => `🔥 ${name} 攻撃×${DICE_ATTACK_MULT}　${sec}秒`,
+    haste:    (name, sec) => `💨 ${name} 速さ×${DICE_HASTE_MULT}　${sec}秒`,
+    guard:    (name, sec) => `🛡️ ${name} 受ける傷×${DICE_GUARD_MULT}　${sec}秒`,
+    magnet:   (name, sec) => `🧲 ${name} 拾う範囲×${DICE_MAGNET_MULT}　${sec}秒`,
+  },
   rageRoarText: "逆鱗！",
   // 案帳 DT-737: 面に効果の印を載せたので、目の名前から数字を外した。面の id（DICE_FACES）で引く
   // 案帳 DT-737 手直し（Shooter「説明の『おまけ』と、次は出ない〜の説明は一瞬で見せる情報としては過多なのでカット」）:
@@ -921,6 +928,12 @@ const STRINGS_EN = {
   hudRage: (name, sec) => `😡 ${name} attack speed ×1.5 · half damage taken　${sec}s`,
   hudSpringTide: (name, pct) => `🌕 ${name} ${pct}%`,
   hudSpringTideReady: (name) => `🌕 ${name} ◎ your next line sweeps`,
+  hudDiceBuff: {
+    momentum: (name, sec) => `🔥 ${name} ATK ×${DICE_ATTACK_MULT}　${sec}s`,
+    haste:    (name, sec) => `💨 ${name} speed ×${DICE_HASTE_MULT}　${sec}s`,
+    guard:    (name, sec) => `🛡️ ${name} damage taken ×${DICE_GUARD_MULT}　${sec}s`,
+    magnet:   (name, sec) => `🧲 ${name} pickup range ×${DICE_MAGNET_MULT}　${sec}s`,
+  },
   rageRoarText: "Wrath!",
   diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Treasure Trove!",
     wisdom: "Wisdom!", haste: "Gale!", guard: "Guard!", magnet: "Lure!", thunder: "Thunder!", sparks: "Wildfire!" },
