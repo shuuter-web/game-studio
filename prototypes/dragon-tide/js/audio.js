@@ -104,6 +104,59 @@ const soundRun = {              // 続けて鳴らす効果音の今の位置（
   sectionCount: 0, phraseAlert: 0, capital: false, tempoMul: 1,
 };
 
+// --- 曲ファイル（Suno などで作った BGM） ---
+// assets/audio/bgm/bgm.json の tracks に書いた場面（"title" か STAGE_SHAPES の id）だけ、譜面の演奏の代わりに曲ファイルを繰り返し鳴らす。
+// 譜面の時計は回し続ける（効果音はその拍と和音に乗るため）。書いていない場面・読み込みに失敗した曲は、今までどおり譜面の演奏。
+const SOUND_FILE_DIR          = SOUND_DIR + "bgm/";
+const SOUND_FILE_TABLE        = "bgm.json";
+const SOUND_FILE_FADE_SECONDS = 1.0;   // 曲ファイルの出入りにかける時間
+let soundFileTracks = {};              // 場面 id → { file, gain?, loopStart?, loopEnd? }
+let soundFileVoice = null;             // いま鳴っている曲ファイル { source, gain }
+let soundFileWanted = null;            // いま鳴らしたい場面（読み込み中に場面が替わったら捨てる）
+
+async function soundLoadFileTable() {
+  try {
+    const res = await fetch(SOUND_FILE_DIR + SOUND_FILE_TABLE, { cache: "no-cache" });
+    if (res.ok) soundFileTracks = (await res.json()).tracks || {};
+  } catch (error) {
+    console.warn("[sound] 曲ファイルの表を読めないので、譜面の演奏だけにします", error);
+  }
+}
+function soundStopFile() {
+  if (!soundFileVoice) return;
+  const now = soundCtx.currentTime;
+  const { source, gain } = soundFileVoice;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setTargetAtTime(0, now, SOUND_FILE_FADE_SECONDS / 4);
+  source.stop(now + SOUND_FILE_FADE_SECONDS);
+  soundFileVoice = null;
+}
+/** 場面 id の曲ファイルがあれば鳴らす。長い曲は展開すると大きいので、鳴らす1曲だけを持つ */
+async function soundPlayFile(id) {
+  soundFileWanted = id;
+  soundStopFile();
+  soundSceneLevel = -1;   // 譜面の演奏の大きさを決め直す
+  const track = soundFileTracks[id];
+  if (!track) return;
+  try {
+    const res = await fetch(SOUND_FILE_DIR + track.file);
+    if (!res.ok) throw new Error(track.file + " HTTP " + res.status);
+    const buffer = await soundDecode(await res.arrayBuffer());
+    if (soundFileWanted !== id || soundFileVoice) return;
+    const source = soundCtx.createBufferSource(); source.buffer = buffer; source.loop = true;
+    source.loopStart = track.loopStart || 0;
+    source.loopEnd = track.loopEnd || buffer.duration;
+    const gain = soundCtx.createGain(); gain.gain.value = 0;
+    gain.gain.setTargetAtTime(track.gain ?? 1, soundCtx.currentTime, SOUND_FILE_FADE_SECONDS / 4);
+    source.connect(gain); gain.connect(soundNodes.bgmFile);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.start();
+    soundFileVoice = { source, gain };
+    soundSceneLevel = -1;   // 曲ファイルが鳴り始めたら譜面の演奏を下げる
+  } catch (error) {
+    console.warn("[sound] 曲ファイルを鳴らせないので、譜面の演奏にします", error);
+  }
+}
 function soundMix(key, fallback) {
   const value = soundMusicBase && soundMusicBase.mix && soundMusicBase.mix[key];
   return Number.isFinite(value) ? value : fallback;
@@ -162,6 +215,7 @@ function soundApplySong(id) {
   soundSongStart = 0;   // 次の予約で曲の頭から
   soundRun.phraseIdx = -1; soundRun.phraseSide = "civ"; soundRun.sideCount = { civ: 0, dragon: 0 }; soundRun.shareAcc = 0;
   soundRun.sectionCount = 0; soundRun.tempoMul = 1;
+  soundPlayFile(id);
 }
 /** DT-766: BGM だけにかける山の形のイコライザ（music.json の bgmEq。曲の側で 1〜4kHz を下げ、壊れる音・卵の音の帯域を空ける） */
 function soundApplyBgmEq() {
@@ -226,7 +280,10 @@ function soundInit() {
   const echoFeedback = ctx.createGain(); echoFeedback.gain.value = SOUND_ECHO_FEEDBACK;
   const echoLow = ctx.createBiquadFilter(); echoLow.type = "lowpass"; echoLow.frequency.value = SOUND_ECHO_LOWPASS_HZ;
   echoDelay.connect(echoLow); echoLow.connect(echoFeedback); echoFeedback.connect(echoDelay); echoLow.connect(bgmBus);
-  soundNodes = { seBus, seMuffle, seReverb, bgmBus, bgmVol, bgmReverb, duck, echoDelay, echoFeedback, muffle, bgmEq };
+  // 曲ファイルは出来上がった音なので、こもらせず残響も足さない。場面の大きさと、陥落などで下げる動きだけをかける
+  const bgmFile = ctx.createGain(); bgmFile.gain.value = 0;
+  bgmFile.connect(duck);
+  soundNodes = { bgmFile, seBus, seMuffle, seReverb, bgmBus, bgmVol, bgmReverb, duck, echoDelay, echoFeedback, muffle, bgmEq };
   soundApplyVolume();
   soundEnsureLoaded();
 }
@@ -255,6 +312,7 @@ async function soundLoad() {
     if (!r.ok) throw new Error(def.file + " HTTP " + r.status);
     soundBuffers[name] = await soundDecode(await r.arrayBuffer());
   }));
+  await soundLoadFileTable();
   soundMusicBase = music;
   const impulse = soundMakeImpulse(soundCtx);
   soundNodes.seReverb.buffer = impulse;
@@ -419,7 +477,12 @@ function soundSchedule() {
   const now = soundCtx.currentTime;
   const dt = SOUND_SCHEDULE_MS / 1000;
   const level = soundSceneTarget();
-  if (level !== soundSceneLevel) { soundNodes.bgmBus.gain.setTargetAtTime(level, now, soundSceneLevel < 0 ? 0.05 : SOUND_LEVEL_SMOOTH); soundSceneLevel = level; }
+  if (level !== soundSceneLevel) {
+    const smooth = soundSceneLevel < 0 ? 0.05 : SOUND_LEVEL_SMOOTH;
+    soundNodes.bgmBus.gain.setTargetAtTime(soundFileVoice ? 0 : level, now, smooth);   // 曲ファイルが鳴る間、譜面の演奏は聞こえなくする
+    soundNodes.bgmFile.gain.setTargetAtTime(level, now, smooth);
+    soundSceneLevel = level;
+  }
   // 息（ブレスが建物に当たった数）は少しずつならして、シェイカーの刻みの大きさにする
   soundRun.breathRate += (soundRun.breathHits * (1000 / SOUND_SCHEDULE_MS) - soundRun.breathRate) * 0.08;
   soundRun.breathHits = 0;
