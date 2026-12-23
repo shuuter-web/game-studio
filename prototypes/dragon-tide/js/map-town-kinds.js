@@ -84,10 +84,11 @@ let shieldGuardPlacePending = false;
 
 // ---- 煙の街（煙幕櫓）・砲台の街（破裂砲）（案帳 DT-740）----
 // どちらも町の建物を兵器の建物（_emplacement）に変える。撃つ仕組みは時代兵器と同じ（enemy-projectiles.js の fireEmplacement）
-const TOWN_WEAPON_COUNT   = { advanced: 2, fortress: 3 };   // 1町の基数（DT-717「2〜3基」）
-const TOWN_WEAPON_SPACING = { smokeTower: 130, burstCannon: 90 };   // 同じ町の兵器どうしを離す距離（煙が重ならない・砲が1か所に固まらない）
+// 1町の基数（DT-717「2〜3基」）。破裂砲は DT-740 手直し（12/22 Shooter「数が少なくあまり脅威になりません。もうちょっと撃ってもいいし数も増やして」）で倍ほどに
+const TOWN_WEAPON_COUNT   = { smokeTower: { advanced: 2, fortress: 3 }, burstCannon: { advanced: 4, fortress: 6 } };
+const TOWN_WEAPON_SPACING = { smokeTower: 130, burstCannon: 75 };   // 同じ町の兵器どうしを離す距離（煙が重ならない・砲が1か所に固まらない）
 // 首都区画（DT-740「城壁＋大盾隊＋煙幕櫓＋破裂砲を少しずつ」）。城壁は今のまま
-const CAPITAL_TOWN_WEAPONS = { smokeTower: 1, burstCannon: 2 };
+const CAPITAL_TOWN_WEAPONS = { smokeTower: 1, burstCannon: 4 };
 const CAPITAL_SHIELD_SQUAD = 5;
 const CAPITAL_SHIELD_GAP   = 70;    // 首都の城壁の輪から外へ、大盾隊の持ち場までの距離
 // 首都区画に足さない地域（町の種類を置かない地域に加え、首都が動く軌道・花びらが守る花園）
@@ -257,7 +258,7 @@ function placeNetTowers(ctx, towns) {
 }
 
 /**
- * 案帳 DT-740: 町の建物を兵器の建物（煙幕櫓・破裂砲）に変える。格上の街2基・要塞都市3基。
+ * 案帳 DT-740: 町の建物を兵器の建物（煙幕櫓・破裂砲）に変える。基数は TOWN_WEAPON_COUNT（煙幕櫓 2・3基、破裂砲 4・6基）。
  * 煙幕櫓は町の真ん中から近い順（煙が町を覆う）、破裂砲は町の外側から順（町の外へ並んで群れを押し返す）。
  * 同じ町の兵器どうしは TOWN_WEAPON_SPACING だけ離す。乱数は引かない
  */
@@ -267,7 +268,7 @@ function applyTownWeapons(ctx, town, key) {
   const pool = townWeaponPool(ctx, town);
   const d2 = (b) => dist2(b.wx, b.wy, meta.cx, meta.cy);
   pool.sort(key === "smokeTower" ? (x, y) => d2(x) - d2(y) : (x, y) => d2(y) - d2(x));
-  const picked = pickSpacedBuildings(pool, TOWN_WEAPON_COUNT[town.grade] ?? TOWN_WEAPON_COUNT.advanced, TOWN_WEAPON_SPACING[key]);
+  const picked = pickSpacedBuildings(pool, TOWN_WEAPON_COUNT[key][town.grade] ?? TOWN_WEAPON_COUNT[key].advanced, TOWN_WEAPON_SPACING[key]);
   if (picked.length === 0) return false;
   for (const b of picked) makeTownWeapon(b, key, meta.cx, meta.cy);
   return true;

@@ -142,6 +142,7 @@ function render(now) {
   drawDams();                // v0.43: 堰の見た目
   if (!captureHidden("enemyShots")) drawHazardShots();         // v0.63: 危険地帯の見せ弾（誰が撃ったかを見せる）
   drawEmplacements();        // v0.57: 時代兵器の目印（輪の色で種類が分かる）
+  drawSmokeClouds();         // 案帳 DT-740 手直し: 煙幕櫓の煙（建物の上・衝撃と爆発の印と竜の下。12/23 Shooter「煙の中でも竜のシルエットは見えて」）
   drawImpactFx();            // v2.5.3: 衝撃がダメージとして入った印（淡い水色）
   if (!captureHidden("breath")) drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
   if (!captureHidden("explosions")) drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
@@ -167,7 +168,7 @@ function render(now) {
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
   drawFlockWithEvoShow();   // 案帳 DT-723: ふだんは drawBoids。進化の見せ場で輪の外に前の姿の竜が残っている間は2回に分けて描く
   drawHatchTrails();         // 案帳 DT-725: 孵りたての竜の光の尾（竜の上に重ねる）
-  drawSmokeClouds();         // 案帳 DT-740: 煙幕櫓の煙（竜の上に薄く。煙の中の竜はブレスが出ない）
+  drawSmokeHaze();           // 案帳 DT-740 手直し: 竜の上には薄いもやだけ（煙の中にいると分かる程度。竜の形と爪牙・衝撃の印は見える）
   drawNetHolds();            // 案帳 DT-741: 投網塔の網に絡まった竜（竜の上に網の格子）
   if (!specialMarksDrawnWithBoids) drawSpecialMarks();   // 案帳 DT-703: drawBoids が描かなかった場面（鬼火・地中・特殊個体がいない）の弔い火の残像
   drawEvoShowWorld();      // 案帳 DT-723: 進化の見せ場の溜めの明滅・集まる光の粒・塗り替えの光の輪（竜の上）

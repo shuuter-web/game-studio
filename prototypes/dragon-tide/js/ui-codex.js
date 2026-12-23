@@ -675,7 +675,7 @@ const CODEX_EMPLACEMENT_DESC = {
   concussionBattery: "ノックバック弾の斉射。着弾点の周りごと押す",
   spinTurret: "4本の砲身が回りながら弾を撒き続ける渦巻きの弾幕。狙ってこないので隙間に入れば当たらない",
   heavyCannon: "遠くの竜を狙って大きくて遅い鉄の弾を1発。当たれば重いが、見てからずらせば避けられる",
-  smokeTower: `群れが近づくと灰色の大きな煙を吐く（半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発は煙の中でもそのまま効く`,
+  smokeTower: `群れが近づくと灰色の大きな煙を櫓の上と群れの側の町の外に吐く（半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発は煙の中でもそのまま効く`,
   burstCannon: "予告なしで群れへまっすぐ飛ぶ破裂弾を3発続けて撃つ。竜に当たるとその場で破裂し、周りの竜をまとめて町の外へ押し返す。外れた弾は破裂しない",
   get windmill() {
     return `羽根の向きの扇に風を吹き続け、扇の中の竜を塔から遠ざかる向きへ押し流す（傷は無い）。羽根は群れの方へゆっくり向き直る（1周 約${Math.round(Math.PI * 2 / WINDMILL_TURN_RATE)}秒）。` +
@@ -694,10 +694,10 @@ function codexEmplacementEras(key) {
   }
   if (key === "spinTurret") return `全文明 — 要塞都市に${SPIN_TURRET_PER_FORTRESS_TOWN}・格上の街の一部（1大陸に${SPIN_TURRET_MAX}まで）`;
   if (key === "heavyCannon") return `全文明 — 要塞都市・格上の街にたまに（1大陸に${HEAVY_CANNON_MAX}まで）`;
-  if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.advanced}〜${TOWN_WEAPON_COUNT.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基`;
+  if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.smokeTower.advanced}〜${TOWN_WEAPON_COUNT.smokeTower.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基`;
   if (key === "windmill")    return "全文明 — 風の街（まれ）の町の表の端に1基";
   if (key === "netTower")    return `全文明 — 格上の街・要塞都市にときどき1基（1大陸に${NET_TOWER_MAX}まで）`;
-  if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.advanced}〜${TOWN_WEAPON_COUNT.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基`;
+  if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.burstCannon.advanced}〜${TOWN_WEAPON_COUNT.burstCannon.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基`;
   const parts = [];
   for (let era = 0; era < STAGE_FEATURES.length; era++) {
     const hit = (STAGE_FEATURES[era].emplacements ?? []).find(e => e[0] === key);
@@ -2791,7 +2791,7 @@ const CODEX_TOWN_KIND_DESC = {
            `・HP ×${STONE_TOWN_HP_MULT}／衝撃・爆発はふつう。素の街は真ん中の半分だけ石造り（町壁なし）`;
   },
   get smoke() {
-    return `町の中の煙幕櫓が、群れが近づくと灰色の大きな煙を吐く。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発はそのまま効く。` +
+    return `町の中の煙幕櫓が、群れが近づくと灰色の大きな煙を吐く（群れの側の町の外にも）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発はそのまま効く。` +
            `煙の切れ目を待つ・煙の外の家から焼く・櫓を先に落とす`;
   },
   cannon: "町の外側に破裂砲が並ぶ。まっすぐ飛ぶ破裂弾が竜に当たるとその場で破裂し、周りの竜を町の外へ押し返す。" +
@@ -2838,8 +2838,8 @@ function codexTownKindsHtml() {
           `<div class="cx-atk">${CODEX_TOWN_KIND_DESC[key] ?? ""}</div>` +
           (key === "shield" ? `<div class="cx-stat">大盾隊 格上の街${SHIELD_TOWN_SQUAD.advanced}人／要塞都市${SHIELD_TOWN_SQUAD.fortress}人・持ち場から${SHIELD_TOWN_LEASH}まで出る` +
                               `（首都の正面にも${CAPITAL_SHIELD_SQUAD}人）</div>` : "") +
-          (key === "smoke" ? `<div class="cx-stat">煙幕櫓 格上の街${TOWN_WEAPON_COUNT.advanced}基／要塞都市${TOWN_WEAPON_COUNT.fortress}基・煙 半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒（${EMPLACEMENT_DEFS.smokeTower.interval}秒ごと）</div>` : "") +
-          (key === "cannon" ? `<div class="cx-stat">破裂砲 格上の街${TOWN_WEAPON_COUNT.advanced}基／要塞都市${TOWN_WEAPON_COUNT.fortress}基・${BURST_CANNON_VOLLEY}連のあと${EMPLACEMENT_DEFS.burstCannon.interval}秒休む</div>` : "") +
+          (key === "smoke" ? `<div class="cx-stat">煙幕櫓 格上の街${TOWN_WEAPON_COUNT.smokeTower.advanced}基／要塞都市${TOWN_WEAPON_COUNT.smokeTower.fortress}基・煙 半径${SMOKE_TOWER_RADIUS}（群れの側へ${SMOKE_TOWER_REACH}先にもう1つ）・${SMOKE_TOWER_LIFE}秒（${EMPLACEMENT_DEFS.smokeTower.interval}秒ごと）</div>` : "") +
+          (key === "cannon" ? `<div class="cx-stat">破裂砲 格上の街${TOWN_WEAPON_COUNT.burstCannon.advanced}基／要塞都市${TOWN_WEAPON_COUNT.burstCannon.fortress}基・${BURST_CANNON_VOLLEY}連のあと${EMPLACEMENT_DEFS.burstCannon.interval}秒休む</div>` : "") +
         `</div>` +
       `</div>`;
   }

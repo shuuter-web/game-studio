@@ -67,10 +67,12 @@ const EMPLACEMENT_DEFS = {
   heavyCannon: { label: "巨弾砲塔", ring: "#c9a27a", interval: 5.0, range: 640, heavy: true },
   // 案帳 DT-740: 煙の街の煙幕櫓。群れが近づくと灰色の大きな煙を吐く（煙の中の竜はブレスが出ない）。
   // 間隔は「煙が残る6秒＋間」。時代の表とは別枠で、煙の街と首都区画に置く（map-town-kinds.js）
-  smokeTower: { label: "煙幕櫓", ring: "#bdb6ac", interval: 10.0, range: 320, smoke: true },
+  // DT-740 手直し（12/23 Shooter「街の中だけ煙になるので…外からブレスで焼かれるだけ」）: 早めに（420）吐き、群れの側の町の外にも煙を出す
+  smokeTower: { label: "煙幕櫓", ring: "#bdb6ac", interval: 9.0, range: 420, smoke: true },
   // 案帳 DT-740: 砲台の街の破裂砲。予告なしでまっすぐ飛ぶ破裂弾を3発続けて撃ち、間を置く（interval は間の長さ）。
   // 当たったらその場で破裂し、周りの竜を弾の進む向き（町から遠ざかる向き）へ押し返す。外れた弾は破裂せずに消える
-  burstCannon: { label: "破裂砲", ring: "#ffd84a", interval: 4.5, range: 480, burst: true },
+  // DT-740 手直し（12/22 Shooter「もうちょっと撃ってもいい」）: 4連・休み 2.8秒・射程 520
+  burstCannon: { label: "破裂砲", ring: "#ffd84a", interval: 2.8, range: 520, burst: true },
   // 案帳 DT-741: 風の街（まれ）の風車塔。撃たない（interval・range は撃つ仕組みに乗せるための形だけ）。
   // 羽根の向きの扇に風を吹き続け、扇の中の竜を塔から遠ざかる向きへ押し流す（updateWindmills・windmillPushOf）
   windmill: { label: "風車塔", ring: "#cfe8ff", interval: 1.0, range: 260, wind: true },
@@ -79,7 +81,9 @@ const EMPLACEMENT_DEFS = {
 };
 
 // ---- 案帳 DT-740: 煙幕櫓の煙 ----
-const SMOKE_TOWER_RADIUS = 150;   // 煙の半径（DT-717「半径約150」）
+const SMOKE_TOWER_RADIUS = 180;   // 煙の半径（DT-717「半径約150」。DT-740 手直しで町の外まで届くよう 180）
+// DT-740 手直し: 櫓の上の煙に加え、群れ（最寄りの竜）の側へこの距離だけ出た所にもう1つ吐く＝町の外でブレスを撃つ位置まで煙が出る
+const SMOKE_TOWER_REACH  = 220;
 const SMOKE_TOWER_LIFE   = 6;     // 煙が残る秒数（DT-717「6秒」）
 const SMOKE_TOWER_GROW   = 0.6;   // 吐いてから広がりきるまでの秒数（広がる途中は今の大きさで判定する）
 const SMOKE_TOWER_FADE   = 1.0;   // 消える前に薄くなる秒数（見た目だけ。判定は消えるまで同じ大きさ）
@@ -108,11 +112,11 @@ function pointInSmoke(x, y) {
 }
 
 // ---- 案帳 DT-740: 破裂砲の破裂弾（kind=7）----
-const BURST_CANNON_VOLLEY = 3;      // 続けて撃つ数（DT-717「3発続けて撃ち、間を置く」）
-const BURST_CANNON_GAP    = 0.4;    // 続けて撃つ1発ごとの間（秒）
+const BURST_CANNON_VOLLEY = 4;      // 続けて撃つ数（DT-717「3発続けて撃ち、間を置く」。DT-740 手直しで4発）
+const BURST_CANNON_GAP    = 0.35;    // 続けて撃つ1発ごとの間（秒）
 const BURST_CANNON_SPEED  = 260;    // 弾速（px/s）。巨弾（120）より速い＝見てから避けるより、当たって押し返される弾
 const BURST_CANNON_DAMAGE = 1.0;    // 撃った側の倍率（基準値 PROJECTILE_HIT_DAMAGE に掛ける）。傷より押し返しが役目
-const BURST_CANNON_REACH  = 560;    // 弾の届く距離（射程より少し先まで飛ぶ。外れたら破裂せずに消える）
+const BURST_CANNON_REACH  = 600;    // 弾の届く距離（射程より少し先まで飛ぶ。外れたら破裂せずに消える）
 const BURST_CANNON_HIT_R  = 11;     // 当たり判定の半径
 const BURST_CANNON_BURST_R = 90;    // 破裂して押す半径（DT-717「半径約90」）
 const BURST_CANNON_PUSH   = 90;     // 押し返す距離（px）。巨弾（70）・衝撃弾の着弾（52）より大きい
@@ -610,6 +614,9 @@ function fireEmplacement(s, targetIdx) {
   } else if (key === "smokeTower") {
     // 案帳 DT-740: 櫓のところに煙を吐く（狙わない）。次に吐くのは煙が消えて少し後
     spawnSmokeCloud(s.wx, s.wy);
+    // DT-740 手直し: 群れの側の町の外にもう1つ（最寄りの竜が近ければその手前まで）。乱数は使わない
+    const out = Math.min(SMOKE_TOWER_REACH, Math.hypot(tx - s.wx, ty - s.wy));
+    spawnSmokeCloud(s.wx + Math.cos(base) * out, s.wy + Math.sin(base) * out);
     s._smokeAt = breathTime;
   } else if (key === "burstCannon") {
     // 案帳 DT-740: 最寄りの竜の今の位置へまっすぐ1発（予告なし・先読みなし）。3発続けたら間を置く

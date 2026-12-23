@@ -525,7 +525,9 @@ function drawBurstCannonBarrel(c, s) {
   c.restore();
 }
 
-// 案帳 DT-740: 煙幕櫓の煙。いくつかの丸い煙の塊がゆっくり回る（決まった並び＝乱数を使わない）。竜の上に薄く重ね、煙の中の竜が煙に包まれて見える
+// 案帳 DT-740: 煙幕櫓の煙。いくつかの丸い煙の塊がゆっくり回る（決まった並び＝乱数を使わない）。
+// 手直し（12/23 Shooter「煙の中でも竜のシルエットは見えて」「爪牙や衝撃のエフェクトも…見えるように」）: 濃い煙は竜と衝撃・爆発の印の下に敷き、
+// 竜の上には drawSmokeHaze の薄いもやだけを重ねる（前は濃い煙を竜の上に重ねていて、煙の中の竜と爪牙・衝撃の印が埋もれていた）
 const SMOKE_PUFFS = [[0, 0, 0.62], [0.42, 0.1, 0.5], [-0.38, 0.22, 0.48], [0.1, -0.45, 0.46], [-0.2, -0.32, 0.44], [0.3, 0.42, 0.42], [-0.48, -0.12, 0.4]];
 const SMOKE_ALPHA = 0.42;
 function drawSmokeClouds() {
@@ -543,6 +545,20 @@ function drawSmokeClouds() {
       ctx.fillStyle = k % 3 === 0 ? "#8f8b86" : k % 3 === 1 ? "#a19d97" : "#7d7975";
       ctx.beginPath(); ctx.arc(x, y, pr * r, 0, Math.PI * 2); ctx.fill();
     }
+  }
+  ctx.restore();
+}
+
+const SMOKE_HAZE_ALPHA = 0.14;   // 竜の上のもやの濃さ（竜の形が透けて見える薄さ）
+/** 煙の中にいると分かる薄いもや（竜の上）。煙1つに丸1枚だけ */
+function drawSmokeHaze() {
+  if (smokeClouds.length === 0) return;
+  ctx.save();
+  ctx.fillStyle = "#a19d97";
+  for (const c of smokeClouds) {
+    const fade = Math.min(1, (c.life - c.age) / SMOKE_TOWER_FADE);
+    ctx.globalAlpha = SMOKE_HAZE_ALPHA * fade;
+    ctx.beginPath(); ctx.arc(c.x, c.y, smokeRadiusOf(c) * 0.85, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
