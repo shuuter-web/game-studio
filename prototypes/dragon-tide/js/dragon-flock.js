@@ -1175,7 +1175,8 @@ function simStep(dt) {
   const minSp    = prof.minSpeed * _simSpeedMult;
   const wLead    = prof.leaderPull;
   const accelLim = prof.accel === INSTANT ? Infinity : prof.accel * _simSpeedMult;
-  const turnLim  = prof.turnRate === INSTANT ? Infinity : prof.turnRate;
+  const turnMult = effTurnMult();   // 案帳 DT-778: 上限とゲインの両方に掛ける（速さと同じだけ上げれば、曲がる道筋は元の竜と同じ）
+  const turnLim  = prof.turnRate === INSTANT ? Infinity : prof.turnRate * turnMult;
   // v0.37: 回り込み半径（0=無効）と跳躍サイクル。ループ外で1回だけ解決する。
   let   orbitR   = prof.orbitRadius * spreadK;   // v3.94.0: 回り込みの輪も広がりに合わせる
   const hopPer   = prof.hopPeriod;
@@ -1453,7 +1454,7 @@ function simStep(dt) {
       // 不感帯を差し引いた誤差に比例させる（小さなズレでは舵を当てない）
       let eMag = Math.abs(err) - TURN_DEADZONE;
       if (eMag < 0) eMag = 0;
-      let rate = TURN_GAIN * eMag * Math.sign(err);
+      let rate = TURN_GAIN * turnMult * eMag * Math.sign(err);
       if      (rate >  turnLimI) rate =  turnLimI;
       else if (rate < -turnLimI) rate = -turnLimI;
       let turnDelta = rate * dt;

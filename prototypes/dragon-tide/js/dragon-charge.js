@@ -9,8 +9,9 @@
 // ---- 強化による調整（ラン中カード＋恒常ツリー）----
 // しきい値は「下げるほど入りやすい」ので減算。下げすぎると常時突進になるため下限を置く。
 const CHARGE_ENTER_FRAC_MIN = 0.90;
+const CHARGE_EASE_PER_UP = 0.010;   // charge_ease 1枚で下がる、入るのに要る速さの割合（覚醒のカードの文も読む）
 function effChargeEnterFrac() {
-  const base = chg().enterSpeedFrac - 0.010 * upCount("charge_ease") - permaBuff.chargeEase;
+  const base = chg().enterSpeedFrac - CHARGE_EASE_PER_UP * upCount("charge_ease") - permaBuff.chargeEase;
   return Math.max(CHARGE_ENTER_FRAC_MIN, base);
 }
 /** 抜けるしきい値は入りとの差（ヒステリシス幅）を保ったまま一緒に下がる。 */

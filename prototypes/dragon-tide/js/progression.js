@@ -67,6 +67,8 @@ function effHpMult()        { return (1 + 0.20 * genCount("scale")) * permaBuff.
 // v3.1.0: 速度は竜種の個性（move）。三択の「疾風」は撤去した
 // v3.2.0: 進化の「速度 +」はここに乗る（三択の疾風は撤去したまま。wind は進化の換算先）
 function effSpeedMult()     { return (1 + 0.08 * upCount("wind")) * permaBuff.flockSpeed * diceHasteMult(); }   // 案帳 DT-763 手直し: 博打の賽の疾風
+/** 案帳 DT-778: 覚醒で上がる、群れが曲がる速さの倍率。速さだけ上げると大回りになって群れの向きが揃わないので、速さと一緒に上げる */
+function effTurnMult()      { return 1 + EVO_LINEAR.turn * upCount("turn"); }
 function effReviveMult()    { return Math.pow(0.85, upCount("tide")) * permaBuff.reviveMult; }
 function effMagnetRadius()  { return XP_MAGNET_RADIUS_BASE * (1 + 0.40 * genCount("magnet")) * permaBuff.magnet * diceMagnetMult(); }   // 案帳 DT-763 手直し: 博打の賽の引き寄せ
 // v0.51: 群れは時代をまたいでも削らない。代わりに時代ごとに天井が開く。

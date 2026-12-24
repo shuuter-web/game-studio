@@ -32,7 +32,7 @@ function takenCount(id) { return upgradeCounts[id] || 0; }
 // 変えずに進化へ載せ替えられ、竜種が変われば数え直すだけで効果が切り替わる。
 
 // 1枚あたりの効果（線形）。値は「+何割」で書き、枚数＝値÷これ
-const EVO_LINEAR = { dmg: 0.15, range: 0.15, hp: 0.20, speed: 0.08, arc: 40, aoe: 0.30,
+const EVO_LINEAR = { dmg: 0.15, range: 0.15, hp: 0.20, speed: 0.08, turn: 0.08, arc: 40, aoe: 0.30,
                      chgDmg: 0.35, chgReach: 0.30, chgGuard: 0.15 };
 // 掛け算で効く短縮（発射間隔 ×0.82/枚、溜め ×0.80/枚）。値は「何割短く」
 const EVO_GEOMETRIC = { rate: 0.82, chgRamp: 0.80 };
@@ -48,6 +48,7 @@ function evoCardId(key, kind) {
     case "aoe":      return "blast";
     case "hp":       return "scale";
     case "speed":    return "wind";
+    case "turn":     return "turn";
     case "arc":      return "breath_arc";
     case "charge":   return "charge_unlock";
     case "chgDmg":   return "charge_dmg";
@@ -132,12 +133,13 @@ function evoEffectText(effects, sid) {
       case "aoe":      parts.push(`${A}の爆発の広さ +${pct(v)}`); break;
       case "hp":       parts.push("竜のHP +" + pct(v)); break;
       case "speed":    parts.push("群れの速さ +" + pct(v)); break;
+      case "turn":     parts.push("群れが曲がる速さ +" + pct(v)); break;
       case "arc":      parts.push(`${A}が届く向きの幅 +${v}°`); break;
       case "charge":   parts.push("最高速で飛ぶと突進できるようになる"); break;
       case "chgDmg":   parts.push("突進の体当たりの威力 +" + pct(v)); break;
       case "chgReach": parts.push("突進の体当たりが届く距離 +" + pct(v)); break;
       case "chgRamp":  parts.push("突進が最大まで溜まる時間 -" + pct(v)); break;
-      case "chgEase":  parts.push("少し遅くても突進に入れる"); break;
+      case "chgEase":  parts.push(`突進に入るのに要る速さ -${Math.round(v * CHARGE_EASE_PER_UP * 1000) / 10}%`); break;
       case "chgGuard": parts.push("突進中に受けるダメージ -" + pct(v * EVO_LINEAR.chgGuard)); break;
       default: {
         const t = EVO_SPECIAL_EFFECT_TEXT[k];
@@ -231,7 +233,9 @@ const SPECIES_EVO_SPEC = {
     L: [["剛爪", { dmg: 0.15 }], ["硬い鱗", { hp: 0.15 }], ["剛爪・二", { dmg: 0.15 }], ["突進の牙", { chgDmg: 0.35 }]],
     A: { name: "緋刃竜", tint: "#a00818", scale: 1.1, eff: { chgReach: 0.30, dmg: 0.20 },
          next: [["衝角の壁", { chgGuard: 1 }], ["斬り裂く群れ", { dmg: 0.25 }]] },
-    B: { name: "血潮竜", tint: "#ff8040", scale: 0.95, eff: { speed: 0.10, chgRamp: 0.20 },
+    // 案帳 DT-778（Shooter「突進開始までの時間が減るはずが発動しにくくなってない？」）: 速さだけ上げると曲がりが大回りになって群れの向きが揃うのが遅れ、
+    // 突進（群れが揃って最高速のとき）に入りにくくなっていた。曲がる速さ（turn）も速さと同じだけ上げ、入口の条件も少しゆるめる
+    B: { name: "血潮竜", tint: "#ff8040", scale: 0.95, eff: { speed: 0.10, turn: 0.10, chgRamp: 0.20, chgEase: 0.5 },
          next: [["群れの息", { chgEase: 1 }], ["赤い奔流", { chgDmg: 0.35 }]] },
   },
   falcon: {
@@ -639,7 +643,7 @@ const AWAKEN2_COUNT_MULT = 3;     // 数で数える効果の倍率（覚醒2）
 const AWAKEN_FLAG_KEYS = { charge: 1, chgEase: 1 };
 // 群れの速さは強めすぎると線をなぞりにくい。突進中の軽減は上限（CHARGE_GUARD_MAX）に当たるので以前と同じ2倍まで。
 // 攻撃の間隔は撃つ数が増えて重くなるので 2.5倍まで（2回の覚醒を重ねた手数が、共通の分があったころと同じくらいになる）
-const AWAKEN_KEY_MULT_MAX = { speed: 2, chgGuard: 2, rate: 2.5 };
+const AWAKEN_KEY_MULT_MAX = { speed: 2, turn: 2, chgGuard: 2, rate: 2.5 };
 const EVO_TIER2_SCALE   = 1.08;       // Lv20 の型を選ぶと少し大きくなる
 // 数で数える効果（切り捨てる）
 const EVO_INTEGER_KEYS = { targets: 1, pierce: 1, count: 1, charge: 1, chgEase: 1, sp_mecha_count: 1 };   // ロケットは2発ずつ増える

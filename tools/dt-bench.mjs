@@ -83,9 +83,10 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
       window.render = () => {};
       window.drawMinimap = () => {};
       beginRun(species);
-      if (BRANCH) { runSpeciesBranch[species] = { t10: BRANCH[0], t20: BRANCH.length > 1 ? BRANCH : undefined }; invalidateEvo(); }
       debugStartStage(0, 0);
       dismissStageIntro();
+      // 覚醒はステージの始めに外れる（DT-757）ので、始めた後に付ける（DT-778 で直した。前は --branch が効いていなかった）
+      if (BRANCH) { runSpeciesBranch[species] = { t10: BRANCH[0], t20: BRANCH.length > 1 ? BRANCH : undefined }; invalidateEvo(); }
       // 街を1つ選ぶ（ふつうの大きさの街のうち地図の中心に近いもの）
       const towns = new Map();
       settlements.forEach((b, i) => {
