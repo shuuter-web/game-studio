@@ -203,6 +203,7 @@ document.addEventListener("pointerdown", (e) => {
   if (titleBgRun || valhallaMenuPage !== null) return;   // v3.271.0（DT-642 5回目）: タイトルの裏のラン・ヴァルハラのメニューの上の指は、メニューのボタンへ
   if (autoplayPauseEl.contains(e.target)) return;
   if (e.target instanceof Node && (reportBtnEl.contains(e.target) || reportPanelEl.contains(e.target))) return;
+  if (e.target instanceof Element && e.target.closest(".ending-skip")) return;   // 案帳 DT-806: 完走の締めの「スキップ」。ここで取ると、見えているのに押しても一時停止になっていた
   e.stopPropagation(); e.preventDefault();
   if (!autoplayPaused) pauseAutoplay();
 }, true);

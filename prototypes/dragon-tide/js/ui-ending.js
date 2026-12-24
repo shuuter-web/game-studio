@@ -26,9 +26,35 @@ function endingLater(ms, fn) { endingTimers.push(setTimeout(fn, ms)); }
 function endingClearTimers() { endingTimers.forEach(clearTimeout); endingTimers = []; }
 function endingEscape(text) { return String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
+/**
+ * 案帳 DT-806: 最後の盤面を別の canvas に写して返す（写せなければ null）。
+ * toDataURL で画像にすると、file:// で開いたとき（手元で直接開く・ヘッドレスの道具での録画）は、盤面に描いた絵が
+ * 別の出どころ扱いになってブラウザに書き出しを拒まれ、冒頭の背景が黒一色になっていた。canvas から canvas へ写すだけなら拒まれない
+ */
+function captureEndingBoard() {
+  if (!(canvas.width > 0 && canvas.height > 0)) return null;
+  try {
+    const shot = document.createElement("canvas");
+    shot.width = canvas.width; shot.height = canvas.height;
+    const shotCtx = shot.getContext("2d", { alpha: false });
+    if (!shotCtx) return null;
+    shotCtx.drawImage(canvas, 0, 0);
+    return shot;
+  } catch (err) { return null; }
+}
+/** 世界図の絵だけを借りる（別の入れ物に描かせ、地図の svg を持ってくる）。世界が無ければ null */
+function endingWorldMapSvg() {
+  if (!WORLD_MAP.world) return null;
+  const holder = document.createElement("div");
+  WORLD_MAP.mount(holder, () => {});
+  return holder.querySelector("svg.wm-map");
+}
+
 function showRunEnding(storyLines, done) {
-  let snapshot = "";
-  try { if (canvas.width > 0 && canvas.height > 0) snapshot = canvas.toDataURL("image/jpeg", 0.85); } catch (err) { snapshot = ""; }
+  const boardShot = captureEndingBoard();
+  // 案帳 DT-806: 前のステージの「次へ」が遅れて出たまま残っていることがあり、オートプレイが締めの最中にそれを押して
+  // 裏でタイトルへ戻り、次のランを始めていた（道のりの場面も飛んでいた）。リザルトで出し直すまで隠す
+  retryBtn.classList.remove("visible");
   endingDone = done;
   endingShowing = true;
   const el = worldMapOverlayEl;
@@ -42,7 +68,7 @@ function showRunEnding(storyLines, done) {
   stage.className = "ending-stage";
   el.append(stage, skip);
   const scenes = [
-    () => endingSceneFlock(stage, snapshot),
+    () => endingSceneFlock(stage, boardShot),
     () => endingSceneRoute(stage),
     () => endingSceneStory(stage, storyLines),
     // v3.231.0（DT-642 手直し・11/26 Shooter「クレジット文が最後の画面にも出るようになったので、クレジット画面自体はやはりカットで」）
@@ -67,23 +93,24 @@ function finishRunEnding() {
   const done = endingDone; endingDone = null;
   if (done) done();
 }
-/** ①群れの最後の姿：首都が落ちた瞬間の盤面を、ゆっくり引いて見せる */
-function endingSceneFlock(stage, snapshot) {
+/** ①群れの最後の姿：首都が落ちた瞬間の盤面を、ゆっくり引いて見せる（盤面を写せなかったときは世界図を背景にする。DT-806） */
+function endingSceneFlock(stage, boardShot) {
   const alive = countFlockNow();
   stage.innerHTML =
-    (snapshot ? `<img class="ending-shot" src="${snapshot}" alt="">` : "") +
     `<div class="ending-caption"><div class="ending-big">${endingEscape(STRINGS.endingLastFall)}</div>` +
     `<div class="ending-sub">${endingEscape(STRINGS.endingFlock(alive, playerLevel))}</div></div>`;
+  const backdrop = boardShot || endingWorldMapSvg();
+  if (backdrop) {
+    backdrop.classList.add(boardShot ? "ending-shot" : "ending-shot-map");
+    stage.prepend(backdrop);
+  }
   return ENDING_FLOCK_MS;
 }
 /** ②世界図の上で、滅ぼした順に廃墟をつないでいく */
 function endingSceneRoute(stage) {
   const route = WORLD_MAP.world ? WORLD_MAP.endingRoute() : { points: [] };
   if (!route.points.length) return 0;
-  // 世界図の絵だけを借りる（別の入れ物に描かせ、地図の svg を持ってくる）
-  const holder = document.createElement("div");
-  WORLD_MAP.mount(holder, () => {});
-  const svg = holder.querySelector("svg.wm-map");
+  const svg = endingWorldMapSvg();
   const pts = route.points;
   const ns = "http://www.w3.org/2000/svg";
   const layer = document.createElementNS(ns, "g");
