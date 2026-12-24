@@ -526,6 +526,7 @@ function snapshotRunSave() {
     // v3.11.7: 途中セーブで抜けていたもの（Shooter「竜の数がセーブされていない」）
     flockCount:    N,                      // 群れの数（特殊個体込み）。位置とHPは保存しない＝開始地点から満タンで再開
     flockOverflow: flockOverflow,          // v3.67.0: 上限超えの竜
+    flockMilestoneReached,                 // 案帳 DT-780: このステージで祝い終えた群れの数の節目
     eggs:          totalEggCount,          // 拾った卵（HUD）
     lvUpApplied:   dragonLvPendingApplied, // 開いていたレベルアップで竜のレベルを上げ済みか
     stageCards:    Object.assign({}, stageCards),   // v3.43.0: 強化カード（ステージ限定）
@@ -656,6 +657,7 @@ function resumeRun() {
   stageStartTime = performance.now() - (save.stageElapsedMs || 0);
   // v3.11.7: 群れの数・卵・ボスの状態を戻す（位置は開始地点・HPは満タンから）
   if ((save.flockCount | 0) > 0) { resetBoidsForStageStart(Math.min(MAX_BOIDS, save.flockCount | 0)); resetLeader(); setFlockOverflow(save.flockOverflow | 0); }
+  resetFlockMilestones(save.flockMilestoneReached | 0);   // 案帳 DT-780: 祝い終えた節目を、再開した後に繰り返さない
   reapplyPermanentCards();   // v3.49.0→v3.65.0: 巨竜・特殊個体の分身は位置と一緒に持ち越さないので、カードの分だけ作り直す
   totalEggCount = save.eggs | 0;
   updateHUDEggs();

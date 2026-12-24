@@ -41,6 +41,7 @@ function render(now) {
     const shakePower = shakeAmplitude * (shakeTimer / shakeDuration);
     ctx.translate((fxRandom() - 0.5) * 2 * shakePower, (fxRandom() - 0.5) * 2 * shakePower);
   }
+  applyFlockMilestoneZoom();   // 案帳 DT-780: 群れの数の節目の軽い寄り
   // カメラ変換: 画面中心を原点にしてズームスケールを適用してからワールドオフセット
   ctx.translate(viewW * 0.5, viewH * 0.5);
   ctx.scale(cam.scale, cam.scale);

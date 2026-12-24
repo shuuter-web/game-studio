@@ -138,6 +138,7 @@ const STRINGS = {
   toTitle: "タイトルへ",
   levelUp: "LEVEL UP",
   // v0.58: 首都の増援（最初の波だけ非モーダルのバナーで知らせる）
+  flockMilestone: (count) => `群竜 ${count}匹`,   // 案帳 DT-780: 群れの数の節目
   bossReinforceTitle: "増援",
   bossReinforceSub: "首都が兵を出した",
   chooseDragon: "竜を選ぶ",
@@ -989,6 +990,7 @@ const STRINGS_EN = {
   shopTagJoin: "Join", shopTagSwap: "Swap", shopTagEvo: "Evolve", shopTagFuse: "Fuse",
   statXp: "Total XP",
   toTitle: "To title",
+  flockMilestone: (count) => `${count} Dragons`,
   bossReinforceTitle: "Reinforcements",
   bossReinforceSub: "The capital sent out troops",
   regionPickTitle: "Choose the next region",
