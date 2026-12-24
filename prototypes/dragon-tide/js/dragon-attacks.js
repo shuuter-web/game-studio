@@ -1096,7 +1096,7 @@ function updateCannonShells(dt) {
     if (s.t < s.life) { cannonBullets[w++] = s; continue; }
     hitInRadius(s.tx, s.ty, CANNON_GUN_HIT_R, { blast: s.dmg }, targets);
   }
-  cannonBullets.length = w;
+  cannonBullets.length = Math.min(w, cannonBullets.length);   // 案帳 DT-779: 当てた弾で首都が落ちると clearDragonAttackShots が途中で一覧を空にする。w のまま書き戻すと中身の無い欠けができて描画が落ちる
   w = 0;
   let landed = false;
   const hitMovers = targetHittable(targets, "mover");
@@ -1118,7 +1118,7 @@ function updateCannonShells(dt) {
     if (cannonBlasts.length < CANNON_BLAST_FX_MAX) cannonBlasts.push({ x: s.tx, y: s.ty, r: s.r, t: 0, big: true });
     if (fxRandom() < 0.3) spawnHitParticles(s.tx, s.ty);
   }
-  cannonShells.length = w;
+  cannonShells.length = Math.min(w, cannonShells.length);   // DT-779: 途中で空にされたら伸ばし戻さない
   if (landed) triggerShake(0.25, 0.03);
 }
 
@@ -1214,7 +1214,7 @@ function updateRayBolts(dt) {
       spawnHitParticles(b.x, b.y);
     }
   }
-  rayBolts.length = w;
+  rayBolts.length = Math.min(w, rayBolts.length);   // DT-779: 途中で空にされたら伸ばし戻さない
 }
 
 // ---- v3.249.0（案帳 DT-651）: 惑竜の追尾レーザー ----
@@ -1380,7 +1380,7 @@ function updateHomingLasers(dt) {
     if (hit) { spawnHitParticles(b.x, b.y); homingLaserGhosts.push(b.trail); continue; }
     homingLasers[w++] = b;
   }
-  homingLasers.length = w;
+  homingLasers.length = Math.min(w, homingLasers.length);   // DT-779: 途中で空にされたら伸ばし戻さない
 }
 
 // ---- v3.172.0（案帳 DT-290）: 屍竜 ----
@@ -1808,6 +1808,9 @@ function updateWeaponAttacks(dt) {
   updateHomingLasers(dt);   // v3.249.0（DT-651）: 惑竜の追尾レーザー（竜種が変わっても飛びきる）
   updateMistClouds(dt);     // v3.172.0（DT-290）: 屍竜の霧（竜種が変わっても消えるまで残る）
   updateBoneSoldiers(dt);   // v3.172.0（DT-290）: 骨の兵（群れについて来ない。竜種が変わっても寿命まで歩く）
+
+  // 案帳 DT-779: 首都を落とした弾は、一覧を空にされた後に着弾の輪・レーザーの尾を足す。ここから先はこの関数が回らず消えないので、もう一度片付ける
+  if (gameState === "capital-fall") clearDragonAttackShots();
 }
 
 // -----------------------------------------------------------------
