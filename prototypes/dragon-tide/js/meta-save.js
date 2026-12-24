@@ -74,6 +74,9 @@ function defaultProfile() {
     diceFaceUnlocks: {},
     // 案帳 DT-763 手直し: 恒常強化「重ね目」で選んだ、面に重ねる効き目（並び＝博打の賽の面。null は重ねない）
     diceStacks: [],
+    // 案帳 DT-835: 竜種ごとの出撃の記録 { played: {id: true}, unknown: {id: true} }。null は「まだ作っていない」の印で、
+    // speciesSorties() が作る（ここを空の記録にすると、記録の無い古いセーブの竜を全部「未出撃」と言い切ってしまう）
+    speciesSorties: null,
   };
 }
 

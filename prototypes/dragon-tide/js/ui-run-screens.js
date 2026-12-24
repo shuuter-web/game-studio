@@ -188,6 +188,23 @@ function hideStageBannerUnlessWipe() {
   clearEpitaphAfterFade();   // v3.14.0: 物語の一文を次の見出しへ持ち越さない
 }
 
+/** 案帳 DT-835: 解放済みの竜のカードに付ける「未出撃」「記録なし」の札（出撃した竜には付けない） */
+function speciesSortieTagHtml(sid) {
+  const state = speciesSortieState(sid);
+  if (state === "played") return "";
+  return ` <span class="sortie-tag ${state}">${state === "unplayed" ? STRINGS.sortieUnplayed : STRINGS.sortieUnknown}</span>`;
+}
+/** 案帳 DT-835: 一覧の頭に出す「出撃した竜種 n／解放済みの数」。記録なしの竜がいるときだけ、その意味も添える */
+function speciesSortieSummaryEl() {
+  const states = SPECIES_CHOICES.map(ch => ch.species).filter(isSpeciesUnlocked).map(speciesSortieState);
+  const unknown = states.filter(s => s === "unknown").length;
+  const el = document.createElement("div");
+  el.className = "sortie-summary card-span-2";
+  el.innerHTML = `<div>${STRINGS.sortieCount(states.filter(s => s === "played").length, states.length)}</div>` +
+    (unknown > 0 ? `<div class="sortie-note">${STRINGS.sortieUnknownNote(unknown)}</div>` : "");
+  return el;
+}
+
 // 竜種選択メニュー（レベルアップ用オーバーレイを流用）。
 let speciesSelectForAutoplay = false;   // v3.123.0（DT-538 手直し）: 竜の一覧をオートプレイの竜選びとして開いているか
 function showSpeciesSelect(forAutoplay = false) {
@@ -200,6 +217,8 @@ function showSpeciesSelect(forAutoplay = false) {
   // スクロールにすると pointerdown 選択とドラッグが喧嘩するので**2列グリッド**にする。
   cardListEl.classList.add("species-grid");
   cardListEl.innerHTML = "";
+  // 案帳 DT-835: 出撃した竜種の数と、まだ出撃していない竜の印。オートプレイの竜選びでは、選んでも出撃に数えないので出さない
+  if (!forAutoplay) cardListEl.appendChild(speciesSortieSummaryEl());
   for (const ch of speciesChoicesByUnlockEase()) {
     const s    = SPECIES_DEFS[ch.species];
     const btn  = document.createElement("button");
@@ -233,7 +252,7 @@ function showSpeciesSelect(forAutoplay = false) {
     btn.innerHTML =
       `<span class="card-icon">${s.icon}</span>` +
       // 12/12 案帳 DT-738（Shooter「竜のアイコンもふたつになってる」）: 竜の印は左の card-icon だけに出し、名前の頭には重ねない
-      `<span><div class="card-name" style="color:${s.color}">${speciesName(s)}</div>` +
+      `<span><div class="card-name" style="color:${s.color}">${speciesName(s)}${forAutoplay ? "" : speciesSortieTagHtml(ch.species)}</div>` +
       `<div class="card-desc">${speciesDesc(ch.species)}</div></span>` +
       // 案帳 DT-738: 得意な攻撃カテゴリ（主・2つ目）のアイコンをカードの右端に出す（DT-717 で文字で出していたもの）
       `<span class="card-cats">${categoryIconsHtml(ch.species, CATEGORY_ICON_PX.pick)}</span>`;

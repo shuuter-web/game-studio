@@ -138,6 +138,59 @@ function spendToUnlockSpecies(id) {
 function isSpeciesUnlocked(id) {
   return INITIAL_SPECIES.includes(id) || !!(profile && profile.unlocks && profile.unlocks.species && profile.unlocks.species[id]);
 }
+// ---- 案帳 DT-835: 竜種ごとの出撃の記録 ----
+/** 古いセーブに残っているものから、出撃したと言い切れる竜種を集める */
+function speciesPlayedEvidence() {
+  const played = {};
+  const add = (sid) => { if (SPECIES_DEFS[sid]) played[sid] = true; };
+  add("fire");   // 一番最初のランは必ず火竜で始まる（onTitleStart）
+  for (const entry of Object.keys(profile.evoSeen || {})) {
+    const m = /^d:([^.]+)\./.exec(entry);   // 進化図鑑の竜の分岐は、その竜種で出撃しないと記録されない
+    if (m) add(m[1]);
+  }
+  for (const flock of loadValhalla()) add(flock.species);
+  const run = loadRunSave();
+  if (run) add(run.flockSpecies || SPECIES_BY_ATTACK_KIND[run.flockWeapon]);
+  const u = profile.unlocks || {};
+  for (const sid of Object.keys(SPECIES_UNLOCK_PLAN)) {   // 「爆竜で完走」のような条件を満たしていれば、その竜で出撃している
+    const by = SPECIES_UNLOCK_PLAN[sid].complete;
+    if (by && u.speciesReady && u.speciesReady[sid]) add(by);
+  }
+  return played;
+}
+/**
+ * 出撃の記録。無ければ作る。すでにランを始めたことのある古いセーブでは、いま解放済みで証拠の無い竜種を unknown（記録なし）にする。
+ * 鍵の付いている竜種は選べなかったので unknown に入れない（後で解放したら「未出撃」になる）。
+ */
+function speciesSorties() {
+  const s = profile.speciesSorties;
+  if (s && typeof s === "object" && s.played && s.unknown) return s;
+  const made = { played: {}, unknown: {} };
+  if (profile.runsStarted > 0) {
+    made.played = speciesPlayedEvidence();
+    for (const { species } of SPECIES_CHOICES) if (isSpeciesUnlocked(species) && !made.played[species]) made.unknown[species] = true;
+  }
+  profile.speciesSorties = made;
+  return made;
+}
+/** 起動のときに1回。竜を選ぶ画面より先に「竜晶を使う」で解放した竜種まで「記録なし」にならないよう、先に作って残す */
+function migrateSpeciesSorties() {
+  if (profile.speciesSorties) return;
+  speciesSorties();
+  if (profile.runsStarted > 0) saveProfile();   // まだ遊んでいなければ、残すものが無い
+}
+/** 新しいランで出撃した。眺めるだけのラン（オートプレイ・ヴァルハラ）は数えない。保存は呼ぶ側 */
+function recordSpeciesSortie(sid) {
+  if (autoplayActive || inValhalla()) return;
+  const s = speciesSorties();
+  s.played[sid] = true;
+  delete s.unknown[sid];
+}
+/** "played"＝出撃した / "unknown"＝古いセーブで分からない / "unplayed"＝まだ出撃していない */
+function speciesSortieState(sid) {
+  const s = speciesSorties();
+  return s.played[sid] ? "played" : s.unknown[sid] ? "unknown" : "unplayed";
+}
 function isSpecialUnlocked(kind) {
   return INITIAL_SPECIALS.includes(kind) || !!(profile && profile.unlocks && profile.unlocks.specials && profile.unlocks.specials[kind]);
 }

@@ -429,6 +429,7 @@ function beginRun(speciesId) {
   reseedForNewRun();
   runSeedBase = currentSeed;              // v3.0.0: 各ステージの地形と地域3択はここから作る
   currentRunIsFirst = isFirstEverRun();   // runsStarted を増やす前に固定
+  recordSpeciesSortie(speciesId || "fire");   // 案帳 DT-835（古いセーブかどうかを runsStarted で見るので、増やす前に）
   profile.runsStarted++;
   saveProfile();
   clearRunSave();                          // 新規ランは既存の再開データを破棄

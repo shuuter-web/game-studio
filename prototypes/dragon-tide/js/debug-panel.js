@@ -103,6 +103,7 @@ function debugResetProfile() {
     localStorage.removeItem(RUN_SAVE_KEY);
   } catch (_) {}
   profile = loadProfile();
+  migrateSpeciesSorties();   // 案帳 DT-835: 起動し直したときと同じ状態にする
   recomputePermaBuff();
   if (gameState === "playing") returnToTitle();
   else { refreshTitleBest(); refreshTitleMenu(); }

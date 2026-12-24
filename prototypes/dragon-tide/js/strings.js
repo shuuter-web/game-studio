@@ -361,6 +361,11 @@ const STRINGS = {
   randomDragon: "ランダム",                                   // v3.47.0（案帳 DT-471）
   randomDragonDesc: "解放済みの竜からランダムに選ぶ",
   randomDragonLocked: "解放済みの竜が2種類以上になると選べる",
+  // 案帳 DT-835
+  sortieUnplayed: "未出撃",
+  sortieUnknown: "記録なし",
+  sortieCount: (played, unlocked) => `出撃した竜種 <b>${played}</b>／${unlocked}（解放済み）`,
+  sortieUnknownNote: (n) => `「記録なし」${n}種は、前の版で出撃したかどうか分からない竜`,
   // v1.2.0: パネルの列（ステージの形）。順番は STAGE_SHAPES と同じ
   shapeNames: ["大陸", "大河の線状都市", "同心円の城塞都市", "長城の防衛線", "四方の祠の結界", "漂う岩塊の小惑星帯",
                "無人列車の走る軌道", "森に覆われた大樹海", "車列の流れる大都会", "光線の塔が立つ高原", "英雄が守る王国", "巨岩を拝む荒地",
@@ -866,6 +871,10 @@ const STRINGS_EN = {
   randomDragon: "Random",
   randomDragonDesc: "Pick at random from your unlocked dragons",
   randomDragonLocked: "Available once 2 or more dragons are unlocked",
+  sortieUnplayed: "Not played",
+  sortieUnknown: "No record",
+  sortieCount: (played, unlocked) => `Dragons played: <b>${played}</b> / ${unlocked} unlocked`,
+  sortieUnknownNote: (n) => `"No record" (${n}): may have been played in an earlier version`,
   backToTitle: "← Back",
   startRun: "Start",
   openTree: (crystals) => `Spend ${GEM_ICON}　${crystals}`,
