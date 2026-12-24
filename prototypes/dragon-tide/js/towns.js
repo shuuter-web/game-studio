@@ -298,8 +298,10 @@ function _queryBuildingsForAttack(bx, by) {
  * 余白（+4px）だけ足せば見た目上は十分（v0.11.6で焦土は廃止済み）。
  * ボスと要塞建物（軍旗の描画が radius+9 上方まで伸びる）だけは従来の余裕ある式を残す。
  */
+const WALL_LAYER_PADDING = 54;   // 壁1枚の絵の届く範囲（端の塔の先と影まで。render-walls.js）
 function settlementLayerPadding(settlement) {
   if (settlement.isBoss) return settlement.radius * 2.5;
+  if (settlement._isWall) return WALL_LAYER_PADDING;
   if (settlement._fortified) return Math.max(settlement.radius * 1.55, settlement.radius + 14);
   return settlement.radius * 1.3 + 4;
 }
@@ -534,11 +536,16 @@ function settlementFall(settlementIndex) {
       forEachLayerTileOverlapping(buildingTiledLayer, s.wx - pad, s.wy - pad, s.wx + pad, s.wy + pad,
         (tile) => clearSettlementLayerBox(tile.ctx, s));
     }
+    const wallsByTile = new Map();   // 城壁はタイルごとにまとめて、建物の後に描く（影 → 壁 → 塔の順をそろえるため）
     for (const s of affected) {
       const pad = settlementLayerPadding(s);
-      forEachLayerTileOverlapping(buildingTiledLayer, s.wx - pad, s.wy - pad, s.wx + pad, s.wy + pad,
-        (tile) => paintSettlementScorchAndSprite(tile.ctx, s));
+      forEachLayerTileOverlapping(buildingTiledLayer, s.wx - pad, s.wy - pad, s.wx + pad, s.wy + pad, (tile) => {
+        if (!s._isWall) { paintSettlementScorchAndSprite(tile.ctx, s); return; }
+        const list = wallsByTile.get(tile);
+        if (list) list.push(s); else wallsByTile.set(tile, [s]);
+      });
     }
+    for (const [tile, walls] of wallsByTile) WALL_ART.drawAll(tile.ctx, walls);
   }
   else if (stillListed) bakeBeachRuin(settlement);   // 案帳 DT-745: 宿借りの浜の倒れたヤドカリの廃墟はタイルに焼く（動く建物でもう描かない）
 

@@ -1363,6 +1363,7 @@ function generateBombFort(boss, stageIndex, result) {
       const x = side === 0 ? u : side === 1 ? H : side === 2 ? -u : -H;
       const y = side === 0 ? -H : side === 1 ? u : side === 2 ? H : -u;
       const w = makeBombWall(anchor.wx + x, anchor.wy + y, hp, side % 2 === 0 ? 0 : Math.PI / 2);
+      w._wallFaceAngle = side * Math.PI / 2;   // 見た目だけ：ひと回りの向き（外側をそろえて角をつなぐ。DT-776）
       if (k % BMORTAR_WALL_EVERY === Math.floor(BMORTAR_WALL_EVERY / 2)) w._bombMortarWall = true;
       k++;
       out.push(w);
@@ -1469,7 +1470,7 @@ function generateBombPinWalls(boss, stageIndex, result) {
       pts = [];
       for (const side of [-1, 1]) {
         const arm = a + side * open;
-        for (let j = 0; j < k; j++) { const d = (j + 0.5) * WALL_SEG_SPACING; pts.push({ x: cx + Math.cos(arm) * d, y: cy + Math.sin(arm) * d, a: arm }); }
+        for (let j = 0; j < k; j++) { const d = (j + 0.5) * WALL_SEG_SPACING; pts.push({ x: cx + Math.cos(arm) * d, y: cy + Math.sin(arm) * d, a: arm, face: side < 0 ? arm + Math.PI : arm }); }
       }
     } else {   // 通り道：平行な2本（玉をまっすぐ通す・群れも抜けられる幅）
       const gap = 85 + random() * 30, nx = -Math.sin(a), ny = Math.cos(a);
@@ -1480,7 +1481,11 @@ function generateBombPinWalls(boss, stageIndex, result) {
     if (ok) for (const q of pts) if (!freeAt(q.x, q.y)) { ok = false; break; }
     if (!ok) continue;
     centers.push({ x: cx, y: cy });
-    for (const q of pts) out.push(makeBombWall(q.x, q.y, hp, q.a));
+    for (const q of pts) {
+      const w = makeBombWall(q.x, q.y, hp, q.a);
+      if (q.face !== undefined) w._wallFaceAngle = q.face;   // 見た目だけ：くの字の2本の腕を角でつなぐ（DT-776）
+      out.push(w);
+    }
   }
   return out;
 }

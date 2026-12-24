@@ -1292,28 +1292,22 @@ function buildDragonCageTown(result, townIndex, meta, stageIndex, config, keepLo
     const a = Math.PI / 8 + k * Math.PI / 4;
     corners.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R });
   }
-  // 辺ごとの向き・長さ・枚数を先に出す（角の壁が1つ前の辺の向きと長さを使うため）
+  // 辺ごとの向きと枚数
   const edges = [];
   for (let k = 0; k < 8; k++) {
     const a = corners[k], b = corners[(k + 1) % 8];
     const len = Math.hypot(b.x - a.x, b.y - a.y);
-    edges.push({ a, b, len, angle: Math.atan2(b.y - a.y, b.x - a.x), n: Math.max(1, Math.round(len / WALL_SEG_SPACING)) });
+    edges.push({ a, b, angle: Math.atan2(b.y - a.y, b.x - a.x), n: Math.max(1, Math.round(len / WALL_SEG_SPACING)) });
   }
   const walls = [];
   for (let k = 0; k < 8; k++) {
-    const { a, b, len, angle, n } = edges[k];
-    const prev = edges[(k + 7) % 8];
+    const { a, b, angle, n } = edges[k];
     for (let j = 0; j < n; j++) {
       const f = j / n;
       const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
       if (!inWorld(x, y, 20)) continue;
       const w = makeWallSegment(x, y, wallHp, angle);
       w._cageWall = true;   // 警戒度が上がっても張り直さない（開けた穴が塞がらない）
-      // v3.308.0（DT-089 手直し・見た目だけ）: 1枚が受け持つ長さで描き、角の1枚は前の辺へ折れ曲がる壁＋角の塔で描く。
-      // なぜ：同じ長さの四角を辺の向きに回して置くだけだと、八角形の斜めのつなぎ目に三角のすき間と段差が出て、つながって見えなかったため
-      // （当たりの位置・大きさは変えない）
-      w._wallHalfLen = len / (2 * n);
-      if (j === 0) w._wallCorner = { backAngle: prev.angle, backLen: prev.len / (2 * prev.n) };
       walls.push(w);
     }
   }
