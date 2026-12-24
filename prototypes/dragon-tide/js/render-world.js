@@ -64,6 +64,7 @@ function render(now) {
   drawBossCitadel();   // v0.7: ボス城塞スプライト（静的レイヤーのボス円の上に重ねる）
   drawRampartFansAndGuns();   // 案帳 DT-499: 台座の上で回る前哨堡の砲（地面の射界の扇は DT-499 手直しで撤去）
   drawPostFxTiltShift();      // v3.284.0（案帳 DT-674 案C）: ジオラマのぼかし（上下の帯）。地面と建物をぼかす。動く敵は下の敵の層で同じ帯をぼかす（v3.286.0）。HPバー・竜・弾はぼかさない
+  if (!forestActive) drawFlockCrisisGround();   // 案帳 DT-781: 壊滅寸前は背景の彩度を落とす・再集結の光の輪（敵・弾・卵・竜はこの上にいつもの色で描く）
 
   // v0.14: 建物の攻撃射程リング（薄い円の大量表示）は視覚ノイズだったため廃止
 
@@ -111,6 +112,7 @@ function render(now) {
   }
   endPostFxTiltEnemies();    // v3.286.0（DT-674 手直し）: 動く敵の層の帯をぼかして画面へ重ねる
   drawCanopy();              // v3.17.0: 大樹海の樹冠（敵と街の上・竜とブレスの下）
+  if (forestActive) drawFlockCrisisGround();    // 案帳 DT-781: 大樹海は樹冠が画面のほとんどを覆うので、樹冠の上で落とす
   drawBeachOverheadDecor();  // v3.212.0（DT-293 手直し）: 宿借りの浜の椰子（家・地上の敵の上、竜の下）
   drawSkylandCloudShadows(); // v3.78.0: 浮き城の空の雲の影（町・地面・地上の敵の上、竜の下）
   drawBeams(now);            // v3.34.0: 光線の高原の光線・塔のレンズ・プリズム（竜の下）
@@ -167,6 +169,7 @@ function render(now) {
   drawChainBalls();   // v3.31.0: 鉄鎖の鎖と鉄球
   drawMagnetShards(); // v3.31.0: 念竜の破片
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
+  drawFlockCrisisSurvivors();   // 案帳 DT-781: 壊滅寸前の生き残りの光（竜の下）
   drawFlockWithEvoShow();   // 案帳 DT-723: ふだんは drawBoids。進化の見せ場で輪の外に前の姿の竜が残っている間は2回に分けて描く
   drawHatchTrails();         // 案帳 DT-725: 孵りたての竜の光の尾（竜の上に重ねる）
   drawSmokeHaze();           // 案帳 DT-740 手直し: 竜の上には薄いもやだけ（煙の中にいると分かる程度。竜の形と爪牙・衝撃の印は見える）

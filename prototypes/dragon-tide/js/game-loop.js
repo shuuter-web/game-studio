@@ -113,6 +113,7 @@ function tick() {
     updateHarpoonKnights(wdt);    // v3.51.0: 竜狩りの騎士の銛
     updateDeathTimers(wdt);
     checkFlockWipe(wdt);          // v3.0.0: 全員ダウンでスタート地点へ戻す（残機制）
+    updateFlockCrisis(dt, wdt);   // 案帳 DT-781: 壊滅寸前と再集結の見せ方（見た目だけ。全滅の判定の後に見る）
     updateParticles(wdt);
     updateAppearEffects(wdt);     // 変更2: 竜出現エフェクト更新
     updateDownEffects(wdt);       // 変更2(追加): 竜やられエフェクト更新
@@ -186,6 +187,7 @@ function tick() {
   updateBossHud(dt);        // 案帳 DT-722: 首都の名前の見出し・下の体力バー（見た目だけ・実時間）
   updateNotices(dt);        // 案帳 DT-788: 知らせの順番（見た目だけ・実時間）
   updateFlockMilestone(dt); // 案帳 DT-780: 群れの数の節目の見出しとカメラの寄り（見た目だけ・実時間）
+  if (gameState !== "playing") endFlockCrisisQuietly(dt);   // 案帳 DT-781: 首都陥落・クリアの画面へ移ったら静かに色を戻す
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   const evoView = applyEvoShowView();         // 案帳 DT-723: 描く間だけ群れへ少し寄せる（進化の見せ場）

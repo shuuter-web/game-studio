@@ -248,6 +248,7 @@ function resetBoidsForStageStart(initialCount = BOIDS_INITIAL) {
   N = Math.max(1, 1 + runSpecials.length, Math.min(MAX_BOIDS, initialCount | 0));
   N = Math.min(MAX_BOIDS, N);
   flockOverflow = 0;   // v3.67.0: 上限超えの竜も持ち越さない（続きから再開は呼び出し側で戻す）
+  clearFlockCrisis();  // 案帳 DT-781: 直前の規模も持ち越さない（小さい群れに戻ったのを壊滅寸前と取り違えない）
 
   // v0.7: 強化カードが持ち越されるため、HPは実効最大値（硬鱗・種族補正込み）で初期化する
   const maxHpNow = effBoidMaxHp();
