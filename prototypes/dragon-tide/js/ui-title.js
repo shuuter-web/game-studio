@@ -79,12 +79,16 @@ function refreshTitleMenu() {
   if (save) {
     const cont = document.createElement("button");
     cont.className = "title-btn title-btn-primary";
-    cont.textContent = STRINGS.continueRun((save.runStageIndex | 0) + 1);
+    // 案帳 DT-803: runStageIndex は時代なので、併合があると戦った数とずれる。ゲーム中の見出し（STAGE n）と同じ runStageNumber を出す。
+    // ステージクリアの後に保存したもの（worldMapPending）は番号がもう次のステージに進んでいるので、戦闘の途中と言い分ける
+    const stageNumber = Math.max(0, save.runStageNumber | 0);
+    const atWorldMap = !!save.worldMapPending;
+    cont.textContent = atWorldMap ? STRINGS.continueRunWorldMap : STRINGS.continueRun(stageNumber);
     uiTap(cont, (e) => { resumeRun(); });
     titleMenuEl.appendChild(cont);
     const note = document.createElement("div");
     note.className = "title-note";
-    note.textContent = STRINGS.continueNote;
+    note.textContent = atWorldMap ? STRINGS.continueNoteWorldMap(stageNumber) : STRINGS.continueNote;
     titleMenuEl.appendChild(note);
   }
   // 案帳 DT-631（11/29 Shooter「最初に出ているメニューを絞ります。はじめる、竜昌強化、チャレンジ、図鑑、オプション のみ」

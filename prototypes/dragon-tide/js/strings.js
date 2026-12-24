@@ -591,7 +591,9 @@ const STRINGS = {
   gfxModeName: { auto: "自動", high: "高", low: "低" },
   gfxOptionDesc: "たたくたびに替わる。自動＝重い状態が続くと火の粉・煙・光の粒を減らし、続けば光のにじみを切り、さらに続いたときだけ小さいダメージ数字を間引く（軽くなれば戻す）。画面の上下のぼかしは重い状態がしばらく続いたときだけ切り、そのステージの終わりまで切ったまま（次のステージ・再開のときに付け直す）／高＝いつも全部描く／低＝火の粉・煙・光の粒をいつも減らし、上下のぼかし・光のにじみを切る（数字は減らさない）。見た目だけが変わり、ゲームの進み方は変わらない。",
   challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}${GEM_ICON}`,
-  continueRun: (stageNum) => `つづきから　STAGE ${stageNum}/8`,
+  // 案帳 DT-803: 全部で何戦になるかは世界図の併合で変わるので、分母は出さない。番号が読めないときは番号も出さない
+  continueRun: (stageNum) => stageNum ? `つづきから　STAGE ${stageNum}` : "つづきから",
+  continueRunWorldMap: "つづきから　世界図",
   heroRepelled: "英雄 撃退",   // v3.35.0
   // v3.41.0（案帳 DT-107・Shooter指示「英雄が吹き出しでセリフを喋るように」）: 場面ごとのセリフ。どれか1つを出す（見た目だけ）
   heroLines: {
@@ -629,6 +631,7 @@ const STRINGS = {
   // v3.33.0（案帳 DT-076）: 再開ボタンの下に一言。v3.39.0: 「戻らないもの」の説明はやめ、何が起きるかだけを短く書く（Shooter判定）。
   // v3.39.3: 「そのまま残ります」はセーブするときの言い方だった（Shooter判定）。v3.39.4: 建物の一文も外して一言だけに（Shooter指示）
   continueNote: "中断したステージから再開します",
+  continueNoteWorldMap: (stageNum) => stageNum ? `STAGE ${stageNum} で攻める国を選ぶところから再開します` : "次に攻める国を選ぶところから再開します",
   // v3.43.0: 強化カードの三択（案帳 DT-128。もとは町の陥落で選んだので、DT-400 で名前を fallCard → perkCard に直した）
   // v3.44.0: カードは「竜の宝」を取り戻した町でだけ出る（案帳 DT-128）
   // v3.44.2: 宝の設定は「竜玉」（大人の竜から取れる、莫大な力を秘めた玉。取り戻すと竜の魂が解き放たれ、
@@ -881,8 +884,10 @@ const STRINGS_EN = {
   speciesUnlockedNow: (name) => `🔓 Unlocked ${name}`,
   openCodex: "Codex",
   openOptions: "Options",
-  continueRun: (stageNum) => `Continue　STAGE ${stageNum}/8`,
+  continueRun: (stageNum) => stageNum ? `Continue　STAGE ${stageNum}` : "Continue",
+  continueRunWorldMap: "Continue　World map",
   continueNote: "Resume from the stage you left",
+  continueNoteWorldMap: (stageNum) => stageNum ? `Resume by choosing the nation for STAGE ${stageNum}` : "Resume by choosing the next nation to attack",
   crashNoticeKilled: (clock) => `⚠ Last time the game stopped suddenly during play${clock ? ` (stage ${clock})` : ""} (the browser may have closed the tab, e.g. low memory). 📝 reports include the details`,
   crashNoticeError: (clock) => `⚠ Last time an error occurred${clock ? ` during play (stage ${clock})` : ""}. 📝 reports include the error log`,
   langOptionDesc: "Tap to switch 日本語 ⇄ English. Text not yet translated stays in Japanese.",
