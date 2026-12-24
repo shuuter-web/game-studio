@@ -17,6 +17,38 @@ const SERPENT_KNOCK_BODY    = 10;     // 頭からこの数の胴の点まで、
 const SERPENT_WARN_COLOR  = "rgba(255,214,90,0.85)";   // 輪が閉じる前の予告（黄の点線）
 const SERPENT_SQUEEZE_FILL = "rgba(255,60,40,0.16)";
 
+// DT-777 手直し（12/24 Shooter「大きな蛇も小さな蛇も、首と胴のつなぎ目がやや目立つ」）:
+// 頭の絵は首の切り口まで輪郭線で囲まれていて、太さの違う胴の上に切り口がそのまま見えていた。
+// 頭の絵の首の所をだんだん透かして胴の鱗に溶かし、胴は頭の下まで続けて、首の所だけ少し細くする
+const SERPENT_NECK = {
+  fadeFrom: 0.68, fadeTo: 0.87,   // 透かし始め・消えきる所（頭の絵の高さに対する割合。顎の後ろ〜首の切り口の手前）
+  width: 0.82, points: 5,         // 首の太さ（胴に対する割合）と、元の太さに戻るまでの胴の点の数
+};
+const serpentHeadCache = new WeakMap();
+
+/** 首の所を透かした頭の絵（1回だけ作る） */
+function serpentHeadArt(headImg) {
+  let art = serpentHeadCache.get(headImg);
+  if (art) return art;
+  art = document.createElement("canvas");
+  art.width = headImg.naturalWidth; art.height = headImg.naturalHeight;
+  const g = art.getContext("2d");
+  g.drawImage(headImg, 0, 0);
+  const fade = g.createLinearGradient(0, art.height * SERPENT_NECK.fadeFrom, 0, art.height * SERPENT_NECK.fadeTo);
+  fade.addColorStop(0, "rgba(0,0,0,1)");
+  fade.addColorStop(1, "rgba(0,0,0,0)");
+  g.globalCompositeOperation = "destination-in";
+  g.fillStyle = fade;
+  g.fillRect(0, 0, art.width, art.height);
+  serpentHeadCache.set(headImg, art);
+  return art;
+}
+
+/** 頭から k 番目の胴の点の太さの割合（首で細く、胴へ向かって戻る） */
+function serpentNeckScale(k) {
+  return k >= SERPENT_NECK.points ? 1 : SERPENT_NECK.width + (1 - SERPENT_NECK.width) * k / SERPENT_NECK.points;
+}
+
 /** 胴と頭を描く（尾から頭へ。頭が一番上） */
 function drawSerpents() {
   if (serpents.length === 0) return;
@@ -49,7 +81,7 @@ function drawSerpentOne(S, vb, bodyImg, headImg) {
     const fp = bent ? bend(k) : 0, fq = bent && k > 0 ? bend(k - 1) : 0;   // k=0 の先は頭（q にたわみ込み済み）
     const ang = Math.atan2(q.y + ky * fq - (p.y + ky * fp), q.x + kx * fq - (p.x + kx * fp));
     const fromTail = n - 1 - k;
-    const w = S.w * (fromTail < SERPENT_TAPER_PTS ? SERPENT_TAPER_MIN + (1 - SERPENT_TAPER_MIN) * fromTail / SERPENT_TAPER_PTS : 1);
+    const w = S.w * (fromTail < SERPENT_TAPER_PTS ? SERPENT_TAPER_MIN + (1 - SERPENT_TAPER_MIN) * fromTail / SERPENT_TAPER_PTS : 1) * serpentNeckScale(k);
     ctx.save();
     ctx.translate(p.x + kx * fp, p.y + ky * fp); ctx.rotate(ang + Math.PI / 2);
     if (bodyImg) ctx.drawImage(bodyImg, -w / 2, -S.gap * SERPENT_SEG_ART / 2, w, S.gap * SERPENT_SEG_ART);
@@ -72,7 +104,10 @@ function drawSerpentOne(S, vb, bodyImg, headImg) {
     ctx.translate(S.hx + kx, S.hy + ky); ctx.rotate(S.ang + Math.PI / 2);
     if (headImg) {
       const hh = hw * headImg.naturalHeight / headImg.naturalWidth;
-      ctx.drawImage(headImg, -hw / 2, -hh * 0.62, hw, hh);   // 首の付け根が胴の先に重なるよう、少し前へずらす
+      // 透かした首の下に胴を1枚続ける（蛇神が首を伸ばしている間は、伸ばした首の太さに合わせる）
+      const nw = S.w * (S.neck && S.neck.length > 0 ? 0.8 : SERPENT_NECK.width);
+      if (bodyImg) ctx.drawImage(bodyImg, -nw / 2, -S.gap * SERPENT_SEG_ART / 2, nw, S.gap * SERPENT_SEG_ART);
+      ctx.drawImage(serpentHeadArt(headImg), -hw / 2, -hh * 0.62, hw, hh);   // 首の付け根が胴の先に重なるよう、少し前へずらす
     } else {
       ctx.fillStyle = MOVER_DEFS.serpent_crawl.color; ctx.beginPath(); ctx.ellipse(0, 0, hw * 0.45, hw * 0.6, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = MOVER_DEFS.serpent_crawl.glowColor;
@@ -125,10 +160,10 @@ function drawPoison() {
 // DT-777（12/24 Shooter「尻尾がなくいきなり途切れているのが変」）: 前は胴の絵3枚で切れていた。
 // 首から後ろへくねりながら細くなり、とがった尾の先で終わる胴にする
 const SPITTER_BODY = {
-  segs: 15,            // 胴の絵を重ねる枚数
+  segs: 17,            // 胴の絵を重ねる枚数
   step: 3.2,           // 絵と絵の間（px。首をもたげた姿のとき）
   segLen: 6,           // 絵1枚の長さ（間より長くして継ぎ目を隠す）
-  start: 3,            // 首の付け根の位置（草むらの真ん中から後ろへ px）
+  start: -4,            // 首の付け根の位置（草むらの真ん中から後ろへ px。頭の下まで入れる）
   width: 0.62,         // 胴の太さ（頭の絵の幅に対する割合）
   thickUntil: 0.35,    // ここまでは太いまま（首から尾の先までを1として）
   tipWidth: 0.16,      // 尾の先の太さ（胴の太さに対する割合）
@@ -174,7 +209,7 @@ function drawSpitter(m) {
   const w = SPITTER_ART_W * (0.55 + 0.45 * lift);
   ctx.globalAlpha = 0.45 + 0.55 * lift;
   drawSpitterBody(bodyImg, w, lift, m.def.color);
-  if (headImg) { const hh = w * headImg.naturalHeight / headImg.naturalWidth; ctx.drawImage(headImg, -w / 2, -hh * 0.7 - lift * 8, w, hh); }
+  if (headImg) { const hh = w * headImg.naturalHeight / headImg.naturalWidth; ctx.drawImage(serpentHeadArt(headImg), -w / 2, -hh * 0.7 - lift * 8, w, hh); }
   else { ctx.fillStyle = m.def.color; ctx.beginPath(); ctx.arc(0, -lift * 8, w * 0.4, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
   if (m.hp < m.maxHp) {
