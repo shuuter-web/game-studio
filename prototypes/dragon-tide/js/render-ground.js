@@ -403,6 +403,8 @@ function paintGroundTile(bctx, bounds) {
   drawRoadsOnLayer(bctx, bounds);
   drawMetroRoadsOnLayer(bctx, bounds);   // v3.22.0: 大都会の碁盤の目の道路
 
+  drawStreamCavesOnLayer(bctx, bounds);   // DT-775: 小川の両端の洞窟（町の外の畑が岩の上に掛からないよう、町の下地より後）
+
   // v2.0.0: 鉄路は町の下地・道路の上（線路は街を貫いて敷かれている）
   drawRailsOnLayer(bctx, bounds);
   drawTurntablesOnLayer(bctx, bounds);   // v2.2.0: 終端の転車台
@@ -1078,9 +1080,9 @@ function drawRiverOnLayer(bctx, bounds) {
 function drawStreamMouthsOnLayer(bctx, bounds) {
   if (riverPolyline.length < 2) return;
   const bank = riverWaterBank();
-  for (const line of startStreams) {
-    const end = line[line.length - 1];
-    if (distPointToPolylineSq(end.x, end.y, riverPolyline) > (riverWidth * 0.6) ** 2) continue;   // 川まで届いていない小川
+  for (const { x, y } of startStreams.flatMap(streamEnds)) {
+    const end = { x, y };
+    if (!streamEndInRiver(end)) continue;   // 川まで届いていない端
     const clearR = riverWidth * STREAM_MOUTH_CLEAR + START_STREAM_W;
     if (!layerBoundsHitCircle(bounds, end.x, end.y, clearR)) continue;
     const runs = waterBankRunsInBounds(bank.pts, { x0: end.x - clearR, y0: end.y - clearR, x1: end.x + clearR, y1: end.y + clearR }, riverWidth);
@@ -1089,6 +1091,101 @@ function drawStreamMouthsOnLayer(bctx, bounds) {
     bctx.arc(end.x, end.y, clearR, 0, Math.PI * 2);
     bctx.clip();
     fillWaterBody(bctx, bank, runs, riverWidth * 0.5, 1);
+    bctx.restore();
+  }
+}
+
+// ---- DT-775: 小川の端を洞窟で終わらせる ----
+// 12/24 Shooter「小川の終端が何もなく終わっているのは変なので、洞窟に入って終わるような感じに」「木々や岩をかぶせて処理するのも良い」。
+// 川・湖につながっていない端（湧き出す側も流れ着く側も）に、水が吸い込まれる暗い口と、それを囲む岩・木を焼く。見た目だけ（当たりは無い）。
+// 部品の位置は端から見た [外への向き along, 横 side]（px）、r＝部品の半径。口の手前は開けて、水が入っていくのを見せる
+const STREAM_CAVE = {
+  reach: 90,                  // 端からこれだけ離れたタイルまで描く（木と影のはみ出しを含む）
+  jitter: 3,                  // 部品の位置のずれの最大（端ごとに少し違う形に見せる）
+  shade: { from: -26, to: 2, width: 15, color: "8, 10, 14" },   // 口へ近づくほど水が暗くなる範囲（岸の縁まで覆う幅）
+  mouth: { along: 4, length: 15, halfWidth: 12, color: "#07090d" },
+  rocks: [
+    { along: 29, side: 0, r: 25 }, { along: 20, side: -21, r: 16 }, { along: 20, side: 21, r: 16 },
+    { along: 3, side: -21, r: 11 }, { along: 3, side: 21, r: 11 }, { along: -9, side: -18, r: 6 }, { along: -11, side: 17, r: 5 },
+  ],
+  trees: [
+    { along: 54, side: -14, r: 19 }, { along: 50, side: 18, r: 17 }, { along: 34, side: -38, r: 18 },
+    { along: 28, side: 38, r: 16 }, { along: 10, side: -39, r: 13 },
+  ],
+};
+// 岩は、下の水と穴が透けないよう暗い下地を敷いてから、岩山（rockAlpha）と近い濃さで重ねる（そのまま濃く描くと岩だけ明るく浮く）
+const STREAM_CAVE_ROCK = { under: "#14191c", underScale: 0.68, alpha: 0.76 };
+const streamCavePartsCache = new WeakMap();
+
+/** 小川の両端 [{x, y, angle}]（angle＝流れの線から外へ抜ける向き） */
+function streamEnds(line) {
+  const n = line.length;
+  return [[line[0], line[1]], [line[n - 1], line[n - 2]]].map(([end, prev]) => (
+    { x: end.x, y: end.y, angle: Math.atan2(end.y - prev.y, end.x - prev.x) }));
+}
+
+function streamEndInRiver(end) {
+  return riverPolyline.length > 1 && distPointToPolylineSq(end.x, end.y, riverPolyline) <= (riverWidth * 0.6) ** 2;
+}
+
+/** 湖の水面の中で終わる端には洞窟を置かない（湖に注いで見える） */
+function streamEndInLake(end) {
+  return terrainObstacles.some((ob) => ob.type === "lake" && dist2(end.x, end.y, ob.wx, ob.wy) < (ob.radius * LAKE_WATER_SHAPE.waterRadius) ** 2);
+}
+
+/** 小川1本の洞窟（端ごとの岩と木）。並べ方は端の位置から決まる見た目専用の乱数（ゲームの乱数を引かない） */
+function streamCaves(line) {
+  let caves = streamCavePartsCache.get(line);
+  if (caves) return caves;
+  caves = streamEnds(line).filter((end) => !streamEndInRiver(end) && !streamEndInLake(end)).map((end) => {
+    const rng = makeVisualRng(terrainPartsSeed(end.x, end.y, 0x775C));
+    const cos = Math.cos(end.angle), sin = Math.sin(end.angle);
+    const mirror = rng() < 0.5 ? -1 : 1;
+    const place = (spec) => {
+      const along = spec.along + (rng() * 2 - 1) * STREAM_CAVE.jitter, side = spec.side * mirror + (rng() * 2 - 1) * STREAM_CAVE.jitter;
+      return { x: end.x + cos * along - sin * side, y: end.y + sin * along + cos * side, r: spec.r, rot: rng() * Math.PI * 2, flip: rng() < 0.5 ? 1 : -1 };
+    };
+    const byDepth = (p, q) => p.y - q.y;
+    return { ...end, rocks: STREAM_CAVE.rocks.map(place).sort(byDepth), trees: STREAM_CAVE.trees.map(place).sort(byDepth) };
+  });
+  streamCavePartsCache.set(line, caves);
+  return caves;
+}
+
+function drawStreamCavesOnLayer(bctx, bounds) {
+  const C = STREAM_CAVE;
+  for (const cave of startStreams.flatMap(streamCaves)) {
+    if (!layerBoundsHitCircle(bounds, cave.x, cave.y, C.reach)) continue;
+    bctx.save();
+    // 部品の影を先に敷く（岩・木・口の上に影が乗らないように）
+    bctx.globalAlpha = TERRAIN_PARTS_DRAW.shadowAlpha;
+    bctx.fillStyle = "#000000";
+    bctx.beginPath();
+    addTerrainPartShadows(bctx, cave.rocks);
+    if (terrainImages.forest) addTerrainPartShadows(bctx, cave.trees);
+    bctx.fill();
+    // 口：手前の水をだんだん暗くして、黒い穴へつなぐ
+    bctx.save();
+    bctx.globalAlpha = 1;
+    bctx.translate(cave.x, cave.y);
+    bctx.rotate(cave.angle);
+    const shade = bctx.createLinearGradient(C.shade.from, 0, C.shade.to, 0);
+    shade.addColorStop(0, `rgba(${C.shade.color}, 0)`);
+    shade.addColorStop(1, `rgba(${C.shade.color}, 0.85)`);
+    bctx.fillStyle = shade;
+    bctx.fillRect(C.shade.from, -C.shade.width / 2, C.shade.to - C.shade.from, C.shade.width);
+    bctx.fillStyle = C.mouth.color;
+    bctx.beginPath();
+    bctx.ellipse(C.mouth.along, 0, C.mouth.length, C.mouth.halfWidth, 0, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.restore();
+    if (terrainImages.forest) drawTerrainPartSprites(bctx, terrainImages.forest, cave.trees, TERRAIN_SPRITE_ALPHA.forest + TERRAIN_PARTS_DRAW.forestAlphaAdd);
+    bctx.globalAlpha = 1;
+    bctx.fillStyle = terrainImages.rock ? STREAM_CAVE_ROCK.under : "#4a4e52";   // 絵が無いときは灰色の丸だけ
+    bctx.beginPath();
+    for (const p of cave.rocks) { const r = p.r * STREAM_CAVE_ROCK.underScale; bctx.moveTo(p.x + r, p.y); bctx.arc(p.x, p.y, r, 0, Math.PI * 2); }
+    bctx.fill();
+    if (terrainImages.rock) drawTerrainPartSprites(bctx, terrainImages.rock, cave.rocks, STREAM_CAVE_ROCK.alpha);
     bctx.restore();
   }
 }

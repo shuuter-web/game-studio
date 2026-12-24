@@ -87,6 +87,8 @@ const START_STREAM_STEP      = 40;
 const START_STREAM_STEPS     = 45;           // 最長 1800px
 const START_STREAM_W         = 9;            // 小川の幅（川は100前後）
 const START_STREAM_TOWN_GAP  = 80;
+const START_STREAM_CAVE_R     = 42;          // 端の洞窟の岩の広がり（STREAM_CAVE.rocks が入る円）
+const START_STREAM_CAVE_AHEAD = 16;          // その円の中心を端から外へずらす量
 const HAMLET_RAMPART_CHANCE  = 0.12;   // 小集落に前哨堡（小）が立つ確率
 const HAMLET_RAMPART_FROM    = 1100;   // 開始地点からこれより遠い小集落だけ（v3.177.0: 決まりは「走り出しても最初の3秒は撃たれない」。quietStartArea も参照）
 const HAMLET_RAMPART_SHOTS   = 3;      // 1射の弾数（町の前哨堡は RAMPART_COUNT=7）
@@ -94,7 +96,12 @@ const HAMLET_RAMPART_RADIUS  = 10;
 
 function onStartStream(x, y, extra) {
   for (const st of startStreams) if (distPointToPolylineSq(x, y, st) < (START_STREAM_W * 0.5 + extra) ** 2) return true;
-  return false;
+  return startStreamCaveSpots().some((c) => dist2(x, y, c.x, c.y) < (START_STREAM_CAVE_R + extra) ** 2);
+}
+/** DT-775: 小川の端の洞窟（岩の集まり）の真ん中。家・畑を重ねないために使う。川に注ぐ端には洞窟が無い */
+function startStreamCaveSpots() {
+  return startStreams.flatMap(streamEnds).filter((e) => !streamEndInRiver(e)).map((e) => (
+    { x: e.x + Math.cos(e.angle) * START_STREAM_CAVE_AHEAD, y: e.y + Math.sin(e.angle) * START_STREAM_CAVE_AHEAD }));
 }
 /** 町の外形（中心と半径）。道・小川が町の中を抜けないための判定に使う */
 function countryTownDiscs(buildings) {
@@ -515,6 +522,7 @@ function generateStartCountryside(tinyBuildings, buildings, config, keepLoose) {
     if (dist2(x, y, START_X, START_Y) < near2) block.add(x, y, riverWidth * 0.5 + 10);
   });
   for (const st of startStreams) sampleCountryPolyline(st, 6, (x, y) => block.add(x, y, START_STREAM_W * 0.5 + 5));
+  for (const c of startStreamCaveSpots()) block.add(c.x, c.y, START_STREAM_CAVE_R);
   // 町の畑は町の外縁の外に並ぶので、町の円（discs）だけでは避けられず田園の畑と重なっていた。畑の面を点で埋めて障害物にする
   {
     const seenMeta = new Set();
