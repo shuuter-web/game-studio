@@ -163,30 +163,65 @@ const SPITTER_BODY = {
   segs: 17,            // 胴の絵を重ねる枚数
   step: 3.2,           // 絵と絵の間（px。首をもたげた姿のとき）
   segLen: 6,           // 絵1枚の長さ（間より長くして継ぎ目を隠す）
-  start: -4,            // 首の付け根の位置（草むらの真ん中から後ろへ px。頭の下まで入れる）
+  start: -4,           // 首の付け根の位置（草むらの真ん中から後ろへ px。頭の下まで入れる）
   width: 0.62,         // 胴の太さ（頭の絵の幅に対する割合）
   thickUntil: 0.35,    // ここまでは太いまま（首から尾の先までを1として）
   tipWidth: 0.16,      // 尾の先の太さ（胴の太さに対する割合）
-  sway: 7.5, waves: 1.15,   // くねりの大きさ（px）と、首から尾までの波の数
+  sway: 0.95, waves: 1.15, swayFrom: 0.4,   // くねり：向きの振れ（ラジアン）・首から尾までの波の数・振れが出きる所（首から尾の先までを1として）
   tipLen: 6, tipColor: "#3d5560",
   hiddenLen: 0.7,      // 潜っている間は縮こまる（長さの割合）
 };
 
-/** 毒吐き蛇の胴と尾。原点＝草むらの真ん中、-y が頭の向き。w＝頭の絵の幅 */
-function drawSpitterBody(bodyImg, w, lift, color) {
-  const B = SPITTER_BODY, scale = B.hiddenLen + (1 - B.hiddenLen) * lift;
-  const at = (t) => ({   // くねりは首の所で 0、後ろほど大きい
-    x: Math.sin(t * B.waves * Math.PI * 2) * B.sway * Math.min(1, t * 2.5) * scale,
-    y: B.start - lift * 6 + t * (B.segs - 1) * B.step * scale,
-  });
+// DT-777 手直し2（12/24 Shooter「全身固まったまま方向転換するのは変なので自然に動けませんか」）:
+// 前は全身を1枚の絵のように回していた。頭だけが獲物を追い、首が曲がり、曲がりきった分だけ胴が後から引かれるようにする
+const SPITTER_MOTION = {
+  headTurn: 7,         // 頭の向きが変わる速さの上限（ラジアン/秒）
+  bendMax: 0.24,       // 隣り合う胴の絵の間で曲がれる角度（ラジアン）。これを超えた分だけ、後ろの胴が引かれて動く
+  settle: 1.1,         // 曲がった胴がゆっくり伸びていく速さ（1秒あたりの割合）
+  idleWave: 0.9,       // じっとしている間も、くねりがゆっくり流れる速さ（ラジアン/秒）
+  turnWave: 1.6,       // 向きを変えている間に、くねりが流れる速さ（曲がった角度に対する倍率）
+};
+// 見た目だけの姿勢（敵の物には書き込まない＝ヘッドレスの指紋に混ぜない）。head＝頭の向き、back[k]＝胴の k 枚目が後ろへ延びる向き
+const spitterPoses = new WeakMap();
+function spitterPose(m, look) {
+  let pose = spitterPoses.get(m);
+  if (!pose) { pose = { head: look, back: new Array(SPITTER_BODY.segs).fill(look + Math.PI), wave: 0 }; spitterPoses.set(m, pose); }
+  return pose;
+}
+
+/** 姿勢を dt 秒進める（updateSpitter から。止めている間は進まない） */
+function updateSpitterPose(m, look, dt) {
+  const M = SPITTER_MOTION, pose = spitterPose(m, look);
+  const turn = Math.max(-M.headTurn * dt, Math.min(M.headTurn * dt, wrapAngle(look - pose.head)));
+  pose.head += turn;
+  pose.wave += (M.idleWave * dt) + Math.abs(turn) * M.turnWave;
+  pose.back[0] = pose.head + Math.PI;
+  for (let k = 1; k < pose.back.length; k++) {   // 向きは足し続ける（-π〜π に戻さない）ので、差をそのまま比べられる
+    const bend = (pose.back[k] - pose.back[k - 1]) * Math.max(0, 1 - M.settle * dt);
+    pose.back[k] = pose.back[k - 1] + Math.max(-M.bendMax, Math.min(M.bendMax, bend));
+  }
+}
+
+/** 毒吐き蛇の胴と尾。原点＝草むらの真ん中（回していない向き）。w＝頭の絵の幅 */
+function drawSpitterBody(bodyImg, w, lift, color, pose) {
+  const B = SPITTER_BODY, scale = B.hiddenLen + (1 - B.hiddenLen) * lift, last = B.segs - 1;
   const widthAt = (t) => w * B.width * (t < B.thickUntil ? 1 : 1 - (1 - B.tipWidth) * (t - B.thickUntil) / (1 - B.thickUntil));
-  const slope = 0.5 / B.segs;
-  for (let k = B.segs - 1; k >= 0; k--) {   // 尾から首へ重ねる
-    const t = k / (B.segs - 1), p = at(t), a = at(t - slope), b = at(t + slope), sw = widthAt(t), len = B.segLen * scale;
+  // 首の付け根から、向きをたどって点を並べる。くねりは首の所で 0、後ろほど大きく、波は尾へ流れる
+  const start = B.start - lift * 6;
+  let x = -Math.cos(pose.head) * start, y = -Math.sin(pose.head) * start;
+  const joints = [];
+  for (let k = 0; k <= last; k++) {
+    const t = k / last;
+    const ang = pose.back[k] + Math.cos(t * B.waves * Math.PI * 2 - pose.wave) * B.sway * Math.min(1, t / B.swayFrom);
+    joints.push({ x, y, ang });
+    x += Math.cos(ang) * B.step * scale; y += Math.sin(ang) * B.step * scale;
+  }
+  for (let k = last; k >= 0; k--) {   // 尾から首へ重ねる
+    const j = joints[k], sw = widthAt(k / last), len = B.segLen * scale;
     ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2);
-    if (k === B.segs - 1) {   // とがった尾の先
+    ctx.translate(j.x, j.y);
+    ctx.rotate(j.ang - Math.PI / 2);
+    if (k === last) {   // とがった尾の先
       ctx.fillStyle = bodyImg ? B.tipColor : color;
       ctx.beginPath(); ctx.moveTo(-sw / 2, 0); ctx.lineTo(0, B.tipLen * scale); ctx.lineTo(sw / 2, 0); ctx.closePath(); ctx.fill();
     }
@@ -205,10 +240,11 @@ function drawSpitter(m) {
   ctx.fillStyle = "rgba(40,80,30,0.85)";   // 草むら
   ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
   const lift = s.rise;
-  ctx.rotate(s.look + Math.PI / 2);
+  const pose = spitterPose(m, s.look);
   const w = SPITTER_ART_W * (0.55 + 0.45 * lift);
   ctx.globalAlpha = 0.45 + 0.55 * lift;
-  drawSpitterBody(bodyImg, w, lift, m.def.color);
+  drawSpitterBody(bodyImg, w, lift, m.def.color, pose);
+  ctx.rotate(pose.head + Math.PI / 2);
   if (headImg) { const hh = w * headImg.naturalHeight / headImg.naturalWidth; ctx.drawImage(serpentHeadArt(headImg), -w / 2, -hh * 0.7 - lift * 8, w, hh); }
   else { ctx.fillStyle = m.def.color; ctx.beginPath(); ctx.arc(0, -lift * 8, w * 0.4, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();

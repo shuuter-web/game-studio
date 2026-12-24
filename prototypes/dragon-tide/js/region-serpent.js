@@ -394,8 +394,9 @@ function updateSpitter(m, dt) {
   const d = i >= 0 ? Math.sqrt(dist2(px[i], py[i], m.wx, m.wy)) : Infinity;
   const awake = d < SPITTER_WAKE_R;
   s.rise = Math.max(0, Math.min(1, s.rise + (awake ? dt : -dt) / SPITTER_RISE_TIME));
+  if (awake) s.look = Math.atan2(py[i] - m.wy, px[i] - m.wx);
+  updateSpitterPose(m, s.look, dt);   // 見た目だけ（render-region-serpent.js）
   if (!awake) return;
-  s.look = Math.atan2(py[i] - m.wy, px[i] - m.wx);
   m.headingX = Math.cos(s.look); m.headingY = Math.sin(s.look);
   s.cd -= dt;
   if (s.cd > 0 || s.rise < 1 || d > SPITTER_RANGE) return;
