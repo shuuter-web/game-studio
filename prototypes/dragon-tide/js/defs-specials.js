@@ -120,4 +120,4 @@ let boidGiant;
 let boidGiantTimer;
 // v0.99.2: 突進の個体状態。入口は群れで決まるが、持続は個体ごと。
 let boidChargeOn;     // 1 = この竜は今まさに突進している
-let boidChargeHold;   // 溜まっている秒数（0 .. effChargeRampSeconds()）
+let boidChargeHold;   // 溜まっている秒数（0 .. CHARGE_RAMP_SECONDS）

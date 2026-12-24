@@ -49,7 +49,7 @@ const TOWN_KIND_DEFS = {
   cannon: {
     label: "砲台の街", grades: { advanced: 0.0625, fortress: 0.125 },
     skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
-    apply: (ctx, town) => applyTownWeapons(ctx, town, "burstCannon"),
+    apply: (ctx, town) => !cannonTownTooNearCapital(ctx, town) && applyTownWeapons(ctx, town, "burstCannon"),
   },
   // 案帳 DT-741（12/20 Shooter「Aで」）: 風の街（まれ）。町の端の風車塔1基が、羽根の向きの扇の中の竜を押し流すだけ。
   // 1つの大陸に1町まで・出ない大陸もある（rare：ほかの種類を配り終えてから、残った格上の街・要塞都市から選ぶ。
@@ -89,6 +89,11 @@ const TOWN_WEAPON_COUNT   = { smokeTower: { advanced: 2, fortress: 3 }, burstCan
 const TOWN_WEAPON_SPACING = { smokeTower: 130, burstCannon: 75 };   // 同じ町の兵器どうしを離す距離（煙が重ならない・砲が1か所に固まらない）
 // 首都区画（DT-740「城壁＋大盾隊＋煙幕櫓＋破裂砲を少しずつ」）。城壁は今のまま
 const CAPITAL_TOWN_WEAPONS = { smokeTower: 1, burstCannon: 4 };
+// 案帳 DT-740 手直し2（12/24 Shooter「1ステージめからボス周囲全面を破裂砲台で守られると、流石にきついのでそれは避けて下さい」）:
+// 首都区画は小さい（半径 約180）ので、4基でも首都をぐるりと囲み、射程 520 で全方向を覆っていた。
+// ランの1ステージ目は、首都区画に破裂砲を置かず、首都のすぐ近くの町も砲台の街にしない（ほかの種類に替わる）
+const FIRST_STAGE_CANNON_TOWN_BOSS_GAP = 1500;   // 1ステージ目に砲台の街を建てない、首都から町の真ん中までの距離
+function isFirstRunStage() { return runStageNumber <= 1; }
 const CAPITAL_SHIELD_SQUAD = 5;
 const CAPITAL_SHIELD_GAP   = 70;    // 首都の城壁の輪から外へ、大盾隊の持ち場までの距離
 // 首都区画に足さない地域（町の種類を置かない地域に加え、首都が動く軌道・花びらが守る花園）
@@ -274,6 +279,12 @@ function applyTownWeapons(ctx, town, key) {
   return true;
 }
 
+/** 案帳 DT-740 手直し2: 1ステージ目で、首都に近すぎて砲台の街にしない町か */
+function cannonTownTooNearCapital(ctx, town) {
+  return isFirstRunStage() &&
+    dist2(town.meta.cx, town.meta.cy, ctx.boss.wx, ctx.boss.wy) < FIRST_STAGE_CANNON_TOWN_BOSS_GAP * FIRST_STAGE_CANNON_TOWN_BOSS_GAP;
+}
+
 /** 町の兵器にできる建物（大・中の、兵器・役割・名所・堰でない、撃てる棟） */
 function townWeaponPool(ctx, town) {
   return ctx.result.filter(b => b._townIndex === town.index && !b._isWall && !b.isBoss && !b._isCapital && !b.fallen &&
@@ -318,7 +329,7 @@ function placeCapitalTownWeapons(result, boss, stageIndex) {
     for (const b of pickSpacedBuildings(free, CAPITAL_TOWN_WEAPONS[key], TOWN_WEAPON_SPACING[key])) makeTownWeapon(b, key, boss.wx, boss.wy);
   };
   placeNear("smokeTower", 0.5);
-  placeNear("burstCannon", 0.9);
+  if (!isFirstRunStage()) placeNear("burstCannon", 0.9);
   const wcfg = WALL_STAGE_CONFIG[stageIndex];   // generateWallRing と同じ段（無ければ城壁の輪は無い）
   const ringR = Math.max(reach, wcfg ? (wcfg.doubleRing ? WALL_OUTER_RING_RADIUS : WALL_RING_RADIUS) : 0) + CAPITAL_SHIELD_GAP;
   const margin = 60;

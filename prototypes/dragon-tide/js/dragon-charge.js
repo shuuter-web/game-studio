@@ -19,9 +19,6 @@ function effChargeExitFrac() {
   const gap = Math.max(0.002, chg().enterSpeedFrac - chg().exitSpeedFrac);
   return Math.max(0, effChargeEnterFrac() - gap);
 }
-function effChargeRampSeconds() {
-  return Math.max(0.1, chg().rampSeconds * Math.pow(0.80, upCount("charge_ramp")) * permaBuff.chargeRamp);
-}
 function effChargeDamageMult() {
   // 「最大時に何倍か」を強化で伸ばす。1 を基準に超過分だけを増やす（1倍が上がらないの意味を保つ）
   const over = (chg().damageMult - 1) * (1 + 0.35 * upCount("charge_dmg")) * permaBuff.chargeDmg;
@@ -82,8 +79,7 @@ function resetCharge() {
 
 /** 個体 i の溜め 0..1。 */
 function boidChargeLevelOf(i) {
-  const ramp = effChargeRampSeconds();
-  return ramp > 0 ? Math.min(1, boidChargeHold[i] / ramp) : (boidChargeOn[i] ? 1 : 0);
+  return Math.min(1, boidChargeHold[i] / CHARGE_RAMP_SECONDS);
 }
 
 /**
@@ -91,7 +87,7 @@ function boidChargeLevelOf(i) {
  * flockMetrics.speed が確定していることが前提。
  */
 function updateCharge(dt) {
-  const ramp = effChargeRampSeconds();
+  const ramp = CHARGE_RAMP_SECONDS;
 
   // 実効最高速度は **速度強化込み**（_simSpeedMult = effSpeedMult()）で見る。
   // ここを素の maxSpeed にすると「疾風の翼」を取っただけで常時突進になってしまう。
@@ -133,7 +129,7 @@ function updateCharge(dt) {
     if (on) {
       boidChargeHold[i] = Math.min(ramp, boidChargeHold[i] + dt);
       chargeCount++;
-      sum += ramp > 0 ? boidChargeHold[i] / ramp : 1;
+      sum += boidChargeHold[i] / ramp;
     } else if (boidChargeHold[i] > 0) {
       // 溜めは「切れた瞬間に消える」のではなく decaySeconds で戻す。
       // 一瞬の乱れで積み上げが全部飛ぶと操作感が理不尽になる（余韻のFXもここで出る）。

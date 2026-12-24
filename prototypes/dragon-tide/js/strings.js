@@ -766,7 +766,6 @@ const STRINGS = {
     charge_unlock: { name: "一斉突撃", desc: "群れが揃って最高速で飛ぶと突進状態に入る" },
     charge_dmg:   { name: "突進の牙", desc: "突進の威力の伸び +35%（弾き飛ばしも強く）" },
     charge_reach: { name: "突進の角", desc: "突進中の体当たりの届く範囲 +30%" },
-    charge_ramp:  { name: "風に乗る", desc: "突進が溜まるのが 20% 速くなる" },
     charge_ease:  { name: "群れの息", desc: "突進に入る速度が -1%" },
     charge_guard: { name: "衝角の壁", desc: "突進中の被ダメージ -15%（衝角波が盾の形になる）" },
     breath_arc:   { name: "見渡す顎", desc: "ブレスを撃てる角度 +40°" },

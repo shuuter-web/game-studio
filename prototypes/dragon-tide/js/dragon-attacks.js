@@ -734,7 +734,7 @@ function wyvernRamForm() {
   return WYVERN_RAM_FORMS[br.t20] || WYVERN_RAM_FORMS[br.t10] || WYVERN_RAM_FORMS.base;
 }
 // 案帳 DT-746: 黒毛和牛の角撃。突進していなくても、角で当てた相手を押し退ける（衝撃）。
-// 分岐 A（角を太く）に進むと押す力と威力が伸びる。分岐 B（速さ）は角は変えず、最高速と突進の溜まりで伸びる（SPECIES_EVO_SPEC.wagyu）
+// 分岐 A（角を太く）に進むと押す力と威力が伸びる。分岐 B（速さ）は角は変えず、最高速と突進の入りやすさで伸びる（SPECIES_EVO_SPEC.wagyu）
 const WAGYU_RAM_IMPACT = 150;
 const WAGYU_RAM_FORMS  = { base: { dmg: 1, impact: 1 }, A: { dmg: 1.25, impact: 1.6 }, A1: { dmg: 1.5, impact: 1.9 }, A2: { dmg: 1.3, impact: 2.4 } };
 function wagyuRamForm() {

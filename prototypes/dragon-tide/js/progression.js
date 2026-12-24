@@ -47,8 +47,8 @@ function defaultPermaBuff() {
     // v0.85: 特殊個体ライン。specialSlots は加算（同時に連れ歩ける数）、specialDmg は乗算。
     specialSlots: 0, specialDmg: 1,
     // v0.87: 突進ライン。chargeEase はしきい値からの**減算**（下げるほど入りやすい）、
-    // chargeDmg は伸び幅の乗算、chargeRamp は溜まるまでの秒数の乗算（<1で速い）。
-    chargeEase: 0, chargeDmg: 1, chargeRamp: 1,
+    // chargeDmg は伸び幅の乗算。
+    chargeEase: 0, chargeDmg: 1,
     // v0.92: >0 で「ラン開始時に突進が解禁済み」。加算で扱う（乗算だと1が真になってしまう）。
     chargeStart: 0,
     // v0.89: 突進中の被ダメージ軽減（加算。0.15 で 15%カット）。

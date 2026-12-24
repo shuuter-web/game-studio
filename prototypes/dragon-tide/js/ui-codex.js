@@ -676,7 +676,7 @@ const CODEX_EMPLACEMENT_DESC = {
   spinTurret: "4本の砲身が回りながら弾を撒き続ける渦巻きの弾幕。狙ってこないので隙間に入れば当たらない",
   heavyCannon: "遠くの竜を狙って大きくて遅い鉄の弾を1発。当たれば重いが、見てからずらせば避けられる",
   smokeTower: `群れが近づくと灰色の大きな煙を櫓の上と群れの側の町の外に吐く（半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発は煙の中でもそのまま効く`,
-  burstCannon: "予告なしで群れへまっすぐ飛ぶ破裂弾を3発続けて撃つ。竜に当たるとその場で破裂し、周りの竜をまとめて町の外へ押し返す。外れた弾は破裂しない",
+  burstCannon: `予告なしで群れへまっすぐ飛ぶ破裂弾を${BURST_CANNON_VOLLEY}発続けて撃つ。竜に当たるとその場で破裂し、周りの竜をまとめて町の外へ押し返す。外れた弾は破裂しない`,
   get windmill() {
     return `羽根の向きの扇に風を吹き続け、扇の中の竜を塔から遠ざかる向きへ押し流す（傷は無い）。羽根は群れの方へゆっくり向き直る（1周 約${Math.round(Math.PI * 2 / WINDMILL_TURN_RATE)}秒）。` +
            `<b>突進の間と地中の土竜は押されない</b>。扇の外（横・後ろ）は無風`;
@@ -697,7 +697,7 @@ function codexEmplacementEras(key) {
   if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.smokeTower.advanced}〜${TOWN_WEAPON_COUNT.smokeTower.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基`;
   if (key === "windmill")    return "全文明 — 風の街（まれ）の町の表の端に1基";
   if (key === "netTower")    return `全文明 — 格上の街・要塞都市にときどき1基（1大陸に${NET_TOWER_MAX}まで）`;
-  if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.burstCannon.advanced}〜${TOWN_WEAPON_COUNT.burstCannon.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基`;
+  if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.burstCannon.advanced}〜${TOWN_WEAPON_COUNT.burstCannon.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基（ランの1ステージ目は首都区画と首都の近くの町には置かない）`;
   const parts = [];
   for (let era = 0; era < STAGE_FEATURES.length; era++) {
     const hit = (STAGE_FEATURES[era].emplacements ?? []).find(e => e[0] === key);

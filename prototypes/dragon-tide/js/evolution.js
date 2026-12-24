@@ -34,8 +34,8 @@ function takenCount(id) { return upgradeCounts[id] || 0; }
 // 1枚あたりの効果（線形）。値は「+何割」で書き、枚数＝値÷これ
 const EVO_LINEAR = { dmg: 0.15, range: 0.15, hp: 0.20, speed: 0.08, turn: 0.08, arc: 40, aoe: 0.30,
                      chgDmg: 0.35, chgReach: 0.30, chgGuard: 0.15 };
-// 掛け算で効く短縮（発射間隔 ×0.82/枚、溜め ×0.80/枚）。値は「何割短く」
-const EVO_GEOMETRIC = { rate: 0.82, chgRamp: 0.80 };
+// 掛け算で効く短縮（発射間隔 ×0.82/枚）。値は「何割短く」
+const EVO_GEOMETRIC = { rate: 0.82 };
 
 function evoCardId(key, kind) {
   switch (key) {
@@ -53,7 +53,6 @@ function evoCardId(key, kind) {
     case "charge":   return "charge_unlock";
     case "chgDmg":   return "charge_dmg";
     case "chgReach": return "charge_reach";
-    case "chgRamp":  return "charge_ramp";
     case "chgEase":  return "charge_ease";
     case "chgGuard": return "charge_guard";
   }
@@ -138,8 +137,7 @@ function evoEffectText(effects, sid) {
       case "charge":   parts.push("最高速で飛ぶと突進できるようになる"); break;
       case "chgDmg":   parts.push("突進の体当たりの威力 +" + pct(v)); break;
       case "chgReach": parts.push("突進の体当たりが届く距離 +" + pct(v)); break;
-      case "chgRamp":  parts.push("突進が最大まで溜まる時間 -" + pct(v)); break;
-      case "chgEase":  parts.push(`突進に入るのに要る速さ -${Math.round(v * CHARGE_EASE_PER_UP * 1000) / 10}%`); break;
+      case "chgEase":  parts.push(`突進に入りやすくなる（要る速さ -${Math.round(v * CHARGE_EASE_PER_UP * 1000) / 10}%）`); break;
       case "chgGuard": parts.push("突進中に受けるダメージ -" + pct(v * EVO_LINEAR.chgGuard)); break;
       default: {
         const t = EVO_SPECIAL_EFFECT_TEXT[k];
@@ -235,7 +233,8 @@ const SPECIES_EVO_SPEC = {
          next: [["衝角の壁", { chgGuard: 1 }], ["斬り裂く群れ", { dmg: 0.25 }]] },
     // 案帳 DT-778（Shooter「突進開始までの時間が減るはずが発動しにくくなってない？」）: 速さだけ上げると曲がりが大回りになって群れの向きが揃うのが遅れ、
     // 突進（群れが揃って最高速のとき）に入りにくくなっていた。曲がる速さ（turn）も速さと同じだけ上げ、入口の条件も少しゆるめる
-    B: { name: "血潮竜", tint: "#ff8040", scale: 0.95, eff: { speed: 0.10, turn: 0.10, chgRamp: 0.20, chgEase: 0.5 },
+    // 手直し（12/24）: 溜めは全竜種1秒固定（CHARGE_RAMP_SECONDS）になったので、溜めの短縮をやめたぶん入口を -0.5% → -1%
+    B: { name: "血潮竜", tint: "#ff8040", scale: 0.95, eff: { speed: 0.10, turn: 0.10, chgEase: 1 },
          next: [["群れの息", { chgEase: 1 }], ["赤い奔流", { chgDmg: 0.35 }]] },
   },
   falcon: {
@@ -297,11 +296,11 @@ const SPECIES_EVO_SPEC = {
 };
 // v3.8.0: 鮫竜・亀竜・雷雲竜
 SPECIES_EVO_SPEC.shark = {
-  L: [["鋭い歯", { dmg: 0.15 }], ["突進の牙", { chgDmg: 0.35 }], ["鋭い歯・二", { dmg: 0.15 }], ["速い溜め", { chgRamp: 0.20 }]],
+  L: [["鋭い歯", { dmg: 0.15 }], ["突進の牙", { chgDmg: 0.35 }], ["鋭い歯・二", { dmg: 0.15 }], ["速い突進", { chgEase: 1 }]],
   A: { name: "大白鮫", tint: "#e8f0f8", scale: 1.25, eff: { hp: 0.30, chgDmg: 0.35 },
        next: [["顎の圧", { dmg: 0.25 }], ["血の匂い", { chgDmg: 0.35 }]] },
   B: { name: "撞木鮫", tint: "#305070", scale: 1.0, eff: { chgReach: 0.30, speed: 0.10 },
-       next: [["広い頭", { chgReach: 0.30 }], ["群れ狩り", { dmg: 0.20, chgRamp: 0.20 }]] },
+       next: [["広い頭", { chgReach: 0.30 }], ["群れ狩り", { dmg: 0.20, chgEase: 1 }]] },
 };
 SPECIES_EVO_SPEC.tortoise = {
   L: [["重い甲羅", { hp: 0.20 }], ["遠投", { range: 0.15 }], ["硬い弾", { dmg: 0.15 }], ["早い装填", { rate: 0.18 }]],
@@ -440,16 +439,16 @@ SPECIES_EVO_SPEC.wayward = {
   B: { name: "気まぐれな雲", tint: "#f0c8ff", scale: 1.0, eff: { rate: 0.25 },
        next: [["遠回りの光", { range: 0.20 }], ["絶え間ない光", { rate: 0.18, dmg: 0.15 }]] },
 };
-// 案帳 DT-746: 黒毛和牛。分岐 A＝角を太く（角撃の押す力と威力。WAGYU_RAM_FORMS）、B＝速さ（最高速と突進の溜まり）。
+// 案帳 DT-746: 黒毛和牛。分岐 A＝角を太く（角撃の押す力と威力。WAGYU_RAM_FORMS）、B＝速さ（最高速と突進の入りやすさ）。
 // 12/16 の thread のおすすめどおり（Shooter から別の指定は無かった）
 SPECIES_EVO_SPEC.wagyu = {
   L: [["硬い角", { dmg: 0.15 }], ["突進の角", { chgDmg: 0.35 }], ["硬い角・二", { dmg: 0.15 }], ["厚い肉", { hp: 0.20 }]],
   A: { name: "剛角牛", tint: "#e8d0a0", scale: 1.2, eff: { chgDmg: 0.35, dmg: 0.15 },
        next: [["鋼の角", { chgDmg: 0.35 }],
               ["大角", { hp: 0.30, chgReach: 0.30 }]] },
-  B: { name: "疾風牛", tint: "#c04030", scale: 1.0, eff: { speed: 0.10, chgRamp: 0.25 },
+  B: { name: "疾風牛", tint: "#c04030", scale: 1.0, eff: { speed: 0.10, chgEase: 1 },
        next: [["韋駄天", { speed: 0.10 }],
-              ["猛進", { chgRamp: 0.20, chgDmg: 0.35 }]] },
+              ["猛進", { chgEase: 1, chgDmg: 0.35 }]] },
 };
 
 // 案帳 DT-773 手直し2（12/22 Shooter「分岐の方針の説明が混ざっている。シンプルに強化内容を数値込みで」）:

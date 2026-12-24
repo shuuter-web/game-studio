@@ -390,9 +390,9 @@ const SPECIES_DEFS = {
     attack: "divebomb",
     desc: "真下を石の衝撃で叩く。加速は鋭いが旋回は重い",
     move: { maxSpeed: 150, minSpeed: 50, accel: 480, turnRate: 1.4, leaderSpeed: 190, pathEndMode: "wander" },
-    // v0.87: 重い種なので、乗れば強いが溜まるのは遅い。弾き飛ばしは最大級
+    // v0.87: 重い種なので、乗れば強い。弾き飛ばしは最大級
     // 石の竜なので素で軽減を持つ＝**この種だけは最初から衝角波が盾の形**になる
-    charge: { rampSeconds: 2.8, damageMult: 3.4, knockback: 320, fxScale: 1.15, damageReduction: 0.15 },
+    charge: { damageMult: 3.4, knockback: 320, fxScale: 1.15, damageReduction: 0.15 },
   },
 
   // ---- v0.37: Ⅲ群（極端枠）----
@@ -414,8 +414,8 @@ const SPECIES_DEFS = {
     // v0.46: 円盤なので**尻尾を描かず、進行方向も向かない**（代わりにゆっくり自転する）。
     // 「尻尾のある同じ動きの竜が見たい」という要望は彗星竜が担う。
     // v0.87: minSpeed === maxSpeed なので**常に全速**。あとは向きが揃うかだけなので
-    // 突進に入りやすすぎる。しきい値を上げ、溜まりを遅くして釣り合いを取る
-    charge: { enterSpeedFrac: 0.998, exitSpeedFrac: 0.992, rampSeconds: 3.0, damageMult: 2.2 },
+    // 突進に入りやすすぎる。しきい値を上げ、威力を低めにして釣り合いを取る
+    charge: { enterSpeedFrac: 0.998, exitSpeedFrac: 0.992, damageMult: 2.2 },
     noTail: true,
     spin: 0.9,        // 自転の角速度 rad/s
   },
@@ -488,10 +488,10 @@ const SPECIES_DEFS = {
   shark: {    // 旋回半径 100。止まれない・最速の突進
     ja: "鮫竜", en: "Shark Dragon", icon: "\u{1F988}", color: "#6aa8e0", element: "shark",
     attack: "sharkbite",
-    desc: "止まれず泳ぎ続ける。全竜種で一番速く溜まる突進で噛み裂く",
+    desc: "止まれず泳ぎ続ける。入りやすい突進で噛み裂く",
     // minSpeed 170 ＝ 指を離しても止まれない。揃いやすいので突進のしきい値も低めにする
     move: { maxSpeed: 240, minSpeed: 170, accel: 420, turnRate: 2.4, leaderSpeed: 270, pathEndMode: "straight" },
-    charge: { enterSpeedFrac: 0.97, exitSpeedFrac: 0.955, rampSeconds: 1.0, damageMult: 4.0,
+    charge: { enterSpeedFrac: 0.97, exitSpeedFrac: 0.955, damageMult: 4.0,
               reachBonus: 26, knockback: 260, fxScale: 1.25 },
   },
   tortoise: { // 旋回半径 68。超鈍重
@@ -649,8 +649,8 @@ const SPECIES_DEFS = {
     // accel: DT-746 手直し（12/16 Shooter「加速力はもう3割少なくていいです」）で 150 → 105、
     // 2回目の手直し（12/16 Shooter「加速度はもっと落としても大丈夫そう。さらに半分に」）で 105 → 52.5
     move: { maxSpeed: 250, accel: 52.5, turnRate: 7.0, leaderSpeed: 280, pathEndMode: "straight", driftGrip: 2.4 },
-    // 加速が遅いぶん最高速に揃うまでが長いので、入りのしきい値は鮫竜と同じく低め。溜まりは鮫竜より遅い（分岐 B で速くなる）
-    charge: { enterSpeedFrac: 0.97, exitSpeedFrac: 0.955, rampSeconds: 1.6, damageMult: 3.6,
+    // 加速が遅いぶん最高速に揃うまでが長いので、入りのしきい値は鮫竜と同じく低め（分岐 B でさらに入りやすくなる）
+    charge: { enterSpeedFrac: 0.97, exitSpeedFrac: 0.955, damageMult: 3.6,
               reachBonus: 26, knockback: 300, fxScale: 1.3 },
   },
 };
@@ -737,20 +737,21 @@ function isInBreathArc(i, tx, ty, halfArc) {
 // 小さくなる。つまりこの条件は「速さ」ではなく **速さ×揃い方** を同時に要求する。
 // （flockMetrics の整列度が1に近くないと物理的に到達できない。§v0.86）
 //
-// 状態を維持すると chargeRamp 秒かけて溜まり、威力・当たり範囲・エフェクトが大きくなる。
+// 状態を維持すると CHARGE_RAMP_SECONDS 秒かけて溜まり、威力・当たり範囲・エフェクトが大きくなる。
 // 抜けても溜めは chargeDecay 秒かけて戻るだけなので、一瞬の乱れで積み上げが消えない。
 //
-// しきい値・溜め時間・伸び幅はすべて **竜種ごとに上書きでき、強化でも動く**:
+// しきい値・伸び幅はすべて **竜種ごとに上書きでき、強化でも動く**:
 //   竜種 … SPECIES_DEFS[x].charge（CHARGE_PROFILE_DEFAULT への部分上書き）
 //   強化 … eff* 関数（ラン中カード upgradeCounts ＋ 恒常ツリー permaBuff）
 // =================================================================
+// 溜めが最大に達するまでの秒数。案帳 DT-778 手直し（12/24 Shooter「突進への入りやすさも突進開始後のウェイトの長さも、ユーザーにとっては同じものに見える。
+// 分けると混乱しそう。突進開始後のウェイトは1秒固定に」）: 前は竜種ごと（1.0〜3.0秒）・覚醒で変わっていた。突進の早さの強化は「入りやすさ」だけにする
+const CHARGE_RAMP_SECONDS = 1.0;
 const CHARGE_PROFILE_DEFAULT = {
   // 突進に入る重心速度。実効最高速度（竜種の maxSpeed × 速度強化）に対する割合。
   enterSpeedFrac: 0.995,
   // 突進が切れる割合。**入りと同値にすると境界で毎フレーム点滅する**ので必ず少し下に取る。
   exitSpeedFrac:  0.985,
-  // 溜めが最大に達するまでの秒数。
-  rampSeconds:    2.0,
   // 突進が切れた後、溜めが0へ戻るまでの秒数。0 にすると即リセット。
   decaySeconds:   0.5,
   // 最大溜めのときの直接攻撃（体当たり）の威力倍率。1 で「上がらない」。
