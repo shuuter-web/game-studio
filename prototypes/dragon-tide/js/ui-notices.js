@@ -87,10 +87,25 @@ function noticeOutranks(a, b) {
   return a.rank >= NOTICE_RANK.reward ? a.seq < b.seq : a.seq > b.seq;
 }
 
+/**
+ * 案帳 DT-809: 完走の締め（エンディング）の間は、どの知らせも出さずに待たせる（最後の結果の画面になってから出す）。
+ * 首都を落としてすぐ締めに入ると出ている途中の達成の札があるので、いったん下ろし、まだ読めていなければ締めの後に始めから出し直す
+ */
+function holdNoticesForEnding() {
+  for (let i = notices.length - 1; i >= 0; i--) {
+    const n = notices[i];
+    if (n.mode !== "full" && n.mode !== "small") continue;
+    if (n.shownFull >= NOTICE_READ_S) { endNoticeAt(i); continue; }
+    setNoticeMode(n, "off");
+    n.mode = "new"; n.t = 0; n.smallT = 0; n.shownFull = 0;
+  }
+}
+
 /** 順番を決めて時間を進める（見た目だけ・実時間。毎フレーム、場面によらず呼ぶ） */
 function updateNotices(dt) {
   if (notices.length === 0) return;
   if (gameState !== "playing" || wipeShowTimer > 0) clearRunNotices();
+  if (endingShowing) { holdNoticesForEnding(); return; }
   const frozen = gameState === "playing" && noticeWorldFrozen();
   noticeWasFrozen = frozen;
   for (let i = notices.length - 1; i >= 0; i--) {

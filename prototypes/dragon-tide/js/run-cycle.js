@@ -902,7 +902,11 @@ titleOverlayEl.addEventListener("pointerdown", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key === "r" || e.key === "R") {
-    if (gameState === "all-clear") returnToTitle();
+    // 案帳 DT-809: 完走の締めの間は「スキップ」と同じ。前は裏でタイトルへ戻り、締めの画面だけが残っていた。
+    // 押しっぱなしの繰り返しは数えない（締めを飛ばした直後に、結果の画面まで通り過ぎてしまうため）
+    if (e.repeat) return;
+    if (endingShowing) finishRunEnding();
+    else if (gameState === "all-clear") returnToTitle();
   } else if (e.key === " " || e.key === "Enter") {
     if (gameState === "title" && !speciesSelecting && !regionPicking) onTitleStart();
   }
