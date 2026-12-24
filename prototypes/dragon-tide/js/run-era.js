@@ -260,6 +260,25 @@ const TIER_SLOWMO_DURATION = 1.2;
 const TIER_BANNER_DURATION_S = 2.2;
 let tierSlowmoTimer = 0;
 
+const TIER_BANNER_HUD_GAP_PX = 6;       // 案帳 DT-810: 上の表示の下の端から帯までのすき間（縦画面）
+const TIER_BANNER_SCREEN_MARGIN_PX = 12; // 案帳 DT-810: 帯の下の端を画面の下からこれだけ内側に留める
+const TIER_BANNER_AVOID_IDS = ["hud-left", "tr-bar", "boss-bar", "minimap-container"];
+
+/**
+ * 案帳 DT-810: 縦画面では、警戒度アップの帯を上の表示（群れ・ラッシュの残り・首都の体力・ミニマップ）の下から出す。
+ * 左上の表示はカードや竜種のゲージで行が増えるので、決め打ちにせず出す瞬間に測る。横画面は CSS の位置のまま。
+ * 中身（文）を入れて表示した後に呼ぶ（帯の高さも測るため）
+ */
+function placeTierUpBanner() {
+  let top = 0;
+  if (viewH > viewW) {
+    for (const id of TIER_BANNER_AVOID_IDS) top = Math.max(top, document.getElementById(id).getBoundingClientRect().bottom);   // 隠れている部品は 0
+    const lowest = viewH - TIER_BANNER_SCREEN_MARGIN_PX - stageOverlayEl.firstElementChild.offsetHeight;
+    top = Math.min(top + TIER_BANNER_HUD_GAP_PX, lowest);
+  }
+  stageOverlayEl.style.setProperty("--tier-up-top", `${Math.max(0, Math.round(top))}px`);
+}
+
 /** 警戒度アップの帯。案帳 DT-788: 危険予告・首都の知らせが出ている間は、その下の小さい1行にする */
 function submitTierUpNotice(tier, detail) {
   submitNotice({ key: "tier-up", rank: NOTICE_RANK.growth, life: TIER_BANNER_DURATION_S, color: "#ffe0a0", el: stageOverlayEl.firstElementChild,
@@ -273,6 +292,7 @@ function submitTierUpNotice(tier, detail) {
       stageOverlayEl.dataset.tier = String(tier);
       stageOverlayEl.classList.remove("stage-start");   // v3.303.0（DT-692 手直し2）
       stageOverlayEl.classList.add("visible", "tier-up");
+      placeTierUpBanner();
     } });
 }
 
