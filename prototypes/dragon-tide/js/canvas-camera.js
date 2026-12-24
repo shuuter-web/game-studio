@@ -254,7 +254,7 @@ function layerTilesNeededAt(layer, res) {
 
 /** 画面の細かさ（端末の画素比×カメラの倍率）に合う焼く細かさを選ぶ（DT-699。上げるのはすぐ・下げるのは遅らせる・メモリの上限を超えない） */
 function wantedLayerRes(layer) {
-  const need = dpr * cam.scale;
+  const need = dpr * camScaleBeforeScatter();
   const fit = need <= 1 ? 1 : Math.min(LAYER_RES_MAX, Math.ceil(need / LAYER_RES_STEP) * LAYER_RES_STEP);
   let res = layer.wantRes;
   if (fit > res || need <= res - LAYER_RES_STEP - LAYER_RES_DOWN_MARGIN) res = fit;
@@ -448,11 +448,17 @@ function worldToScreen(wx, wy) {
   };
 }
 
+/** 画面に映っているカメラ。描いている最中は cam がもう映っているカメラ。案帳 DT-826: 群れが散って引いている間も、映っている方で読む */
+function shownView() {
+  if (runIntroView || flockScatterSavedView) return cam;
+  return runIntroShownView || flockScatterShownView || cam;
+}
+
 function screenToWorld(sx, sy) {
   // v3.316.0（DT-692 手直し3）: ランの始めの寄りから引いている間は、画面に映っているカメラで読む（触った場所に線が引けるように）。
   // 描いている最中（runIntroView がある間）は cam がもう映っているカメラなので、そのまま。
   // オートプレイの線（ロジックのカメラの worldToScreen で画面の点にしてから入れる）はロジックのカメラで読み戻す（決定性・狙いをずらさない）
-  const v = (!runIntroView && runIntroShownView && !autoInputDrawing) ? runIntroShownView : cam;
+  const v = autoInputDrawing ? cam : shownView();
   return {
     x: (sx - viewW * 0.5) / v.scale + v.x,
     y: (sy - viewH * 0.5) / v.scale + v.y,
@@ -462,6 +468,13 @@ function screenToWorld(sx, sy) {
 // v3.178.0（案帳 DT-074）: カメラが群れの真ん中へ寄る割合は「1歩（fixedStepMs）あたり8%」を基準に、経過時間から決める。
 // それまでは1回の呼び出しごとに8%だったので、ループの回る回数が少ない（fps の低い）端末ほど追従が遅れていた
 const CAMERA_FOLLOW_PER_STEP = 0.08;
+/** 画面に世界の外が入らないように、カメラの中心を寄せる */
+function clampCameraToWorld() {
+  const halfW = viewW * 0.5 / cam.scale;
+  const halfH = viewH * 0.5 / cam.scale;
+  cam.x = Math.max(halfW, Math.min(WORLD_W - halfW, cam.x));
+  cam.y = Math.max(halfH, Math.min(WORLD_H - halfH, cam.y));
+}
 function updateCamera(dt, followDt = dt) {
   const centroid = wispActive() && wisp ? wispCameraTarget() : calcFriendlyCentroid();   // v3.36.0: 鬼火は列の前のほうを追う
   // 追従は実時間で決める（スローモー・ヒットストップ中も今までどおり寄る）。基準の1歩ちょうどなら今までと同じ8%
@@ -472,10 +485,7 @@ function updateCamera(dt, followDt = dt) {
 
   // ズームスケール: 有効ワールド表示範囲をスケールで除した値でクランプする
   // scale が小さいほど広い範囲が見えるため、境界余白はスケールを考慮する
-  const halfW = viewW * 0.5 / cam.scale;
-  const halfH = viewH * 0.5 / cam.scale;
-  cam.x = Math.max(halfW, Math.min(WORLD_W - halfW, cam.x));
-  cam.y = Math.max(halfH, Math.min(WORLD_H - halfH, cam.y));
+  clampCameraToWorld();
 
   // 群れ生存数に応じてスケールをなめらかに変化させる（lerpで追従）
   const aliveCount = countAliveBoids();

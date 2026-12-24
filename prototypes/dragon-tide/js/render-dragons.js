@@ -544,7 +544,7 @@ function drawBoids() {
   // v3.195.0（DT-620）: 鯨竜のように大きく描く竜種は細かく焼いた絵を使う
   // v3.309.0（DT-694）: ふつうの竜もいまのカメラの倍率に合わせて細かく焼く（寄っているときに引き伸ばさない）。
   // ランの始めの寄りの間はロジックのカメラ（runIntroView）の倍率で決める（寄りの分は下の introRes が受け持つ）
-  const viewCamScale  = runIntroView ? runIntroView.scale : cam.scale;
+  const viewCamScale  = runIntroView ? runIntroView.scale : camScaleBeforeScatter();
   const flockScale    = (sp().bodyScale || 1) * evoScale;
   const normalRes     = spriteResForView("flock", flockScale, viewCamScale);
   // v3.300.0（案帳 DT-692）: ランの始めの寄りの間だけ、寄った大きさに合わせて細かく焼いた絵で描く（引き伸ばしてぼかさない）

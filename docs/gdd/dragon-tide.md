@@ -85,6 +85,7 @@
 - ★ 竜スプライトは羽ばたき16フレームをプリレンダ、尻尾のみ動的（緩和チェーン）
 - ★ `setInterval(16ms)` ループ（`document.hidden` でも止まらない）。canvasは `{ alpha:false }`（`desynchronized` は点滅の原因のため不使用）
 - ★ カメラ：群れ重心追従＋ズーム。`worldToScreen`/`screenToWorld` で座標往復整合
+  - 群れが広く散ったら、描く間だけ最大15%引く（案帳 DT-826）。ふだんの画面に入る竜が7割未満で引き、8割5分以上が5秒続いたらゆっくり戻す。ロジックのカメラは変えない。値と実測は `js/fx-flock-scatter.js`
 - ★ 振動: `navigator.vibrate` ベストエフォート
 
 > **Tetrad 整合チェック（v0.3）**: 4要素が**「規模のエスカレーション」**で結ばれる。

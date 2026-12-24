@@ -496,7 +496,8 @@ function swipeVelocity() {
   }
   const dtS = (last.t - first.t) / 1000;
   if (dtS <= 0.01) return { x: 0, y: 0 };
-  return { x: (last.x - first.x) / dtS / cam.scale, y: (last.y - first.y) / dtS / cam.scale };
+  const scale = autoInputDrawing ? cam.scale : shownView().scale;   // 案帳 DT-826: 指の動きは映っている倍率で測る
+  return { x: (last.x - first.x) / dtS / scale, y: (last.y - first.y) / dtS / scale };
 }
 // 案帳 DT-516（Shooter「かけらの初期位置を元の建物の各部位の位置に。本当に建物が割れているように」）:
 // 建物の絵を升目に切り、各かけらを「その升目が描かれていた場所・向き・大きさ」から飛ばす。

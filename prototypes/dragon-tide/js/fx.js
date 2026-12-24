@@ -122,7 +122,8 @@ function pushWorldText(x, y, text, color, pinOnScreen = false) {
 }
 /** 画面に収めた表示位置（スクリーン座標）。clamped＝本来の場所が画面の外 */
 function worldTextPinTarget(fx) {
-  const p = worldToScreen(fx.x, fx.y);
+  const v = shownView();   // 案帳 DT-826: 群れが散って引いている間も、映っている場所に合わせる
+  const p = { x: (fx.x - v.x) * v.scale + viewW * 0.5, y: (fx.y - v.y) * v.scale + viewH * 0.5 };
   const x = Math.max(WORLD_TEXT_PIN_MARGIN_X, Math.min(viewW - WORLD_TEXT_PIN_MARGIN_X, p.x));
   const y = Math.max(WORLD_TEXT_PIN_MARGIN_TOP, Math.min(viewH - WORLD_TEXT_PIN_MARGIN_BOTTOM, p.y));
   return { x, y, clamped: x !== p.x || y !== p.y };
@@ -204,8 +205,9 @@ function clearDamageNumbers() {
 
 /** 画面の中（少し外まで）か。画面外には出さない＝プールを今見えているものに使い切る。 */
 function damageNumberOnScreen(wx, wy) {
-  const sx = (wx - cam.x) * cam.scale + viewW * 0.5;
-  const sy = (wy - cam.y) * cam.scale + viewH * 0.5;
+  const v = shownView();
+  const sx = (wx - v.x) * v.scale + viewW * 0.5;
+  const sy = (wy - v.y) * v.scale + viewH * 0.5;
   return !(sx < -60 || sx > viewW + 60 || sy < -60 || sy > viewH + 60);
 }
 

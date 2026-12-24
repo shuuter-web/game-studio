@@ -237,6 +237,7 @@ function resetBoidsForStageStart(initialCount = BOIDS_INITIAL) {
   tierRush.used.clear();
   clearRunNotices();           // 案帳 DT-788: 前のステージの知らせを持ち越さない
   resetFlockMilestones();      // 案帳 DT-780: 群れの数の節目はステージごとに祝う
+  resetFlockScatter();         // 案帳 DT-826: 前のステージのカメラの引きを持ち越さない
   resetBossReinforcements();   // v0.58: 増援の波数とタイマーも持ち越さない
   const startWx = START_X;
   const startWy = START_Y;

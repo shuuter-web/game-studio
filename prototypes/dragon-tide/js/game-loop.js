@@ -188,6 +188,8 @@ function tick() {
   updateNotices(dt);        // 案帳 DT-788: 知らせの順番（見た目だけ・実時間）
   updateFlockMilestone(dt); // 案帳 DT-780: 群れの数の節目の見出しとカメラの寄り（見た目だけ・実時間）
   if (gameState !== "playing") endFlockCrisisQuietly(dt);   // 案帳 DT-781: 首都陥落・クリアの画面へ移ったら静かに色を戻す
+  updateFlockScatter(dt);   // 案帳 DT-826: 群れが広く散ったら少し引く（見た目だけ・実時間）
+  const scatterView = applyFlockScatterView();   // ほかの寄りより先に（引いた画面の上に寄りを重ねる）
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   const evoView = applyEvoShowView();         // 案帳 DT-723: 描く間だけ群れへ少し寄せる（進化の見せ場）
@@ -204,6 +206,7 @@ function tick() {
   const canPause = isManualRunPause();
   if (canPause !== pauseBtnShown) { pauseBtnShown = canPause; document.body.classList.toggle("can-pause", canPause); }
   if (!onTitle && !overlayCoversGame()) drawMinimap();   // 隠れている地図は描かない
+  if (scatterView) restoreFlockScatterView();   // 地図の視野の枠も映っている広さで描いてから戻す
   updateHUD();
   tickFps(now);
   crashLogTick(now);   // 案帳 DT-672: 落ちたときに分かるよう、場面が変わったときと数秒ごとに生存記録を書く（読むだけ・乱数を引かない）
