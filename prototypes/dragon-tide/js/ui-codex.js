@@ -1068,10 +1068,11 @@ const CODEX_GAME_DRAW = {
     span: () => CRAWL_WIDTH * (CODEX_SERPENT_COIL_R + 1.3),
     draw: (def) => { codexDrawSerpentCoil(def, "crawl", CRAWL_WIDTH, CRAWL_GAP); return !!enemyImages[SERPENT_KEYS.head]; },
   },
-  serpent_spitter: {   // 首をもたげて上を見た姿（草むらの渦の上に短い胴と頭）
-    span: () => SPITTER_ART_W * 1.6,
+  serpent_spitter: {   // 首をもたげて上を見た姿（頭から尾の先まで入るように、少し前へずらして描く）
+    span: () => SPITTER_ART_W * 2,
     draw: (def) => {
       codexFaceUp();
+      ctx.translate(SPITTER_ART_W * 0.5, 0);   // 頭の向き（回した後の +x）へ
       drawSpitter({ def, wx: 0, wy: 0, hp: 1, maxHp: 1, _spit: { rise: 1, look: 0 } });
       return !!enemyImages[SERPENT_KEYS.head];
     },

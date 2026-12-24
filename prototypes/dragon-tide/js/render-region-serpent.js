@@ -122,7 +122,46 @@ function drawPoison() {
 
 // -----------------------------------------------------------------
 
-/** 毒吐き蛇：潜っている間は草むらの小さな渦、首をもたげると短い胴と頭（大蛇と同じ絵を小さく） */
+// DT-777（12/24 Shooter「尻尾がなくいきなり途切れているのが変」）: 前は胴の絵3枚で切れていた。
+// 首から後ろへくねりながら細くなり、とがった尾の先で終わる胴にする
+const SPITTER_BODY = {
+  segs: 15,            // 胴の絵を重ねる枚数
+  step: 3.2,           // 絵と絵の間（px。首をもたげた姿のとき）
+  segLen: 6,           // 絵1枚の長さ（間より長くして継ぎ目を隠す）
+  start: 3,            // 首の付け根の位置（草むらの真ん中から後ろへ px）
+  width: 0.62,         // 胴の太さ（頭の絵の幅に対する割合）
+  thickUntil: 0.35,    // ここまでは太いまま（首から尾の先までを1として）
+  tipWidth: 0.16,      // 尾の先の太さ（胴の太さに対する割合）
+  sway: 7.5, waves: 1.15,   // くねりの大きさ（px）と、首から尾までの波の数
+  tipLen: 6, tipColor: "#3d5560",
+  hiddenLen: 0.7,      // 潜っている間は縮こまる（長さの割合）
+};
+
+/** 毒吐き蛇の胴と尾。原点＝草むらの真ん中、-y が頭の向き。w＝頭の絵の幅 */
+function drawSpitterBody(bodyImg, w, lift, color) {
+  const B = SPITTER_BODY, scale = B.hiddenLen + (1 - B.hiddenLen) * lift;
+  const at = (t) => ({   // くねりは首の所で 0、後ろほど大きい
+    x: Math.sin(t * B.waves * Math.PI * 2) * B.sway * Math.min(1, t * 2.5) * scale,
+    y: B.start - lift * 6 + t * (B.segs - 1) * B.step * scale,
+  });
+  const widthAt = (t) => w * B.width * (t < B.thickUntil ? 1 : 1 - (1 - B.tipWidth) * (t - B.thickUntil) / (1 - B.thickUntil));
+  const slope = 0.5 / B.segs;
+  for (let k = B.segs - 1; k >= 0; k--) {   // 尾から首へ重ねる
+    const t = k / (B.segs - 1), p = at(t), a = at(t - slope), b = at(t + slope), sw = widthAt(t), len = B.segLen * scale;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2);
+    if (k === B.segs - 1) {   // とがった尾の先
+      ctx.fillStyle = bodyImg ? B.tipColor : color;
+      ctx.beginPath(); ctx.moveTo(-sw / 2, 0); ctx.lineTo(0, B.tipLen * scale); ctx.lineTo(sw / 2, 0); ctx.closePath(); ctx.fill();
+    }
+    if (bodyImg) ctx.drawImage(bodyImg, -sw / 2, -len / 2, sw, len);
+    else { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, sw / 2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+}
+
+/** 毒吐き蛇：潜っている間は草むらに縮こまり、首をもたげると頭と、尾の先まで続く胴が見える（大蛇と同じ絵を小さく） */
 function drawSpitter(m) {
   const s = m._spit || { rise: 0, look: 0 };
   const headImg = enemyImages[SERPENT_KEYS.head], bodyImg = enemyImages[SERPENT_KEYS.body];
@@ -134,7 +173,7 @@ function drawSpitter(m) {
   ctx.rotate(s.look + Math.PI / 2);
   const w = SPITTER_ART_W * (0.55 + 0.45 * lift);
   ctx.globalAlpha = 0.45 + 0.55 * lift;
-  if (bodyImg) for (let k = 2; k >= 0; k--) ctx.drawImage(bodyImg, -w * 0.32, 4 + k * 6 - lift * 6, w * 0.64, 9);
+  drawSpitterBody(bodyImg, w, lift, m.def.color);
   if (headImg) { const hh = w * headImg.naturalHeight / headImg.naturalWidth; ctx.drawImage(headImg, -w / 2, -hh * 0.7 - lift * 8, w, hh); }
   else { ctx.fillStyle = m.def.color; ctx.beginPath(); ctx.arc(0, -lift * 8, w * 0.4, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
