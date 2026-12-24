@@ -186,7 +186,8 @@ function drawWorldTextFx() {
     const t = 1 - fx.life / (fx.dur ?? WORLD_TEXT_FX_DURATION);   // 0→1
     const rise = 26 * t;
     const alpha = t < 0.15 ? t / 0.15 : (t > 0.7 ? (1 - t) / 0.3 : 1);
-    ctx.globalAlpha = Math.max(0, alpha);
+    const shownY = fx.pin && fx.sy !== undefined ? fx.sy : worldToScreen(fx.x, fx.y).y;
+    ctx.globalAlpha = Math.max(0, alpha) * noticeWorldTextAlpha(shownY - rise * cam.scale);   // 案帳 DT-788: 危険予告・首都の知らせに重なる間は薄く
     ctx.font = `bold ${Math.max(10, Math.round(WORLD_TEXT_FONT_PX / cam.scale))}px monospace`;
     ctx.lineWidth = Math.max(2, 4 / cam.scale);
     ctx.strokeStyle = "rgba(0,0,0,0.65)";

@@ -730,15 +730,8 @@ function updateBossReinforcements(dt) {
 
   triggerFlash("rgba(255,170,60,0.14)", 0.24);
   hapticPulse(90);
-  // 初回だけ非モーダルのバナーで知らせる（毎回出すとテンポを壊す）
-  if (bossReinforceWave === 1 && wipeShowTimer <= 0) {   // v3.13.0: 全滅の表示を上書きしない
-    stageTextEl.textContent = STRINGS.bossReinforceTitle;
-    stageSubEl.textContent  = STRINGS.bossReinforceSub;
-    stageEpitaphEl.textContent = ""; stageIntroShowing = false;   // v3.14.0/v3.15.0: 開始の一文を残さない
-    stageOverlayEl.classList.remove("tier-up", "stage-start");   // DT-501: 警戒度アップの見た目を持ち越さない
-    stageOverlayEl.classList.add("visible");
-    setTimeout(() => hideStageBannerUnlessWipe(), 1600);
-  }
+  // 初回だけ非モーダルの見出しで知らせる（毎回出すとテンポを壊す）
+  if (bossReinforceWave === 1 && wipeShowTimer <= 0) showBossReinforceNotice(boss);   // ui-boss-hud.js（見た目だけ）。v3.13.0: 全滅の表示を上書きしない
 }
 
 // -----------------------------------------------------------------

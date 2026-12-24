@@ -216,8 +216,7 @@ function render(now) {
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
   if (!autoplayHidesUi() && !captureHidden("trail")) drawTouchRing();
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
-  drawBossIntroBanner();     // 案帳 DT-722: 首都が画面に入ったときの名前の見出し
-  drawEvoShowBanner();       // 案帳 DT-723: 「進化　火竜 →」「焔竜」の見出し（首都の名前の見出しと同じ場所。見せ場の間はそちらを出さない）
+  drawNotices();             // 案帳 DT-788: 首都の名前・猛攻・増援・覚醒の見出し（重なったら優先の高い1つだけ大きく。ui-notices.js）
   drawCapitalFallBanner();   // 案帳 DT-713: 「首都陥落」の見出し（閃光の下）
   drawFlash();
 }

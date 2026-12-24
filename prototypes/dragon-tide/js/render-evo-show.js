@@ -16,7 +16,7 @@ const EVO_SHOW_GLOW_HZ       = 3;      // 明滅の速さ（1秒の回数）
 const EVO_SHOW_GLOW_ALPHA    = 0.8;
 const EVO_SHOW_GLOW_PX       = 64;     // 明滅の光の絵の大きさ（画素。分岐の色ごとに1枚焼いておく）
 const EVO_SHOW_MOTE_LEN      = 16;     // 集まる光の粒の尾の長さ
-const EVO_SHOW_BANNER_Y      = 0.34;   // 見出しの高さ（画面の高さに対して。DT-722 の首都の名前の見出しと同じ場所。見せ場の間はそちらを出さない）
+const EVO_SHOW_BANNER_Y      = 0.34;   // 見出しの高さ（画面の高さに対して。DT-722 の首都の名前の見出しと同じ場所。どちらを大きく出すかは ui-notices.js）
 const EVO_SHOW_NAME_PX       = 54;     // 新しい名前の文字の大きさ（狭い画面では幅に合わせて縮める）
 const EVO_SHOW_KICKER_PX     = 18;     // 「進化　火竜 →」の文字の大きさ
 const EVO_SHOW_KICKER_GAP    = 40;     // 名前の中心から上の小さい行までの距離（px）
@@ -136,14 +136,10 @@ function drawEvoShowWorld() {
 }
 
 /** 見出し「進化　火竜 →」「焔竜」（画面座標。首都陥落の見出しと同じ出方。名前は分岐の色） */
-function drawEvoShowBanner() {
-  const s = evoShow;
-  if (!s || autoplayHidesUi()) return;
-  const t = s.t - EVO_SHOW_BANNER_AT_S;
-  if (t < 0 || t >= EVO_SHOW_BANNER_LIFE_S) return;
+function drawEvoShowBanner(s, t, life) {
   const pop = Math.min(1, t / EVO_SHOW_BANNER_IN_S);
   const scale = 1 + EVO_SHOW_BANNER_POP * (1 - pop) * (1 - pop);
-  const alpha = Math.min(pop * 2, 1, (EVO_SHOW_BANNER_LIFE_S - t) / EVO_SHOW_BANNER_OUT_S);
+  const alpha = Math.min(pop * 2, 1, (life - t) / EVO_SHOW_BANNER_OUT_S);
   if (alpha <= 0) return;
   const name = s.toName, kicker = STRINGS.evoShowKicker(s.fromName);
   ctx.save();

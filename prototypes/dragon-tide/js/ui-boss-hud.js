@@ -37,10 +37,11 @@ const BOSS_FRENZY_KICKER_COLOR = "#ff5a3c";
 const BOSS_FRENZY_SUB_COLOR    = "#ffe0c8";
 const BOSS_BAR_MARK_CLASS      = "has-frenzy";   // 体力バーに 1/3 の印を出す（猛攻を持つ首都だけ）
 
-let bossFrenzyBanner = null;   // 出す・出している猛攻の見出し {title, sub}（場面が空くまで待つ間も持っておく）
-let bossFrenzyT      = -1;     // 猛攻の見出しが出てからの秒数（-1＝出していない）
+// 案帳 DT-788: 名前・猛攻・増援の見出しは、知らせの順番（ui-notices.js）に出す。重なったときの大小・待ちはそちらで決まる
+const BOSS_REINFORCE_NOTICE_S  = 2;    // 増援の見出しを出しておく秒数
+const BOSS_REINFORCE_COLOR     = "#ffb46a";
+
 let bossIntroFor = null;    // 見出しを出した首都（ステージが変わると首都の建物も変わるので、それで1ステージ1回になる）
-let bossIntroT   = -1;      // 見出しが出てからの秒数（-1＝出していない）
 let bossBarShown = false;   // 画面の下の体力バーを出しているか（上の帯の「BOSS xx%」を出すかの切り替えにも使う）
 let bossBarPctShown  = -1;  // 書き込んだ体力（0.1% 刻み）。変わったときだけ DOM に書く
 let bossBarNameShown = "";
@@ -74,26 +75,36 @@ function bossInView(boss) {
   return Math.abs(boss.wx - cam.x) < halfW && Math.abs(boss.wy - cam.y) < halfH;
 }
 
-/** 見出しを出してよい場面か（開始の見出し・三択・レベルアップの上には重ねない。出せるようになるまで待つ） */
+/** 名前の見出しを出し始めてよい場面か（開始の見出し・全滅・三択・レベルアップの上には重ねない。出せるようになるまで待つ） */
 function bossIntroCanShow() {
-  return !stageIntroShowing && !perkOfferVisible && !evoShowActive() &&   // 案帳 DT-723: 進化の見出しと同じ場所なので、見せ場の間は待つ
-    !stageOverlayEl.classList.contains("visible") && !levelupOverlayEl.classList.contains("visible");
+  return !stageIntroShowing && wipeShowTimer <= 0 && !perkOfferVisible && !levelupOverlayEl.classList.contains("visible");
 }
 
-/** 見出しの時間を進め、体力バーを出し入れする（見た目だけ・実時間。毎フレーム、場面によらず呼ぶ） */
+/** 首都がまだ立っていて、見出しを出す意味があるか（落ちた・ステージが替わったら、待っている見出しは捨てる） */
+function bossNoticeValid(boss) { return bossHudTarget() === boss; }
+
+/** 首都の名前の見出し。増援・危険予告と重なったら下に小さく出し、空いてから短く出し直す（after）。
+ *  大きく読めないまま捨てられたら、次に近づいたときにもう一度出す（名前を取りこぼさない） */
+function showBossIntroNotice(boss) {
+  bossIntroFor = boss;
+  submitNotice({ key: "capital-name", rank: NOTICE_RANK.name, life: BOSS_INTRO_LIFE_S, after: true, valid: () => bossNoticeValid(boss),
+    title: bossHudTitle(), kicker: STRINGS.bossIntroKicker,
+    sub: STRINGS.bossTitles[worldShape] ? runNationName() : "",   // 名前が無く国の名前を大きく出したときは、下に同じ名前を重ねない
+    color: "#ffe08a", kickerColor: "#ffb070", subColor: "#f0dcc0",
+    onEnd: (read) => { if (!read && bossIntroFor === boss) bossIntroFor = null; } });
+}
+
+/** 増援の1波目の見出し（updateBossReinforcements から）。画面の真ん中（群れと予兆の上）に出していたのを、ほかの見出しと同じ高さへ移した */
+function showBossReinforceNotice(boss) {
+  submitNotice({ key: "capital-reinforce", rank: NOTICE_RANK.capital, life: BOSS_REINFORCE_NOTICE_S, valid: () => bossNoticeValid(boss),
+    title: STRINGS.bossReinforceTitle, sub: STRINGS.bossReinforceSub, color: BOSS_REINFORCE_COLOR, subColor: BOSS_FRENZY_SUB_COLOR });
+}
+
+/** 名前の見出しを出し、体力バーを出し入れする（見た目だけ・実時間。毎フレーム、場面によらず呼ぶ） */
 function updateBossHud(dt) {
-  if (bossIntroT >= 0) {
-    bossIntroT += dt;
-    if (bossIntroT >= BOSS_INTRO_LIFE_S) bossIntroT = -1;
-  }
-  if (bossFrenzyT >= 0) {
-    bossFrenzyT += dt;
-    if (bossFrenzyT >= BOSS_INTRO_LIFE_S) { bossFrenzyT = -1; bossFrenzyBanner = null; }
-  }
   const boss = bossHudTarget();
-  if (!boss) { if (bossIntroT >= 0 && gameState !== "playing") bossIntroT = -1; bossFrenzyT = -1; bossFrenzyBanner = null;   /* 首都が落ちた・場面が変わった：猛攻の見出しは持ち越さない（首都陥落の見出しと重ねない） */ setBossBarShown(false); return; }
-  if (bossFrenzyBanner && bossFrenzyT < 0 && bossIntroCanShow()) { bossFrenzyT = 0; bossIntroT = -1; bossIntroFor = boss; }   // 猛攻を名前の見出しより先に出す（重ねない。猛攻の後に名前は出さない）
-  if (bossIntroFor !== boss && bossInView(boss) && bossIntroCanShow()) { bossIntroFor = boss; bossIntroT = 0; }
+  if (!boss) { setBossBarShown(false); return; }
+  if (bossIntroFor !== boss && bossInView(boss) && bossIntroCanShow()) showBossIntroNotice(boss);
   // 傷を受けたか（見た目だけの記録。首都が変わったら数え直す）
   if (bossBarLastFor !== boss) { bossBarLastFor = boss; bossBarLastHp = boss.hp; bossBarHurtT = 0; bossBarFar = false; }
   if (boss.hp < bossBarLastHp) bossBarHurtT = BOSS_BAR_HURT_HOLD_S;
@@ -129,60 +140,55 @@ function setBossBarShown(shown) {
   updateHUDBuildings();   // 上の帯の「BOSS xx%」を出す・やめる
 }
 
-/** 猛攻に入ったときの見出しを出す（updateBossFrenzy から。見た目だけ。開始の見出し・三択の間は空くまで待つ） */
+/** 猛攻に入ったときの見出しを出す（updateBossFrenzy から。見た目だけ） */
 function showBossFrenzyBanner(boss, kind) {
-  const name = bossHudTitle();
-  bossFrenzyBanner = kind === "sword"
-    ? { title: STRINGS.bossFrenzySwordTitle(name), sub: STRINGS.bossFrenzySwordSub }
-    : { title: STRINGS.bossFrenzyTitle(name), sub: STRINGS.bossFrenzySub };
-  bossFrenzyT = -1;
+  const name = bossHudTitle(), sword = kind === "sword";
+  bossIntroFor = boss;   // 猛攻の見出しに名前が入っているので、名前の見出しは出さない（出ていたら下ろす）
+  submitNotice({ key: "capital-frenzy", rank: NOTICE_RANK.capital, life: BOSS_INTRO_LIFE_S, valid: () => bossNoticeValid(boss),
+    title: sword ? STRINGS.bossFrenzySwordTitle(name) : STRINGS.bossFrenzyTitle(name), kicker: STRINGS.bossFrenzyKicker,
+    sub: sword ? STRINGS.bossFrenzySwordSub : STRINGS.bossFrenzySub,
+    color: BOSS_FRENZY_TITLE_COLOR, kickerColor: BOSS_FRENZY_KICKER_COLOR, subColor: BOSS_FRENZY_SUB_COLOR });
+  closeNotice("capital-name");
+  bossIntroFor = boss;   // 読めないまま下ろした名前の onEnd が消した印を戻す
 }
 
-/** 名前の見出し・猛攻の見出し（首都陥落の見出し drawCapitalFallBanner と同じ書体・色。閃光の下に描く） */
-function drawBossIntroBanner() {
-  if (autoplayHidesUi()) return;
-  if (bossFrenzyT >= 0 && bossFrenzyBanner) {
-    drawBossHeadline(bossFrenzyT, bossFrenzyBanner.title, STRINGS.bossFrenzyKicker, bossFrenzyBanner.sub,
-                     BOSS_FRENZY_TITLE_COLOR, BOSS_FRENZY_KICKER_COLOR, BOSS_FRENZY_SUB_COLOR);
-    return;
-  }
-  if (bossIntroT < 0) return;
-  const title = bossHudTitle();
-  const sub = STRINGS.bossTitles[worldShape] ? runNationName() : "";   // 名前が無く国の名前を大きく出したときは、下に同じ名前を重ねない
-  drawBossHeadline(bossIntroT, title, STRINGS.bossIntroKicker, sub, "#ffe08a", "#ffb070", "#f0dcc0");
-}
-
-/** 見出しを1枚描く（t＝出てからの秒数）。上に小見出し、真ん中に大きな題、下に小さな行 */
-function drawBossHeadline(t, title, kicker, sub, titleColor, kickerColor, subColor) {
+/** 見出しを1枚描く（t＝出てからの秒数。首都陥落の見出し drawCapitalFallBanner と同じ書体）。上に小見出し、真ん中に大きな題、下に小さな行 */
+function drawBossHeadline(t, { life, title, kicker, sub, color, kickerColor, subColor }) {
   const pop = Math.min(1, t / BOSS_INTRO_IN_S);
   const scale = 1 + BOSS_INTRO_POP * (1 - pop) * (1 - pop);
-  const alpha = Math.min(pop * 2, 1, (BOSS_INTRO_LIFE_S - t) / BOSS_INTRO_OUT_S);
+  const alpha = Math.min(pop * 2, 1, (life - t) / BOSS_INTRO_OUT_S);
   if (alpha <= 0) return;
   ctx.save();
   ctx.font = `bold ${BOSS_INTRO_TITLE_PX}px serif`;
   const fit = Math.min(1, (viewW - BOSS_INTRO_SIDE_MARGIN) / Math.max(1, ctx.measureText(title).width));
   ctx.translate(viewW * 0.5, viewH * BOSS_INTRO_Y);
-  ctx.scale(scale * fit, scale * fit);
+  ctx.scale(scale, scale);
   ctx.globalAlpha = alpha;
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,10,0,0.8)";
+  // 案帳 DT-788: 幅に合わせて縮めるのは題だけ。長い英語の題で、上下の小さい行まで縮んで読めなくなっていた
+  ctx.save();
+  ctx.scale(fit, fit);
   ctx.strokeText(title, 0, 0);
-  ctx.fillStyle = titleColor;
+  ctx.fillStyle = color;
   ctx.fillText(title, 0, 0);
+  ctx.restore();
   // 上に「首都」、下に国の名前（小さく）。名前の両脇に細い線を引いて見出しらしくする
   ctx.lineWidth = 4;
-  ctx.font = `bold ${BOSS_INTRO_KICKER_PX}px serif`;
-  ctx.strokeText(kicker, 0, -BOSS_INTRO_LINE_GAP);
-  ctx.fillStyle = kickerColor;
-  ctx.fillText(kicker, 0, -BOSS_INTRO_LINE_GAP);
-  const kw = ctx.measureText(kicker).width;
-  ctx.fillRect(kw * 0.5 + 8, -BOSS_INTRO_LINE_GAP - 0.75, 36, 1.5);
-  ctx.fillRect(-kw * 0.5 - 44, -BOSS_INTRO_LINE_GAP - 0.75, 36, 1.5);
+  if (kicker) {
+    ctx.font = `bold ${BOSS_INTRO_KICKER_PX}px serif`;
+    ctx.strokeText(kicker, 0, -BOSS_INTRO_LINE_GAP);
+    ctx.fillStyle = kickerColor ?? color;
+    ctx.fillText(kicker, 0, -BOSS_INTRO_LINE_GAP);
+    const kw = ctx.measureText(kicker).width;
+    ctx.fillRect(kw * 0.5 + 8, -BOSS_INTRO_LINE_GAP - 0.75, 36, 1.5);
+    ctx.fillRect(-kw * 0.5 - 44, -BOSS_INTRO_LINE_GAP - 0.75, 36, 1.5);
+  }
   if (sub) {
     ctx.font = `${BOSS_INTRO_SUB_PX}px serif`;
     ctx.strokeText(sub, 0, BOSS_INTRO_LINE_GAP);
-    ctx.fillStyle = subColor;
+    ctx.fillStyle = subColor ?? color;
     ctx.fillText(sub, 0, BOSS_INTRO_LINE_GAP);
   }
   ctx.restore();

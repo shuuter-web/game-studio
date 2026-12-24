@@ -12,12 +12,11 @@ function showTrWarn(name, sub) {
   if (!el) return;
   el.querySelector(".tr-warn-name").textContent = name;
   el.querySelector(".tr-warn-sub").textContent = sub;
-  el.classList.add("visible");
+  // 案帳 DT-788: 危険予告はいちばん優先。ほかの知らせはこの下に小さくなるか、待つ。攻めが始まれば hideTrWarn で必ず下りる
+  submitNotice({ key: "rush-warn", rank: NOTICE_RANK.danger, life: Infinity, title: name, sub, color: "#ff9a6a", el,
+    setMode: (mode) => el.classList.toggle("visible", mode === "full") });
 }
-function hideTrWarn() {
-  const el = document.getElementById("tr-warn");
-  if (el) el.classList.remove("visible");
-}
+function hideTrWarn() { closeNotice("rush-warn"); }
 function updateTrHud(frac) {
   const bar = document.getElementById("tr-bar");
   if (!bar) return;

@@ -71,10 +71,9 @@ function startEvoShow(sid, oldBranch, tint, fromName, toName) {
   evoShow = {
     t: 0, sid, oldBranch, tint, fromName, toName, cx: c.x, cy: c.y,
     ringMaxR: Math.max(EVO_SHOW_RING_MIN_R, spread + EVO_SHOW_RING_MARGIN),
-    switched: new Uint8Array(px.length), switchedAll: false,
+    switched: new Uint8Array(px.length), switchedAll: false, bannerSent: false,
     appearStep: 0, appearCount: 0, flashDone: false, motes,
   };
-  bossIntroT = -1;   // 案帳 DT-722 の首都の名前の見出しと同じ場所に出すので、出ていたら畳む（見せ場の間は新しく出さない：bossIntroCanShow）
 }
 
 /** "playing" の間、ゲームループから毎歩呼ぶ（dt は実時間。レベルアップの画面が開いている間は呼ばれない） */
@@ -83,6 +82,12 @@ function updateEvoShow(dt) {
   const s = evoShow;
   if (!s) return;
   s.t += dt;
+  if (!s.bannerSent && s.t >= EVO_SHOW_BANNER_AT_S) {
+    s.bannerSent = true;
+    // 案帳 DT-788: 危険予告・首都の知らせと重なったら下に小さく出し、空いてから短く出し直す（after）
+    submitNotice({ key: "evo", rank: NOTICE_RANK.growth, life: EVO_SHOW_BANNER_LIFE_S, after: true, color: s.tint,
+      small: `${STRINGS.evoShowKicker(s.fromName)} ${s.toName}`, draw: (t, life) => drawEvoShowBanner(s, t, life) });
+  }
   const c = calcFriendlyCentroid();
   s.cx = c.x; s.cy = c.y;
   if (!s.switchedAll && s.t >= EVO_SHOW_CHARGE_S) {
@@ -160,12 +165,10 @@ function evoShowBounceScale() {
   return 1 + extra * (1 - k) * (1 - k);
 }
 
-/** 見出しが出ている間か（案帳 DT-722 の首都の名前の見出しをその間は出さない） */
-function evoShowActive() { return !!evoShow; }
-
 /** タイトルへ戻る・次のステージ・首都陥落の見せ場の始まりで、途中の見せ場を捨てる（姿はもう替わっているので、描き分けをやめるだけ） */
 function clearEvoShow() {
   evoShow = null;
+  closeNotice("evo");
   evoShowWaitAfterSpecial = 0;
   evoShowSavedView = null;
 }

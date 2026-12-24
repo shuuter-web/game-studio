@@ -9,23 +9,22 @@
 // ---- v0.25: チャレンジ／コンプ（メタ進行の"やり込み"）（続き。この節の説明は meta-challenges.js）----
 // ---- 達成トースト ----
 const challengeToastEl = document.getElementById("challenge-toast");
-let challengeToastTimer = null;
-/** v3.2.0: 解放の知らせ（チャレンジ達成と同じトーストを使う）。 */
-function showUnlockToast(text) {
-  if (!challengeToastEl) return;
-  challengeToastEl.innerHTML = text;   // DT-734: ジェムの印（SVG）を文の中に出すため HTML で入れる（文はすべて STRINGS とゲームの名前）
-  challengeToastEl.classList.add("show");
-  if (challengeToastTimer) clearTimeout(challengeToastTimer);
-  challengeToastTimer = setTimeout(() => challengeToastEl.classList.remove("show"), 2800);
-}
+const TOAST_LIFE_S = 2.8;
+let toastSeq = 0;   // 続けて出た札が前の札を消さないよう、1枚ずつ別の知らせにする
 
-function showChallengeToast(ch) {
+// 案帳 DT-788: ランの最中は知らせの順番に従う。危険予告・首都・覚醒の知らせが出ていれば空くまで待ち、出た後に重なったら小さくなる。
+// 解放・達成は「古くなる警告」ではないので、待っても捨てない。メニューの上でもそのまま出す（realtime）
+function showToast(html) {
   if (!challengeToastEl) return;
-  challengeToastEl.innerHTML = STRINGS.challengeDone(ch.name, ch.reward);
-  challengeToastEl.classList.add("show");
-  if (challengeToastTimer) clearTimeout(challengeToastTimer);
-  challengeToastTimer = setTimeout(() => challengeToastEl.classList.remove("show"), 2800);
+  submitNotice({ key: `toast-${toastSeq++}`, rank: NOTICE_RANK.reward, life: TOAST_LIFE_S, maxWait: Infinity, realtime: true, ownSmall: true,
+    setMode: (mode) => {
+      if (mode === "full") challengeToastEl.innerHTML = html;   // DT-734: ジェムの印（SVG）を文の中に出すため HTML で入れる（文はすべて STRINGS とゲームの名前）
+      challengeToastEl.classList.toggle("show", mode !== "off");
+      challengeToastEl.classList.toggle("small", mode === "small");
+    } });
 }
+function showUnlockToast(text) { showToast(text); }
+function showChallengeToast(ch) { showToast(STRINGS.challengeDone(ch.name, ch.reward)); }
 
 function openChallenges() { leaveTitleBgRun(); renderChallenges(); challengeOverlayEl.classList.add("visible"); }
 function closeChallenges() { challengeOverlayEl.classList.remove("visible"); refreshTitleMenu(); }

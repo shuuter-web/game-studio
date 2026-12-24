@@ -257,8 +257,24 @@ function townsLeftForNextTier() {
 
 // ---- 警戒度の演出（非モーダル: プレイは止めない）----
 const TIER_SLOWMO_DURATION = 1.2;
-const TIER_BANNER_DURATION_MS = 2200;
+const TIER_BANNER_DURATION_S = 2.2;
 let tierSlowmoTimer = 0;
+
+/** 警戒度アップの帯。案帳 DT-788: 危険予告・首都の知らせが出ている間は、その下の小さい1行にする */
+function submitTierUpNotice(tier, detail) {
+  submitNotice({ key: "tier-up", rank: NOTICE_RANK.growth, life: TIER_BANNER_DURATION_S, color: "#ffe0a0", el: stageOverlayEl.firstElementChild,
+    small: `${STRINGS.tierUpTitle}　${STRINGS.alertWord} ${tier} → ${tier + 1}`,
+    setMode: (mode) => {
+      if (mode !== "full") { hideStageBannerUnlessWipe(); return; }
+      stageTextEl.textContent = STRINGS.tierUpTitle;
+      stageEpitaphEl.innerHTML = alertLevelBannerHtml(tier);
+      stageSubEl.textContent = detail;
+      stageIntroShowing = false;   // v3.14.0/v3.15.0: 開始の一文を残さない（中身は上で置き換えた）
+      stageOverlayEl.dataset.tier = String(tier);
+      stageOverlayEl.classList.remove("stage-start");   // v3.303.0（DT-692 手直し2）
+      stageOverlayEl.classList.add("visible", "tier-up");
+    } });
+}
 
 function triggerTierAdvance() {
   if (gameState !== "playing") return;
@@ -299,14 +315,7 @@ function triggerTierAdvance() {
 
   // DT-501（Shooter指摘「「動員」とかが目立ってて何が起きたかよく分からない。今何レベルなのかもよく分からない」）:
   // 見出しは「警戒度アップ！」、その下に「警戒度 1 → 2 /4」と目盛りを大きく。段階名（動員など）と内訳は小さな添え書き
-  stageTextEl.textContent = STRINGS.tierUpTitle;
-  stageEpitaphEl.innerHTML = alertLevelBannerHtml(powerTier);
-  stageSubEl.textContent  = STRINGS.tierUpSub(STRINGS.tierNames[powerTier] ?? "", parts.join(STRINGS.sepSlash));   // v3.279.0（DT-633）: 段階名と内訳も言語で替える
-  stageIntroShowing = false;   // v3.14.0/v3.15.0: 開始の一文を残さない（中身は上で置き換えた）
-  stageOverlayEl.dataset.tier = String(powerTier);
-  stageOverlayEl.classList.remove("stage-start");   // v3.303.0（DT-692 手直し2）
-  stageOverlayEl.classList.add("visible", "tier-up");
-  setTimeout(() => hideStageBannerUnlessWipe(), TIER_BANNER_DURATION_MS);
+  submitTierUpNotice(powerTier, STRINGS.tierUpSub(STRINGS.tierNames[powerTier] ?? "", parts.join(STRINGS.sepSlash)));   // v3.279.0（DT-633）: 段階名と内訳も言語で替える
 
   // 復活した街の上にも目印を出す。どこが戻ったのかは
   // 画面の中央のバナーでは伝わらないため。
