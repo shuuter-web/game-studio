@@ -52,7 +52,7 @@ code{font-size:12px}
 <div class="ctl820"><span>灯の数：</span><button data-n="8">8</button><button data-n="24">24</button><button data-n="40" class="on">40</button><label><input type="checkbox" id="dt820down"> ダウンで抜けた灯あり</label><label><input type="checkbox" id="dt820slow"> ゆっくり（1/3の速さ）</label></div>
 <div class="row">
 <figure class="opt"><h3>今の見た目</h3><canvas data-v="now"></canvas><figcaption>灯はどれも同じ形・同じ色。止めて見ると、どちらの端が先頭かは尾のなびく向きだけで読みます。</figcaption></figure>
-<figure class="opt"><h3>A 色で分ける（おすすめ）</h3><canvas data-v="A"></canvas><figcaption>先頭の1つは芯を金色にして少し大きく、後ろの3つは紫で、端へ行くほど小さく。中間は今のまま。</figcaption></figure>
+<figure class="opt"><h3>A 色で分ける（おすすめ）</h3><canvas data-v="A"></canvas><figcaption>先頭の1つは芯を金色にして少し大きく（大きさは揺らさない）、後ろの3つは紫で、端へ行くほど小さく。中間は今のまま。</figcaption></figure>
 <figure class="opt"><h3>B 大きさで分ける</h3><canvas data-v="B"></canvas><figcaption>色は今のまま。先頭がいちばん大きく、後ろへ行くほど小さくなる、オタマジャクシのような列。</figcaption></figure>
 <figure class="opt"><h3>C 光の波を流す</h3><canvas data-v="C"></canvas><figcaption>先頭の1つは芯を金色に。そのうえで、明るい波が後ろから先頭へ流れ続ける。端が画面の外でも途中の灯で向きが読める。</figcaption></figure>
 </div>
@@ -197,7 +197,9 @@ code{font-size:12px}
     const lamps = all.map((L, i) => {
       const o = lookOf(v, all.length - 1 - i, i, all.length, ph);
       const grow = Math.min(1, (ph - L.born) / 0.15), pulse = 1 + F.pulse * Math.sin(ph * F.pulseSpeed + L.k * 1.7);
-      return { L, o, grow, R: LAMP_R * o.size * pulse * (0.4 + 0.6 * grow) };
+      // 先頭は進むたびに新しい灯へ移り、灯る途中の小さい姿ばかりになるので、A・B・C の先頭だけは最初から決まった大きさで描く
+      const steady = v !== "now" && i === all.length - 1;
+      return { L, o, grow, R: LAMP_R * o.size * (steady ? 1 : pulse * (0.4 + 0.6 * grow)) };
     });
     c.globalCompositeOperation = "lighter";
     for (const { L, o, grow, R } of lamps) {
