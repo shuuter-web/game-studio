@@ -270,11 +270,14 @@ function ensureSpeciesDemoPanel() {
   if (!panel) {
     panel = document.createElement("div");
     panel.id = "species-demo";
-    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button></div>`;
+    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button><span class="sd-pick-save"></span></div>`;
     freshTap(panel.querySelector(".sd-pick-go"), (e) => { e.preventDefault(); launchPickedSpecies(); });
     levelupOverlayEl.insertBefore(panel, cardListEl);
   }
   panel.querySelector(".sd-pick-go").textContent = speciesSelectForAutoplay ? STRINGS.speciesWatch : STRINGS.speciesLaunch;
+  // 新しく始めると途中のラン（つづきから）は消える（beginRun）。確かめる窓は挟まず、押すボタンのすぐ下で知らせる
+  const save = speciesSelectForAutoplay ? null : loadRunSave();
+  panel.querySelector(".sd-pick-save").textContent = save ? STRINGS.launchDropsSave(Math.max(1, save.runStageNumber | 0)) : "";
 }
 let speciesSelectForAutoplay = false;   // v3.123.0（DT-538 手直し）: 竜の一覧をオートプレイの竜選びとして開いているか
 function showSpeciesSelect(forAutoplay = false) {

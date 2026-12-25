@@ -678,6 +678,7 @@ const STRINGS = {
   // v3.33.0（案帳 DT-076）: 再開ボタンの下に一言。v3.39.0: 「戻らないもの」の説明はやめ、何が起きるかだけを短く書く（Shooter判定）。
   // v3.39.3: 「そのまま残ります」はセーブするときの言い方だった（Shooter判定）。v3.39.4: 建物の一文も外して一言だけに（Shooter指示）
   continueNote: "中断したステージから再開します",
+  launchDropsSave: (stageNum) => `出撃すると、途中のラン（STAGE ${stageNum}）は消えます`,
   continueNoteWorldMap: (stageNum) => stageNum ? `STAGE ${stageNum} で攻める国を選ぶところから再開します` : "次に攻める国を選ぶところから再開します",
   // v3.43.0: 強化カードの三択（案帳 DT-128。もとは町の陥落で選んだので、DT-400 で名前を fallCard → perkCard に直した）
   // v3.44.0: カードは「竜の宝」を取り戻した町でだけ出る（案帳 DT-128）
@@ -938,6 +939,7 @@ const STRINGS_EN = {
   continueRun: (stageNum) => stageNum ? `Continue　STAGE ${stageNum}` : "Continue",
   continueRunWorldMap: "Continue　World map",
   continueNote: "Resume from the stage you left",
+  launchDropsSave: (stageNum) => `Launching discards your run in progress (STAGE ${stageNum})`,
   continueNoteWorldMap: (stageNum) => stageNum ? `Resume by choosing the nation for STAGE ${stageNum}` : "Resume by choosing the next nation to attack",
   crashNoticeKilled: (clock) => `⚠ Last time the game stopped suddenly during play${clock ? ` (stage ${clock})` : ""} (the browser may have closed the tab, e.g. low memory). 📝 reports include the details`,
   crashNoticeError: (clock) => `⚠ Last time an error occurred${clock ? ` during play (stage ${clock})` : ""}. 📝 reports include the error log`,

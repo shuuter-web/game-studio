@@ -873,17 +873,21 @@
     pointer-events: auto; border: 1px solid rgba(255,208,96,0.6); border-radius: 10px; background: #0a0f18;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
   #species-demo canvas { display: block; width: 100%; aspect-ratio: 5 / 2; }
-  #species-demo .sd-pick-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 6px 5px 12px; }
-  #species-demo .sd-pick-name { font-size: 15px; font-weight: bold; color: #ffe8c0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #species-demo .sd-pick-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 6px 5px 12px; }
+  #species-demo .sd-pick-name { flex: 1; font-size: 15px; font-weight: bold; color: #ffe8c0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #species-demo .sd-pick-go { flex: none; min-width: 116px; min-height: 40px; border: none; border-radius: 8px; cursor: pointer;
     font: bold 16px/1 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0.12em; color: #2a1804;
     background: linear-gradient(180deg, #ffe08a, #e8a838); -webkit-tap-highlight-color: transparent; }
   #species-demo .sd-pick-go:active { transform: scale(0.97); }
+  #species-demo .sd-pick-save { flex: 1 0 100%; font-size: 11px; line-height: 1.35; text-align: right; color: #ffb890; }
+  #species-demo .sd-pick-save:empty { display: none; }
   #card-list.species-grid .upgrade-card.species-picked { background: rgba(92,70,20,0.95); border-color: #ffe08a; box-shadow: 0 0 0 1px #ffe08a, 0 0 16px rgba(255,208,96,0.6); }
   @media (max-height: 480px) {
     #levelup-overlay.species-mode #species-demo { display: flex; }
     #species-demo canvas { width: 55%; }
-    #species-demo .sd-pick-row { flex: 1; min-width: 0; flex-direction: column; justify-content: center; padding: 6px; }
+    #species-demo .sd-pick-row { flex: 1; min-width: 0; flex-flow: column nowrap; justify-content: center; gap: 5px; padding: 6px; }
+    #species-demo .sd-pick-name, #species-demo .sd-pick-save { flex: none; max-width: 100%; }
+    #species-demo .sd-pick-save { font-size: 10px; line-height: 1.2; text-align: center; }
   }
   /* 案帳 DT-835: 出撃した竜種の数と「未出撃」「記録なし」の札。言い切れない「記録なし」は枠だけにして控えめにする */
   .sortie-summary { font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; font-size: 12px; color: #cfe2f5; letter-spacing: 0.04em; }

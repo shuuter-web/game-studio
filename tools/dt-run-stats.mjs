@@ -194,7 +194,9 @@ async function runOne({ seed, species }) {
         const s = rec.stage;
         if (s && s.endT === null && gameState === "playing") {
           const b = rec.aliveBuildings();
-          if (b < s.lastBuildings) { s.lastBuildings = b; s.lastProgressT = t; }
+          // 1つ前に見たときより減っていれば進んでいる。最少数と比べると、家が生え続けるキノコの里で、町を壊していても停滞に見える
+          if (b < s.lastBuildings) s.lastProgressT = t;
+          s.lastBuildings = b;
           if (t - s.startT > stageLimitMs) return { cut: "timeout", sampled };
           if (t - s.lastProgressT > stallMs) return { cut: "stalled", sampled };
         }
