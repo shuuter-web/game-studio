@@ -237,12 +237,13 @@ function attackCategoryName(cat, side) {
   return side === "dragon" && c.jaDragon ? c.jaDragon : c.ja;
 }
 
-/** 図鑑用の数値（小数1桁・末尾の .0 は落とす）。[最小, 最大] を渡すと幅で出す。 */
+/** 図鑑用の数値（小数1桁、1未満は2桁・末尾の 0 は落とす）。[最小, 最大] を渡すと幅で出す。 */
 function codexNum(v) {
   if (Array.isArray(v)) {
     return v[0] === v[1] ? codexNum(v[0]) : codexNum(v[0]) + "〜" + codexNum(v[1]);
   }
-  return String(Math.round(v * 10) / 10);
+  const digits = Math.abs(v) < 1 ? 100 : 10;   // 1未満は小数2桁（0.25倍が0.3倍と出ないように）
+  return String(Math.round(v * digits) / digits);
 }
 
 /**
