@@ -65,20 +65,22 @@
 
   /* 最上段: 戦況＋ステージ名。横長の文字列なので中央に積む。
      折り返すと下の左上・右上と重なるので nowrap で潰す。 */
-  /* v3.352.0（DT-724 手直し）: スマホ縦は右上にミニマップが来るので、帯は左上の群れの枠（右端 約89px）とミニマップの間で中央に寄せる */
+  /* v3.352.0（DT-724 手直し）: スマホ縦は右上にミニマップが来るので、帯はその左に置く。
+     左上の群れの枠は竜傑の卵の欄が増えて幅が約140pxになり、間で中央に寄せると警戒度の行が群れの数に重なったので、ミニマップの側へ右寄せにする */
   #hud-topbar {
     position: fixed;
     top: var(--hud-top);
-    left: 92px; right: calc(var(--minimap-w, 120px) + 14px);
+    left: 8px; right: calc(var(--minimap-w, 120px) + 14px);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
     gap: 2px;
     pointer-events: none;
     z-index: 20;
   }
   #hud-topbar > * {
-    max-width: 94vw;
+    max-width: 100%;   /* 英語の長い地域名がミニマップの上へはみ出さないように */
+    box-sizing: border-box;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -196,8 +198,10 @@
   #hud-bars > * { max-width: 94vw; white-space: nowrap; overflow: hidden; }
   /* 幅 360px ほどの狭いスマホは、1行目（首都の「BOSS xx% | 体力」）を真ん中に置くとミニマップに掛かるので、帯をミニマップの左に右寄せでそろえる */
   @media (max-width: 379px) {
-    #hud-topbar { align-items: flex-end; }
     #tr-track { width: calc(34vw - 34px); }
+  }
+  @media (max-width: 359px) {
+    #tier-gauge .tg-k { display: none; }   /* さらに狭い画面では「次の警戒度まで」の文字が群れの数に重なるので、すぐ上の警戒度と同じ列の目盛りだけにする */
   }
   /* 左上の FLOCK の枠・右の📝に掛からないよう、全体の幅をラッシュの帯（名前6字＋34vw）とほぼ同じに収める：
      ゲージを残りの%のぶん短くし、長い名前（英語）は省略する（名前は見出しで一度大きく出している） */
@@ -1690,7 +1694,7 @@
      =============================================================== */
   body.layout-wide :is(#xp-bar, #hud-topbar, #hud-left, #minimap-container, #hud, #hud-version, #tr-warn, #stagecard-list,
     #pause-btn, #valhalla-exit, #assist-btn, #assist-note, #report-btn, #challenge-toast, #perk-offer, #autoplay-pause, #overlay) { zoom: var(--ui-scale); }
-  body.layout-wide #hud-topbar { left: 0; right: 0; }
+  body.layout-wide #hud-topbar { left: 0; right: 0; align-items: center; }
   body.layout-wide #hud-topbar > * { max-width: 560px; }
   body.layout-wide #hud-topbar > #hud-bars { position: static; max-width: none; }
   body.layout-wide #hud-bars > * { max-width: 560px; }
