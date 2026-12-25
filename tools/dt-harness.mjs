@@ -18,7 +18,9 @@ const { chromium } = require("playwright");
  * （指紋で確かめた）。画面の絵を撮る道具（dt-probe の --shot）では描く。
  */
 export async function openGame({ file, seed, noRender = false, viewport = { width: 390, height: 844 } }) {
-  const browser = await chromium.launch();
+  // file:// で開くと絵の画素を読めず、砕けた建物のかけらの出発位置（shatterCellsFor）が公開ページと変わって、同じシードでも別のランになる。
+  // 画素を読める指定で開き、実際のプレイ（http）と同じランにする
+  const browser = await chromium.launch({ args: ["--allow-file-access-from-files"] });
   // 途中で失敗したらここで閉じる。呼び出し側は browser を受け取れていないので閉じられず、残ったブラウザが計測を重くし、親の node も終わらなくなる
   try {
     return await openGameInBrowser(browser, { file, seed, noRender, viewport });
