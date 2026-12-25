@@ -495,7 +495,7 @@ function updateSpeciesDemo(dt) {
   if (!d.species || d.broken || !speciesSelecting) return;
   const cssW = d.canvas.clientWidth, cssH = d.canvas.clientHeight;
   if (cssW < 2 || cssH < 2) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const ratio = Math.min(window.devicePixelRatio || 1, 2) * uiScale;   // 横画面では窓ごと uiScale 倍に拡大されるので、その分も細かく描く
   if (d.canvas.width !== Math.round(cssW * ratio) || d.canvas.height !== Math.round(cssH * ratio)) {
     d.canvas.width = Math.round(cssW * ratio); d.canvas.height = Math.round(cssH * ratio);
   }

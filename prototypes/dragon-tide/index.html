@@ -1766,6 +1766,21 @@
     height: auto; max-height: calc(100vh / var(--ui-scale) - 90px); align-self: start; }
   body.layout-wide #levelup-overlay.lv-center:not(.shop-mode):not(.region-mode) > #card-list { grid-area: cards; width: 400px; max-height: calc(100vh / var(--ui-scale) - 150px); align-self: start; }
   body.layout-wide #levelup-overlay.lv-center:not(.shop-mode):not(.region-mode) > .tw-go { grid-area: go; align-self: start; justify-self: center; margin-top: 4px; }
+  /* 竜を選ぶ画面：左に実演の窓と出撃ボタン、右に竜の一覧（画面の幅に入るだけ列を増やす）。
+     縦の並びのままだと、横に広い画面でも一覧が2列しか見えず、低い画面では一度に2体ほどしか選べなかった */
+  body.layout-wide #levelup-overlay.visible.species-mode {
+    zoom: var(--ui-scale); display: grid; justify-content: center; column-gap: 14px;
+    grid-template-columns: min(280px, 30%) minmax(0, 670px); grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "title title" "demo cards"; padding-left: var(--edge-left); padding-right: var(--edge-right); }
+  body.layout-wide #levelup-overlay.species-mode > #levelup-title { grid-area: title; justify-self: center; }
+  body.layout-wide #levelup-overlay.species-mode > #levelup-dragon { display: none; }
+  body.layout-wide #levelup-overlay.species-mode > #species-demo { grid-area: demo; display: block; width: 100%; margin: 0; align-self: start; }
+  body.layout-wide #species-demo canvas { width: 100%; }
+  body.layout-wide #species-demo .sd-pick-row { flex-flow: column nowrap; align-items: stretch; gap: 6px; padding: 8px; }
+  body.layout-wide #species-demo .sd-pick-name { flex: none; text-align: center; }
+  body.layout-wide #species-demo .sd-pick-save { flex: none; text-align: center; }
+  body.layout-wide #levelup-overlay.species-mode > #card-list.species-grid { grid-area: cards; width: 100%; box-sizing: border-box; max-height: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); }
   /* マウス：指す先のカード・ボタンを明るくする（触れる端末では :hover が残るので、マウスのときだけ） */
   @media (hover: hover) and (pointer: fine) {
     #perk-offer.armed .fo-card:hover, #levelup-overlay.armed .upgrade-card:hover, .tw-go:not(:disabled):hover,
