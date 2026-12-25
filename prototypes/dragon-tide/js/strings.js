@@ -1428,6 +1428,10 @@ function setLanguage(lang) {
   profile.options.lang = lang;
   saveProfile();
   applyLanguage(lang);
+  refreshLanguageLeftovers();
+}
+/** 言葉が変わっても自分では書き直さない欄を書き直す。言語を替えたときと、起動して前に選んだ言語に戻したときに呼ぶ */
+function refreshLanguageLeftovers() {
   refreshTitleBest();   // タイトルの記録の行は起動のときにしか書いていなかったので、言語を替えても前の言語のまま残っていた
   // v3.279.0（DT-633）: 中身が変わったときだけ組み直す HUD の欄は、言語を替えたら組み直させる
   if (typeof hudAlertTier !== "undefined") {

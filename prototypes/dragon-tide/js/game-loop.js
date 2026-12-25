@@ -259,6 +259,7 @@ async function boot() {
   // v0.6: タイトル画面から開始（背景でアイドル旋回する群れが見える）
   recomputePermaBuff();   // v0.20: 保存済みツリーから永続バフを反映
   applyLanguage(langChosen() ?? "ja");   // v3.226.0（DT-633）
+  refreshLanguageLeftovers();   // 英語で遊んだ人の次の起動で、警戒度と「手動」が日本語のまま残らないように
   refreshTitleBest();
   refreshTitleMenu();
   titleOverlayEl.classList.add("visible");
