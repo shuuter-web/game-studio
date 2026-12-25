@@ -212,6 +212,7 @@ function tick() {
   updateSpeciesDemo(dt);   // 案帳 DT-813: 竜種選択の実演（開いている間だけ・実時間）
   updateHUD();
   updateScreenAwake(now);
+  updateGamepad(now);
   updateSteerKeys(now);
   tickFps(now);
   crashLogTick(now);   // 案帳 DT-672: 落ちたときに分かるよう、場面が変わったときと数秒ごとに生存記録を書く（読むだけ・乱数を引かない）

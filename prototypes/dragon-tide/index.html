@@ -1811,6 +1811,9 @@
   body.layout-wide #species-demo .sd-pick-save { flex: none; text-align: center; }
   body.layout-wide #levelup-overlay.species-mode > #card-list.species-grid { grid-area: cards; width: 100%; box-sizing: border-box; max-height: 100%;
     grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); }
+  /* ゲームパッドで選んでいるものの枠（input-gamepad.js） */
+  #pad-ring { position: fixed; display: none; z-index: 120; box-sizing: border-box; pointer-events: none; border: 3px solid #ffe08a; border-radius: 14px;
+    box-shadow: 0 0 14px rgba(255,208,96,0.85), inset 0 0 8px rgba(255,208,96,0.35); }
   /* タイトル：HUD の倍率のままだと項目が多いとき縦に入りきらないので、拡大の分を半分ほどに抑える */
   body.layout-wide #title-overlay { zoom: calc(1 + (var(--ui-scale) - 1) * 0.45); }
   /* 図鑑・オプション・チャレンジ・竜晶を使う画面：HUD と同じ倍率にする（等倍のままだと PC では文字が小さく、行が横いっぱいに伸びて読みにくい） */
@@ -2121,6 +2124,7 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 <script src="js/ui-hud.js?v=v3.449.0"></script>
 <script src="js/ui-draw-hint.js?v=v3.449.0"></script>
 <script src="js/ui-screen-awake.js?v=v3.449.0"></script>
+<script src="js/input-gamepad.js?v=v3.449.0"></script>
 <script src="js/input-keys.js?v=v3.449.0"></script>
 <script src="js/ui-boss-hud.js?v=v3.449.0"></script>
 <script src="js/ui-levelup.js?v=v3.449.0"></script>

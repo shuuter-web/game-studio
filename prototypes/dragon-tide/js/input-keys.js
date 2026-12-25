@@ -27,8 +27,9 @@ let steerLastTs = 0;
 let steerCommitted = null;   // 矢印の竜種に、最後に伝えた向き
 let steerCharge = 0;         // 跳ぶ竜種の、ため具合 0..1
 
-/** 押しているキーから向きを出す。打ち消し合っていれば null */
+/** 押しているキー（無ければゲームパッドのスティック）から向きを出す。打ち消し合っていれば null */
 function steerWantedAngle() {
+  if (steerHeld.size === 0) return padSteer.angle;
   let x = 0, y = 0;
   for (const code of steerHeld) { x += STEER_KEYS[code][0]; y += STEER_KEYS[code][1]; }
   return x === 0 && y === 0 ? null : Math.atan2(y, x);
@@ -94,13 +95,22 @@ function steerBySling(want, now, dt) {
   inputMove(p.x, p.y, now);
 }
 
+/** 群れの少し先を「たたく」。砲撃竜の旗・退き潮のように、たたくと働くものがあるときだけ（ふだんは線が消えるだけなので何もしない） */
+function tapAheadBySteer(now) {
+  if (gameState !== "playing" || autoplayActive || !(cannonTapEnabled() || ebbReady())) return;
+  endSteer();
+  const p = steerFinger(calcFriendlyCentroid(), steerLead());
+  inputStart(p.x, p.y, now);
+  inputEnd();
+}
+
 /** 毎フレーム。押しているキーを、竜種の操作の方式に合わせて指の動きに直す */
 function updateSteerKeys(now) {
   const dt = Math.min(STEER_DT_MAX, Math.max(0, (now - steerLastTs) / 1000));
   steerLastTs = now;
   // 指やマウスで線を引き始めたら、そちらに譲る（線はもう引き直されているので、ここでは終わらせない）
   if (mouseDrawing || activeTouchId !== null) { steerActive = false; steerCommitted = null; return; }
-  const want = steerHeld.size > 0 ? steerWantedAngle() : null;
+  const want = steerWantedAngle();
   const allowed = gameState === "playing" && !titleBgRun && !autoplayPaused && !reportPaused && !topOpenMenu();
   const scheme = mv().controlScheme;
   if (want === null || !allowed) {
@@ -115,6 +125,7 @@ function updateSteerKeys(now) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !e.repeat && !titleBgRun && !autoplayPaused && !reportPaused && !topOpenMenu() && !upgradeCardsVisible && !perkOfferVisible && !isTypingTarget(e.target)) tapAheadBySteer(performance.now());
   if (!STEER_KEYS[e.code] || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
   if (gameState !== "playing" || titleBgRun || topOpenMenu()) return;   // メニューの中では、矢印キーのふだんの働き（送り）を奪わない
   e.preventDefault();
