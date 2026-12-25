@@ -253,6 +253,7 @@ function updateGamepad(now) {
       if (box) box.scrollTop += scrollY * PAD_SCROLL_PX_PER_S * dt;
     }
   }
+  if (pressed("a") || pressed("start")) soundInit();   // 指・キーと同じく、最初に押したときに音を始める
   if (pressed("a")) { if (canSteer && !perkOfferVisible) tapAheadBySteer(now); else padConfirm(); }
   else if (pressed("b")) { if (!canSteer) padBack(); }
   else if (pressed("start")) { if (autoplayPaused && !topOpenMenu()) resumeAutoplay(); else if (canSteer && isManualRunPause()) pauseAutoplay(); }
