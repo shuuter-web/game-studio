@@ -37,6 +37,10 @@ const GFX_STRIDE = {
   ember:  [1, 2, 2, 3],
   spark:  [1, 1, 2, 3],
 };
+// 段ごとの、突進の残像の枚数と、衝撃の膜の重ねる枚数。群れ全体が突進すると竜1体に5枚・1フレームに700枚を超えて重ね、
+// 描画でいちばん重い所になるので、重い端末では減らす（突進していることは膜と光の粒で分かる）
+const GFX_CHARGE_GHOSTS    = [3, 2, 1, 0];
+const GFX_CHARGE_MEMBRANES = [2, 2, 1, 1];
 const GFX_MODES = ["auto", "high", "low"];
 let gfxLevel = 0;
 const gfxAuto = {

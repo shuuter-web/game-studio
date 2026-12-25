@@ -170,7 +170,8 @@ function drawChargeGhosts(dt, liveAlpha) {
     }
     if (!sprites) continue;
     const scale = boidBodyScale(i);
-    for (let s = 1; s < chargeGhostN[i]; s++) {
+    const shown = Math.min(chargeGhostN[i], GFX_CHARGE_GHOSTS[gfxLevel] + 1);   // 先頭は今の位置の記録なので描かない
+    for (let s = 1; s < shown; s++) {
       ctx.save();
       ctx.globalAlpha = CHARGE_GHOST_ALPHA * (1 - (s - 1) / CHARGE_GHOSTS) * (0.5 + 0.5 * boidChargeLevelOf(i)) * liveAlpha;
       ctx.translate(chargeGhostX[s0 + s], chargeGhostY[s0 + s]);
@@ -213,10 +214,13 @@ function drawChargeMembranes(fxs, liveAlpha, now) {
     ctx.rotate(Math.atan2(vy[i], vx[i]) + Math.PI / 2);   // 絵の上＝進む向き
     ctx.scale(sx, sy);
     const tip = w * CHARGE_MEMBRANE_TIP;
-    ctx.globalAlpha = a * (1 - mix * 0.6);
+    const single = GFX_CHARGE_MEMBRANES[gfxLevel] < 2;   // 1枚だけのときは濃さを揺らさない（点滅して見えるため）
+    ctx.globalAlpha = single ? a : a * (1 - mix * 0.6);
     ctx.drawImage(imgA, -w / 2, -tip, w, w * imgA.height / imgA.width);
-    ctx.globalAlpha = a * (0.4 + mix * 0.6);
-    ctx.drawImage(imgB, -w / 2, -tip, w, w * imgB.height / imgB.width);
+    if (!single) {
+      ctx.globalAlpha = a * (0.4 + mix * 0.6);
+      ctx.drawImage(imgB, -w / 2, -tip, w, w * imgB.height / imgB.width);
+    }
     ctx.restore();
   }
   ctx.globalAlpha = 1;
