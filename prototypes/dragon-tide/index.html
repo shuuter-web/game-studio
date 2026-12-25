@@ -611,7 +611,7 @@
   @media (max-height: 520px) {
     #overlay.result-mode { gap: 8px; }
     body.stage-result #xp-bar { visibility: hidden; }   /* 見出しが画面の上の端まで来る */
-    #overlay.result-mode #result-stats { width: min(620px, 90vw); }
+    #overlay.result-mode #result-stats { width: min(620px, 90vw, max(360px, 100vw - 2 * (var(--edge-right) + 88px))); }   /* 88px＝右下の「手動」などのボタンに枠が重ならない幅 */
     #overlay.result-mode .result-story { margin-bottom: 10px; line-height: 1.4; }
     #overlay.result-mode .result-story p { margin: 0; }
     .rs-table { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
@@ -1785,6 +1785,7 @@
   body.layout-wide #fo-cards { flex-direction: row; align-items: stretch; max-width: 1000px; gap: 10px; }
   body.layout-wide #fo-cards .fo-card { flex: 1 1 0; min-width: 0; }
   body.layout-wide #perk-offer.artifact #fo-cards { max-width: 960px; gap: 14px; }
+  body.layout-wide #perk-offer.artifact .fo-card { padding-top: 22px; }   /* 幅が狭いぶん説明が長くなり、名前が右上の「王なる卵の力」に重なるため */
   /* 竜の進化：左に進化ツリー・右に選択肢。zoom はこの画面のときだけ（同じ器を使う店・地域選び・竜選びはまだ縦の並び） */
   body.layout-wide #levelup-overlay.visible.lv-center:not(.shop-mode):not(.region-mode) {
     zoom: var(--ui-scale); display: grid; justify-content: center; align-content: center; column-gap: 18px; row-gap: 8px;

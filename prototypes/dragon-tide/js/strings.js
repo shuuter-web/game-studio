@@ -1401,7 +1401,14 @@ function setLanguage(lang) {
   applyLanguage(lang);
   refreshTitleBest();   // タイトルの記録の行は起動のときにしか書いていなかったので、言語を替えても前の言語のまま残っていた
   // v3.279.0（DT-633）: 中身が変わったときだけ組み直す HUD の欄は、言語を替えたら組み直させる
-  if (typeof hudAlertTier !== "undefined") { hudAlertTier = -1; tierGaugeKey = null; }
+  if (typeof hudAlertTier !== "undefined") {
+    hudAlertTier = -1; tierGaugeKey = null;
+    // これらの欄は中身が動いたときにしか書かれない（警戒度が上がるまで前の言語のまま残る）ので、ここで書き直す
+    updateHUDStage();
+    updateTierGauge();
+    updateHUDWeapon();
+    markHUDBuildingsDirty();
+  }
   // v3.281.0（DT-640 手直し）: 手でのプレイの一時停止からオプションを開けるようになり、ランの途中で言語を替えられる。
   // プレイ中に出しっぱなしのボタン（手動・半オート・オート／ヴァルハラの ☰ メニュー）も入れ直す
   if (typeof refreshAssistButton === "function") refreshAssistButton();
