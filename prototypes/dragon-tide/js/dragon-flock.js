@@ -1194,6 +1194,21 @@ const FORMATION_STILL_SPEED  = 15;    // 操縦点の速さがこれ未満なら
 const FORMATION_RADIUS_K     = 0.6;   // 止まるときの群れの広がり＝間隔×これ×√竜の数
 const FORMATION_REST_SPEED   = 2;     // 止まっている間に残す速さ px/s（見た目には動かない）
 const FORMATION_SPREAD_SPEED = 62;    // 近すぎる仲間から離れる速さの上限 px/s
+// 手直し（12/26 Shooter「隊列への拘束力が強すぎて整列しすぎ」）: 全員が同じ間隔・同じ向き・同じ速さで、止まるとぴたりと固まるので格子に並んで見えた。
+// 1体ずつ、間隔・泳ぐ速さ・舵のふらつきを少しずつ変える（値は番号と時刻だけで決まる＝乱数を使わない）
+const FORMATION_GAP_MIN      = 0.8;   // 間隔の倍率のいちばん狭い竜（隣どうしは2体の平均）
+const FORMATION_GAP_MAX      = 1.45;  // 同じく、いちばん広い竜
+const FORMATION_SPEED_VARY   = 0.1;   // 泳ぐ速さの竜ごとの差（±）
+const FORMATION_WANDER       = 0.45;  // 泳いでいる間、目指す向きがゆっくり左右へふれる幅（ラジアン）
+const FORMATION_WANDER_HZ    = 0.13;  // ふれの速さ（1秒に何往復か）。竜ごとに ±35% ずらす
+const FORMATION_REST_DRIFT   = 9;     // 止まっている間、その場でゆっくり漂う速さ px/s
+const FORMATION_REST_TURN    = 0.1;   // 止まっている間、体の向きがゆっくり左右へふれる速さ（ラジアン/秒）
+const formationPhase = (i) => BOID_FLAP_PHASE[i] * Math.PI * 2;
+/** 竜 i の決まった個性（-1〜1）。k を変えると別の並びになる。続いた番号どうしが離れた値になる */
+const formationTrait = (i, k) => ((i * 0.754877666 + k * 0.569840291) % 1) * 2 - 1;
+const formationGap = (i) => FORMATION_GAP_MIN + (FORMATION_GAP_MAX - FORMATION_GAP_MIN) * (formationTrait(i, 1) + 1) / 2;
+/** 竜 i のゆっくりしたふれ（-1〜1）の位相 */
+const formationWave = (i) => formationPhase(i) + hopClock * Math.PI * 2 * FORMATION_WANDER_HZ * (1 + 0.35 * formationTrait(i, 2));
 const PATH_TRACE_IDLE_HOLD = 0.3;  // 弧が伸びないまま経った時間がこれを超えたら隊列を解いて操縦点へ戻る
 // 輪を何列ぶんまで詰め込んでよいか。1=きれいな1本の輪だが群れが増えると輪が巨大化して
 // 縦持ち390pxの画面から溢れる。3 なら 80体でも半径119px＝直径238pxに収まり、
@@ -1235,7 +1250,7 @@ function simStep(dt) {
   updateFlockSpread(dt);
   const spreadK = flockSpreadNow;
   const sepR = (mv().separationRadius ?? BASE_CFG.separationRadius) * spreadK;
-  const perc = Math.max(mv().perception ?? BASE_CFG.perception, sepR * 1.1);
+  const perc = Math.max(mv().perception ?? BASE_CFG.perception, sepR * (sp().keepFormation ? FORMATION_GAP_MAX : 1.1));   // 案帳 DT-838 手直し: 鯨竜はいちばん広い間隔まで見る
   const wSep = mv().wSeparation ?? BASE_CFG.wSeparation;
   const wAli = BASE_CFG.wAlignment;
   const wCoh = BASE_CFG.wCohesion;
@@ -1332,7 +1347,8 @@ function simStep(dt) {
     if (boidHitStopped[i] > 0) continue;
 
     const perc2 = perc * perc;
-    const sep2  = sepR * sepR;
+    const gapI  = formation ? formationGap(i) : 1;   // 案帳 DT-838 手直し
+    let   sep2  = sepR * sepR;                       // 鯨竜は相手ごとに変わる（下の仲間の繰り返しで入れ直す）
     const xi = px[i], yi = py[i];
 
     // v1.1.0: 煽る風は**群れない**。整列と結合を切って操縦点だけを追わせる。
@@ -1350,7 +1366,7 @@ function simStep(dt) {
     // DT-714 手直し3: 砲撃竜が斉射で止まっている間だけ、少し外まで仲間から離れる（下で位置に足す）
     const cannonHeld = cannonSpreadOn && boidFireSlowT[i] > 0;
     const settled = formationStill && !isVan && dist2(xi, yi, leader.x, leader.y) < formationR * formationR;   // 案帳 DT-838
-    const spreadR2 = cannonHeld ? sep2 * CANNON_SPREAD_RADIUS_K * CANNON_SPREAD_RADIUS_K : formation ? sep2 : 0;
+    let spreadR2 = cannonHeld ? sep2 * CANNON_SPREAD_RADIUS_K * CANNON_SPREAD_RADIUS_K : formation ? sep2 : 0;
     let spreadX = 0, spreadY = 0;
     let aliX = 0, aliY = 0;
     let cohX = 0, cohY = 0;
@@ -1363,6 +1379,7 @@ function simStep(dt) {
       const dx = xi - px[j], dy = yi - py[j];
       const d2 = dx * dx + dy * dy;
       if (d2 > perc2) continue;
+      if (formation) { const gap = sepR * (gapI + formationGap(j)) / 2; sep2 = spreadR2 = gap * gap; }   // 案帳 DT-838 手直し: 間隔は2体の平均
       if (d2 === 0) {
         // v0.33.1: 完全に重なった場合。0除算を避けつつ**決定的な向き**へ押し分ける。
         // 従来は continue でスキップしていたため、重なると分離が一切効かず
@@ -1440,6 +1457,11 @@ function simStep(dt) {
       const oy =  rxn * orbitSide + leadNy * radialErr;
       const om = Math.sqrt(ox * ox + oy * oy) || 1;
       steerNx = ox / om; steerNy = oy / om;
+    }
+
+    if (formation && !isVan) {   // 案帳 DT-838 手直し: 1体ずつ、少し左右へそれながら泳ぐ
+      const a = FORMATION_WANDER * Math.sin(formationWave(i)), cos = Math.cos(a), sin = Math.sin(a);
+      steerNx = leadNx * cos - leadNy * sin; steerNy = leadNx * sin + leadNy * cos;
     }
 
     ax += steerNx * wLead * 120;
@@ -1550,7 +1572,7 @@ function simStep(dt) {
     // 穿つ楔は装甲のぶん煽る風より鈍い（前には出るが、切れ味では負ける）
     const vanSpd    = isWake ? WAKE_SPEED_MULT : 1.14;
     const vanAcc    = isWake ? WAKE_ACCEL_MULT : 1.35;
-    const maxSpI    = isVan ? maxSp * vanSpd : maxSp;
+    const maxSpI    = isVan ? maxSp * vanSpd : formation ? maxSp * (1 + FORMATION_SPEED_VARY * formationTrait(i, 3)) : maxSp;   // 案帳 DT-838 手直し: 鯨竜は速さも少しずつ違う
     const accelLimI = isVan ? accelLim * vanAcc : accelLim;
     // v1.1.0: 煽る風は操縦点に近づいても減速しない＝**行き過ぎて弧を描いて戻る**。
     // これが「速い斥候」の見た目を作る。減速させると操縦点に貼り付いて
@@ -1577,7 +1599,7 @@ function simStep(dt) {
     // 下限も含めて落とす。連砲系（B）に進化した後は低速で動ける（DT-714 手直し5）。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
     if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= cannonHoldMult;
 
-    if (settled) { desiredSpeed = FORMATION_REST_SPEED; desiredAngle = curAngle; }   // 案帳 DT-838（0 にすると向きを見失う）
+    if (settled) { desiredSpeed = FORMATION_REST_SPEED; desiredAngle = curAngle + FORMATION_REST_TURN * dt * Math.cos(formationWave(i)); }   // 案帳 DT-838（0 にすると向きを見失う）
 
     // 旋回制限: 1ステップで turnRate*dt ラジアンまでしか向きを変えられない
     // （滞空中は turnLimI=0 ＝ 向きが固定される＝弾道飛行）
@@ -1632,6 +1654,10 @@ function simStep(dt) {
     if (formation && (spreadX !== 0 || spreadY !== 0)) {   // 案帳 DT-838: 近すぎる仲間から離れる
       const m = Math.sqrt(spreadX * spreadX + spreadY * spreadY), v = Math.min(1, m * 2) * FORMATION_SPREAD_SPEED * dt / m;
       nx += spreadX * v; ny += spreadY * v;
+    }
+    if (settled) {   // 案帳 DT-838 手直し: 止まっても固まらず、その場でゆっくり漂う（輪を描いて元の所へ戻るので、群れは流れない）
+      const a = formationWave(i);
+      nx += Math.cos(a) * FORMATION_REST_DRIFT * dt; ny += Math.sin(a) * FORMATION_REST_DRIFT * dt;
     }
     if (cannonHeld) {
       // DT-714 手直し3（Shooter「数が増えると必ず射撃ターゲットより前まで並ぶのが事故」）: 止まっている間は、
