@@ -232,9 +232,16 @@ function saveBestRecord(timeMs, kills) {
   saveProfile();
 }
 
+const SECONDS_PER_MINUTE = 60;
+const MINUTES_PER_HOUR   = 60;
+/** 時間の表示。1時間未満は「分:秒」、1時間からは「時:分:秒」（案帳 DT-807: 80分54秒が「80:54」で読み取りにくかった） */
 function formatRunTime(ms) {
   const totalSec = Math.floor(ms / 1000);
-  return Math.floor(totalSec / 60) + ":" + String(totalSec % 60).padStart(2, "0");
+  const totalMin = Math.floor(totalSec / SECONDS_PER_MINUTE);
+  const twoDigits = (n) => String(n).padStart(2, "0");
+  const sec = twoDigits(totalSec % SECONDS_PER_MINUTE);
+  if (totalMin < MINUTES_PER_HOUR) return `${totalMin}:${sec}`;
+  return `${Math.floor(totalMin / MINUTES_PER_HOUR)}:${twoDigits(totalMin % MINUTES_PER_HOUR)}:${sec}`;
 }
 
 // =================================================================
