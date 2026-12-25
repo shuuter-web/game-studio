@@ -583,26 +583,48 @@ const SLING_SLAM_RADIUS     = 46;    // 叩く円の半径 px（落下叩きつ�
 const SLING_SLAM_DAMAGE     = 26;    // 一番強く跳んだときの傷（舌撃24と同じくらい。跳ぶ間隔は舌撃の0.7秒より長い）
 const SLING_SLAM_IMPACT     = 120;   // 押し退ける強さ（落下叩きつけと同じ）
 const SLING_SLAM_POWER_MIN  = 0.5;   // 一番弱く跳んだときの傷・押しの倍率
-const SLING_SLAM_FX_MAX     = 14;    // 一度の着地で出す衝撃の輪の上限（群れが大きいと輪だらけになって重い）
-const SLING_SLAM_COLOR      = "#b8f070";
+// 案帳 DT-812（12/25 Shooter「多数の時だけに絞らず、単純に攻撃が目立つようなエフェクトを」）: 当たったかどうかによらず、着地のたびに出す（描くのは render-dragon-fx.js の drawSlamFx）
+const SLING_SLAM_FX = {
+  max: 16,          // 一度の着地で出す叩きの印の上限（群れが大きいと印だらけになって重い）
+  gapFrac: 0.95,    // 印どうしの間（叩く半径のこの割合より近い竜には出さない。重なって白く潰れないように・群れの端まで散るように）
+  life: 0.8,        // 地面のひびが消えるまで（秒）
+  waveSpread: 1.5,  // 群れ全体の波の半径＝群れの広がり（重心からの距離の二乗平均の平方根）×これ＋叩く半径
+};
+const slamFxList = [];        // { x, y, r, power, rot, born }
+const slamWaveFxList = [];    // { x, y, r, power, born }
+/** 着地した竜（landed: {x, y, hit}）の中から、当たった竜を先に・互いに離れた所を選んで印を出し、群れ全体の波を1つ足す（見た目だけ） */
+function pushSlamFx(landed, radius, power) {
+  if (landed.length === 0) return;
+  const gap2 = (radius * SLING_SLAM_FX.gapFrac) ** 2;
+  slamFxList.length = 0; slamWaveFxList.length = 0;   // 前の着地の消え残りは消す（ヘッドレスで描かずに回しても溜まらない）
+  for (const wantHit of [true, false]) {
+    for (const p of landed) {
+      if (slamFxList.length >= SLING_SLAM_FX.max) break;
+      if (p.hit !== wantHit || slamFxList.some((f) => dist2(f.x, f.y, p.x, p.y) < gap2)) continue;
+      slamFxList.push({ x: p.x, y: p.y, r: radius, power, rot: fxRandom() * Math.PI * 2, born: breathTime });
+    }
+  }
+  let cx = 0, cy = 0, sq = 0;
+  for (const p of landed) { cx += p.x; cy += p.y; }
+  cx /= landed.length; cy /= landed.length;
+  for (const p of landed) sq += dist2(p.x, p.y, cx, cy);
+  slamWaveFxList.push({ x: cx, y: cy, r: Math.sqrt(sq / landed.length) * SLING_SLAM_FX.waveSpread + radius, power, born: breathTime });
+}
 function slingLandingSlam(power) {
   if (gameState !== "playing" || shellOn) return;   // 籠る殻の間は攻撃しない（ほかの攻撃と同じ）
   const k = SLING_SLAM_POWER_MIN + (1 - SLING_SLAM_POWER_MIN) * power;
   const radius = SLING_SLAM_RADIUS * effWeaponRangeMult("tongue");
   const hit = { direct: SLING_SLAM_DAMAGE * effWeaponDmgMult("tongue") * k, impact: SLING_SLAM_IMPACT * k };
   const targets = attackTargets();
-  let fx = 0;
+  const landed = [];
   for (let i = 0; i < N; i++) {
     if (!boidCanAttack(i)) continue;   // DT-673: 迷わぬ魂の魂も叩く（当たりは弱い）。押されている間は攻撃しない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は体当たり一本（ほかの主攻撃と同じ）
     const n = hitInRadius(px[i], py[i], radius, hit, targets);
-    // 輪は、何かに当たった竜と、空振りでも数匹ぶんだけ出す（着地したのが見えるように）
-    if ((n > 0 || fx < SLING_SLAM_FX_MAX / 2) && fx < SLING_SLAM_FX_MAX) {
-      shockwaveFxList.push({ x: px[i], y: py[i], maxR: radius, life: SHOCKWAVE_FX_DURATION, color: SLING_SLAM_COLOR });
-      fx++;
-    }
+    landed.push({ x: px[i], y: py[i], hit: n > 0 });
     if (n > 0) { spawnCollisionParticles(px[i], py[i]); applyFireKick(i, Math.atan2(vy[i], vx[i])); }
   }
+  pushSlamFx(landed, radius, power);
 }
 
 // ---- v3.9.11: 甲羅弾（亀竜）: とても遅い大きな弾を、高い連射で撃つ（Shooter指示）----

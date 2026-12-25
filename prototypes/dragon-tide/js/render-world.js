@@ -150,6 +150,7 @@ function render(now) {
   if (!captureHidden("breath")) drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
   if (!captureHidden("explosions")) drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
   if (!captureHidden("breath")) drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
+  if (!captureHidden("breath")) drawSlamFx();   // 案帳 DT-812: 蛙竜の着地の叩きつけ（地面なので竜の下）
   drawSpecialUnder();        // v0.85: 光剣の光条（竜の下）。弔い火の残像は DT-703 から drawBoids が通常の竜の上に描く
   drawMoleCracks();   // v3.29.0: 土竜の盛り上がる地面
   drawTwinArcs();     // v3.31.0: 双子竜の雷のアーチ
@@ -187,6 +188,7 @@ function render(now) {
   drawLance();               // v3.125.0（DT-548）: 一番槍の金の縁取りと突き
   drawChargeHitFx();         // v0.88: 突進が乗った一撃の衝撃（当たった面なので竜の上）
   if (!captureHidden("breath")) drawClawFx();              // 案帳 DT-754: 衝撃の無い爪牙の爪痕。手直し2 で竜の上へ（竜と爆発の炎に隠れて、どの竜の爪か分からなかった）
+  if (!captureHidden("breath")) drawPsiHitFx();   // 案帳 DT-812: 念竜の投げた破片が当たった弾け（竜の上。竜と爆発の炎に隠れないように）
   drawSpecialOver();         // v0.85: 暴食が溜めている弾（竜の上）
   drawSpecialBolts();        // v0.85: 暴食が撃ち返した弾
   drawMechaRockets();        // v0.95: ロケットマンのロケット

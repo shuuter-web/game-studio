@@ -251,6 +251,7 @@ function resetSpeciesMechanics() {
   rollBall = null;
   resetMole();
   magnetShards = []; shatterDebris = []; magnetPrevC = null; magnetFlockV.x = 0; magnetFlockV.y = 0;   // v3.31.0
+  psiHitFxList.length = 0; slamFxList.length = 0; slamWaveFxList.length = 0;   // 案帳 DT-812
   wisp = null; wispHaunts.length = 0;   // v3.36.0
   flailBall = null; flailPrevC = null;  // v3.40.0
   twinHitFlash.clear();   // DT-816
@@ -361,6 +362,20 @@ const MAG_RECALL_REACH   = 1.3;   // もう一度タップしたとき、破片�
 
 let magnetShards = [];
 
+// 案帳 DT-812: 投げた破片が当たった所の念力の弾け（見た目だけ。描くのは render-dragon-species.js の drawPsiHitFx）
+const PSI_HIT_FX = {
+  max: 36,       // 同時に出す上限（一度に大量に当たっても重くしない。古いものから消す）
+  life: 0.42,    // 消えるまで（秒）
+  radius: 30,    // 一番速い破片が当たったときの半径 px（遅い破片は radiusMin 倍まで小さく）
+  radiusMin: 0.7,
+};
+const psiHitFxList = [];   // { x, y, ang, r, born }
+/** speedFrac: 当たりの速さ 0..1（威力の速さの倍率と同じ物差し） */
+function spawnPsiHitFx(x, y, ang, speedFrac) {
+  if (psiHitFxList.length >= PSI_HIT_FX.max) psiHitFxList.shift();
+  psiHitFxList.push({ x, y, ang, r: PSI_HIT_FX.radius * (PSI_HIT_FX.radiusMin + (1 - PSI_HIT_FX.radiusMin) * speedFrac), born: breathTime });
+}
+
 let chainSmashCtx = null;  // v3.33.0: 鉄鎖のスマッシュが当たっている間だけ、その鉄球の位置と速さ（壊れた建物を砕く向き）
 let magnetPrevC = null;   // 群れの重心の速さを測るための前のフレームの重心
 const magnetFlockV = { x: 0, y: 0 };   // なました群れの速さ
@@ -453,6 +468,8 @@ function updateFreeShards(dt) {
       const base = s.dmg ?? MAG_THROW_DMG * effWeaponDmgMult("magnet");
       if (hitInRadius(s.x, s.y, MAG_HIT_R + 2, { direct: base * Math.min(2, speed / 300) }, targets) > 0) {
         spawnCollisionParticles(s.x, s.y);
+        // 案帳 DT-812: 念竜が投げた破片（自分の威力 dmg を持たないもの）だけ。鉄鎖・衝撃で砕けたかけらには出さない
+        if (s.dmg === undefined) spawnPsiHitFx(s.x, s.y, Math.atan2(s.vy, s.vx), Math.min(1, speed / 600));
         magnetShards.splice(k, 1);
         continue;
       }

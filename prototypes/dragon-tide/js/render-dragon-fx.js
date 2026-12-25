@@ -245,3 +245,88 @@ function drawChargeFx() {
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
 }
+
+// ---- 案帳 DT-812: 蛙竜の着地の叩きつけ（出す所と数は dragon-attacks.js の pushSlamFx）----
+const SLAM_LOOK = {
+  crack: "#1c260e",
+  hitLife: 0.42,     // はじける光・土の波が消えるまで（秒）。ひびだけは SLING_SLAM_FX.life まで残る
+  waveLife: 0.6,     // 群れ全体の波が広がりきって消えるまで（秒）
+  cracks: 8,
+  spikes: 15,        // はじける光の棘の数
+  spritePx: 192,     // 焼く絵の大きさ（画素）
+  burstReach: 1.35,  // はじける光の棘の先＝叩く半径×これ
+  weakScale: 0.65,   // 一番弱く跳んだときの濃さ・線の太さ（強く引いた跳びほど濃く太い）
+};
+let slamSprites = null;
+/** 着地の絵を1回だけ焼く。burst＝長さのそろわない棘のはじける光、wave＝前の縁が濃く内側へ消える波 */
+function slamSpriteSet() {
+  if (slamSprites) return slamSprites;
+  const S = SLAM_LOOK.spritePx, h = S / 2, TAU = Math.PI * 2;
+  const make = (paint) => {
+    const cv = document.createElement("canvas"); cv.width = cv.height = S;
+    const g = cv.getContext("2d"); g.translate(h, h); paint(g); return cv;
+  };
+  const burst = make((g) => {
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, h);
+    grad.addColorStop(0, "rgba(255,255,225,1)"); grad.addColorStop(0.35, "rgba(214,255,120,0.95)");
+    grad.addColorStop(0.75, "rgba(140,220,50,0.8)"); grad.addColorStop(1, "rgba(90,170,30,0)");
+    g.fillStyle = grad;
+    g.beginPath();
+    for (let j = 0; j < SLAM_LOOK.spikes; j++) {
+      const a = (j / SLAM_LOOK.spikes) * TAU, len = h * (0.7 + 0.3 * Math.abs(Math.sin(j * 2.4))), half = 0.13;
+      g.moveTo(0, 0); g.lineTo(Math.cos(a - half) * len * 0.45, Math.sin(a - half) * len * 0.45);
+      g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.lineTo(Math.cos(a + half) * len * 0.45, Math.sin(a + half) * len * 0.45); g.closePath();
+    }
+    g.fill();
+  });
+  const wave = make((g) => {
+    const grad = g.createRadialGradient(0, 0, h * 0.7, 0, 0, h);
+    grad.addColorStop(0, "rgba(120,200,50,0)"); grad.addColorStop(0.65, "rgba(160,230,70,0.35)");
+    grad.addColorStop(0.9, "rgba(225,255,150,0.95)"); grad.addColorStop(1, "rgba(200,255,120,0)");
+    g.fillStyle = grad; g.beginPath(); g.arc(0, 0, h, 0, TAU); g.fill();
+  });
+  slamSprites = { burst, wave };
+  return slamSprites;
+}
+/** 着地の印：地面のひび → はじける光 → 叩いた円の縁まで広がる波、最後に群れ全体の大きな波（竜の下に描く） */
+function drawSlamFx() {
+  if (slamFxList.length === 0 && slamWaveFxList.length === 0) return;
+  const L = SLAM_LOOK, TAU = Math.PI * 2, { burst, wave } = slamSpriteSet();
+  const stamp = (img, x, y, r) => ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
+  ctx.save();
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = L.crack;
+  for (let k = slamFxList.length - 1; k >= 0; k--) {
+    const f = slamFxList[k], age = breathTime - f.born;
+    if (age >= SLING_SLAM_FX.life || age < 0) { slamFxList.splice(k, 1); continue; }
+    const strong = L.weakScale + (1 - L.weakScale) * f.power;
+    // ひび：中心から折れ線で外へ
+    ctx.globalAlpha = strong * (1 - age / SLING_SLAM_FX.life);
+    ctx.lineWidth = 3.2 * strong;
+    ctx.beginPath();
+    for (let j = 0; j < L.cracks; j++) {
+      const a = f.rot + (j / L.cracks) * TAU, bend = j % 2 ? 0.3 : -0.3, len = f.r * (j % 2 ? 0.65 : 1);
+      ctx.moveTo(f.x, f.y);
+      ctx.lineTo(f.x + Math.cos(a + bend) * len * 0.5, f.y + Math.sin(a + bend) * len * 0.5);
+      ctx.lineTo(f.x + Math.cos(a) * len, f.y + Math.sin(a) * len);
+    }
+    ctx.stroke();
+    const u = age / L.hitLife;
+    if (u >= 1) continue;
+    const open = 1 - (1 - u) ** 3, fade = 1 - u;
+    ctx.globalAlpha = strong * fade;
+    stamp(wave, f.x, f.y, f.r * open);   // 縁は叩いた円（本当に当たる範囲）で止まる
+    ctx.save();
+    ctx.globalAlpha = strong * fade * fade;   // 光は波より先に消える（棘と輪が残ると傘のように見える）
+    ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+    stamp(burst, 0, 0, f.r * L.burstReach * (0.45 + 0.55 * open));
+    ctx.restore();
+  }
+  ctx.globalCompositeOperation = "lighter";
+  for (let k = slamWaveFxList.length - 1; k >= 0; k--) {
+    const f = slamWaveFxList[k], u = (breathTime - f.born) / L.waveLife;
+    if (u >= 1 || u < 0) { slamWaveFxList.splice(k, 1); continue; }
+    ctx.globalAlpha = 0.7 * (L.weakScale + (1 - L.weakScale) * f.power) * (1 - u);
+    stamp(wave, f.x, f.y, f.r * (0.35 + 0.65 * (1 - (1 - u) ** 2)));
+  }
+  ctx.restore();
+}

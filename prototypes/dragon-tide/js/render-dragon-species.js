@@ -210,6 +210,58 @@ function drawMagnetShards() {
   }
 }
 
+// 案帳 DT-812: 念竜の念力の色（命中の弾け。念竜の体の色 #f4a6c8 と同じピンクの系統）
+const PSI_COLORS = { light: "#ffe6f4", main: "#ff8cc8", deep: "#c84a9a" };
+const PSI_HIT_SPIKES = 8;      // 弾けの棘の数
+let psiGlowSprite = null;
+/** 念力の光の玉（白い芯からピンクへ消える円。1回だけ焼いて使い回す） */
+function psiGlow() {
+  if (psiGlowSprite) return psiGlowSprite;
+  const S = 64, h = S / 2;
+  psiGlowSprite = document.createElement("canvas");
+  psiGlowSprite.width = psiGlowSprite.height = S;
+  const g = psiGlowSprite.getContext("2d"), grad = g.createRadialGradient(h, h, 0, h, h, h);
+  grad.addColorStop(0, "rgba(255,240,250,1)"); grad.addColorStop(0.25, "rgba(255,150,210,0.85)");
+  grad.addColorStop(0.6, "rgba(230,80,170,0.35)"); grad.addColorStop(1, "rgba(200,60,150,0)");
+  g.fillStyle = grad; g.fillRect(0, 0, S, S);
+  return psiGlowSprite;
+}
+/** 投げた破片が当たった所の弾け：白い芯・当たった向きへ長い棘・広がる輪（竜の上に描く） */
+function drawPsiHitFx() {
+  if (psiHitFxList.length === 0) return;
+  ctx.save();
+  ctx.lineCap = "round";
+  for (let k = psiHitFxList.length - 1; k >= 0; k--) {
+    const f = psiHitFxList[k], u = (breathTime - f.born) / PSI_HIT_FX.life;
+    if (u >= 1 || u < 0) { psiHitFxList.splice(k, 1); continue; }
+    const open = 1 - (1 - u) ** 3, fade = 1 - u;   // 最初に一気に開いて止まる
+    ctx.save();
+    ctx.translate(f.x, f.y); ctx.rotate(f.ang);
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = PSI_COLORS.deep; ctx.lineWidth = 5 * fade + 1;
+    ctx.beginPath(); ctx.arc(0, 0, f.r * open, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = PSI_COLORS.light; ctx.lineWidth = 2 * fade + 0.5; ctx.stroke();
+    // 棘：飛んできた向きの先（+x）ほど長い＝どちらから当たったかが分かる
+    ctx.fillStyle = PSI_COLORS.main;
+    ctx.beginPath();
+    for (let j = 0; j < PSI_HIT_SPIKES; j++) {
+      const a = (j / PSI_HIT_SPIKES) * Math.PI * 2, len = f.r * open * (1.15 + 0.7 * Math.max(0, Math.cos(a)));
+      const half = 0.34 * fade, root = f.r * 0.3 * open;
+      ctx.moveTo(Math.cos(a) * len, Math.sin(a) * len);
+      ctx.lineTo(Math.cos(a + half) * root, Math.sin(a + half) * root);
+      ctx.lineTo(Math.cos(a - half) * root, Math.sin(a - half) * root);
+      ctx.closePath();
+    }
+    ctx.fill();
+    const glowR = f.r * (1.1 - 0.4 * u);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = fade;
+    ctx.drawImage(psiGlow(), -glowR, -glowR, glowR * 2, glowR * 2);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 // ---- v3.31.0: 双子竜（案帳 DT-051）— 群れが線の左右2列に分かれ、2列の間を雷のアーチで焼く（続き。この節の説明は dragon-species.js）----
 // 案帳 DT-816: ふだんのアーチは細く、当たった組だけ白く太くする。hitW は当たった瞬間に足す太さ（光が引くにつれて戻る）
 const TWIN_ARC_STROKES = [
