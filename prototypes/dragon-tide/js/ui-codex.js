@@ -802,6 +802,7 @@ function renderCodex() {
   if (codexTab === "dragon") codexFillDragonCanvases();
   if (codexTab === "special") codexFillSpecialCanvases();
   if (codexTab === "region") codexFillRegionCanvases();
+  translateCodex(codexOverlayEl);   // 英語のときだけ、日本語で組み立てた文を差し替える（strings-en-codex.js）
   uiTap(codexOverlayEl.querySelector(".tree-close"), (e) => {
     e.stopPropagation();
     closeCodex();

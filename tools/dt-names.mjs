@@ -202,7 +202,7 @@ table("レベルアップのカード（CARD_DEFS）", data.cards, [["内部の�
 table("地域", data.regions, [["内部の名前", (r) => r.key], ["画面の名前", (r) => r.name], ["英語", (r) => r.en], ["図鑑", (r) => mark(r.codex)]]);
 // 英語がまだ無い所（DT-633 で順に足す。表の英語の欄が空のもの）
 const noEnglish = [["竜種", data.species], ["地域", data.regions]].flatMap(([t, rows]) => rows.filter((r) => !r.en).map((r) => `${t}：${r.name}（${r.key}）`));
-lines.push("英語の名前は竜種と地域が strings.js・各 defs に、竜傑・覚醒・敵・強化カード・王なる卵の力・チャレンジ・強化ツリーが js/strings-en-defs.js に入っている（この表の英語の欄に出るのは竜種と地域だけ）。図鑑の説明はまだ日本語だけ。", "");
+lines.push("英語の名前は竜種と地域が strings.js・各 defs に、竜傑・覚醒・敵・強化カード・王なる卵の力・チャレンジ・強化ツリーが js/strings-en-defs.js に入っている（この表の英語の欄に出るのは竜種と地域だけ）。図鑑の説明の英語は js/strings-en-codex.js（日本語の文を鍵にした表。ui-codex.js の文を直したら、この表の鍵も直す）。", "");
 
 // 古い呼び名
 const oldScan = scanOldNames(path.join(path.dirname(file), "js"));
