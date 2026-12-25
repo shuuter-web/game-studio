@@ -776,21 +776,26 @@ const pauseBtnEl = document.getElementById("pause-btn");   // 文字は applyLan
 pauseBtnEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); pauseAutoplay(); });
 // キーボードでは Esc で止める・戻す（オプション・報告の窓を開いているときはそちらを優先して触らない）
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || reportPaused) return;
-  if (closeTopMenuByKey()) return;   // 図鑑・オプションなどを開いていれば、まずそれを閉じる
+  if (reportPaused) return;
+  const isPauseKey = (e.key === "p" || e.key === "P") && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target);
+  if (e.key !== "Escape" && !isPauseKey) return;
+  if (isPauseKey ? topOpenMenu() : closeTopMenuByKey()) return;   // 図鑑・オプションなどを開いていれば、Esc はまずそれを閉じる（P は何もしない）
   if (autoplayPaused) resumeAutoplay();
   else if (isManualRunPause()) pauseAutoplay();
 });
+function isTypingTarget(el) { return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable); }
+/** いま開いている全画面のメニュー（図鑑・オプション・竜晶・チャレンジ）。無ければ null */
+function topOpenMenu() {
+  return [optionsOverlayEl, codexOverlayEl, treeOverlayEl, challengeOverlayEl].find((overlay) => overlay.classList.contains("visible")) || null;
+}
 /** 全画面のメニュー（図鑑・オプション・竜晶・チャレンジ）が開いていれば、右上の ✕ を押したのと同じに閉じる。閉じたら true */
 function closeTopMenuByKey() {
   if (valhallaMenuPage !== null) return false;   // ヴァルハラのメニューは同じ枠（オプション）を使うが、閉じ方が別
-  for (const overlay of [optionsOverlayEl, codexOverlayEl, treeOverlayEl, challengeOverlayEl]) {
-    if (!overlay.classList.contains("visible")) continue;
-    const close = overlay.querySelector(".tree-close");
-    if (close) close.click();
-    return true;
-  }
-  return false;
+  const overlay = topOpenMenu();
+  if (!overlay) return false;
+  const close = overlay.querySelector(".tree-close");
+  if (close) close.click();
+  return true;
 }
 // アプリを切り替えた・画面を消したら、手でのプレイを自動で一時停止する。
 // 裏に回ってもゲームループは間引かれながら動き続けるので、電話に出ている間に指の無い群れが撃たれて減っていた。

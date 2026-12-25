@@ -917,6 +917,8 @@ document.addEventListener("keydown", (e) => {
     if (endingShowing) finishRunEnding();
     else if (gameState === "all-clear") returnToTitle();
   } else if (e.key === " " || e.key === "Enter") {
+    // 図鑑やオプションを開いている間に押すと、その裏で出撃が始まっていた。ボタンに合わせて押したときは、そのボタンの仕事だけにする
+    if (topOpenMenu() || (e.target instanceof Element && e.target.closest("button, input, select, textarea"))) return;
     if (gameState === "title" && !speciesSelecting && !regionPicking) onTitleStart();
   }
 });
