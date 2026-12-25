@@ -94,6 +94,7 @@ function tick() {
     updateFlood(wdt);             // v0.43: 決壊した堰の洪水（下流の建物を順に沈める）
     updateChainFx(wdt);           // v0.43: 連鎖電撃のFX
     updateExplosionFx(wdt);       // v3.9.0: 爆発の炎と煙
+    updateAccelDust(wdt);   // DT-823: 黒毛和牛の土埃
     updateImpactFx(wdt);          // v2.5.3: 衝撃を受け止めた印
     updateMoverRams();            // v0.6-p4: 移動敵への体当たり
     updateBossNova(wdt);          // v0.7: ボスの反発衝撃波
@@ -148,6 +149,7 @@ function tick() {
     applyObstaclePushout();
     updateCamera(wdt, dt);
     updateExplosionFx(dt);
+    updateAccelDust(dt);   // DT-823: 黒毛和牛の土埃
     updateParticles(dt);
     updateAppearEffects(dt);
     updateDownEffects(dt);

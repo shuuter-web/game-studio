@@ -129,6 +129,22 @@ function drawExplosionRim(spr, k, rad, alpha, t) {
   }
 }
 
+// 案帳 DT-823: 黒毛和牛の土埃（動きは dragon-flock.js の spawnAccelDust）。暗い地面でも見えるよう、爆発の土煙より明るい砂色にする
+const ACCEL_DUST_ALPHA   = 0.5;    // いちばん濃いとき（重なって濃くなるので1つは薄め）
+const ACCEL_DUST_FADE_IN = 0.08;   // 寿命のこの割合までで濃くなる
+let accelDustSprite = null;
+function drawAccelDust() {
+  if (accelDust.length === 0) return;
+  if (!accelDustSprite) accelDustSprite = makeSoftDot([[0, "rgba(214,190,150,0.9)"], [0.45, "rgba(196,170,130,0.6)"], [1, "rgba(170,145,108,0)"]]);
+  ctx.save();
+  for (const d of accelDust) {
+    const t = d.t / d.life, r = ACCEL_DUST_R0 + (d.r1 - ACCEL_DUST_R0) * (1 - (1 - t) * (1 - t));
+    ctx.globalAlpha = ACCEL_DUST_ALPHA * Math.min(1, t / ACCEL_DUST_FADE_IN) * (1 - t * t);
+    ctx.drawImage(accelDustSprite, d.x - r, d.y - r, r * 2, r * 2);
+  }
+  ctx.restore();
+}
+
 /** 煙を先に（通常合成）、炎を後に（加算合成）描く。 */
 function drawExplosionFx() {
   if (explCount === 0) return;

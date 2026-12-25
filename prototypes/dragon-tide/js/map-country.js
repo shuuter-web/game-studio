@@ -2051,6 +2051,7 @@ function generateStageLayout(stageIndex) {
   tierRush.used.clear();
   chainFxList.length = 0;
   clearExplosionFx();   // v3.9.0
+  clearAccelDust();     // DT-823
   floodWave = null;          // v0.43: 前ステージの洪水を持ち越さない
   resetRaiderState();   // v0.8: レイダー湧き状態もステージごとにリセット
 

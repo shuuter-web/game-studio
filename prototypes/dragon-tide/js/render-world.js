@@ -149,6 +149,7 @@ function render(now) {
   drawSmokeClouds();         // 案帳 DT-740 手直し: 煙幕櫓の煙（建物の上・衝撃と爆発の印と竜の下。12/23 Shooter「煙の中でも竜のシルエットは見えて」）
   drawImpactFx();            // v2.5.3: 衝撃がダメージとして入った印（淡い水色）
   if (!captureHidden("breath")) drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
+  if (!captureHidden("explosions")) drawAccelDust();   // DT-823: 黒毛和牛の土埃（爆発と竜の下）
   if (!captureHidden("explosions")) drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
   if (!captureHidden("breath")) drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
   if (!captureHidden("breath")) drawSlamFx();   // 案帳 DT-812: 蛙竜の着地の叩きつけ（地面なので竜の下）

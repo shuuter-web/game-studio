@@ -101,26 +101,45 @@ let boidHopAir;
 let boidDriftX, boidDriftY;
 
 // DT-746 手直し（12/16 Shooter「加速する時に、土埃のエフェクトを出して下さい」）: 黒毛和牛（SPECIES_DEFS の accelDust）が加速している間の土埃。
-// 爆発の土煙（fx.js の explPut の種類3。竜の下に描く）を1匹ずつ後ろ足のあたりに小さく出す。見た目だけなので乱数は fxRandom()。
-// 爆発と同じ粒の置き場を使うので、置き場が ACCEL_DUST_POOL_CAP まで埋まっていたら出さない（爆発の炎・煙を上書きしないように）
+// 1匹ずつ後ろ足のあたりに出す。見た目だけなので乱数は fxRandom()。
+// 案帳 DT-823（12/25 Shooter「あまり目立たないのでもうちょっと目立つように(残るように？)」）: 爆発と共用だった粒の置き場を分けて、
+// 明るい砂色で大きく、走った跡に2秒ほど残るようにした（共用のままだと、長く残すほど爆発の炎・煙の置き場を食うため）
 const ACCEL_DUST_MIN_FRAC  = 0.5;    // 速さの増え方がその歩の加速の上限のこの割合を超えている間を「加速している」とみなす
-const ACCEL_DUST_RATE      = 7;      // 1匹が1秒に出す土埃の数（平均）
-const ACCEL_DUST_POOL_CAP  = 160;    // 粒の置き場（EXPL_MAX 360）がこの数を超えていたら出さない
+const ACCEL_DUST_RATE      = 9;      // 1匹が1秒に出す土埃の数（平均）
+const ACCEL_DUST_MAX       = 240;    // 同時に残る土埃の上限（大群でも描く量はここまで）
+const ACCEL_DUST_CROWD     = 3;      // 大群で減らす強さ（全員が同時に加速することは少ないので、上限の何倍まで見込むか）
 const ACCEL_DUST_BACK      = 9;      // 竜の中心から後ろへずらす距離（後ろ足のあたり）
 const ACCEL_DUST_SIDE      = 6;      // 左右のばらつき
-const ACCEL_DUST_KICK      = 26;     // 後ろへ蹴り上げる速さ（px/秒。すぐ止まる）
-const ACCEL_DUST_LIFE      = 0.55;   // 残る秒数（＋ばらつき 0〜0.25）
-const ACCEL_DUST_R0        = 2.5;    // 出たときの半径
-const ACCEL_DUST_R1        = 9;      // 消えるときの半径
-const ACCEL_DUST_ALPHA     = 0.5;    // 濃さ
+const ACCEL_DUST_KICK      = 34;     // 後ろへ蹴り上げる速さ（px/秒。すぐ止まる）
+const ACCEL_DUST_DRAG      = 2.2;    // 蹴り上げた速さの落ち方（1/秒）
+const ACCEL_DUST_LIFE      = 1.6;    // 残る秒数（＋ばらつき 0〜0.5）
+const ACCEL_DUST_R0        = 4;      // 出たときの半径
+const ACCEL_DUST_R1        = 21;     // 消えるときの半径
+const accelDust = [];                // { x, y, vx, vy, t, life, r1 }
 function spawnAccelDust(x, y, angle, dt) {
-  if (explCount > ACCEL_DUST_POOL_CAP || fxRandom() >= ACCEL_DUST_RATE * dt) return;
+  // 大群では1匹あたりを減らし、置き場が一瞬で埋まって土埃が途切れ途切れにならないようにする
+  const rate = Math.min(ACCEL_DUST_RATE, ACCEL_DUST_CROWD * ACCEL_DUST_MAX / (ACCEL_DUST_LIFE * Math.max(1, N)));
+  if (accelDust.length >= ACCEL_DUST_MAX || fxRandom() >= rate * dt) return;
   const backX = -Math.cos(angle), backY = -Math.sin(angle);
   const side = (fxRandom() - 0.5) * 2 * ACCEL_DUST_SIDE;
   const kick = ACCEL_DUST_KICK * (0.6 + fxRandom() * 0.8);
-  explPut(3, x + backX * ACCEL_DUST_BACK - backY * side, y + backY * ACCEL_DUST_BACK + backX * side,
-          backX * kick, backY * kick, ACCEL_DUST_LIFE + fxRandom() * 0.25, ACCEL_DUST_R0, ACCEL_DUST_R1 * (0.8 + fxRandom() * 0.4), ACCEL_DUST_ALPHA, 0);
+  accelDust.push({ x: x + backX * ACCEL_DUST_BACK - backY * side, y: y + backY * ACCEL_DUST_BACK + backX * side,
+    vx: backX * kick, vy: backY * kick, t: 0, life: ACCEL_DUST_LIFE + fxRandom() * 0.5, r1: ACCEL_DUST_R1 * (0.75 + fxRandom() * 0.5) });
 }
+function updateAccelDust(dt) {
+  if (accelDust.length === 0) return;
+  const damp = Math.exp(-ACCEL_DUST_DRAG * dt);
+  let kept = 0;
+  for (const d of accelDust) {
+    d.t += dt;
+    if (d.t >= d.life) continue;
+    d.vx *= damp; d.vy *= damp;
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    accelDust[kept++] = d;
+  }
+  accelDust.length = kept;
+}
+function clearAccelDust() { accelDust.length = 0; }
 
 // 群れの前を飛ぶ特殊個体（整列・結合を切って操縦点を追い、少し速い）。バフの煽る風・デバフの穿つ楔、
 // v3.125.1（案帳 DT-163 手直し・Shooter「他のバフ、デバフ系の特殊個体と同じく群れの前に出るように」）で口封じも足した
