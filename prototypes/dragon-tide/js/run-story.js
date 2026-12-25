@@ -59,7 +59,7 @@ function renderStageStory(lines) {
       if (index > 0) {
         const egg = document.createElement("img");
         egg.className = "story-royal-egg";
-        egg.src = ROYAL_EGG_IMAGE_SRC;
+        egg.src = gameImageUrl(ROYAL_EGG_IMAGE_SRC);
         egg.alt = "";
         egg.setAttribute("aria-hidden", "true");
         div.append(egg);

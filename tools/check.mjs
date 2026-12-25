@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -291,7 +292,26 @@ function checkFieldBgm({ units }, fail) {
   }
 }
 
-const PAGE_CHECKS = [checkDuplicateTopLevel, checkScriptVersionQuery, checkFieldBgm];
+/**
+ * Dragon Tide の絵の軽い写し（assets/webp/）が、元の PNG と合っているか。
+ * PNG だけ差し替えて写しを作り直し忘れると、ゲームには差し替える前の絵が出てしまう（元の絵を見ても気づけない）ため。
+ * 写しの無い新しい PNG は、ゲームが PNG をそのまま読むので止めない。
+ */
+function checkWebpCopies({ units }, fail) {
+  const unit = units.find((u) => u.fileLabel.endsWith("js/defs-webp.js"));
+  if (!unit) return;
+  const table = unit.text.match(/const WEBP_IMAGES = (\{[\s\S]*?\});/);
+  if (!table) { fail("js/defs-webp.js の WEBP_IMAGES が読めない"); return; }
+  const assetDir = path.join(units[0].dir, "assets");
+  const stale = Object.entries(JSON.parse(table[1])).filter(([name, digest]) => {
+    const png = path.join(assetDir, `${name}.png`);
+    if (!fs.existsSync(png) || !fs.existsSync(path.join(assetDir, "webp", `${name}.webp`))) return true;
+    return createHash("sha1").update(fs.readFileSync(png)).digest("hex").slice(0, digest.length) !== digest;
+  }).map(([name]) => name);
+  if (stale.length > 0) fail(`絵の軽い写しが元の PNG と合わない（python tools/gen_dt_webp.py で作り直す）: ${stale.slice(0, 5).join(", ")}${stale.length > 5 ? ` ほか${stale.length - 5}枚` : ""}`);
+}
+
+const PAGE_CHECKS = [checkDuplicateTopLevel, checkScriptVersionQuery, checkFieldBgm, checkWebpCopies];
 
 // -----------------------------------------------------------------
 // 実行

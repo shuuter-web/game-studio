@@ -312,7 +312,7 @@ function minimapRoyalEgg() {
   if (typeof Image === "undefined") return null;
   if (!minimapRoyalEggImage) {
     minimapRoyalEggImage = new Image();
-    minimapRoyalEggImage.src = ROYAL_EGG_IMAGE_SRC;
+    minimapRoyalEggImage.src = gameImageUrl(ROYAL_EGG_IMAGE_SRC);
   }
   return minimapRoyalEggImage.complete && minimapRoyalEggImage.naturalWidth > 0 ? minimapRoyalEggImage : null;
 }

@@ -365,8 +365,11 @@ function regionCapitalImage(kind) {
   let img = capitalImageCache[src];
   if (!img) {
     img = new Image();
-    img.onerror = () => console.error(`[DragonTide] 首都の絵のロードに失敗しました: ${src}`);
-    img.src = src;
+    img.onerror = () => {
+      if (img.dataset.original) { console.error(`[DragonTide] 首都の絵のロードに失敗しました: ${src}`); return; }
+      img.dataset.original = "1"; img.src = src;   // 軽い写しが読めなければ元の PNG
+    };
+    img.src = gameImageUrl(src);
     capitalImageCache[src] = img;
   }
   return img.complete && img.naturalWidth > 0 ? img : null;
@@ -2353,7 +2356,7 @@ const GEM_TAIL_TIPS = {   // 尻尾の先の絵（tools/gen_gem_ornaments.py が
 const GEM_TAIL_TIP_PX_TO_LOGICAL = 27 / 320;   // 胴の絵と同じ縮尺（胴の高さ 320 画素を論理 27 で描く）
 
 const gemTailTipImages = {};
-for (const tip of Object.values(GEM_TAIL_TIPS)) { const img = new Image(); img.src = tip.src; gemTailTipImages[tip.key] = img; }
+for (const tip of Object.values(GEM_TAIL_TIPS)) { const img = new Image(); img.src = gameImageUrl(tip.src); gemTailTipImages[tip.key] = img; }
 const GEM_SPARKLE_SPECIES = {
   fire:     { tiers: [{ look: "fire_rough", amount: "none" }, { look: "fire_sparkle", amount: "full" }, { look: "fire_jewel", amount: "full" }], gloss: 0.9 },
   ice:      { tiers: [{ look: "ice_rough", amount: "none" }, { look: "ice_sparkle", amount: "full" }, { look: "ice_jewel", amount: "full", tailTipLook: "ice_jewelt" }], gloss: 0.9 },
@@ -2422,7 +2425,7 @@ const GEM_SPARKLE_MASK = { gargoyle: { maskCut: 3.0, maskRegrow: 1.5 },
   ray_jewelt: { glowSrc: "assets/dragon_ray_jewelt_glowmask.png", facetSize: 20 } };
 const gemSparkleGlowImages = {};
 for (const def of Object.values(GEM_SPARKLE_MASK)) {
-  if (def.glowSrc && !gemSparkleGlowImages[def.glowSrc]) { const img = new Image(); img.src = def.glowSrc; gemSparkleGlowImages[def.glowSrc] = img; }
+  if (def.glowSrc && !gemSparkleGlowImages[def.glowSrc]) { const img = new Image(); img.src = gameImageUrl(def.glowSrc); gemSparkleGlowImages[def.glowSrc] = img; }
 }
 const GEM_SPARKLE_PLAIN_COLOR   = "246,242,232";   // plain の竜の光の色
 const GEM_SPARKLE_FACET_SIZE    = 38;    // 面の大きさ（胴の絵の画素。胴の絵は高さ320）。見本の「ふつう」
@@ -2882,11 +2885,12 @@ function loadGameImage(src, onSuccess) {
     img.onload = () => { onSuccess(img); resolve(true); };
     img.onerror = () => {
       // 電波が一瞬切れただけで、その絵が次に開き直すまでベクター描画のままになるのを防ぐ
+      // 軽い写し（WebP）が読めないときも、読み直しは元の PNG で行う
       if (retriesLeft > 0) { img.src = `${src}${src.includes("?") ? "&" : "?"}retry=${retriesLeft--}`; return; }
       console.error(`[DragonTide] 竜画像のロードに失敗しました: ${src}`);
       resolve(false);
     };
-    img.src = src;
+    img.src = gameImageUrl(src);
   });
 }
 /** 竜の絵 look の胴・翼・跳ぶ胴・砲塔を読む約束の列 */
