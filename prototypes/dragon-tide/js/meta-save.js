@@ -33,6 +33,7 @@ const titleOverlayEl = document.getElementById("title-overlay");
 const BEST_TIME_KEY  = "dragonTide_bestTimeMs";   // 旧キー（移行元としてのみ参照）
 const BEST_KILLS_KEY = "dragonTide_bestKills";    // 旧キー（移行元としてのみ参照）
 const PROFILE_KEY     = "dragonTide_profile";
+const PROFILE_BROKEN_KEY = "dragonTide_profile_broken";   // 読めなかった記録の控え（loadProfile）
 const RUN_SAVE_KEY    = "dragonTide_run";
 const PROFILE_VERSION = 1;
 const RUN_SAVE_VERSION = 3;   // v3.0.0: 8ステージ構成（v1 は読み捨てる＝未サービスイン）。v3.185.0（DT-610）: 世界図（v2 は読み捨てる）
@@ -101,7 +102,11 @@ function loadProfile() {
   let p = null;
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
-    p = raw ? JSON.parse(raw) : null;
+    try { p = raw ? JSON.parse(raw) : null; } catch (_) {
+      // 読めない記録を白紙で上書きすると二度と戻せないので、元の文字を別の名前に残しておく
+      p = null;
+      localStorage.setItem(PROFILE_BROKEN_KEY, raw);
+    }
   } catch (_) { p = null; }
   if (!p || typeof p !== "object") {
     // 初回起動 or 破損 → 既定＋旧ベスト移行

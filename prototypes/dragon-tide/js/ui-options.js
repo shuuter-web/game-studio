@@ -45,6 +45,7 @@ function optDragonDamageNumbers() { return optGet("dragonDamageNumbers"); }
 
 function openOptions()  { leaveTitleBgRun(); renderOptions(); optionsOverlayEl.classList.add("visible"); }   // v3.271.0: 裏のランを止めてから（保存が効くように）
 function closeOptions() {
+  forgetSaveBackup();
   optionsOverlayEl.classList.remove("visible");
   refreshTitleMenu();
   // v3.281.0（DT-640 手直し）: 手でのプレイの一時停止の窓から開いたときは、その窓へ戻す（言語を替えていたら文字も入れ直す）
@@ -116,6 +117,7 @@ function renderOptions() {
         `<div class="op-desc">${STRINGS.optBgmAboutDesc}</div>` +
       `</div>` +
     `</div>`;
+  html += saveBackupRowsHtml();   // 記録の書き出し・読み込み（ui-save-backup.js）
   // v3.185.0（案帳 DT-610・Shooter「地域のみのサンプルは、デバッグ版のみでオプションあたりから行けるように」）
   if (DEBUG_FEATURES_ENABLED) html +=
     `<div class="op-row" data-link="world-map-sample.html">` +
@@ -126,6 +128,7 @@ function renderOptions() {
     `</div>`;
   html += `</div>`;
   optionsOverlayEl.innerHTML = html;
+  bindSaveBackupRows();
   for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-link]")) {
     uiTap(row, (e) => { window.open(row.getAttribute("data-link"), "_blank"); });
   }
