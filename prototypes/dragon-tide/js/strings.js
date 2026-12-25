@@ -175,6 +175,7 @@ const STRINGS = {
   statFlockValue: (n) => `${n}匹`,
   statClearGems: "クリアのジェム",
   statRunGems: "このランで得たジェム",
+  statRunGemsShort: "得たジェム",   // 完走の枠は1項目の幅が狭い
   runGemsSpend: `タイトルの「${GEM_ICON}を使う」で、解放できるものがあります`,
   stageNextLead: "この後：",
   stageNextHeroEggs: (n) => `竜傑の卵 ${n}回`,
@@ -1103,6 +1104,7 @@ const STRINGS_EN = {
   statFlockValue: (n) => `${n}`,
   statClearGems: "Clear gems",
   statRunGems: "Gems earned this run",
+  statRunGemsShort: "Gems",
   runGemsSpend: `You can unlock something with “Spend ${GEM_ICON}” on the title screen`,
   stageNextLead: "Next: ",
   stageNextHeroEggs: (n) => `Hero eggs ×${n}`,

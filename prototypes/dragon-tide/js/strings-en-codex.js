@@ -12,6 +12,23 @@
 // 日本語の文を直すと鍵が合わなくなり、その一節だけ日本語のまま出る（落ちない）。抜けは CODEX_EN_MISSING で分かる。
 
 const CODEX_EN = {
+  "数体だけの巨体。線を引いている間に息をため、指を離すと、全員が正面へ幅の広い水流を放つ。長くためるほど太く、長く、強い。とても遅くて重い": "Only a few giants. They build up breath while you hold a line, and all fire a wide water jet straight ahead when you let go. The longer the charge, the wider, longer and stronger the jet. Very slow and heavy",
+  "大水流（満タンのとき・#体の秒間）": "Great Jet (fully charged, per second for # dragon)",
+  "線を引いている間にため、指を離すと#体ずつが放つ": "Charges while you hold a line; each dragon fires when you let go",
+  "小（#秒から）幅#px・長さ#px・#秒間・秒間#": "Small (from #s): width #px, length #px, lasts #s, # per second",
+  "中（#秒から）幅#px・長さ#px・#秒間・秒間#": "Medium (from #s): width #px, length #px, lasts #s, # per second",
+  "満タン（#秒から）幅#px・長さ#px・#秒間・秒間#": "Full (from #s): width #px, length #px, lasts #s, # per second",
+  "向きは群れの真ん中から指を離した所へ（#pxより近ければそれぞれの体の正面へ）": "Aims from the middle of the flock to where you let go (closer than #px, each dragon fires straight ahead)",
+  "#秒より短く触ったときは出ない": "Touches shorter than #s don't fire",
+  "水流の中の動く敵は流れの向きへ押し流す": "Moving enemies in the jet are swept along with it",
+  "竜傑の水流は幅と威力が#倍": "Heroes' jets have #× width and damage",
+  "HP ×#・重さ ×#・体 ×#・#体を竜#匹分と数える（卵の数は#/#）": "HP ×#, weight ×#, body ×#. {4} counts as {5} dragons ({6}/{7} as many eggs)",
+  "ブレスの発射間隔：満タン #秒ごと（DPS #）": "Breath interval: every #s fully charged (DPS #)",
+  "：#体から（一番最初のランだけ#体。恒常強化で増える。鯨竜は#体・最初のランは#体）。ステージが変わると竜の数だけ戻り、レベル・カード・竜傑は持ち越す": ": from # dragons (only # on your very first run; permanent upgrades add more. Whale Dragon: #, or # on the first run). A new stage resets the number of dragons, but levels, cards and heroes carry over",
+  "：画面を飛ぶ竜は#体まで。それを超えた分は「上限超えの竜」として#体まで数え、#体ごとに群れ全体の攻撃が#%・HPが#%（#体で攻撃 約×#・HP 約×#）。🐋 鯨竜は#体を竜#匹分と数え、画面を飛ぶのは#体まで（竜傑は別に数える）。それを超えて拾った卵は、見た目は変わらず#つにつき竜#匹分の攻撃とHPになる（#体まで）": ": up to # dragons fly on screen. Beyond that, up to # are counted as \"extra dragons\", and each # gives the whole flock #% attack and #% HP (at #: attack about ×#, HP about ×#). 🐋 Each Whale Dragon counts as {10} dragons, and up to {11} fly on screen (heroes are counted separately). Every egg beyond that adds the attack and HP of {13} dragons without changing how the flock looks (up to {14})",
+  "：#体で×#（寄り）、上限（#体）で×#（引き）。そのあいだは竜の数に合わせてなだらかに引く。双子竜・砲撃竜・射撃竜はさらに×#（#段引く）。鯨竜は#体で×#、#体で×#": ": ×{2} (close) at {1} dragons, ×{4} (far) at the limit ({3}). In between it pulls back smoothly with the number of dragons. Twin, Bombard and Rifle Dragons are another ×{5} (one step further). Whale Dragon: ×{7} at {6}, ×{9} at {8}",
+  "。放すには騎士を倒すしかない。重い鯨竜は#人では引けず、#人の銛がかかると引かれる。#秒で引き揚げる": ". The only way to free it is to defeat the knight. A heavy Whale Dragon can't be pulled by # knight, but # harpoons together can. They withdraw after #s",
+  "町の表の端に風車塔が#基。羽根の向きの扇（幅 約#°・長さ 約#）の中の竜を町の外へ押し流す（押し流すだけ）。離れて撃つブレス・狙って落とす爆発が得意。近づく爪牙・衝撃は扇の中では届かない（突進の間と、横・後ろへ回り込めば平気）。重い鯨竜は半分しか流されない": "# Windmill Tower at the front edge of the town. Dragons in the fan ahead of its blades (about # degrees wide, about # long) are pushed out of town (pushed only). Breath from afar and well-placed blasts do well here. Claw and impact can't reach inside the fan (charge, or go around to the sides or rear). A heavy Whale Dragon is only pushed half as far",
   "#種。ランの最初に#種を選び、群れ全体がその竜種になる。どの竜種も主攻撃に加えて体当たりを持ち、★一斉突撃を引くと突進が乗る。": "# species. You pick # at the start of a run and the whole flock becomes that species. Every species rams as well as using its main attack, and drawing ★All-Out Charge adds a charge.",
   "爪牙": "Claw",
   "爪・牙・体当たり・刃・舌が触れて入る。城壁には ×#。盾持ちの敵は盾ごと切り裂く": "Lands by touch: claws, fangs, ramming, blades, tongues. ×# against walls. Cuts through shield bearers, shield and all",

@@ -205,7 +205,8 @@ function evoEffectTextEn(effects, sid) {
       case "magnet":    return `${attack} gathering range and shard count +${pct(v)}`;
       case "flail":     return `Iron ball chain length +${pct(v)}`;
       case "arc":       return `${attack} width +${sqrtPct(v)}`;
-      case "erupt": case "inhale": return `${attack} area +${sqrtPct(v)}`;
+      case "erupt":     return `${attack} area +${sqrtPct(v)}`;
+      case "jet":       return `${attack} width and length +${pct(v)}`;
       case "wisp":      return `${attack} haunting and burning area +${pct(v)}`;
       case "mist":      return `${attack} range +${pct(v)} (mist area +${pct(v / 2)})`;
       case "chain":     return `${attack} range and jump distance +${pct(v)}`;
@@ -216,7 +217,7 @@ function evoEffectTextEn(effects, sid) {
     switch (kind) {
       case "magnet": return `Time between shard hits on the same foe -${pct(v)}`;
       case "flail":  return `Iron ball swing force +${pct(1 / (1 - v) - 1)}`;
-      case "inhale": return `${attack} time to full size -${pct(v)}`;
+      case "jet":    return `${attack} charging time -${pct(v)}`;
       case "erupt":  return `Wait before diving again -${pct(v)}`;
     }
     return `${attack} interval -${pct(v)}`;
@@ -249,6 +250,8 @@ function evoEffectTextEn(effects, sid) {
   return parts.join(", ");
 }
 const EVO_SPECIAL_EFFECT_TEXT_EN = {
+  whale_vortex:      () => `A fully charged Great Jet leaves a whirlpool at its tip for ${WHALE_VORTEX_LIFE}s, pulling in moving foes within ${WHALE_VORTEX_R}px`,
+  whale_vortex_wide: (n) => `Whirlpool area +${Math.round(n * 100)}%`,
   mbreath_dmg:      (n) => `Rainbow breath damage +${Math.round(30 * n)}%`,
   mbreath_rate:     (n) => `Rainbow breath interval -${Math.round((1 - Math.pow(0.82, n)) * 100)}% (base: every ${MOTHER_BREATH_INTERVAL}s)`,
   sp_beacon_len:    (n) => `Rotating beam length +${Math.round(25 * n)}%`,

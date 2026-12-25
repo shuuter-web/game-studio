@@ -469,7 +469,7 @@ function fitRunFinale() {
   const area = overlayEl.getBoundingClientRect();
   for (let scale = 1; ; scale -= FINALE_FIT_STEP) {
     frame.style.zoom = scale.toFixed(2);
-    const top = resultStatsEl.getBoundingClientRect().top, bottom = retryBtn.getBoundingClientRect().bottom;
+    const top = resultStatsEl.getBoundingClientRect().top, bottom = retryBtn.parentElement.getBoundingClientRect().bottom;   // 小さい画面では「もう一度」が2段目に来る
     if ((top >= area.top && bottom <= area.bottom) || scale - FINALE_FIT_STEP < FINALE_FIT_MIN) return;
   }
 }
@@ -478,6 +478,7 @@ window.addEventListener("resize", () => fitRunFinale());
 function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   void storyLines;
   document.body.classList.add("run-finale");
+  overlayEl.classList.remove("result-mode");   // ステージの結果の幅が残ると、枠が狭くなる
   overlayEl.classList.add("visible");
   overlayTitle.textContent = "";
   const points = WORLD_MAP.world ? WORLD_MAP.endingRoute().points : [];
@@ -490,7 +491,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
     [STRINGS.statXp, Math.floor(runTotalXp).toLocaleString()],
     [STRINGS.statWipes, STRINGS.statWipesStage(runWipes)],
   ];
-  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statRunGems, `+${runCrystals} ${GEM_ICON}`]);   // 残らない場面では出さない
+  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statRunGemsShort, `+${runCrystals} ${GEM_ICON}`]);   // 残らない場面では出さない
   resultStatsEl.innerHTML =
     `<div class="finale-credit">${STRINGS.endingCredits.map(c => `<div>${endingEscape(c.name)}</div>`).join("")}</div>` +
     `<div class="rs-frame rf-frame">` +
