@@ -2852,41 +2852,83 @@ let dragonImagesLoaded = false;
  * @returns {Promise<void>} 全画像のロードが完了（または失敗確定）したら解決
  */
 const IMAGE_LOAD_RETRIES = 2;   // 読み込みに失敗した画像を読み直す回数
-function preloadDragonImages() {
-  // 起動の幕に出す進み具合。画像は500枚を超え（約40MB）、遅い回線では1分近くかかるので、進んでいることを見せる
-  let requested = 0, finished = 0;
-  const barEl = document.querySelector("#boot-splash .bs-fill");
-  const noteFinished = () => { finished++; if (barEl) barEl.style.transform = `scaleX(${finished / requested})`; };
-  const loadOne = (src, onSuccess) => new Promise((resolve) => {
-    requested++;
+
+/**
+ * 覚醒した後にだけ使う竜の絵（DRAGON_PART_SPRITES のキー）→ 届くまで代わりに描く覚醒前の絵。
+ * 150枚余り・約14MB あり、始めてから何分も使わないので、起動の幕では待たずに後から読む（loadAwakenedDragonImages）
+ */
+const AWAKENED_LOOK_FALLBACK = (() => {
+  const fallback = new Map();
+  const defs = [...Object.values(GEM_SPARKLE_SPECIES), ...Object.values(GEM_SPARKLE_SPECIALS)];
+  for (const def of defs) for (const tier of def.tiers.slice(1)) {
+    for (const look of [tier.look, tier.tailTipLook, ...(tier.variants || [])]) {
+      if (look && DRAGON_PART_SPRITES[look]) fallback.set(look, def.tiers[0].look);
+    }
+  }
+  for (const def of defs) fallback.delete(def.tiers[0].look);   // 覚醒の前後で同じ絵（ガーゴイル）は最初から要る
+  return fallback;
+})();
+/** 分離方式の竜の絵 look（胴・翼など）が描ける状態か */
+function dragonPartsReady(look) {
+  const imgs = dragonPartImages[look];
+  return !!(imgs && imgs.body && (!DRAGON_PART_SPRITES[look].wing || imgs.wing));
+}
+
+/** 絵を1枚読む（失敗したら IMAGE_LOAD_RETRIES 回まで読み直す）。読めたら true */
+function loadGameImage(src, onSuccess) {
+  return new Promise((resolve) => {
     let retriesLeft = IMAGE_LOAD_RETRIES;
     const img = new Image();
-    img.onload = () => {
-      onSuccess(img);
-      noteFinished();
-      resolve(true);
-    };
+    img.onload = () => { onSuccess(img); resolve(true); };
     img.onerror = () => {
       // 電波が一瞬切れただけで、その絵が次に開き直すまでベクター描画のままになるのを防ぐ
       if (retriesLeft > 0) { img.src = `${src}${src.includes("?") ? "&" : "?"}retry=${retriesLeft--}`; return; }
       console.error(`[DragonTide] 竜画像のロードに失敗しました: ${src}`);
-      noteFinished();
       resolve(false);
     };
     img.src = src;
   });
+}
+/** 竜の絵 look の胴・翼・跳ぶ胴・砲塔を読む約束の列 */
+function dragonPartLoads(look, load) {
+  // 全部そろってから渡す（胴だけ新しく翼が無い、という途中の姿で焼かないため）
+  const loaded = {};
+  // v0.46: 翼を持たない竜種（UFO）は wing を宣言していないので body だけ読む
+  return ["body", "wing", "bodyAir", "turret"]   // DT-663: 砲撃竜の砲塔
+    .filter((part) => DRAGON_PART_SPRITES[look][part])
+    .map((part) => load(DRAGON_PART_SPRITES[look][part], (img) => { loaded[part] = img; }).then((ok) => ({ ok, loaded })));
+}
+
+/** 覚醒した後の竜の絵を後から読む。届いた絵から順に、代わりの絵で焼いた列を捨てて焼き直させる */
+function loadAwakenedDragonImages() {
+  return Promise.all([...AWAKENED_LOOK_FALLBACK.keys()].map(async (look) => {
+    const parts = await Promise.all(dragonPartLoads(look, loadGameImage));
+    dragonPartImages[look] = parts[0].loaded;
+    for (const key of [...spriteCache.keys()]) if (key.split("@")[1]?.split("#")[0] === look) spriteCache.delete(key);
+  })).then(() => {
+    // 図鑑は開いたときに1度だけ絵を描くので、読んでいる間に開いていたら描き直す
+    if (codexOverlayEl.classList.contains("visible")) renderCodex();
+  });
+}
+
+function preloadDragonImages() {
+  // 起動の幕に出す進み具合。画像は400枚近く（約24MB）あり、遅い回線では30秒ほどかかるので、進んでいることを見せる
+  let requested = 0, finished = 0;
+  const barEl = document.querySelector("#boot-splash .bs-fill");
+  const noteFinished = () => { finished++; if (barEl) barEl.style.transform = `scaleX(${finished / requested})`; };
+  const loadOne = (src, onSuccess) => {
+    requested++;
+    return loadGameImage(src, onSuccess).then((ok) => { noteFinished(); return ok; });
+  };
+  const looksNow = Object.keys(DRAGON_PART_SPRITES).filter((look) => !AWAKENED_LOOK_FALLBACK.has(look));
 
   const tasks = [
     ...Object.keys(DRAGON_IMAGE_SOURCES).map((element) =>
       loadOne(DRAGON_IMAGE_SOURCES[element], (img) => { dragonImages[element] = img; })),
     // 分離方式の竜種ぶん（body/wing の2枚ずつ）
-    ...Object.keys(DRAGON_PART_SPRITES).flatMap((el) => {
-      dragonPartImages[el] = dragonPartImages[el] || {};
-      // v0.46: 翼を持たない竜種（UFO）は wing を宣言していないので body だけ読む
-      return ["body", "wing", "bodyAir", "turret"]   // DT-663: 砲撃竜の砲塔
-        .filter((part) => DRAGON_PART_SPRITES[el][part])
-        .map((part) =>
-          loadOne(DRAGON_PART_SPRITES[el][part], (img) => { dragonPartImages[el][part] = img; }));
+    ...looksNow.flatMap((look) => {
+      const loads = dragonPartLoads(look, loadOne);
+      return loads.map((load) => load.then((part) => { dragonPartImages[look] = part.loaded; return part.ok; }));
     }),
   ];
 
@@ -2915,9 +2957,7 @@ function preloadDragonImages() {
     // 揃っている竜種はラスターで描かれる（欠けた竜種だけベクターに落ちる）。
     dragonImagesLoaded =
       Object.keys(DRAGON_IMAGE_SOURCES).every((element) => dragonImages[element]) &&
-      Object.keys(DRAGON_PART_SPRITES).every((el) =>
-        dragonPartImages[el] && dragonPartImages[el].body &&
-        (!DRAGON_PART_SPRITES[el].wing || dragonPartImages[el].wing));
+      looksNow.every(dragonPartsReady);
     if (!dragonImagesLoaded) {
       console.error("[DragonTide] 一部の竜画像が読み込めなかったため、ベクター描画にフォールバックします。");
     }
@@ -3064,7 +3104,9 @@ function renderDragonFrame(element, wingAngle, spritePx, variant) {
   //   1) 分離方式（DRAGON_PART_SPRITES に登録があり画像も揃っている）
   //   2) 一体画像方式（dragonImages に画像がある）
   //   3) ベクター描画（どちらも無い＝新竜種の暫定表示）
-  const partsKey  = dragonPartsKey(element);
+  let partsKey = dragonPartsKey(element);
+  // 覚醒した後の絵がまだ届いていない（または読めなかった）ときは、覚醒前の絵で描く
+  if (partsKey && !dragonPartsReady(partsKey) && AWAKENED_LOOK_FALLBACK.has(partsKey)) partsKey = AWAKENED_LOOK_FALLBACK.get(partsKey);
   const partImgs  = partsKey ? dragonPartImages[partsKey] : null;
   const usesParts = !!(partImgs && partImgs.body &&
                        (!DRAGON_PART_SPRITES[partsKey].wing || partImgs.wing));
