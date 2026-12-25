@@ -1260,7 +1260,7 @@ const SPECIES_DESC_EN = {
     thunder:  "Calls lightning on nearby foes, which jumps on to the next foe.",
     ball:     "The flock rolls as one ball, crushing buildings beneath it. Grows bigger and faster with every building it swallows.",
     mole:     "Travels underground for as long as you draw and can't be shot. Lift your finger and the ground bursts up beneath the flock.",
-    magnet:   "Spins debris from nearby wrecked buildings around itself. Turn sharply to fling the shards far away.",
+    magnet:   "Spins debris from nearby wrecked buildings around itself. Turn sharply to fling the shards far away. The more shards you gather, the brighter they glow and the harder they hit.",
     twin:     "The flock splits into two rows on either side of your line and burns between them with lightning arcs. Nothing outside the rows is hit.",
     wisp:     "Doesn't fly: lays lanterns along your line and inches forward. Burns around the lanterns; spent lanterns leave blue fire on nearby buildings.",
     flail:    "The whole flock drags an iron ball on a chain. Turn sharply to swing it wide; the faster, the harder it smashes.",

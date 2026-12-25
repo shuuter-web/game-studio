@@ -1736,7 +1736,7 @@ function codexDragonMainAttackRaw(def) {
                stat: `描いている間は地中（撃たれない・狙われない・時間の制限なし） ／ 指を離すと、群れが出た所の真下から地面が突き上がる（半径 ${MOLE_EMERGE_R}px＋群れの広がり・竜1体ごとに+${MOLE_EMERGE_PER}） ／ 出てから${MOLE_REBURROW_COOL}秒は潜れない ／ 地上では体当たり` };
     case "magnet":  // v3.31.0
       return { power: { label: label + "（回る破片1つ）", direct: MAG_ORBIT_DMG },
-               stat: `${MAG_GRAB_R}px以内で壊れた建物の絵が破片になって周りを回る（最大${MAG_SHARDS_MAX}個） ／ 急に曲がると外へ飛び、速さに応じて最大${MAG_THROW_DMG * 2}で当たる` };
+               stat: `${MAG_GRAB_R}px以内で壊れた建物の絵が破片になって周りを回る（最大${MAG_SHARDS_MAX}個） ／ 急に曲がると外へ飛び、速さに応じて最大${MAG_THROW_DMG * 2}で当たる ／ 回っている破片が${MAGNET_CHARGE.tiers.slice(1).map((t) => `${t.count}個で威力×${t.dmg}`).join("・")}（光の弧が出て、破片が光をまとう。投げた破片にも効く）` };
     case "inhale":  // v3.57.0
       return { power: { label: label + "（吸っている間・秒間）", shot: WHALE_SUCK_DPS, perSec: true },
                stat: `指を離して止まると息を吸う：半径${WHALE_R0}px→${WHALE_RMAX}px（${WHALE_GROW_TIME}秒で広がる）の動く敵を引き寄せ、建物も削る ／ もう一度触ると爆発（${WHALE_BURST_DMG}〜${WHALE_BURST_DMG * (1 + WHALE_BURST_CHARGE)}・吸った時間しだい） ／ 群れの上限 ×${SPECIES_DEFS.whale.capMult}・体 ×${SPECIES_DEFS.whale.bodyScale}` };

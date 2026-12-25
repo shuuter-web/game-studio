@@ -176,13 +176,90 @@ function drawMoleMounds() {
 // ---- v3.31.0: 念竜（案帳 DT-047）— 壊した建物の絵の破片を周りに回し、急旋回で投げる（続き。この節の説明は dragon-species.js）----
 const MAG_TRAIL_TIME     = 0.04;  // 尾の長さ（速さ×この秒数）。v3.39.0: 0.06→0.04（光の帯が目立ちすぎて瓦礫に見えなかった・Shooter判定）
 
+// 案帳 DT-815: 念の高まりの見た目（段の数と威力は defs-world-dragons.js の MAGNET_CHARGE。番号は段）
+const MAG_AURA = {
+  alpha:  [0, 0.5, 0.85],          // 破片がまとう光の濃さ
+  radius: [0, 1.15, 1.5],       // 光の半径＝破片の大きさ×これ
+  trailTime: 0.09,              // 光をまとって飛ぶ破片の尾の長さ（速さ×この秒数）
+};
+const MAG_ARC = {
+  arcs: 3,
+  span: [0, 1.0, 1.75],         // 弧1本の長さ（ラジアン）。2段目は3本がほとんどつながって輪に見える
+  width: [0, 2, 3.6],           // 弧の太さ px
+  alpha: [0, 0.55, 0.95],
+  segs: 16,                     // 弧の尾を細く薄くしていく分け数
+  unravel: 0.35,                // ほどけるときに外へ膨らむ割合
+};
+/** 段の表の値を、途中の段（show は小数）でなめらかにつなぐ */
+function magTierLerp(table, v) {
+  const i = Math.min(table.length - 2, Math.floor(v));
+  return table[i] + (table[i + 1] - table[i]) * (v - i);
+}
+/** 回っている破片が十分集まっている間の光の弧（破片の下に描く）。減るとほどけて消える */
+function drawMagChargeArc() {
+  const m = magCharge, A = MAG_ARC;
+  if (flockWeapon !== "magnet" || m.show < 0.03 || m.ring <= 0) return;
+  const loosen = Math.max(0, m.tier - m.show);   // 段（威力）が残っていて見た目が減っている間＝投げた直後
+  const r = m.ring * (1 + A.unravel * Math.min(1, loosen));
+  const span = magTierLerp(A.span, m.show), width = magTierLerp(A.width, m.show), alpha = magTierLerp(A.alpha, m.show);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.lineCap = "butt";
+  for (let g = 0; g < A.segs; g++) {   // 尾から頭へ、だんだん太く濃く（分けた1つごとに3本の弧をまとめて引く）
+    const k = (g + 1) / A.segs;
+    ctx.beginPath();
+    for (let j = 0; j < A.arcs; j++) {
+      const head = m.spin + j * Math.PI * 2 / A.arcs, a0 = head - span * (1 - g / A.segs), a1 = head - span * (1 - k);
+      ctx.moveTo(m.x + Math.cos(a0) * r, m.y + Math.sin(a0) * r);
+      ctx.arc(m.x, m.y, r, a0, a1);
+    }
+    ctx.globalAlpha = alpha * k * 0.45;
+    ctx.strokeStyle = PSI_COLORS.deep; ctx.lineWidth = width * k * 2.6; ctx.stroke();
+    ctx.globalAlpha = alpha * k;
+    ctx.strokeStyle = PSI_COLORS.main; ctx.lineWidth = width * k; ctx.stroke();
+  }
+  const headR = width * 2.4;   // 弧の先頭の光の玉
+  ctx.globalAlpha = alpha;
+  for (let j = 0; j < A.arcs; j++) {
+    const a = m.spin + j * Math.PI * 2 / A.arcs;
+    ctx.drawImage(psiGlow(), m.x + Math.cos(a) * r - headR, m.y + Math.sin(a) * r - headR, headR * 2, headR * 2);
+  }
+  if (m.pulse > 0) {   // 段が上がった合図：輪が一度だけ外へ広がる
+    ctx.globalAlpha = m.pulse;
+    ctx.strokeStyle = PSI_COLORS.light; ctx.lineWidth = 1 + 5 * m.pulse;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.ring * (1 + 0.3 * (1 - m.pulse)), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+/** 破片がまとう念力の光（破片の下に敷くので、瓦礫の形は隠れない）。飛んでいる破片は輪を離れたときの段のまま光る */
+function drawMagShardAura(s) {
+  const flying = s.free && s.vx * s.vx + s.vy * s.vy >= MAG_HIT_MIN_SPEED * MAG_HIT_MIN_SPEED;   // 当たらなくなった（地面に落ちた）破片の光は消す
+  const v = s.free ? (flying ? s.tier || 0 : 0) : (s.caught ? magCharge.show : 0);
+  if (v < 0.05) return;
+  const alpha = magTierLerp(MAG_AURA.alpha, v), r = s.size * magTierLerp(MAG_AURA.radius, v);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = alpha;
+  if (s.free) {
+    // 尾：破片の幅から後ろへ細る三角（真四角の帯だと棒が刺さって見える）
+    const sp = Math.sqrt(s.vx * s.vx + s.vy * s.vy), hx = -s.vy / sp * s.size * 0.4, hy = s.vx / sp * s.size * 0.4;
+    ctx.fillStyle = PSI_COLORS.main; ctx.globalAlpha = alpha * 0.5;
+    ctx.beginPath(); ctx.moveTo(s.x + hx, s.y + hy); ctx.lineTo(s.x - s.vx * MAG_AURA.trailTime, s.y - s.vy * MAG_AURA.trailTime); ctx.lineTo(s.x - hx, s.y - hy); ctx.fill();
+    ctx.globalAlpha = alpha;
+  }
+  ctx.drawImage(psiGlow(), s.x - r, s.y - r, r * 2, r * 2);
+  ctx.restore();
+}
+
 /** 破片（建物の絵の4分の1ずつ）を回しながら描く */
 function drawMagnetShards() {
+  drawMagChargeArc();   // 案帳 DT-815
   if (magnetShards.length === 0 && shatterDebris.length === 0) return;
   for (const s of shatterDebris.length ? magnetShards.concat(shatterDebris) : magnetShards) {
+    drawMagShardAura(s);   // 案帳 DT-815
     // v3.33.0: 速い破片は尾をまとう（飛んでいる破片が攻撃だと分かるように）
     // v3.39.0: 加算の光の帯をやめ、細く薄い土ぼこりの尾にした（光が目立ちすぎて瓦礫っぽさが消えていた・Shooter判定）
-    if (s.free && s.vx * s.vx + s.vy * s.vy >= MAG_FAST_SPEED * MAG_FAST_SPEED) {
+    if (s.free && !s.tier && s.vx * s.vx + s.vy * s.vy >= MAG_FAST_SPEED * MAG_FAST_SPEED) {   // DT-815: 念力の光をまとって飛ぶ破片は光の尾だけ
       ctx.save();
       ctx.lineCap = "round";
       for (const [w, col] of [[s.size * 0.55, "rgba(150,130,105,0.22)"], [s.size * 0.2, "rgba(235,225,205,0.35)"]]) {

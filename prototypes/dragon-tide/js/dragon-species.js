@@ -252,6 +252,7 @@ function resetSpeciesMechanics() {
   resetMole();
   magnetShards = []; shatterDebris = []; magnetPrevC = null; magnetFlockV.x = 0; magnetFlockV.y = 0;   // v3.31.0
   psiHitFxList.length = 0; slamFxList.length = 0; slamWaveFxList.length = 0;   // 案帳 DT-812
+  resetMagCharge();   // 案帳 DT-815
   wisp = null; wispHaunts.length = 0;   // v3.36.0
   flailBall = null; flailPrevC = null;  // v3.40.0
   resetFlailTrail();      // DT-817
@@ -369,12 +370,40 @@ const PSI_HIT_FX = {
   life: 0.42,    // 消えるまで（秒）
   radius: 30,    // 一番速い破片が当たったときの半径 px（遅い破片は radiusMin 倍まで小さく）
   radiusMin: 0.7,
+  tierScale: 0.25,   // 案帳 DT-815: 念の高まりの段が1つ上がるごとに、弾けがこれだけ大きくなる（威力が上がった分）
 };
 const psiHitFxList = [];   // { x, y, ang, r, born }
-/** speedFrac: 当たりの速さ 0..1（威力の速さの倍率と同じ物差し） */
-function spawnPsiHitFx(x, y, ang, speedFrac) {
+/** speedFrac: 当たりの速さ 0..1（威力の速さの倍率と同じ物差し）。tier: 輪を離れたときの念の高まりの段 */
+function spawnPsiHitFx(x, y, ang, speedFrac, tier) {
   if (psiHitFxList.length >= PSI_HIT_FX.max) psiHitFxList.shift();
-  psiHitFxList.push({ x, y, ang, r: PSI_HIT_FX.radius * (PSI_HIT_FX.radiusMin + (1 - PSI_HIT_FX.radiusMin) * speedFrac), born: breathTime });
+  psiHitFxList.push({ x, y, ang, r: PSI_HIT_FX.radius * (PSI_HIT_FX.radiusMin + (1 - PSI_HIT_FX.radiusMin) * speedFrac) * (1 + PSI_HIT_FX.tierScale * tier), born: breathTime });
+}
+
+// 案帳 DT-815: 念の高まり（段の表は defs-world-dragons.js の MAGNET_CHARGE）。tier が威力に効く。show・spin・pulse は見た目だけ
+const MAG_CHARGE_SHOW_TAU = 0.18;   // 光の弧が段に追いつく・ほどける時定数（秒）
+const magCharge = { tier: 0, hold: 0, x: 0, y: 0, ring: 0, show: 0, spin: 0, pulse: 0 };
+function resetMagCharge() { magCharge.tier = 0; magCharge.hold = 0; magCharge.show = 0; magCharge.pulse = 0; }
+/** 輪に乗って回っている破片の数から段を決める（updateMagnetAttacks の最後に毎フレーム） */
+function updateMagCharge(dt, c, ring) {
+  let count = 0, distSum = 0;
+  for (const s of magnetShards) if (!s.free && s.caught) { count++; distSum += Math.sqrt(dist2(s.x, s.y, c.x, c.y)); }
+  const T = MAGNET_CHARGE.tiers;
+  let want = 0;
+  while (want + 1 < T.length && count >= T[want + 1].count) want++;
+  if (want >= magCharge.tier) {
+    if (want > magCharge.tier) magCharge.pulse = 1;   // 段が上がった合図
+    magCharge.tier = want; magCharge.hold = MAGNET_CHARGE.holdS;
+  } else {
+    magCharge.hold -= dt;
+    if (magCharge.hold <= 0) magCharge.tier = want;
+  }
+  magCharge.x = c.x; magCharge.y = c.y;
+  // 弧は破片が実際に回っている半径に出す（群れが広がった直後などは、破片が輪の決まりの半径 ring に追いついていない）
+  if (count > 0) magCharge.ring += (distSum / count - magCharge.ring) * (magCharge.ring > 0 ? Math.min(1, dt / MAG_CHARGE_SHOW_TAU) : 1);
+  // 見た目：回っている破片が足りなくなったら、威力の猶予を待たずにほどけ始める
+  magCharge.show += (want - magCharge.show) * Math.min(1, dt / MAG_CHARGE_SHOW_TAU);
+  magCharge.spin += MAG_ORBIT_SPEED / ring * dt;   // 弧は破片と同じ速さで回る
+  magCharge.pulse = Math.max(0, magCharge.pulse - dt / 0.45);
 }
 
 let chainSmashCtx = null;  // v3.33.0: 鉄鎖のスマッシュが当たっている間だけ、その鉄球の位置と速さ（壊れた建物を砕く向き）
@@ -421,7 +450,7 @@ function updateMagnetAttacks(dt) {
   const fvx = magnetFlockV.x, fvy = magnetFlockV.y;
   const ring = Math.max(MAG_RING_BASE + MAG_RING_PER * Math.sqrt(Math.max(1, n)),
                         flockMetricsSmooth.spread * MAG_RING_SPREAD + MAG_RING_MARGIN);
-  const dmgMul = effWeaponDmgMult("magnet");
+  const dmgMul = effWeaponDmgMult("magnet") * MAGNET_CHARGE.tiers[magCharge.tier].dmg;   // DT-815: 念の高まりの段
   const targets = attackTargets();
   for (let k = magnetShards.length - 1; k >= 0; k--) {
     const s = magnetShards[k];
@@ -429,7 +458,7 @@ function updateMagnetAttacks(dt) {
     s.ang += s.spin * dt;
     if (s.cd > 0) s.cd -= dt;
     {
-      if (n === 0) { s.free = true; s.life = MAG_GROUND_LIFE; continue; }
+      if (n === 0) { s.free = true; s.tier = magCharge.tier; s.life = MAG_GROUND_LIFE; continue; }
       const rx = s.x - c.x, ry = s.y - c.y, d = Math.sqrt(rx * rx + ry * ry) || 1;
       const ux = rx / d, uy = ry / d, tx = -uy, ty = ux;
       const rvx = s.vx - fvx, rvy = s.vy - fvy;          // 群れから見た速さ
@@ -445,12 +474,13 @@ function updateMagnetAttacks(dt) {
       s.x += s.vx * dt; s.y += s.vy * dt;
       // 輪に乗るまでは引き寄せるだけ（遠くで壊れた建物の破片がいきなり飛んでいかないように）
       if (!s.caught && d < ring * MAG_CATCH) s.caught = true;
-      if (s.caught && !isDrawing && d > ring * MAG_RELEASE) { s.free = true; s.life = MAG_GROUND_LIFE; continue; }
+      if (s.caught && !isDrawing && d > ring * MAG_RELEASE) { s.free = true; s.tier = magCharge.tier; s.life = MAG_GROUND_LIFE; continue; }
       if (s.cd <= 0 && hitInRadius(s.x, s.y, MAG_HIT_R, { direct: MAG_ORBIT_DMG * dmgMul }, targets) > 0) {
         s.cd = MAG_ORBIT_HIT_CD * effFireIntervalMult("magnet");
       }
     }
   }
+  updateMagCharge(dt, c, ring);
 }
 /** 輪から外れた破片（念竜が投げたもの・鉄鎖のスマッシュで砕けたもの）。どの竜種でも毎フレーム動かす */
 function updateFreeShards(dt) {
@@ -466,11 +496,11 @@ function updateFreeShards(dt) {
     s.ang += s.spin * dt * Math.min(1, speed / MAG_HIT_MIN_SPEED);   // 止まった破片は回らない
     s.life -= dt;
     if (speed >= MAG_HIT_MIN_SPEED) {
-      const base = s.dmg ?? MAG_THROW_DMG * effWeaponDmgMult("magnet");
+      const base = s.dmg ?? MAG_THROW_DMG * effWeaponDmgMult("magnet") * MAGNET_CHARGE.tiers[s.tier || 0].dmg;   // DT-815: 輪を離れたときの段の威力のまま飛ぶ
       if (hitInRadius(s.x, s.y, MAG_HIT_R + 2, { direct: base * Math.min(2, speed / 300) }, targets) > 0) {
         spawnCollisionParticles(s.x, s.y);
         // 案帳 DT-812: 念竜が投げた破片（自分の威力 dmg を持たないもの）だけ。鉄鎖・衝撃で砕けたかけらには出さない
-        if (s.dmg === undefined) spawnPsiHitFx(s.x, s.y, Math.atan2(s.vy, s.vx), Math.min(1, speed / 600));
+        if (s.dmg === undefined) spawnPsiHitFx(s.x, s.y, Math.atan2(s.vy, s.vx), Math.min(1, speed / 600), s.tier || 0);
         magnetShards.splice(k, 1);
         continue;
       }
@@ -489,7 +519,7 @@ function magnetOnInputStart() {
     if (room <= 0) break;
     if (!s.free || s.vx * s.vx + s.vy * s.vy >= MAG_FAST_SPEED * MAG_FAST_SPEED) continue;
     if (dist2(s.x, s.y, c.x, c.y) > reach * reach) continue;
-    s.free = false; s.caught = false; s.dmg = undefined; room--;
+    s.free = false; s.caught = false; s.dmg = undefined; s.tier = 0; room--;
   }
 }
 /** 指を離したとき：直前のスワイプの向きと速さを、輪に乗っている破片に足す（指を離している間は輪の力が弱いので飛んでいく） */
