@@ -12,6 +12,33 @@ const BURST_SHELL_DRAW_R   = 7;       // 案帳 DT-740: 破裂弾の絵の半径
 // 回転砲塔の弾（kind=1 で 1.55 倍）よりさらに大きく描き、「重い1発」だと形で読ませる
 const HEAVY_CANNON_SHOT_SCALE = 2.6;
 
+// ---- 案帳 DT-825: 着弾予定と即死弾の印は、竜の群れと味方の演出より手前に描く ----
+// 撃つ側・踏む側の描画は竜より下の層にあるので、その場では描かずに溜めておき、drawEnemyWarnings でまとめて描く。
+// 溜めるのは同じフレームの間だけ。render の外（図鑑など）から呼ばれた描画はその場で描く。
+const enemyWarnings = [];
+let enemyWarningsDeferred = false;
+function beginEnemyWarnings() { enemyWarnings.length = 0; enemyWarningsDeferred = true; }
+/** 予告を手前の層へ回す。draw は世界座標のまま描く関数（回した座標系の中からは呼ばない） */
+function queueEnemyWarning(draw) {
+  if (enemyWarningsDeferred) enemyWarnings.push(draw);
+  else draw();
+}
+/** 地面に残した塗りが今どこまで広がったかを、手前の層で示す細い線（残り時間が竜の上でも読めるように） */
+const WARN_EDGE_LINE = 1.4, WARN_EDGE_ALPHA = 0.6;
+/** 溜めた予告を描く。カメラ変換の内側で、味方の演出の後・文字と引いた線の前に呼ぶ */
+function drawEnemyWarnings() {
+  enemyWarningsDeferred = false;
+  for (const draw of enemyWarnings) { ctx.save(); draw(); ctx.restore(); }
+  enemyWarnings.length = 0;
+}
+/** 着弾弾・主砲弾の落下点の輪が画面にかかるか（撃った側が画面の外でも、落ちる所は見せる） */
+function landingWarnInView(i) {
+  if (projKind[i] !== 4 && projKind[i] !== 5) return false;
+  const x = (projTgtX[i] - cam.x) * cam.scale + viewW * 0.5, y = (projTgtY[i] - cam.y) * cam.scale + viewH * 0.5;
+  const r = (projAoe[i] + ONE_SHOT_AREA_GAP + ONE_SHOT_AREA_LINE) * cam.scale;
+  return x > -r && x < viewW + r && y > -r && y < viewH + r;
+}
+
 const ONE_SHOT_RED = "#ff2a2a";
 // v3.82.0（DT-513 手直し・Shooter「線が太すぎる。もう1段階細い線に」）: 弾の丸 1.6→1.0、範囲の輪 3.2→2.2
 const ONE_SHOT_SHOT_LINE = 1.0;
@@ -95,7 +122,7 @@ function drawProjectiles() {
     // カメラ変換（スケール込み）でスクリーン座標を計算してカリング
     const sx = (projWx[i] - cam.x) * cam.scale + viewW * 0.5;
     const sy = (projWy[i] - cam.y) * cam.scale + viewH * 0.5;
-    if (sx < -40 || sx > viewW + 40 || sy < -40 || sy > viewH + 40) continue;
+    if ((sx < -40 || sx > viewW + 40 || sy < -40 || sy > viewH + 40) && !landingWarnInView(i)) continue;
 
     // 進行方向（速度ベクトルから算出）
     const angle = Math.atan2(projVy[i], projVx[i]);
@@ -111,24 +138,26 @@ function drawProjectiles() {
       const rest   = Math.sqrt(restX * restX + restY * restY);
       const prog   = Math.max(0, Math.min(1, 1 - rest / total));   // 0=発射直後 1=着弾
       ctx.save();
-      ctx.globalAlpha = 0.22 + 0.5 * prog;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 0.35 + 0.45 * prog;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(tx, ty, Math.max(2, projAoe[i] * (1.05 - prog)), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 0.25 + 0.4 * prog;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(tx - 6, ty); ctx.lineTo(tx + 6, ty);
-      ctx.moveTo(tx, ty - 6); ctx.lineTo(tx, ty + 6);
-      ctx.stroke();
-      if (oneShotsDragon({ blast: projDmg[i] })) drawOneShotWarnArea(tx, ty, projAoe[i]);   // v3.80.0（DT-513）
+      queueEnemyWarning(() => {   // 案帳 DT-825
+        ctx.globalAlpha = 0.22 + 0.5 * prog;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.35 + 0.45 * prog;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(tx, ty, Math.max(2, projAoe[i] * (1.05 - prog)), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.25 + 0.4 * prog;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(tx - 6, ty); ctx.lineTo(tx + 6, ty);
+        ctx.moveTo(tx, ty - 6); ctx.lineTo(tx, ty + 6);
+        ctx.stroke();
+        if (oneShotsDragon({ blast: projDmg[i] })) drawOneShotWarnArea(tx, ty, projAoe[i]);   // v3.80.0（DT-513）
+      });
       // 弾体（進むほど大きく＝落ちてくる感じ）
       const r = 3.4 + 3.0 * prog;
       ctx.globalAlpha = 0.30;
@@ -162,23 +191,25 @@ function drawProjectiles() {
       ctx.save();
       // --- 落下点の予告円（通常の着弾弾より太く、着弾が近いほど速く脈打つ）---
       const pulse = 0.5 + 0.5 * Math.sin(breathTime * (8 + 18 * prog));
-      ctx.globalAlpha = 0.30 + 0.45 * prog;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = (0.30 + 0.40 * prog) * (0.5 + 0.5 * pulse);
-      ctx.lineWidth = 4.0;
-      ctx.beginPath();
-      ctx.arc(tx, ty, Math.max(3, projAoe[i] * (1.05 - prog)), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 0.14 + 0.16 * prog;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
-      ctx.fill();
-      if (oneShotsDragon({ blast: projDmg[i] })) drawOneShotWarnArea(tx, ty, projAoe[i]);   // v3.80.0（DT-513）
+      queueEnemyWarning(() => {   // 案帳 DT-825
+        ctx.globalAlpha = 0.30 + 0.45 * prog;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = (0.30 + 0.40 * prog) * (0.5 + 0.5 * pulse);
+        ctx.lineWidth = 4.0;
+        ctx.beginPath();
+        ctx.arc(tx, ty, Math.max(3, projAoe[i] * (1.05 - prog)), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.14 + 0.16 * prog;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
+        ctx.fill();
+        if (oneShotsDragon({ blast: projDmg[i] })) drawOneShotWarnArea(tx, ty, projAoe[i]);   // v3.80.0（DT-513）
+      });
       // --- 尾（後ろへ流れる光。速いので残像が無いと点にしか見えない）---
       const vlen = Math.sqrt(projVx[i] * projVx[i] + projVy[i] * projVy[i]) || 1;
       const ux = projVx[i] / vlen, uy = projVy[i] / vlen;
@@ -332,7 +363,7 @@ function drawProjectiles() {
     drawEraShot(ctx, style.key, projWx[i], projWy[i], angle, color,
                 style.size * (projKind[i] === 1 ? 1.55 : 1.0), i, lifeFrac);
   }
-  drawOneShotShotRings();   // v3.80.0（DT-513）: 一発で落とす弾の赤丸（弾の上に重ねる）
+  queueEnemyWarning(drawOneShotShotRings);   // v3.80.0（DT-513）: 一発で落とす弾の赤丸（弾の上に重ねる。DT-825 から味方の演出より手前）
 }
 
 const SHOT_IMAGE_GEO = {

@@ -217,33 +217,35 @@ function drawTierRushWorld() {
   if (tr.kind === "meteor" && d.list) {
     const meteorOneShot = oneShotsDragon(shockwaveHit(TR_METEOR_DMG, 30));   // v3.80.0（DT-513）
     for (const mt of d.list) {
-      if (meteorOneShot) drawOneShotWarnArea(mt.x, mt.y, TR_METEOR_R);
       const k = 1 - mt.t / TR_METEOR_WARN;   // 0→1 で着弾
-      ctx.globalAlpha = 0.25 + 0.45 * k;
-      ctx.strokeStyle = "#ff9a40";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(mt.x, mt.y, TR_METEOR_R * (1.6 - 0.6 * k), 0, Math.PI * 2);
-      ctx.stroke();
       ctx.globalAlpha = 0.12 + 0.18 * k;
       ctx.fillStyle = "#ff6a20";
       ctx.beginPath();
       ctx.arc(mt.x, mt.y, TR_METEOR_R, 0, Math.PI * 2);
       ctx.fill();
-      // 落ちてくる星（高さは残り時間に比例）
-      const h = mt.t / TR_METEOR_WARN * 520;
-      const hx = mt.x + mt.tilt * h, hy = mt.y - h;
-      ctx.globalAlpha = 0.9;
-      ctx.strokeStyle = "#ffd890";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(hx + mt.tilt * 90, hy - 90);
-      ctx.lineTo(hx, hy);
-      ctx.stroke();
-      ctx.fillStyle = "#fff4d0";
-      ctx.beginPath();
-      ctx.arc(hx, hy, 7, 0, Math.PI * 2);
-      ctx.fill();
+      queueEnemyWarning(() => {   // 案帳 DT-825: 塗りは地面のまま（竜を覆わない）、輪と空から落ちてくる星だけ手前へ
+        if (meteorOneShot) drawOneShotWarnArea(mt.x, mt.y, TR_METEOR_R);
+        ctx.globalAlpha = 0.25 + 0.45 * k;
+        ctx.strokeStyle = "#ff9a40";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(mt.x, mt.y, TR_METEOR_R * (1.6 - 0.6 * k), 0, Math.PI * 2);
+        ctx.stroke();
+        // 落ちてくる星（高さは残り時間に比例）
+        const h = mt.t / TR_METEOR_WARN * 520;
+        const hx = mt.x + mt.tilt * h, hy = mt.y - h;
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = "#ffd890";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(hx + mt.tilt * 90, hy - 90);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+        ctx.fillStyle = "#fff4d0";
+        ctx.beginPath();
+        ctx.arc(hx, hy, 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
     }
   } else if (tr.kind === "volley" && d.aims) {
     const at = TR_VOLLEY_AT[d.idx];

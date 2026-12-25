@@ -575,12 +575,14 @@ function drawHazards() {
     const fade  = Math.min(1, h.life / 0.6);
     if (warn) {
       // 予告: 輪だけが点滅する（まだ安全）
-      ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(age * 14));
-      ctx.strokeStyle = h.color;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
-      ctx.stroke();
+      queueEnemyWarning(() => {   // 案帳 DT-825
+        ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(age * 14));
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
+        ctx.stroke();
+      });
     } else {
       ctx.globalAlpha = 0.16 * fade;
       ctx.fillStyle = h.color;
@@ -679,16 +681,20 @@ function drawStoneTitanUnder() {
       const titanOneShot = oneShotsDragon(shockwaveHit((TITAN_STOMP_DMG + runStageIndex) * moverFerocity(), TITAN_STOMP_PUSH));   // v3.80.0（DT-513）
       for (const L of T.legs) {
         if (L.lift < 0) continue;
-        if (titanOneShot) drawOneShotWarnArea(L.toX, L.toY, TITAN_STOMP_R);
         const t = Math.min(1, L.lift / TITAN_STEP_WARN);
         ctx.save();
         ctx.globalAlpha = 0.18 + 0.22 * t;
         ctx.fillStyle = "#ffd060";
         ctx.beginPath(); ctx.arc(L.toX, L.toY, TITAN_STOMP_R * t, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 0.9;
-        ctx.strokeStyle = "#ffd060"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
-        ctx.beginPath(); ctx.arc(L.toX, L.toY, TITAN_STOMP_R, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
+        queueEnemyWarning(() => {   // 案帳 DT-825: 塗りは地面のまま（竜を覆わない）、輪と塗りの縁の線だけ手前へ
+          if (titanOneShot) drawOneShotWarnArea(L.toX, L.toY, TITAN_STOMP_R);
+          ctx.strokeStyle = "#ffd060";
+          ctx.globalAlpha = WARN_EDGE_ALPHA; ctx.lineWidth = WARN_EDGE_LINE;
+          ctx.beginPath(); ctx.arc(L.toX, L.toY, TITAN_STOMP_R * t, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 0.9; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
+          ctx.beginPath(); ctx.arc(L.toX, L.toY, TITAN_STOMP_R, 0, Math.PI * 2); ctx.stroke();
+        });
       }
     }
     drawStoneTitanLegs(m, legImg);
@@ -1324,21 +1330,22 @@ function drawWalkerTurrets() {
       ctx.beginPath();
       ctx.arc(hull.gunAimX, hull.gunAimY, hull.def.attack.aoe, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.35 + 0.5 * chg;
-      ctx.strokeStyle = hull.def.attack.color;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.arc(hull.gunAimX, hull.gunAimY, hull.def.attack.aoe, 0, Math.PI * 2);
-      ctx.stroke();
-      // 砲口から狙点へ伸びる線（どの個体を狙っているかが読める）
-      ctx.globalAlpha = 0.18 + 0.34 * chg;
-      ctx.lineWidth = 1.6 + 2.2 * chg;
-      ctx.beginPath();
-      ctx.moveTo(hull.wx + Math.cos(ang) * muzzle, hull.wy + Math.sin(ang) * muzzle);
-      ctx.lineTo(hull.gunAimX, hull.gunAimY);
-      ctx.stroke();
       ctx.restore();
-      ctx.globalAlpha = 1;
+      queueEnemyWarning(() => {   // 案帳 DT-825: 塗りは地面のまま（竜を覆わない）、輪と線だけ手前へ
+        ctx.globalAlpha = 0.35 + 0.5 * chg;
+        ctx.strokeStyle = hull.def.attack.color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(hull.gunAimX, hull.gunAimY, hull.def.attack.aoe, 0, Math.PI * 2);
+        ctx.stroke();
+        // 砲口から狙点へ伸びる線（どの個体を狙っているかが読める）
+        ctx.globalAlpha = 0.18 + 0.34 * chg;
+        ctx.lineWidth = 1.6 + 2.2 * chg;
+        ctx.beginPath();
+        ctx.moveTo(hull.wx + Math.cos(ang) * muzzle, hull.wy + Math.sin(ang) * muzzle);
+        ctx.lineTo(hull.gunAimX, hull.gunAimY);
+        ctx.stroke();
+      });
     }
 
     ctx.save();

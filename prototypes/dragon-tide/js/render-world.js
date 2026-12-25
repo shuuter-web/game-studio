@@ -31,6 +31,7 @@ function collectFrameMarkedSettlements() {
 function render(now) {
   resetPostFxTiltCtx();   // v3.286.0（DT-674 手直し）: 動く敵の層へ差し替えた ctx が戻っていなければ戻す（落ちたフレームの後始末）
   collectFrameMarkedSettlements();
+  beginEnemyWarnings();   // 案帳 DT-825: 着弾予定・即死弾の印を溜め始める
   const stageConfig = STAGE_CONFIGS[currentStage];
   ctx.fillStyle = stageBgColor(stageConfig);
   ctx.fillRect(0, 0, viewW, viewH);
@@ -200,10 +201,11 @@ function render(now) {
   if (!captureHidden("particles")) drawParticles();
   drawPostFx();            // v3.277.0（案帳 DT-674）: 画面の仕上げ（光るもののにじみ・色の味付け・周辺減光）。文字・引いた線・数字はこの上に描いて沈めない
   drawTownFrontMarkers();  // v0.80: 街の向きの仮表示（デバッグメニューで消せる）
+  drawAppearEffects();  // 変更2: 竜出現リングエフェクト（ワールド座標系）。案帳 DT-825 で文字の下・予告の下へ
+  drawDownEffects();    // 変更2(追加): 竜やられリングエフェクト（ワールド座標系）
+  drawEnemyWarnings();  // 案帳 DT-825: 着弾予定の輪・即死弾の赤い印（竜の群れと味方の演出より手前、文字・引いた線・HUD より奥）
   if (!autoplayHidesUi() && !captureHidden("text")) drawWorldTextFx();    // v3.121.0: オートプレイは文字を出さない。 v0.79/81: 陥落・逃走の表示（建物の上・竜の下）
   if (!captureHidden("text")) drawDiceOnTextLayer(); // v3.117.0（DT-172 手直し）: 陥落のダイスは陥落の文字と同じ層に、文字に重ならないよう下に並べる
-  drawAppearEffects();  // 変更2: 竜出現リングエフェクト（ワールド座標系）
-  drawDownEffects();    // 変更2(追加): 竜やられリングエフェクト（ワールド座標系）
 
   // 軌跡はワールド座標で保持しているのでカメラ変換の内側で描く。
   // これでドラゴンが実際に追う経路と一致し、地面に固定されたまま流れる。

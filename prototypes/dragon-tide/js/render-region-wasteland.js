@@ -109,9 +109,10 @@ function drawGiantRocksGround(vb) {
       const t = Math.min(1, g.t / ROCKGIANT_THROW_FLIGHT);
       ctx.globalAlpha = 0.14 + 0.3 * t; ctx.fillStyle = "#000000";
       ctx.beginPath(); ctx.arc(g.x, g.y, g.r * (0.4 + 0.6 * t), 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.9; ctx.strokeStyle = "#ffd060"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
-      ctx.beginPath(); ctx.arc(g.x, g.y, g.r + ROCKGIANT_ROCK_HIT_PAD, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
+      queueEnemyWarning(() => {   // 案帳 DT-825（影は地面のまま、輪だけ手前へ）
+        ctx.globalAlpha = 0.9; ctx.strokeStyle = "#ffd060"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
+        ctx.beginPath(); ctx.arc(g.x, g.y, g.r + ROCKGIANT_ROCK_HIT_PAD, 0, Math.PI * 2); ctx.stroke();
+      });
       continue;
     }
     ctx.globalAlpha = 0.3 * Math.min(1, g.life / ROCKGIANT_ROCK_FADE); ctx.fillStyle = "#000000";
@@ -188,12 +189,20 @@ function drawRockGiantUnderOne(m, keys, statueK = 0) {
       ctx.translate(m.wx, m.wy); ctx.rotate(S.ang);
       ctx.globalAlpha = 0.16 + 0.24 * t; ctx.fillStyle = "#ffd060";
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, (ROCKGIANT_SLAM_R * rgScale(m)) * t, -ROCKGIANT_SLAM_HALF, ROCKGIANT_SLAM_HALF); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 0.9; ctx.strokeStyle = "#ffd060"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, (ROCKGIANT_SLAM_R * rgScale(m)), -ROCKGIANT_SLAM_HALF, ROCKGIANT_SLAM_HALF); ctx.closePath(); ctx.stroke();
       ctx.restore();
-      if (oneShotsDragon(shockwaveHit((ROCKGIANT_SLAM_DMG + runStageIndex) * moverFerocity(), ROCKGIANT_SLAM_PUSH))) {   // v3.80.0（DT-513）
-        drawOneShotWarnArea(m.wx, m.wy, ROCKGIANT_SLAM_R * rgScale(m), S.ang, ROCKGIANT_SLAM_HALF);
-      }
+      queueEnemyWarning(() => {   // 案帳 DT-825: 塗りは地面のまま（竜を覆わない）、輪と塗りの縁の線だけ手前へ
+        ctx.save();
+        ctx.translate(m.wx, m.wy); ctx.rotate(S.ang);
+        ctx.strokeStyle = "#ffd060";
+        ctx.globalAlpha = WARN_EDGE_ALPHA; ctx.lineWidth = WARN_EDGE_LINE;
+        ctx.beginPath(); ctx.arc(0, 0, (ROCKGIANT_SLAM_R * rgScale(m)) * t, -ROCKGIANT_SLAM_HALF, ROCKGIANT_SLAM_HALF); ctx.stroke();
+        ctx.globalAlpha = 0.9; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, (ROCKGIANT_SLAM_R * rgScale(m)), -ROCKGIANT_SLAM_HALF, ROCKGIANT_SLAM_HALF); ctx.closePath(); ctx.stroke();
+        ctx.restore();
+        if (oneShotsDragon(shockwaveHit((ROCKGIANT_SLAM_DMG + runStageIndex) * moverFerocity(), ROCKGIANT_SLAM_PUSH))) {   // v3.80.0（DT-513）
+          drawOneShotWarnArea(m.wx, m.wy, ROCKGIANT_SLAM_R * rgScale(m), S.ang, ROCKGIANT_SLAM_HALF);
+        }
+      });
     }
     const rgStompOneShot = oneShotsDragon(shockwaveHit((ROCKGIANT_STOMP_DMG + runStageIndex) * moverFerocity(), ROCKGIANT_STOMP_PUSH));   // v3.80.0（DT-513）
     const ang = Math.atan2(m.headingY, m.headingX);
@@ -203,10 +212,17 @@ function drawRockGiantUnderOne(m, keys, statueK = 0) {
         ctx.save();
         ctx.globalAlpha = 0.18 + 0.22 * air; ctx.fillStyle = "#ffd060";
         ctx.beginPath(); ctx.arc(f.toX, f.toY, (ROCKGIANT_STOMP_R * rgScale(m)) * air, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 0.9; ctx.strokeStyle = "#ffd060"; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
-        ctx.beginPath(); ctx.arc(f.toX, f.toY, (ROCKGIANT_STOMP_R * rgScale(m)), 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
-        if (rgStompOneShot) drawOneShotWarnArea(f.toX, f.toY, ROCKGIANT_STOMP_R * rgScale(m));
+        queueEnemyWarning(() => {   // 案帳 DT-825: 塗りは地面のまま（竜を覆わない）、輪と塗りの縁の線だけ手前へ
+          ctx.save();
+          ctx.strokeStyle = "#ffd060";
+          ctx.globalAlpha = WARN_EDGE_ALPHA; ctx.lineWidth = WARN_EDGE_LINE;
+          ctx.beginPath(); ctx.arc(f.toX, f.toY, (ROCKGIANT_STOMP_R * rgScale(m)) * air, 0, Math.PI * 2); ctx.stroke();
+          ctx.globalAlpha = 0.9; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]);
+          ctx.beginPath(); ctx.arc(f.toX, f.toY, (ROCKGIANT_STOMP_R * rgScale(m)), 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+          if (rgStompOneShot) drawOneShotWarnArea(f.toX, f.toY, ROCKGIANT_STOMP_R * rgScale(m));
+        });
       }
       if (lifting > 0) {   // 持ち上げた足の影
         ctx.save(); ctx.globalAlpha = 0.32; ctx.fillStyle = "#000";

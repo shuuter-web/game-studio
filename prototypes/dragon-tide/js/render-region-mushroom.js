@@ -204,17 +204,20 @@ function drawMushBossFx() {
   ctx.save();
   if (boss && !boss.fallen) {
     const B = boss._mushBoss;
-    ctx.lineWidth = 2;
     for (const ring of B.rings) {
       const k = 1 - Math.max(0, ring.t) / MUSH_BOSS_RAIN_FALL;
       ctx.fillStyle = MUSH_BOSS_RING_FILL;
       ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = MUSH_BOSS_RING_GROW;
       ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r * k, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = MUSH_BOSS_RING_COLOR; ctx.setLineDash([6, 6]);
-      ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx.stroke();
+      queueEnemyWarning(() => {   // 案帳 DT-825: 塗りは地面のまま（竜を覆わない）、輪と塗りの縁の線だけ手前へ
+        ctx.strokeStyle = MUSH_BOSS_RING_COLOR;
+        ctx.globalAlpha = WARN_EDGE_ALPHA; ctx.lineWidth = WARN_EDGE_LINE;
+        ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r * k, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2); ctx.stroke();
+      });
     }
-    ctx.setLineDash([]);
     if (B.st === "thread") {
       const k = 1 - Math.max(0, B.t) / MUSH_BOSS_THREAD_WIND;
       for (const th of B.threads) {

@@ -133,16 +133,20 @@ function drawBombFx() {
       const u = b.air.t / b.air.dur;
       ctx.fillStyle = "rgba(0,0,0,0.3)";
       ctx.beginPath(); ctx.arc(b.air.tx, b.air.ty, b.r * (0.5 + 0.5 * u), 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(255,210,120,0.6)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.arc(b.air.tx, b.air.ty, b.r + 4, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      queueEnemyWarning(() => {   // 案帳 DT-825（影は地面のまま、輪だけ手前へ）
+        ctx.strokeStyle = "rgba(255,210,120,0.6)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(b.air.tx, b.air.ty, b.r + 4, 0, Math.PI * 2); ctx.stroke();
+      });
     } else if (b.lit && b.fuse <= BOMB_WARN_TIME) {
       const R = BOMB_SIZES[b.size].blast, on = (b.blink % 1) < 0.5;
       ctx.fillStyle = on ? "rgba(255,60,40,0.16)" : "rgba(255,60,40,0.08)";
       ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(255,90,60,0.75)"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,90,60,0.4)"; ctx.setLineDash([3, 5]);
-      ctx.beginPath(); ctx.arc(b.x, b.y, R * BOMB_CORE_SHARE, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      queueEnemyWarning(() => {   // 案帳 DT-825: 塗りは地面のまま（竜を覆わない）、輪だけ手前へ
+        ctx.strokeStyle = "rgba(255,90,60,0.75)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,90,60,0.4)"; ctx.setLineDash([3, 5]);
+        ctx.beginPath(); ctx.arc(b.x, b.y, R * BOMB_CORE_SHARE, 0, Math.PI * 2); ctx.stroke();
+      });
     }
   }
   // 押されている大玉は速さが0なので、押している玉転がしの兵の向きを転がる向きにする
