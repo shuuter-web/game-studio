@@ -224,6 +224,7 @@ function render(now) {
   drawTierRushScreen();      // v3.16.0: 暗夜・猛進の赤い縁・風の筋・予告の矢印（画面座標）
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
   if (!autoplayHidesUi() && !captureHidden("trail")) drawTouchRing();
+  drawDrawHint(now);         // 初めてのランだけ：線をなぞる見本（ui-draw-hint.js）
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
   drawCapitalPointer();      // 案帳 DT-827: 首都戦で画面の外にある首都の向き（ui-boss-hud.js）
   drawNotices();             // 案帳 DT-788: 首都の名前・猛攻・増援・覚醒の見出し（重なったら優先の高い1つだけ大きく。ui-notices.js）

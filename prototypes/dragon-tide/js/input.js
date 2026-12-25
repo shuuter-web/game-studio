@@ -230,6 +230,7 @@ function inputMove(sx, sy, now) {
   if (swipeSamples.length > SWIPE_SAMPLES_MAX) swipeSamples.shift();
   wispRecordStroke(w.x, w.y, false);
   addTrailPoint(w.x, w.y, now);
+  noteDrawHintTravel(Math.hypot(sx - touchRing.x, sy - touchRing.y));   // 初めてのランの見本（ui-draw-hint.js）は、なぞれたら出さない
   // 変更3: 指が動いたときも最新ワールド座標を更新する
   pointerWorldX = w.x;
   pointerWorldY = w.y;
