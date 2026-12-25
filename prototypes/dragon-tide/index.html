@@ -46,6 +46,10 @@
     --pause-top: calc(env(safe-area-inset-top, 0px) + 16px);   /* v3.344.0（DT-724）: 右の隅のいちばん上（経験値ゲージ 13px の下）。v3.352.0 からミニマップの高さ */
     /* v3.352.0（DT-724 手直し）: 右下に積むボタン（一時停止・操作の切り替え・📝）のいちばん下。下の隅の FPS の上 */
     --btn-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+    /* 左右の端に置く表示の余白。横向きのスマホはノッチ（ダイナミックアイランド）が左右どちらかに来て、端から 8px では隠れる。
+       横画面の HUD は --ui-scale 倍に拡大されるので、端末の幅のほうは割っておく */
+    --edge-left:  max(8px, calc(env(safe-area-inset-left, 0px) / var(--ui-scale)));
+    --edge-right: max(8px, calc(env(safe-area-inset-right, 0px) / var(--ui-scale)));
     --btn-step: 42px;   /* 積んだボタンの間隔（高さ 36px ＋すき間 6px） */
     --ui-scale: 1;      /* 横画面で HUD・三択を拡大する倍率（canvas-camera.js の resize が入れる。縦画面は 1） */
   }
@@ -54,7 +58,7 @@
   #hud {
     position: fixed;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
-    right: 8px;
+    right: var(--edge-right);
     padding: 2px 7px;
     background: rgba(8, 16, 26, 0.55);
     border-radius: 5px;
@@ -74,7 +78,7 @@
   #hud-topbar {
     position: fixed;
     top: var(--hud-top);
-    left: 8px; right: calc(var(--minimap-w, 120px) + 14px);
+    left: var(--edge-left); right: calc(var(--minimap-w, 120px) + 6px + var(--edge-right));
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -95,7 +99,7 @@
   #hud-left {
     position: fixed;
     top: var(--hud-band);
-    left: 8px;
+    left: var(--edge-left);
     padding: 4px 8px 5px;
     background: rgba(8, 16, 26, 0.70);
     border: 1px solid rgba(120, 200, 255, 0.20);
@@ -170,7 +174,7 @@
   #minimap-container {
     position: fixed;
     top: var(--pause-top);
-    right: 8px;
+    right: var(--edge-right);
     background: rgba(8, 16, 26, 0.80);
     border: 1px solid rgba(120, 200, 255, 0.25);
     border-radius: 4px;
@@ -252,7 +256,7 @@
   #hud-stagecards .sc b { font-size: 9px; color: #ffd890; margin-left: 1px; }
   #hud-stagecards:not(:empty) { pointer-events: auto; cursor: pointer; padding: 3px 0; }
   /* v3.43.1: アイコンをタップすると、持っている強化カードの一覧を出す */
-  #stagecard-list { position: fixed; left: 8px; top: calc(var(--hud-band) + 110px); display: none; max-width: min(320px, 90vw); z-index: 30;
+  #stagecard-list { position: fixed; left: var(--edge-left); top: calc(var(--hud-band) + 110px); display: none; max-width: min(320px, 90vw); z-index: 30;
     background: rgba(12,14,22,0.94); border: 1px solid rgba(255,200,110,0.45); border-radius: 8px; padding: 6px 10px;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; }
   #stagecard-list.visible { display: block; }
@@ -264,7 +268,7 @@
   /* v3.49.0（案帳 DT-238）: 止めずにスロー。画面下に縦の3択。暗幕は無く、カードの外は線を描ける。
      v3.124.1（DT-539 手直し）: 強化カード・特殊個体の三択はこのまま。アーティファクトの三択だけ下の .artifact で時間を止めて中央に出す */
   #perk-offer { position: fixed; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; align-items: center;
-    z-index: 46; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+    z-index: 46; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 0 max(10px, var(--edge-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, var(--edge-left));
     pointer-events: none; background: linear-gradient(to top, rgba(4,6,12,0.78), rgba(4,6,12,0)); }
   #perk-offer.visible { display: flex; }
   #perk-offer .fo-title { font-size: 16px; font-weight: 700; color: #ffe08a; letter-spacing: 0.06em; text-shadow: 0 0 12px rgba(255,190,90,0.7); }
@@ -385,7 +389,7 @@
   #hud-version {
     position: fixed;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
-    left: 8px;
+    left: var(--edge-left);
     font-family: -apple-system, BlinkMacSystemFont, monospace;
     font-size: 10px;
     color: rgba(120, 180, 255, 0.45);
@@ -999,23 +1003,23 @@
   body.autoplay:not(.autoplay-ui) #tree-overlay, body.autoplay:not(.autoplay-ui) #challenge-overlay, body.autoplay:not(.autoplay-ui) #codex-overlay, body.autoplay:not(.autoplay-ui):not(.vh-menu-open) #options-overlay,
   body.autoplay:not(.autoplay-ui) #challenge-toast, body.autoplay:not(.autoplay-ui) #challenge-toast * { visibility: hidden !important; pointer-events: none !important; }
   #autoplay-pause { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(4,8,16,0.55);
-    flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: monospace; color: #cfeaff; }
+    box-sizing: border-box; padding: 0 var(--edge-right) 0 var(--edge-left); flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: monospace; color: #cfeaff; }
   body.autoplay.autoplay-paused #autoplay-pause { display: flex; }
   /* v3.132.0（案帳 DT-553 2回目）: ゲームから報告する「📝」。右の隅に小さく置く（盤面の指の邪魔をしない隅）。
      v3.352.0（DT-724 手直し・Shooter「一時停止などのボタンは以前の位置だと竜を操作している時に誤タップが頻発する。右下に入れ替え」）:
      右上のミニマップと入れ替えて右下へ。下の隅から 一時停止 → 操作の切り替え → 📝 の順に上へ積む */
-  #report-btn { position: fixed; bottom: calc(var(--btn-bottom) + 2 * var(--btn-step)); right: 8px; z-index: 30; width: 36px; height: 36px;
+  #report-btn { position: fixed; bottom: calc(var(--btn-bottom) + 2 * var(--btn-step)); right: var(--edge-right); z-index: 30; width: 36px; height: 36px;
     border-radius: 10px; font-size: 18px; line-height: 34px; text-align: center; padding: 0; cursor: pointer;
     background: rgba(8, 16, 26, 0.80); border: 1px solid rgba(120, 200, 255, 0.35); color: #fff;
     touch-action: manipulation; }
   body.on-title #report-btn, body.autoplay:not(.autoplay-ui) #report-btn { display: none; }
   /* v3.190.0（案帳 DT-617）: ラン中に「手動・半オート・オート」を切り替えるボタン。📝の下に置く（眺めるだけのオートプレイでは出さない） */
-  #assist-btn { position: fixed; bottom: calc(var(--btn-bottom) + var(--btn-step)); right: 8px; z-index: 30; height: 36px; min-width: 36px;
+  #assist-btn { position: fixed; bottom: calc(var(--btn-bottom) + var(--btn-step)); right: var(--edge-right); z-index: 30; height: 36px; min-width: 36px;
     border-radius: 10px; font-size: 12px; line-height: 34px; text-align: center; padding: 0 8px; cursor: pointer; white-space: nowrap;
     background: rgba(8, 16, 26, 0.80); border: 1px solid rgba(120, 200, 255, 0.35); color: #fff; font-family: monospace;
     touch-action: manipulation; }
   #assist-btn.assist-on { background: rgba(30, 70, 40, 0.88); border-color: rgba(150, 240, 170, 0.7); }
-  #assist-note { position: fixed; bottom: calc(var(--btn-bottom) + 3 * var(--btn-step)); right: 8px; z-index: 30; max-width: 220px; padding: 4px 8px;
+  #assist-note { position: fixed; bottom: calc(var(--btn-bottom) + 3 * var(--btn-step)); right: var(--edge-right); z-index: 30; max-width: 220px; padding: 4px 8px;
     border-radius: 8px; font-size: 11px; font-family: monospace; color: #e4f2ff; background: rgba(8, 16, 26, 0.85);
     pointer-events: none; opacity: 0; transition: opacity 0.3s; }
   #assist-note.visible { opacity: 1; }
@@ -1063,7 +1067,7 @@
   /* 横長の画面は縦が足りないので、左の列に出してボタンを右へ寄せる */
   @media (min-width: 600px) and (min-aspect-ratio: 4/3) {
     #autoplay-pause:has(.ap-flock:not(:empty)) { padding-left: 46%; gap: 8px; }
-    #autoplay-pause .ap-flock { position: absolute; left: 4%; top: 16px; bottom: 16px; width: 40%; max-height: none; }
+    #autoplay-pause .ap-flock { position: absolute; left: max(4%, var(--edge-left)); top: 16px; bottom: 16px; width: 40%; max-height: none; }
   }
   #autoplay-pause button.ap-stop { background: rgba(120,30,30,0.85); border-color: rgba(255,160,160,0.7); }
   #autoplay-pause button.ap-report { background: rgba(30,60,90,0.9); border-color: rgba(140,216,255,0.6); }   /* v3.164.0（DT-599） */
@@ -1095,7 +1099,7 @@
   .op-row.vh-sel { border-color: #ffe08a; box-shadow: 0 0 10px rgba(255,224,138,0.25); }
   .vh-sel-badge { font-size: 11px; color: #ffe08a; white-space: nowrap; margin-left: 8px; }
   /* v3.236.0: 自分で操作しているヴァルハラを出るボタン（一時停止と同じ場所。v3.352.0 DT-724 手直しから右下の隅） */
-  #valhalla-exit { display: none; position: fixed; bottom: var(--btn-bottom); right: 8px; z-index: 30; height: 36px;
+  #valhalla-exit { display: none; position: fixed; bottom: var(--btn-bottom); right: var(--edge-right); z-index: 30; height: 36px;
     border-radius: 10px; font-size: 12px; line-height: 34px; padding: 0 8px; cursor: pointer; white-space: nowrap;
     background: rgba(60, 20, 20, 0.85); border: 1px solid rgba(255, 170, 150, 0.6); color: #fff; font-family: monospace;
     touch-action: manipulation; }
@@ -1103,7 +1107,7 @@
   /* v3.281.0（案帳 DT-640 手直し・Shooter「手でのプレイにもポーズメニューを追加」）: 手でのプレイの一時停止。ヴァルハラの「☰ メニュー」と同じ場所・同じ形で、色だけ落ち着いた青 */
   /* v3.344.0（案帳 DT-724）で右上のいちばん上へ。v3.352.0（DT-724 手直し）でミニマップと入れ替えて右下の隅（FPS のすぐ上）。
      ヴァルハラの「☰ メニュー」も同じ場所のまま追いかける */
-  #pause-btn { display: none; position: fixed; bottom: var(--btn-bottom); right: 8px; z-index: 30; height: 36px;
+  #pause-btn { display: none; position: fixed; bottom: var(--btn-bottom); right: var(--edge-right); z-index: 30; height: 36px;
     border-radius: 10px; font-size: 12px; line-height: 34px; padding: 0 8px; cursor: pointer; white-space: nowrap;
     background: rgba(8, 16, 26, 0.80); border: 1px solid rgba(120, 200, 255, 0.35); color: #fff; font-family: monospace;
     touch-action: manipulation; }
@@ -1201,7 +1205,7 @@
     top: 0; left: 0; right: 0; bottom: 0;
     display: none;
     flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px);   /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(var(--edge-right) + 6px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(var(--edge-left) + 6px);   /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
     background: radial-gradient(120% 80% at 50% 0%, #0b1120 0%, #04060e 70%);
     z-index: 55;
     pointer-events: auto;
@@ -1376,7 +1380,7 @@
   #challenge-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     display: none; flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px); background: #04060e;   /* 案帳 DT-631: 解放の一覧を外して短くなり、下にタイトルのボタンが透けて見えたので塗りつぶす */
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(var(--edge-right) + 6px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(var(--edge-left) + 6px); background: #04060e;   /* 案帳 DT-631: 解放の一覧を外して短くなり、下にタイトルのボタンが透けて見えたので塗りつぶす */
     /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
     z-index: 55; pointer-events: auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
@@ -1399,7 +1403,7 @@
   #codex-overlay, #options-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     display: none; flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px); background: rgba(4,6,14,0.96);
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(var(--edge-right) + 6px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(var(--edge-left) + 6px); background: rgba(4,6,14,0.96);
     /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
     z-index: 55; pointer-events: auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
@@ -1413,7 +1417,7 @@
   }
   #world-map-overlay.visible { display: block; }
   /* v3.222.0（案帳 DT-640）: 竜を選ぶ画面の ✕（ほかの画面の ✕ と同じ色・大きさで右上） */
-  #levelup-overlay .species-close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; z-index: 5;
+  #levelup-overlay .species-close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(var(--edge-right) + 4px); z-index: 5;
     font-size: 20px; color: #ff8888; background: none; border: none; cursor: pointer; min-width: 40px; min-height: 40px; }
   /* v3.223.0（DT-642 手直し）: 完走のリザルトは竜と地面の上に、題名・Thank you・★と数字だけ（上の HUD・ボタン類は隠す） */
   body.run-finale #hud-topbar, body.run-finale #hud-left, body.run-finale #minimap-container, body.run-finale #hud,
@@ -1436,7 +1440,7 @@
   /* v3.221.0（案帳 DT-642）: 完走の締め。世界図の入れ物を借りる */
   #world-map-overlay.ending { display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 70; }
   #world-map-overlay .ending-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-  #world-map-overlay .ending-skip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 14px; z-index: 2;
+  #world-map-overlay .ending-skip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(var(--edge-right) + 6px); z-index: 2;
     font: 600 14px system-ui, -apple-system, sans-serif; color: #e8dcc0; background: rgba(0,0,0,0.45); border: 1px solid #6a5638; border-radius: 18px; padding: 8px 14px; }
   @keyframes ending-pull { from { transform: scale(1.18); } to { transform: scale(1); } }
   @keyframes ending-fade { from { opacity: 0; } to { opacity: 1; } }
