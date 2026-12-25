@@ -657,6 +657,21 @@ const STRINGS = {
       fallen: ["すまない……先に……"],
     },
   },
+  // 強化の木（ui-meta-tree.js）と、覚醒・竜傑の進化のカード（evolution.js）の文。前はそれぞれのファイルに日本語で直に書いていた
+  treeTurnOff: "OFF にする（効果を切る）",
+  treeTurnOn: "ON にする（効果を戻す）",
+  treeShort: (cost, short) => `${GEM_ICON} ${cost}（あと ${short}）`,
+  treeNeedsPrereq: "\u{1F512} 前提の強化が必要",
+  treePrereq: (names) => `要: ${names}`,
+  treeHint: (owned, total) => `ノードをタップ → 下の詳細から解放／ON・OFF　(解放 ${owned}/${total})`,
+  categoryNames: { direct: "爪牙", shot: "ブレス", impact: "衝撃", blast: "爆発" },
+  evoDragonLvDesc: (max) => `竜種のレベルアップ（Lv${max} で覚醒できる）／ 覚醒への段だけ進む`,   // 案帳 DT-723: 竜の進化→覚醒
+  evoHeroLvDesc: (max) => `竜傑のレベルアップ（Lv${max} で進化できる）／ `,
+  evoHeroLvMaxed: "強さは上限（進化への段だけ進む）",
+  evoHeroBranchLead: "色が変わる ／ ",
+  evoCrossDesc: (category, name) => `竜傑の突然変異（${category}の群れ）。この種類が全員${name}になり、Lv1 から。強さは引き継ぐ`,
+  evoFuseDesc: (a, b, to) => `竜傑の合成。${a}1体と${b}1体が、1体の${to}になる（連れ歩きの枠が1つ空く）。強さは2体の合算・Lv1 から・材料の進化は引き継がない`,
+  fusionBorn: " 誕生",
   heroFallen: "英雄を討ち取った",
   // v3.33.0（案帳 DT-076）: 再開ボタンの下に一言。v3.39.0: 「戻らないもの」の説明はやめ、何が起きるかだけを短く書く（Shooter判定）。
   // v3.39.3: 「そのまま残ります」はセーブするときの言い方だった（Shooter判定）。v3.39.4: 建物の一文も外して一言だけに（Shooter指示）
@@ -1228,6 +1243,45 @@ const STRINGS_EN = {
   worldMapLives: (lives) => `Lifeline ${lives}`,
   challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${GEM_ICON}`,
   heroRepelled: "Hero repelled",
+  treeTurnOff: "Turn OFF (disable the effect)",
+  treeTurnOn: "Turn ON (restore the effect)",
+  treeShort: (cost, short) => `${GEM_ICON} ${cost} (${short} short)`,
+  treeNeedsPrereq: "\u{1F512} Requires an earlier upgrade",
+  treePrereq: (names) => `Requires: ${names}`,
+  treeHint: (owned, total) => `Tap a node → unlock it or turn it ON/OFF in the details below (${owned}/${total} unlocked)`,
+  categoryNames: { direct: "claw", shot: "breath", impact: "impact", blast: "blast" },
+  evoDragonLvDesc: (max) => `Dragon level up (can awaken at Lv${max}) / only moves toward awakening`,
+  evoHeroLvDesc: (max) => `Hero level up (can evolve at Lv${max}) / `,
+  evoHeroLvMaxed: "Strength is at its limit (only moves toward evolving)",
+  evoHeroBranchLead: "Changes color / ",
+  evoCrossDesc: (category, name) => `Hero mutation (${category} flock). Every hero of this kind becomes ${name}, from Lv1. Strength carries over`,
+  evoFuseDesc: (a, b, to) => `Hero fusion. One ${a} and one ${b} become one ${to} (frees one slot). Strength is the sum of both, from Lv1; the ingredients' evolutions don't carry over`,
+  fusionBorn: " is born",
+  regionHint: "Each region has its own terrain and way to play. The era (buildings, foes, weapons) works the same everywhere.",
+  regionChangeTitle: "How regions change on the world map",
+  regionChangeHint: "Nations you leave alone change as the eras advance. Destroy them early and they won't. Each region appears only once per run.",
+  regionChangeGrow: (from, to, era) => `When ${from} reaches era ${ERA_NUMERALS[era - 1]} → ${to}`,
+  regionChangeMerge: (from, to, era) => `When ${from} swallows a neighbor in era ${ERA_NUMERALS[era - 1]} or later → ${to}`,
+  regionClears: (n, total) => `Cleared ${n}/${total} eras`,
+  regionShapeWords: { tall: "Tall", wide: "Wide", square: "Square" },
+  heroLines: {
+    appear:   ["Dragons! You shall go no further!", "In the king's name, this blade will stop you!", "Stand back, my people. I will slay the dragons!"],
+    comeback: ["It is not over yet!", "My wounds are healed. Once more!", "This time I will cut you down!"],
+    final:    ["You will not lay a claw on this castle!", "This is the last bastion. I will not yield!"],
+    windup:   ["I see through you!", "There!", "With a single stroke!", "Prepare yourselves!"],
+    stunned:  ["Ngh...!", "Such weight...", "I will not... kneel...!"],
+    lowHp:    ["Not yet... I will not fall!", "This is nothing...!"],
+    repelled: ["I am not fleeing... I am making ready...!", "Next time... I will slay you...!"],
+    fallen:   ["My king... forgive... me..."],
+  },
+  heroMateLines: {
+    shield: { appear: ["This shield guards the hero's back!", "The shield knight is here!"], attack: ["Fly, my shield!", "Take this!", "I'll knock you back!"],
+      lowHp: ["My shield... is cracking...!"], fallen: ["Hero... the rest... is yours..."] },
+    mage: { appear: ["I shall lay down my circles. Mind your feet.", "Ancient light, grant me strength."], attack: ["Circle, open!", "Pillar of light, burn the dragons!", "You won't escape."],
+      lowHp: ["My chant... is faltering..."], fallen: ["My magic... is spent..."] },
+    archer: { appear: ["I never miss.", "Hero, I'll cover you!"], attack: ["Pierce them!", "Loose!", "There!"],
+      lowHp: ["Few arrows... left..."], fallen: ["Forgive me... I go... first..."] },
+  },
   heroFallen: "The hero has fallen",
   perkOfferTitle: "Dragon orb recovered",
   perkOfferTitleRare: "Recovered a dragon orb from an orb facility",
@@ -1299,7 +1353,10 @@ function langChosen() {
   const l = profile && profile.options && profile.options.lang;
   return LANGS.includes(l) ? l : null;
 }
+/** 表や計算の途中に日英を並べて書くときの選び分け */
+function bilingual(ja, en) { return currentLang === "en" && en !== undefined ? en : ja; }
 function applyLanguage(lang) {
+  installEnglishDefs();   // 竜傑・覚醒・カード・敵などの表の名前（strings-en-defs.js）
   currentLang = LANGS.includes(lang) ? lang : "ja";
   for (const k of Object.keys(STRINGS_EN)) STRINGS[k] = currentLang === "en" ? STRINGS_EN[k] : STRINGS_JA[k];
   document.documentElement.lang = currentLang;

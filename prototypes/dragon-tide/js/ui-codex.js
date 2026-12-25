@@ -2059,7 +2059,7 @@ function codexDragonFormsHtml(species) {
     if (!spec[o]) continue;
     html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="1" data-opt="${o}"></div><div class="cx-form-name" style="color:${spec[o].tint}">${spec[o].name}</div></div>`;
     for (const t of tier2Options(species, o)) {
-      html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="2" data-opt="${t.id}"></div><div class="cx-form-name" style="color:${t.tint}">${t.name.split("・").pop()}</div></div>`;
+      html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="2" data-opt="${t.id}"></div><div class="cx-form-name" style="color:${t.tint}">${t.typeName}</div></div>`;
     }
   }
   return html + `</div>`;

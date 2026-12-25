@@ -226,7 +226,7 @@ function buildShopDragonTree(offers) {
         const id = `evo.br.${sid}.${t.id}`;
         const state = br.t20 === t.id ? "now" : (br.t10 && br.t10 !== o) || br.t20 ? "gone" : "future";
         const k = state === "now" || (br.t20 && br.t10 === o) || known(`d:${sid}.${t.id}`, id);
-        const name = t.name.split("・").pop();
+        const name = t.typeName;
         const note = state === "now" ? STRINGS.shopInfoNow : state === "gone" ? STRINGS.shopInfoGone : STRINGS.shopInfoLater(bKnown ? spec[o].name : EVO_TREE_UNKNOWN);
         t2row.appendChild(node(`t2${t.id}`, id, k ? name : EVO_TREE_UNKNOWN, t.tint, state, k ? speciesThumbUrl(sid) : "", state === "now" ? STRINGS.treeNow : "",
           k ? { name: cardText(id).name || name, desc: cardText(id).desc, note } : { name: EVO_TREE_UNKNOWN, desc: "", note: STRINGS.shopInfoUnknown }));

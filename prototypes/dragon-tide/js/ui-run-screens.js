@@ -178,7 +178,7 @@ function showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGe
   const rows = [
     [STRINGS.statStageTime, formatRunTime(stageTimeMs)],
     [STRINGS.statAwakenings, STRINGS.statAwakeningsValue(stageAwakeningCount())],
-    [STRINGS.statFinalSpecies, currentFormName().split("・").map(part => `<span class="rs-phrase">${part}</span>`).join("・<wbr>")],   // 「分岐・型」の間でだけ折り返す
+    [STRINGS.statFinalSpecies, currentFormName().split(STRINGS.sepDot).map(part => `<span class="rs-phrase">${part}</span>`).join(STRINGS.sepDot + "<wbr>")],   // 「分岐・型」の間でだけ折り返す
     [STRINGS.statFlockNow, STRINGS.statFlockValue(countFlockNow())],   // DT-622: HUD と同じ数
     [STRINGS.statHeroEggs, `${heroEggsTaken} / ${HERO_EGGS_PER_STAGE}`],
   ];

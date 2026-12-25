@@ -137,13 +137,13 @@ function buildDragonTree(sel, opts) {
       const id = `evo.br.${sid}.${o}`, off = offered.has(id), known = off || seen[`d:${sid}.${o}`];
       next.push(treeNode(named(known, spec[o].name), spec[o].tint, isSelNode(sel, id) ? "sel" : off ? "can" : "future", known ? speciesThumbUrl(sid) : ""));
       // その先（型2つ）は1つの箱にまとめる
-      const t2 = tier2Options(sid, o).map(t => seen[`d:${sid}.${t.id}`] ? t.name.split("・").pop() : EVO_TREE_UNKNOWN).join(" / ");
+      const t2 = tier2Options(sid, o).map(t => seen[`d:${sid}.${t.id}`] ? t.typeName : EVO_TREE_UNKNOWN).join(" / ");
       after.push(treeNode(t2, spec[o].tint, "future far", ""));
     }
   } else if (!br.t20) {
     for (const t of tier2Options(sid, br.t10)) {
       const id = `evo.br.${sid}.${t.id}`, off = offered.has(id), known = off || seen[`d:${sid}.${t.id}`];
-      next.push(treeNode(named(known, t.name.split("・").pop()), t.tint, isSelNode(sel, id) ? "sel" : off ? "can" : "future", known ? speciesThumbUrl(sid) : ""));
+      next.push(treeNode(named(known, t.typeName), t.tint, isSelNode(sel, id) ? "sel" : off ? "can" : "future", known ? speciesThumbUrl(sid) : ""));
     }
   }
   if (next.length) rows.push(treeRow(next, true));

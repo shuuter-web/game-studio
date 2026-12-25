@@ -151,16 +151,16 @@ function treeSheetHtml() {
 
   let actCls = "", actText = "";
   if (state === "owned") {
-    actText = st && st.enabled ? "OFF にする（効果を切る）" : "ON にする（効果を戻す）";
+    actText = st && st.enabled ? STRINGS.treeTurnOff : STRINGS.treeTurnOn;
   } else if (state === "available") {
-    if (profile.crystals >= node.cost) { actCls = "buy"; actText = `${GEM_ICON} ${node.cost} で解放`; }
-    else { actCls = "poor"; actText = `${GEM_ICON} ${node.cost}（あと ${node.cost - profile.crystals}）`; }
+    if (profile.crystals >= node.cost) { actCls = "buy"; actText = STRINGS.shopUnlockBuy(node.cost); }
+    else { actCls = "poor"; actText = STRINGS.treeShort(node.cost, node.cost - profile.crystals); }
   } else {
     actCls = "locked";
-    actText = "\u{1F512} 前提の強化が必要";
+    actText = STRINGS.treeNeedsPrereq;
   }
   const reqNames = node.prereq.map(p => (TREE_DEFS.find(n => n.id === p) || { name: p }).name);
-  const req = reqNames.length ? `<div class="ts-req">要: ${reqNames.join("・")}</div>` : "";
+  const req = reqNames.length ? `<div class="ts-req">${STRINGS.treePrereq(reqNames.join(STRINGS.listSep))}</div>` : "";
 
   return (
     `<div class="tree-sheet visible"><div class="ts-card">` +
@@ -515,7 +515,7 @@ function renderTree() {
       `<button class="tree-close">\u2715</button>` +
     `</div>` +
     `<div class="tree-scroll">` + treeUnlockSectionHtml() +   // 案帳 DT-631: 竜種・ヴァルハラの解放の欄を強化の木の上に
-      `<div class="tree-hint">ノードをタップ → 下の詳細から解放／ON・OFF　(解放 ${ownedTotal}/${TREE_DEFS.length})</div>` +
+      `<div class="tree-hint">${STRINGS.treeHint(ownedTotal, TREE_DEFS.length)}</div>` +
       `<div class="tree-fit" style="height:${Math.ceil(layout.height * scale)}px">` +
       `<div class="tree-canvas" style="width:${layout.width}px;height:${layout.height}px;transform:translateX(-50%) scale(${scale})">` +
         `<svg class="tree-edges" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}">${paths}</svg>` +
