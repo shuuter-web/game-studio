@@ -118,6 +118,60 @@ function paintBuildingTile(bctx, bounds) {
   WALL_ART.drawAll(bctx, walls);
 }
 
+/**
+ * 建物が壊れた・生えたときの、建物レイヤーの部分的な描き直し。
+ * 描き直す範囲（ワールド座標の四角）を溜めておき、描画の直前に flushBuildingLayerRepaints でまとめて直す。
+ *
+ * 範囲を切り抜いて（clip）、そこに掛かる建物だけを焼くときと同じ順に描く。切り抜きの外には1画素も触らないので、
+ * 隣の建物まで消して描き直す必要が無い。前は、消す四角が数珠つなぎに重なる建物（最大150棟）を1棟壊れるたびに
+ * 全部消して描き直していて、密集した町を群れが壊している間の描画の大半を占めていた
+ */
+const BUILDING_REPAINT_MARGIN = 10;   // 大きい建物の影は settlementLayerPadding から少しはみ出すので、その分も描き直す
+const buildingLayerRepaints = [];
+function queueBuildingLayerRepaint(settlement) {
+  // まだ1枚も焼いていない（描画を省く道具など）なら、焼くときにいまの状態で描かれる
+  if (!buildingTiledLayer || (buildingTiledLayer.tiles.size === 0 && !buildingTiledLayer.pending)) return;
+  const pad = settlementLayerPadding(settlement) + BUILDING_REPAINT_MARGIN;
+  buildingLayerRepaints.push({ x0: settlement.wx - pad, y0: settlement.wy - pad, x1: settlement.wx + pad, y1: settlement.wy + pad });
+}
+/** 溜めた範囲を描き直す。render が建物レイヤーのタイルを用意する直前に呼ぶ */
+function flushBuildingLayerRepaints() {
+  if (buildingLayerRepaints.length === 0) return;
+  for (const box of buildingLayerRepaints) {
+    // 焼いてあるタイルに掛からない範囲（画面の外で壊れた建物）は、建物を探すまでもない
+    const tiles = [];
+    forEachLayerTileOverlapping(buildingTiledLayer, box.x0, box.y0, box.x1, box.y1, (tile) => tiles.push(tile));
+    if (tiles.length === 0) continue;
+    const buildings = [], walls = [];
+    for (const s of settlements) {
+      // 1万棟を超えるので、遠い建物は大まかな幅で先に外す（ボスの余白がいちばん広く、半径の2.5倍）
+      const reach = s.radius * 2.5 + WALL_LAYER_PADDING + BUILDING_REPAINT_MARGIN;
+      if (s.wx + reach <= box.x0 || s.wx - reach >= box.x1 || s.wy + reach <= box.y0 || s.wy - reach >= box.y1) continue;
+      const pad = settlementLayerPadding(s) + BUILDING_REPAINT_MARGIN;
+      if (s.wx + pad <= box.x0 || s.wx - pad >= box.x1 || s.wy + pad <= box.y0 || s.wy - pad >= box.y1) continue;
+      if (isMovingBuilding(s) && !beachRuinBaked(s)) continue;   // paintBuildingTile と同じ
+      (s._isWall ? walls : buildings).push(s);
+    }
+    for (const tile of tiles) {
+      // 切り抜きはタイルの画素の整数で（半端だと縁の画素が半分だけ消えて、筋が残る）
+      const res = buildingTiledLayer.tilePx / tile.w;
+      const x0 = Math.floor((box.x0 - tile.x) * res), y0 = Math.floor((box.y0 - tile.y) * res);
+      const w = Math.ceil((box.x1 - tile.x) * res) - x0, h = Math.ceil((box.y1 - tile.y) * res) - y0;
+      const c = tile.ctx;
+      c.save();
+      const layerTransform = c.getTransform();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.beginPath(); c.rect(x0, y0, w, h); c.clip();
+      c.clearRect(x0, y0, w, h);
+      c.setTransform(layerTransform);
+      for (const s of buildings) drawSettlementOnLayer(c, s);
+      WALL_ART.drawAll(c, walls);
+      c.restore();
+    }
+  }
+  buildingLayerRepaints.length = 0;
+}
+
 // -----------------------------------------------------------------
 // v3.313.0（案帳 DT-695・Shooter「キノコの家や荒れ地の岩には影があるのに、普通の建物には影がありません。
 // キノコの家の影くらい地味なもので良いので」「動く敵にも適宜」「竜には不要」）: 建物と動く敵の地面の影。
@@ -683,22 +737,6 @@ function drawStarOnCtx(c, wx, wy, r, color, spikes) {
   c.closePath();
   c.fill();
   c.stroke();
-}
-
-/**
- * v0.11.4: settlement を「今の状態」に合わせて描く（クリアは行わない）。
- * 陥落済みなら廃墟、生存中なら通常の建物スプライトを描く。
- * clearSettlementLayerBox() とセットで、必ず「対象全棟のクリアを終えてから
- * 全棟を描く」の後半フェーズとして呼ぶこと。
- *
- * v0.11.6: 焦土（半透明の円形グラデーション）を廃止した。密集地では隣り合う
- * ruinのクリア矩形（正方形）の縁が視認でき、「四角く見える」とShooterから
- * 指摘された。半透明グラデーションはクリップ矩形の境界で必ずこの縁が出るため、
- * 中途半端に透明を残すより完全に透過（背景の地面レイヤーがそのまま見える）
- * にした方が見栄えが良い。廃墟スプライト自体の見た目はそのまま。
- */
-function paintSettlementScorchAndSprite(bc, settlement) {
-  drawSettlementOnLayer(bc, settlement);
 }
 
 // ---- 案帳 DT-740: 煙幕櫓・破裂砲の台（建物の層に焼く。破裂砲の砲身は向きが変わるので drawEmplacements が上に描く）----

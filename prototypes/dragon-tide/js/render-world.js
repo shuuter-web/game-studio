@@ -54,6 +54,7 @@ function render(now) {
   // update を draw の直前に呼ぶので、画面に入るタイルは必ず焼かれた後に描かれる
   // （＝タイルの生成が間に合わずに穴が見えることはない）。
   // v0.11.3: 地面レイヤー（地表・道路・川・畑など）。建物破壊では一切書き換わらない
+  flushBuildingLayerRepaints();
   updateTiledLayer(groundTiledLayer);
   updateTiledLayer(buildingTiledLayer);
   drawTiledLayer(ctx, groundTiledLayer);
