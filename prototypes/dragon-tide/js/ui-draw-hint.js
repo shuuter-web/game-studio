@@ -21,6 +21,9 @@ const DRAW_HINT_AREA_WIDE = { left: 0.04, right: 0.26, lineUp: 98, wave: 22, tex
 const DRAW_HINT_SMALL_PX  = 480;     // 画面の短いほうがこれより小さい横長・360 より狭い縦長では、文字を小さくする
 const DRAW_HINT_LINE_COLOR = "140, 200, 255";   // 自分で引いた線（drawTrail）と同じ色
 
+const DRAW_HINT_KEYS_DOWN = 22;      // キーの案内を文の何 px 下に出すか
+const hasMousePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;   // マウスのある端末にだけ、キーの案内を添える
+
 let drawHintTravel = 0;       // 自分でなぞった長さの合計（画面 px）
 let drawHintIdleSince = -1;   // 触っていない状態が始まった時刻（ミリ秒）。触っている間・出さない場面では -1
 
@@ -74,6 +77,8 @@ function drawDrawHint(now) {
   ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
   ctx.shadowBlur = 6;
   ctx.fillStyle = "#e8f4ff";
-  ctx.fillText(STRINGS.drawHint, viewW * (area.left + area.right) / 2, viewH - area.textUp);
+  const textX = viewW * (area.left + area.right) / 2;
+  ctx.fillText(STRINGS.drawHint, textX, viewH - area.textUp);
+  if (hasMousePointer) { ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif"; ctx.fillText(STRINGS.drawHintKeys, textX, viewH - area.textUp + DRAW_HINT_KEYS_DOWN); }
   ctx.restore();
 }

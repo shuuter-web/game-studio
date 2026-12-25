@@ -669,6 +669,8 @@ const STRINGS = {
   },
   // 強化の木（ui-meta-tree.js）と、覚醒・竜傑の進化のカード（evolution.js）の文。前はそれぞれのファイルに日本語で直に書いていた
   drawHint: "なぞった線を、竜の群れが追う",
+  drawHintKeys: "矢印キー・WASD でも導ける",
+  codexTabNames: { enemy: "敵", building: "建物", region: "地域", shot: "弾", dragon: "竜", special: "竜傑", card: "カード", misc: "その他", lore: "用語", evo: "進化", map: "踏破", intent: "意図" },
   pauseFlockHead: "いまの群れ",
   treeTurnOff: "OFF にする（効果を切る）",
   treeTurnOn: "ON にする（効果を戻す）",
@@ -1268,6 +1270,8 @@ const STRINGS_EN = {
   challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${GEM_ICON}`,
   heroRepelled: "Hero repelled",
   drawHint: "Draw a line and the flock follows it",
+  drawHintKeys: "Arrow keys or WASD work too",
+  codexTabNames: { enemy: "Enemies", building: "Buildings", region: "Regions", shot: "Shots", dragon: "Dragons", special: "Heroes", card: "Cards", misc: "Other", lore: "Terms", evo: "Evolution", map: "Conquest", intent: "Intent" },
   pauseFlockHead: "Your flock",
   treeTurnOff: "Turn OFF (disable the effect)",
   treeTurnOn: "Turn ON (restore the effect)",

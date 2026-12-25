@@ -770,18 +770,16 @@ function openCodex()  { leaveTitleBgRun(); codexTab = "enemy"; renderCodex(); co
 function closeCodex() { codexOverlayEl.classList.remove("visible"); refreshTitleMenu(); }
 
 function renderCodex() {
-  const tabs = [["enemy", "敵"], ["building", "建物"], ["region", "地域"], ["shot", "弾"],
-                ["dragon", "竜"], ["special", "竜傑"], ["card", "カード"], ["misc", "その他"], ["lore", "用語"],
-                ["evo", "進化"], ["map", "踏破"]];   // v3.4.0
-  if (DEBUG_FEATURES_ENABLED) tabs.push(["intent", "意図"]);   // DT-595: バランスの意図の数字はデバッグのときだけ
+  const tabs = ["enemy", "building", "region", "shot", "dragon", "special", "card", "misc", "lore", "evo", "map"];   // v3.4.0
+  if (DEBUG_FEATURES_ENABLED) tabs.push("intent");   // DT-595: バランスの意図の数字はデバッグのときだけ
   let html =
     `<div class="tree-head">` +
-      `<div class="tree-title">図鑑</div>` +
+      `<div class="tree-title">${STRINGS.openCodex}</div>` +
       `<button class="tree-close">✕</button>` +
     `</div>` +
     `<div class="cx-tabs">` +
-      tabs.map(([id, label]) =>
-        `<button class="cx-tab ${codexTab === id ? "on" : ""}" data-tab="${id}">${label}</button>`).join("") +
+      tabs.map((id) =>
+        `<button class="cx-tab ${codexTab === id ? "on" : ""}" data-tab="${id}">${STRINGS.codexTabNames[id]}</button>`).join("") +
     `</div>`;
 
   if (codexTab === "building") html += codexBuildingHtml();
