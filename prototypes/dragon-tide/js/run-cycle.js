@@ -42,6 +42,7 @@ let currentRunIsFirst = true;
 // ---- リザルト用ラン統計（ラン開始ごとにリセット）----
 let runStartTime  = 0;
 let runKills      = 0;
+let runCrystals   = 0;   // このランで得たジェム（結果に出す）
 let runMaxFlock   = BOIDS_INITIAL;
 let runTotalXp    = 0;
 
@@ -382,6 +383,8 @@ function triggerRunDefeat() {
 
   overlayEl.classList.add("visible");
   overlayTitle.textContent = STRINGS.defeatTitle;
+  stageOverlayEl.classList.remove("visible");   // 開始の見出しが残っていたら下げる（結果の文字に重なるため）
+  stageEpitaphEl.textContent = "";
   document.body.classList.add("run-defeat");
   resultStatsEl.innerHTML =
     `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
@@ -390,7 +393,7 @@ function triggerRunDefeat() {
     `${STRINGS.statPlayTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
     `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
-    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span></div>` +
+    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span>${runCrystalsHtml()}</div>` +
     defeatWoundsHtml() + `</div>`;   // 案帳 DT-831
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
@@ -433,6 +436,7 @@ function beginRun(speciesId) {
   stageWipes = 0; runWipes = 0;   // 案帳 DT-802
   runStartTime  = performance.now();
   runKills      = 0;
+  runCrystals   = 0;
   runMaxFlock   = 0;
   runTotalXp    = 0;
   lastStageTimeMs = Infinity;
@@ -488,6 +492,7 @@ function snapshotRunSave() {
     flockWeapon,                  // 旧版で読めるように攻撃の kind も残す
     upgradeCounts: Object.assign({}, upgradeCounts),
     runKills,
+    runCrystals,
     runMaxFlock,
     runTotalXp,
     elapsedMs:     performance.now() - runStartTime,
@@ -574,6 +579,7 @@ function resumeRun() {
 
   // ラン統計の復元（経過時間を継続させる）
   runKills     = save.runKills || 0;
+  runCrystals  = save.runCrystals || 0;
   runMaxFlock  = save.runMaxFlock || 0;
   runTotalXp   = save.runTotalXp || 0;
   runStartTime = performance.now() - (save.elapsedMs || 0);

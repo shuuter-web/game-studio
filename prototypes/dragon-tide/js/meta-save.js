@@ -276,6 +276,7 @@ function awardCrystals(n) {
   const gain = Math.max(0, Math.round(n * permaBuff.crystalGain));
   if (gain <= 0) return 0;
   profile.crystals += gain;
+  runCrystals += gain;
   saveProfile();
   return gain;
 }

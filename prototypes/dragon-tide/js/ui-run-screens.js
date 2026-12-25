@@ -427,7 +427,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
     `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
     `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span><br>` +
-    `${STRINGS.statXp}: <span class="stat-value">${runTotalXp}</span>`;
+    `${STRINGS.statXp}: <span class="stat-value">${runTotalXp}</span>` + runCrystalsHtml();
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
   offerRunAgain();
@@ -445,6 +445,13 @@ function alertLevelBannerHtml(tier) {
   return `<div class="tu-level">${STRINGS.alertWord}<b class="tu-from">${from}</b>→<b class="tu-to">${to}</b>` +
          `<span class="tu-max">${to >= TIERS_PER_RUN ? STRINGS.tierUpMax : "/" + TIERS_PER_RUN}</span></div>` +
          `<div class="tu-pips">${pips}</div>`;
+}
+
+/** ランの結果に出す、このランで得たジェムと、それで解放できるものがあるか。オートプレイとヴァルハラではジェムが残らないので出さない */
+function runCrystalsHtml() {
+  if (autoplayActive || inValhalla()) return "";
+  return `<br>${STRINGS.statRunGems}: <span class="stat-value">+${runCrystals} ${GEM_ICON}</span>` +
+    (canSpendCrystals() ? `<div class="result-spend">${STRINGS.runGemsSpend}</div>` : "");
 }
 
 /** 案帳 DT-831: 敗北の画面に出す「最後の10秒に受けた傷」の上位（相手の名前と、全体に対する割合）。記録が無ければ欄ごと出さない */

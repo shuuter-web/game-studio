@@ -1741,20 +1741,26 @@
   }
   #result-stats .result-story p { margin: 0 0 6px; }
   #result-stats .stat-value { color: #ffe060; font-weight: bold; }
+  #result-stats .result-spend { font-size: 12px; line-height: 1.5; color: #ffe08a; margin-top: 2px; }
   /* 案帳 DT-831: 敗北の画面の「最後の10秒に受けた傷」。戦場の絵に重なっても読めるよう、この欄だけ暗い面を敷く */
   .defeat-wounds { margin-top: 10px; padding: 8px 12px; border: 1px solid rgba(255,176,160,0.35); border-radius: 8px; background: rgba(10,6,8,0.72); line-height: 1.6; }
   .defeat-wounds .dw-title { font-size: 13px; color: #ffb0a0; }
   .defeat-wounds .dw-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
   /* 背の低い画面では、欄が増えた分だけ詰めて、見出しとボタンを画面の中に収める */
   @media (max-height: 700px) {
-    #overlay:has(.defeat-wounds) { gap: 10px; }
-    #result-stats:has(.defeat-wounds) { margin-top: 0; line-height: 1.6; }
-    #result-stats:has(.defeat-wounds) .result-story { line-height: 1.5; margin-bottom: 8px; }
+    body.run-defeat #overlay { gap: 10px; }
+    body.run-defeat :is(#hud-left, #minimap-container) { visibility: hidden; }   /* 低い画面では、結果の文字が左上の群れの枠と地図に重なる */
+    body.run-defeat #result-stats { max-width: calc(100vw - 20px); }
+    body.run-defeat #result-stats { margin-top: 0; line-height: 1.6; }
+    body.run-defeat #result-stats .result-story { line-height: 1.5; margin-bottom: 8px; }
   }
   @media (max-height: 520px) {
     .defeat-cols { display: grid; grid-template-columns: auto minmax(220px, 1fr); align-items: center; column-gap: 28px; }
     .defeat-cols .defeat-wounds { margin-top: 0; }
-    #overlay:has(.defeat-wounds) #retry-btn { padding: 8px 32px; }
+    .defeat-cols:not(:has(.defeat-wounds)) { grid-template-columns: auto; justify-content: center; }
+    body.run-defeat #retry-btn { padding: 8px 32px; }
+    body.run-defeat #result-stats .result-rank { text-align: center; }
+    body.run-defeat #result-stats .result-story { max-width: min(84vw, 620px); }
   }
   /* ===============================================================
      横画面・PC（v3.352.0 案帳 DT-724・Shooter「Steam で出すことは決まっているものとして、横画面・PC の対応を進めて」）
