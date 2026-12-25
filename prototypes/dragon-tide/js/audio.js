@@ -17,7 +17,7 @@
 //   かけらは assets/audio/*.wav（tools/gen_dt_samples.mjs で作る。録音・生成した音に同じ名前で差し替えられる）、
 //   曲・伴奏・効果音の音階は assets/audio/music.json（数値を変えるだけで曲や効果音を直せる）。
 //   低い質のかけらを鳴らして、こもらせ（SOUND_MUFFLE_HZ）、拍に合わせたエコーと残響をかける。
-// ・遊びが拍と調に乗る：効果音は次の16分音符の格子に寄せて鳴らし、高さはその時の和音・音階から選ぶ。
+// ・（2026-12-26 Shooter の指示でやめた：効果音は曲の拍・調に合わせず、楽器の音も使わない。下の5行は経緯）遊びが拍と調に乗る：効果音は次の16分音符の格子に寄せて鳴らし、高さはその時の和音・音階から選ぶ。
 //   建物の崩壊は1つずつ次の空いた16分音符に並べてマリンバのアルペジオにする（何十棟続いても騒音にならず、曲の一部になる）。
 //   線を引いている間は引いた長さに合わせてハープが音階を上り、指を離すと上りきった所から和音を鳴らす（ため→解放）。
 //   卵は続けて拾うほど音階を1つずつ上がり、少し途切れると戻る。
@@ -41,7 +41,6 @@
 //   ・1曲の中に「文明の主題」と「竜の主題」（同じ調・同じ速さ）。4小節ごとにどちらかを弾き、街を落とすほど竜の主題が増える（綱引き）
 //   ・攻略の進み具合で楽団の段が上がり、鳴る楽器が増える（和音と主題 → 低音 → 刻み → 対旋律 → 主題の重ねと節目）
 //   ・建物の崩壊は曲に組み込まず崩れる音の効果音にし、続けて崩れている間だけ刻みのパート（destroy）がふくらむ
-//   ・要所の単発（陥落・警戒度・チャイム・卵・線の音）は今までどおり拍と和音に乗せる
 //   ・オプションの「BGM の曲」「文明の音楽」と、どの曲にも共通だった角笛の竜の主題はやめた
 const SOUND_DEFAULT_SE      = 40;     // 効果音の既定の音量（0〜100）
 const SOUND_DEFAULT_BGM     = 50;     // BGM の既定の音量（0〜100）
@@ -65,6 +64,7 @@ const SOUND_GRID_SAFETY     = 0.012;  // 格子に寄せるとき、これより
 const SOUND_MENU_LEVEL      = 0.45;   // メニュー・カード選びの間の BGM の大きさ（プレイ中＝1）
 const SOUND_LEVEL_SMOOTH    = 0.6;    // 場面で BGM の大きさを変えるときの追いつき（秒）
 const SOUND_MELODY_STAGE_OPEN = 99;   // ステージの頭の印（主題を弾かなかったフレーズの数をこの値にしておくと、頭のフレーズで主題を弾く）
+const SOUND_FIRE_SMOOTH     = 0.12;   // ブレスの火の音の大きさの追いつき（秒）
 const SOUND_PAN_WIDTH       = 0.75;   // 画面の端の音をどこまで左右に振るか（1＝片側だけ）
 
 let soundCtx = null;
@@ -82,6 +82,7 @@ let soundTimer = null;
 let soundSongStart = 0;         // 曲の頭（16分音符の0番）の時刻（音の回路の時計）
 let soundNextStep = 0;          // 次に予約する16分音符の番号（曲の頭から数える）
 let soundSceneLevel = -1;
+let soundFire = null;           // 鳴らし続けるブレスの火の音の大きさ（gain ノード）
 const soundVoices = [];         // 鳴っている効果音 { end, prio }（同時に鳴らす数の上限に使う）
 const soundLastAt = {};         // 効果音ごとの最後に鳴らした時刻（間引き）
 const soundRun = {              // 続けて鳴らす効果音の今の位置（卵の音階）と、曲の状態
@@ -106,7 +107,7 @@ const soundRun = {              // 続けて鳴らす効果音の今の位置（
 
 // --- 曲ファイル（Suno などで作った BGM） ---
 // assets/audio/bgm/bgm.json の tracks に書いた場面（"title" か STAGE_SHAPES の id）だけ、譜面の演奏の代わりに曲ファイルを繰り返し鳴らす。
-// 譜面の時計は回し続ける（効果音はその拍と和音に乗るため）。書いていない場面・読み込みに失敗した曲は、今までどおり譜面の演奏。
+// 譜面の時計は回し続ける（譜面の曲に戻るときのため）。書いていない場面・読み込みに失敗した曲は、今までどおり譜面の演奏。
 const SOUND_FILE_DIR          = SOUND_DIR + "bgm/";
 const SOUND_FILE_TABLE        = "bgm.json";
 const SOUND_FILE_FADE_SECONDS = 1.0;   // 曲ファイルの出入りにかける時間
@@ -345,12 +346,6 @@ function soundSetTempoMul(mul, step) {
 /** 時刻 t は曲の頭から何番目の16分音符か（小数のまま） */
 function soundStepAt(t) { return (t - soundSongStart) / soundStepSec(); }
 function soundStepTime(step) { return soundSongStart + step * soundStepSec(); }
-/** step の和音：そのフレーズを弾いている側（文明・竜）の主題の和音（効果音もこれに合わせて鳴る） */
-function soundChordAtStep(step) {
-  const ph = soundPhraseAt(step);
-  const chords = soundMusic[ph.side].chords;
-  return chords[(ph.half * ph.bars + ph.barIn) % chords.length];
-}
 /** 次の16分音符の格子（間に合わない近さなら1つ先）。返すのは番号 */
 function soundNextGridStep(every = 1) {
   const s = soundStepAt(soundCtx.currentTime + SOUND_GRID_SAFETY);
@@ -359,17 +354,6 @@ function soundNextGridStep(every = 1) {
 /** 鳴らせるか（回路・かけら・音の設定・タブが前に出ている） */
 function soundLive() {
   return soundReady && soundOn() && soundCtx.state === "running";
-}
-/** 音階の n 番目の高さ（start から上へ。和音の scale があればそれ、無ければ曲の調） */
-function soundScaleNote(chord, start, n) {
-  const scale = chord.scale || soundMusic.keyScale;
-  const key = soundMusic.key % 12;
-  // start 以上で一番近い音階の音から数え始める
-  const pcs = scale.map(d => (key + d) % 12).sort((a, b) => a - b);
-  let octave = Math.floor(start / 12), idx = pcs.findIndex(pc => octave * 12 + pc >= start);
-  if (idx < 0) { idx = 0; octave++; }
-  const k = idx + n;
-  return (octave + Math.floor(k / pcs.length)) * 12 + pcs[((k % pcs.length) + pcs.length) % pcs.length];
 }
 /** 和音の音を根音（48〜57 のあたり）から上へ順に n 番目（和音の音の種類の数で1オクターブ上がる）。和音の線（DT-624 手直し9）が使う */
 function soundChordStack(chord, n) {
@@ -483,9 +467,10 @@ function soundSchedule() {
     soundNodes.bgmFile.gain.setTargetAtTime(level, now, smooth);
     soundSceneLevel = level;
   }
-  // 息（ブレスが建物に当たった数）は少しずつならして、シェイカーの刻みの大きさにする
+  // 息（ブレスが建物に当たった数）は少しずつならして、火の音の大きさにする
   soundRun.breathRate += (soundRun.breathHits * (1000 / SOUND_SCHEDULE_MS) - soundRun.breathRate) * 0.08;
   soundRun.breathHits = 0;
+  soundFireUpdate();
   soundDestroyUpdate(dt);
   if (!soundOn()) return;
   const want = soundWantedSongId();   // DT-624 手直し8: 地域が替わったらその地域の曲へ（頭から）
@@ -569,12 +554,6 @@ function soundPlayStep(step, t) {
   const barIdx = (ph.half * ph.bars + ph.barIn) % side.chords.length;
   soundPlayTracks(m.tracks, step, t, ducked, side.chords[barIdx], ph.index * ph.bars + ph.barIn, ph);
   if (s === 0 && ph.barIn === 0 && ph.switched && side.enter) soundPlay(bus, side.enter.inst, side.enter.midi, t, side.enter.gain);   // 主題が入れ替わった合図
-  // 息：竜のブレスが建物に当たっている量に合わせて、シェイカーを刻む（1匹ずつは鳴らさない）
-  const br = m.sfx.breath;
-  if (soundRun.breathRate > 1 && s % br.everySteps === 0 && soundVoiceAllowed("breath")) {
-    const amount = Math.min(1, Math.sqrt(soundRun.breathRate / br.fullRate));
-    sfxPlay("breath", br.inst, m.instruments[br.inst].base, t, br.gain * amount * (s % 4 === 0 ? 1 : 0.6));
-  }
 }
 
 // --- 文明の主題と竜の主題の綱引き・楽団の段（DT-624 手直し8） ---
@@ -712,78 +691,74 @@ function sfxCollapse(settlement) {
   const jitter = c.jitter[soundRun.collapseIdx++ % c.jitter.length];
   sfxPlay("collapse", inst, def.base + shift + jitter, soundCtx.currentTime, c.gain[sizeKey], { pan: soundPanAt(settlement.wx) });
 }
-/** 町・首都の陥落：次の拍で鐘と和音（首都は角笛の主題の和音とシンバルを足して長く） */
+/** 楽器ではない効果音を、起きた瞬間に鳴らす（def＝music.json の sfx の1項目。shift＝高さのずらし・半音の数） */
+function sfxShot(prio, def, shift = 0, opts) {
+  const now = soundCtx.currentTime;
+  sfxPlay(prio, def.inst, soundMusic.instruments[def.inst].base + shift, now, def.gain * (opts?.gainMult ?? 1), opts);
+  return now;
+}
+/** 町・首都の陥落：大きな崩落の音（首都はもっと低く長い） */
 function sfxTownFall(capital) {
   if (!soundCtx || !soundLive() || !soundVoiceAllowed("fall")) return;
-  const f = soundMusic.sfx[capital ? "capitalFall" : "townFall"];
-  const step = soundNextGridStep(capital ? 4 : 2);
-  const t = soundStepTime(step), chord = soundChordAtStep(step);
-  sfxDuck(t);
-  sfxPlay("fall", "bell", chord.root + 24, t, f.bell);
-  if (capital) {
-    sfxPlay("fall", "crash", 60, t, f.crash);
-    chord.tones.forEach((n, k) => sfxPlay("fall", "horn", n, t + k * 0.03, f.horn, { attack: 0.03, len: 1.6, release: 0.5 }));
-    chord.tones.forEach((n) => sfxPlay("fall", "pad", n - 12, t, f.pad, { attack: 0.05, len: 2.2, release: 0.8 }));
-    soundMelodyEvent("capitalFall");   // DT-624 手直し
-  } else {
-    chord.tones.forEach((n, k) => sfxPlay("fall", "harp", n + 12, t + k * 0.03, f.harp));
-    sfxPlay("fall", "tom", chord.root + 12, t, f.tom);
-  }
+  sfxDuck(sfxShot("fall", soundMusic.sfx[capital ? "capitalFall" : "townFall"]));
+  if (capital) soundMelodyEvent("capitalFall");   // DT-624 手直し
 }
-/** 卵：オルゴールで音階を1つずつ上る（続けて拾うほど上がり、少し途切れると戻る） */
+/** 卵：殻が割れて弾む音。続けて拾うほど少しずつ高くなり、途切れると戻る（曲の音階は使わない） */
 function sfxEgg(wx) {
-  if (!soundCtx || !soundLive() || !sfxGap("egg", soundStepSec() * 0.9) || !soundVoiceAllowed("egg")) return;
+  if (!soundCtx || !soundLive()) return;
   const e = soundMusic.sfx.egg;
+  if (!sfxGap("egg", e.minGapSec) || !soundVoiceAllowed("egg")) return;
   const now = soundCtx.currentTime;
   if (now - soundRun.eggAt > e.resetSec) soundRun.eggIdx = 0;
   soundRun.eggAt = now;
-  const step = soundNextGridStep();
-  const chord = soundChordAtStep(step);
-  const n = Math.min(soundRun.eggIdx++, e.maxSteps);
-  sfxPlay("egg", e.inst, soundScaleNote(chord, chord.tones[0] + e.octave, n), soundStepTime(step), e.gain, { pan: soundPanAt(wx) });
+  sfxShot("egg", e, Math.min(soundRun.eggIdx++, e.maxSteps) * e.pitchStep, { pan: soundPanAt(wx) });
 }
-// 案帳 DT-725: 竜檻の卵は、ふつうの卵の間引き（拍に1つ）をせずに孵るたびすぐ鳴らし、20個で約0.5秒の速い上り音階にする
-// （前は20個が同じコマで孵り、間引かれて1音しか鳴らなかった）。音色・大きさはふつうの卵と同じ（music.json の sfx.egg）
-const CAGE_EGG_SCALE_STEPS = 19;    // 上る段の数（20音目で止まる）
-const CAGE_EGG_RESET_SEC   = 0.4;   // これだけ途切れたら下から上り直す
-const CAGE_EGG_GAIN_MULT   = 0.8;   // 1音の大きさ（ふつうの卵に対する倍率。短い間に重なるので少し小さく）
-const CAGE_EGG_NOTE_SEC    = 0.3;   // 1音の長さ（短く離す。20音が重なって同時に鳴らせる数の上限を食わないように）
-/** 竜檻の卵：音階を1つ上ってすぐ鳴らす（拍に寄せない・間引かない） */
+// 案帳 DT-725: 竜檻の卵は、ふつうの卵の間引きをせずに孵るたびすぐ鳴らし、20個を約0.5秒で駆け上がる連なりにする
+// （前は20個が同じコマで孵り、間引かれて1音しか鳴らなかった）。音はふつうの卵と同じ（music.json の sfx.egg）
+const CAGE_EGG_MAX_STEPS = 19;    // 上る段の数（20音目で止まる）
+const CAGE_EGG_RESET_SEC = 0.4;   // これだけ途切れたら下から上り直す
+const CAGE_EGG_GAIN_MULT = 0.8;   // 1音の大きさ（ふつうの卵に対する倍率。短い間に重なるので少し小さく）
+/** 竜檻の卵：孵るたびに少しずつ高くして鳴らす（間引かない） */
 function sfxCageEgg(wx) {
   if (!soundCtx || !soundLive() || !soundVoiceAllowed("egg")) return;
   const e = soundMusic.sfx.egg;
   const now = soundCtx.currentTime;
   if (now - soundRun.cageEggAt > CAGE_EGG_RESET_SEC) soundRun.cageEggIdx = 0;
   soundRun.cageEggAt = now;
-  const chord = soundChordAtStep(Math.floor(soundStepAt(now)));
-  const n = Math.min(soundRun.cageEggIdx++, CAGE_EGG_SCALE_STEPS);
-  sfxPlay("egg", e.inst, soundScaleNote(chord, chord.tones[0], n), now, e.gain * CAGE_EGG_GAIN_MULT, { pan: soundPanAt(wx), len: CAGE_EGG_NOTE_SEC, release: 0.2 });
+  sfxShot("egg", e, Math.min(soundRun.cageEggIdx++, CAGE_EGG_MAX_STEPS) * e.pitchStep, { pan: soundPanAt(wx), gainMult: CAGE_EGG_GAIN_MULT });
 }
-/** 竜の被弾：低いこもった音（すぐ鳴らす。格子に寄せると当たった感じが遅れる） */
+/** 竜の被弾：短くこもった音 */
 function sfxHit() {
   if (!soundCtx || !soundLive()) return;
   const h = soundMusic.sfx.hit;
   if (!sfxGap("hit", h.minGapSec) || !soundVoiceAllowed("hit")) return;
-  sfxPlay("hit", h.inst, h.midi, soundCtx.currentTime, h.gain);
+  sfxShot("hit", h);
 }
-/** 警戒度アップ：次の拍で鐘の一打。そのあと1小節だけ伴奏を引く */
+/** 警戒度アップ：低くうなるサイレン。譜面の曲は、そのあと1小節だけ伴奏を引く */
 function sfxAlert() {
   if (!soundCtx || !soundLive() || !soundVoiceAllowed("alert")) return;
   const a = soundMusic.sfx.alert;
-  const step = soundNextGridStep(4);
-  const t = soundStepTime(step);
-  sfxDuck(t);
-  sfxPlay("alert", a.inst, a.midi, t, a.gain);
-  sfxPlay("alert", a.inst, a.midi + 12, t, a.gain * 0.35);
-  soundRun.duckUntilStep = step + soundMusic.stepsPerBar * a.duckBars;
+  sfxDuck(sfxShot("alert", a));
+  soundRun.duckUntilStep = soundNextGridStep(4) + soundMusic.stepsPerBar * a.duckBars;
   soundMelodyEvent("alert");   // DT-624 手直し: 引いた1小節のあと、次のフレーズの区切りから竜の主題
 }
-/** レベルアップ・アーティファクトの三択：竜の主題の切れ端をオルゴールで */
+/** レベルアップ・アーティファクトの三択：巻き上がる風と光の粒 */
 function sfxChime() {
   if (!soundCtx || !soundLive() || !sfxGap("chime", 0.3)) return;
-  const c = soundMusic.sfx.chime;
-  const step = soundNextGridStep();
-  soundMusic.motif.slice(0, c.notes).forEach((n, k) => sfxPlay("alert", c.inst, n + c.octave, soundStepTime(step + k * (c.gapSteps + 1)), c.gain));
+  sfxShot("alert", soundMusic.sfx.chime);
+}
+/** ブレス：火の音を鳴らし続け、建物に当たっている量で大きさだけを変える（1匹ずつは鳴らさない） */
+function soundFireUpdate() {
+  const br = soundMusic.sfx.breath;
+  if (!soundFire) {
+    const source = soundCtx.createBufferSource(); source.buffer = soundBuffers[br.inst]; source.loop = true;
+    const gain = soundCtx.createGain(); gain.gain.value = 0;
+    source.connect(gain); gain.connect(soundNodes.seBus);
+    source.start();
+    soundFire = gain;
+  }
+  const amount = soundRun.breathRate > 1 ? Math.min(1, Math.sqrt(soundRun.breathRate / br.fullRate)) : 0;
+  soundFire.gain.setTargetAtTime(br.gain * amount, soundCtx.currentTime, SOUND_FIRE_SMOOTH);
 }
 // 案帳 DT-766 手直し（12/17 Shooter「ユーザーの操作で鳴る音もやめましょう。線を描くとなっているやつなど」）:
 // 線を引く間のハープの駆け上がり（sfxDrawStart・sfxDrawMove）と、指を離したときの薙ぎの和音（sfxDrawRelease）をやめた。

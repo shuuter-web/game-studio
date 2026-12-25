@@ -35170,9 +35170,37 @@
   "smash_metal_l": {
    "file": "smash_metal_l.wav",
    "base": 60
+  },
+  "se_egg": {
+   "file": "se_egg.wav",
+   "base": 60
+  },
+  "se_hurt": {
+   "file": "se_hurt.wav",
+   "base": 60
+  },
+  "se_alarm": {
+   "file": "se_alarm.wav",
+   "base": 60
+  },
+  "se_power_up": {
+   "file": "se_power_up.wav",
+   "base": 60
+  },
+  "se_fire_loop": {
+   "file": "se_fire_loop.wav",
+   "base": 60
+  },
+  "se_town_fall": {
+   "file": "se_town_fall.wav",
+   "base": 60
+  },
+  "se_capital_fall": {
+   "file": "se_capital_fall.wav",
+   "base": 60
   }
  },
- "_sfx": "効果音。要所の単発（陥落・警戒度・レベルアップのチャイム・卵）は次の16分音符の格子に寄せ、高さはその時の和音から選ぶ。建物の崩壊（collapse）は曲に組み込まず、壊れる音をすぐ鳴らす。DT-624 手直し11（11/28）：材質（materialByStage＝時代ごと・城壁は wallMaterial）と大きさ（size＝建物の大きさごとの [s か l, 高さのずらし]、gain）で smash_<材質>_<s|l> を選ぶ。jitter を順に回して同じ音の繰り返しを崩す（ゲームの乱数は使わない）。minGapSec は小（s）と大（l）で別に数える（小屋が続いても大きい建物の音が消えないように）。DT-624 手直し12（12/17）：smash_* は楽器のような響きをやめ、短い雑音の粒で作るふつうの破壊音にした。DT-624 手直し13（12/17）：破裂音のようにタイトだったので、割れの立ち上がりを数msにして高い所を削り、胴の立ち上がりも丸めた。極小（tiny）は小の音を高くして鳴らすぶん詰まって聞こえたので、高さのずらしを +5 から +3 に下げた。DT-766 手直し（12/17）：プレイヤーの操作で鳴る音（線を引く間のハープの駆け上がり draw・指を離したときの薙ぎの和音 release）はやめた",
+ "_sfx": "効果音。どれも曲の調・拍とは無関係で、起きた瞬間に鳴らす。楽器の音は使わない（2026-12-26 Shooter）。breath は火の音を鳴らし続け、息の量で大きさだけを変える。建物の崩壊（collapse）は曲に組み込まず、壊れる音をすぐ鳴らす。DT-624 手直し11（11/28）：材質（materialByStage＝時代ごと・城壁は wallMaterial）と大きさ（size＝建物の大きさごとの [s か l, 高さのずらし]、gain）で smash_<材質>_<s|l> を選ぶ。jitter を順に回して同じ音の繰り返しを崩す（ゲームの乱数は使わない）。minGapSec は小（s）と大（l）で別に数える（小屋が続いても大きい建物の音が消えないように）。DT-624 手直し12（12/17）：smash_* は楽器のような響きをやめ、短い雑音の粒で作るふつうの破壊音にした。DT-624 手直し13（12/17）：破裂音のようにタイトだったので、割れの立ち上がりを数msにして高い所を削り、胴の立ち上がりも丸めた。極小（tiny）は小の音を高くして鳴らすぶん詰まって聞こえたので、高さのずらしを +5 から +3 に下げた。DT-766 手直し（12/17）：プレイヤーの操作で鳴る音（線を引く間のハープの駆け上がり draw・指を離したときの薙ぎの和音 release）はやめた",
  "sfx": {
   "collapse": {
    "materialByStage": [
@@ -35235,47 +35263,39 @@
    }
   },
   "egg": {
-   "inst": "musicbox",
-   "gain": 0.14,
-   "octave": 12,
-   "resetSec": 1.6,
-   "maxSteps": 11
+   "inst": "se_egg",
+   "gain": 0.17,
+   "minGapSec": 0.06,
+   "resetSec": 1.2,
+   "pitchStep": 0.5,
+   "maxSteps": 12
   },
   "townFall": {
-   "bell": 0.22,
-   "harp": 0.1,
-   "tom": 0.18
+   "inst": "se_town_fall",
+   "gain": 0.34
   },
   "capitalFall": {
-   "bell": 0.32,
-   "crash": 0.14,
-   "horn": 0.14,
-   "pad": 0.1
+   "inst": "se_capital_fall",
+   "gain": 0.46
   },
   "alert": {
-   "inst": "bell",
-   "midi": 50,
-   "gain": 0.34,
+   "inst": "se_alarm",
+   "gain": 0.2,
    "duckBars": 1
   },
   "chime": {
-   "inst": "musicbox",
-   "gain": 0.15,
-   "notes": 3,
-   "octave": 12,
-   "gapSteps": 1
+   "inst": "se_power_up",
+   "gain": 0.2
   },
   "hit": {
-   "inst": "tom",
-   "midi": 33,
-   "gain": 0.07,
+   "inst": "se_hurt",
+   "gain": 0.12,
    "minGapSec": 0.14
   },
   "breath": {
-   "inst": "shaker",
-   "gain": 0.05,
-   "fullRate": 240,
-   "everySteps": 1
+   "inst": "se_fire_loop",
+   "gain": 0.09,
+   "fullRate": 240
   }
  },
  "_mix": "SEとBGMは別の空間系統。mixは共通設定、tracksのpanは左右位置(-1〜1)、reverbSend・echoSendは各音から送る絶対量(0〜1)。低音は中央・残響なし。melodyGainは主旋律が鳴るフレーズの音量倍率、excludeAlertAtはその警戒度以上で省く層。重要SEのダッキングはBGMだけにかけ、SE自身の大きさを保つ",

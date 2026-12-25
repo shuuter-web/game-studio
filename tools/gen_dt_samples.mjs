@@ -639,6 +639,12 @@ const SMASH_SIZES = {
        breaks: [], debris: 14, debrisSpan: 0.3, rumble: 0 },
   l: { len: 1.2, bodyHz: 62, bodyDecay: 9, bodyAttack: 0.004, bodyGain: 0.7, crackGain: 0.8, crackAttack: 0.003, crackLowHz: 3400, crackBand: 0.9, crackDecayMul: 0.8,
        breaks: [0.08, 0.18, 0.3], debris: 40, debrisSpan: 0.85, rumble: 0.35 },
+  // 2026-12-26（Shooter「SEを楽器にするのは止める」）: 陥落も鐘や和音ではなく、建物より大きい崩落の音にする。
+  // スマホのスピーカーで聞こえるよう、胴の低音は控えめにして割れと瓦礫を多くする
+  town: { len: 1.9, bodyHz: 72, bodyDecay: 8, bodyAttack: 0.005, bodyGain: 0.55, crackGain: 1.1, crackAttack: 0.003, crackLowHz: 3000, crackBand: 0.8, crackDecayMul: 0.7,
+       breaks: [0.1, 0.22, 0.38, 0.56, 0.8], debris: 70, debrisSpan: 1.45, rumble: 0.55 },
+  capital: { len: 3.4, bodyHz: 60, bodyDecay: 5.5, bodyAttack: 0.006, bodyGain: 0.6, crackGain: 1.2, crackAttack: 0.004, crackLowHz: 2800, crackBand: 0.7, crackDecayMul: 0.5,
+       breaks: [0.12, 0.26, 0.44, 0.68, 0.95, 1.3, 1.7], debris: 130, debrisSpan: 2.7, rumble: 0.9 },
 };
 /** 帯域通過（biquad）で雑音の粒を作って足す。粒は at 秒から始まり、decay（1秒あたり）で数十ミリ秒のうちに消える */
 function addNoiseGrain(out, rate, rnd, at, amp, centerHz, q, decay, attack = 0.0005) {
@@ -673,7 +679,8 @@ function smash(rate, material, size, seed) {
   const m = SMASH_MATERIALS[material], z = SMASH_SIZES[size];
   const rnd = makeRandom(seed);
   const len = Math.floor(rate * z.len), out = new Float32Array(len);
-  const bandScale = size === "l" ? 0.8 : 1;   // 大きい建物は割れも少し低く太く
+  const big = size !== "s";
+  const bandScale = big ? 0.8 : 1;   // 大きい建物は割れも少し低く太く
   // 1. 割れ：短い粒を数ミリ秒ずらして重ねる（1発だと「パチッ」、ずらすと「バキッ」）。
   //    手直し13：割れだけ別に作って低域通過をかけてから足す（立ち上がりを数ms にし、高い所を削って破裂音の角を取る）
   const crack = new Float32Array(len);
@@ -711,7 +718,72 @@ function smash(rate, material, size, seed) {
     addNoiseGrain(out, rate, rnd, at, amp, hz, m.debrisQ, dec);
   }
   for (let i = 0; i < len; i++) out[i] = Math.tanh(out[i] * 1.3);
-  return fadeEdges(onePoleLow(onePoleLow(out, rate, 6000), rate, 9000), rate, 0.0005, size === "l" ? 0.15 : 0.08);
+  return fadeEdges(onePoleLow(onePoleLow(out, rate, 6000), rate, 9000), rate, 0.0005, big ? 0.15 : 0.08);
+}
+
+// --- 楽器ではない効果音（2026-12-26 Shooter「曲に合わせて鳴らしたり楽器にしたりするのは止めて、普通にゲームに合った気持ちいいSEに」） ---
+/** 高さが hz(t) で動く正弦を足す（音程のある旋律にせず、滑る音・泡の音として使う） */
+function addSweep(out, rate, at, sec, amp, hz, env) {
+  const i0 = Math.floor(at * rate), n = Math.min(out.length - i0, Math.floor(sec * rate));
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    phase += hz(t) / rate;
+    out[i0 + i] += amp * Math.sin(TAU * phase) * env(t);
+  }
+}
+/** 卵を拾う：殻が「パキッ」と割れて「ポコッ」と弾む */
+function eggPop(rate) {
+  const rnd = makeRandom(201), out = new Float32Array(Math.floor(rate * 0.17));
+  addNoiseGrain(out, rate, rnd, 0, 0.55, 2600, 1.1, 150, 0.001);
+  addNoiseGrain(out, rate, rnd, 0.016, 0.35, 3400, 1.3, 190, 0.001);
+  addSweep(out, rate, 0.008, 0.15, 0.75, (t) => 360 + 620 * (1 - Math.exp(-t * 32)), (t) => Math.min(1, t / 0.004) * Math.exp(-t * 30));
+  return fadeEdges(onePoleLow(out, rate, 7000), rate, 0.0005, 0.02);
+}
+/** 竜の被弾：短くこもった「ドッ」と、鱗が擦れる小さな音 */
+function hurt(rate) {
+  const rnd = makeRandom(202), out = new Float32Array(Math.floor(rate * 0.22));
+  addLowBurst(out, rate, rnd, 0, 1.0, 520, 0.002, 26);
+  addSweep(out, rate, 0, 0.2, 0.5, (t) => 85 + 130 * Math.exp(-t * 45), (t) => Math.min(1, t / 0.003) * Math.exp(-t * 24));
+  addNoiseGrain(out, rate, rnd, 0.003, 0.4, 950, 0.8, 70, 0.002);
+  return fadeEdges(onePoleLow(out, rate, 4000), rate, 0.0005, 0.04);
+}
+/** 警戒度アップ：低くうなり上がるサイレンが2回 */
+function alarm(rate) {
+  const out = new Float32Array(Math.floor(rate * 1.25)), part = 0.56;
+  let phase = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate, k = Math.min(1, Math.floor(t / part)), u = (t - k * part) / part;
+    if (u > 1) { out[i] = 0; continue; }
+    phase += (230 + 250 * Math.sin(Math.PI * Math.min(1, u * 0.9))) / rate;
+    const env = Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.3);
+    out[i] = Math.tanh(sawH(phase, 12) * 1.4) * env * (k ? 0.85 : 1);
+  }
+  return fadeEdges(onePoleLow(onePoleLow(out, rate, 1900), rate, 2600), rate, 0.004, 0.05);
+}
+/** レベルアップ・三択：風が「シュワッ」と巻き上がり、最後に細かい光の粒が散る */
+function powerUp(rate) {
+  const rnd = makeRandom(203), out = new Float32Array(Math.floor(rate * 0.8));
+  for (let k = 0; k < 26; k++) { const u = k / 26; addNoiseGrain(out, rate, rnd, u * 0.34, 0.12 + 0.3 * u, 600 + 3600 * u * u, 1.6, 26, 0.012); }
+  addSweep(out, rate, 0, 0.42, 0.4, (t) => 260 + 900 * Math.pow(t / 0.42, 2), (t) => Math.min(1, t / 0.05) * Math.min(1, (0.42 - t) / 0.08));
+  for (let k = 0; k < 16; k++) { const u = k / 16; addNoiseGrain(out, rate, rnd, 0.34 + u * 0.32 + rnd() * 0.02, 0.6 * (1 - u), 4200 + rnd() * 3200, 9, 60, 0.001); }
+  return fadeEdges(out, rate, 0.004, 0.1);
+}
+/** ブレス：燃える火の「ゴォォ」。つなぎ目が出ないように、終わりを頭に重ねた繰り返し用 */
+function fireLoop(rate) {
+  const rnd = makeRandom(204), n = Math.floor(rate * 2.4), over = Math.floor(rate * 0.4), raw = new Float32Array(n + over);
+  const kLow = 1 - Math.exp(-TAU * 900 / rate), kCut = 1 - Math.exp(-TAU * 130 / rate);
+  let a = 0, b = 0, floor = 0, flicker = 1;
+  for (let i = 0; i < raw.length; i++) {
+    if (i % Math.floor(rate * 0.05) === 0) flicker += (0.7 + rnd() * 0.6 - flicker) * 0.6;
+    a += kLow * ((rnd() * 2 - 1) - a); b += kLow * (a - b); floor += kCut * (b - floor);
+    raw[i] = (b - floor) * 3 * flicker;
+  }
+  for (let k = 0; k < 30; k++) addNoiseGrain(raw, rate, rnd, rnd() * 2.6, 0.12 + rnd() * 0.2, 1400 + rnd() * 1800, 1.2, 130, 0.001);
+  onePoleLow(raw, rate, 5000);
+  const out = raw.slice(0, n);
+  for (let i = 0; i < over; i++) { const u = i / over; out[i] = raw[i] * Math.sqrt(u) + raw[n + i] * Math.sqrt(1 - u); }
+  return out;
 }
 
 // --- DT-624 手直し9（11/27・主旋律を常に鳴らさない・伴奏は単音で目立たせずに和音の分かる線）---
@@ -782,6 +854,14 @@ const INSTRUMENTS = [
   ["smash_stone_l.wav", (r) => smash(r, "stone", "l", 104), 22050],
   ["smash_metal_s.wav", (r) => smash(r, "metal", "s", 105), 22050],
   ["smash_metal_l.wav", (r) => smash(r, "metal", "l", 106), 22050],
+  // 2026-12-26: 楽器ではない効果音（鐘・ハープ・角笛・オルゴール・太鼓・シェイカーの代わり）
+  ["se_egg.wav",          (r) => eggPop(r),   22050],
+  ["se_hurt.wav",         (r) => hurt(r),     22050],
+  ["se_alarm.wav",        (r) => alarm(r),    22050],
+  ["se_power_up.wav",     (r) => powerUp(r),  22050],
+  ["se_fire_loop.wav",    (r) => fireLoop(r), 22050],
+  ["se_town_fall.wav",    (r) => smash(r, "stone", "town", 107),    22050],
+  ["se_capital_fall.wav", (r) => smash(r, "stone", "capital", 108), 22050],
 ];
 
 mkdirSync(OUT, { recursive: true });

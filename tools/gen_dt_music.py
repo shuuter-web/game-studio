@@ -599,6 +599,18 @@ COLLAPSE = {
     "jitter": [0, -1, 1, -0.5, 0.5, -1.5, 1.5],
     "minGapSec": {"s": 0.04, "l": 0.07},
 }
+# 2026-12-26（Shooter「SEを曲に合わせて鳴らしたり楽器にしたりするのは止める」）: 曲の調・拍とは無関係に、起きた瞬間に鳴らす。
+# egg.pitchStep＝続けて拾うたびに上げる高さ（半音の数。音階ではなく、弾みが付いた感じを出すだけ）
+SFX = {
+    "egg": {"inst": "se_egg", "gain": 0.17, "minGapSec": 0.06, "resetSec": 1.2, "pitchStep": 0.5, "maxSteps": 12},
+    "townFall": {"inst": "se_town_fall", "gain": 0.34},
+    "capitalFall": {"inst": "se_capital_fall", "gain": 0.46},
+    "alert": {"inst": "se_alarm", "gain": 0.2, "duckBars": 1},
+    "chime": {"inst": "se_power_up", "gain": 0.2},
+    "hit": {"inst": "se_hurt", "gain": 0.12, "minGapSec": 0.14},
+    "breath": {"inst": "se_fire_loop", "gain": 0.09, "fullRate": 240},
+}
+SE_FILES = ["se_egg", "se_hurt", "se_alarm", "se_power_up", "se_fire_loop", "se_town_fall", "se_capital_fall"]
 SMASH = [f"smash_{m}_{z}" for m in ("wood", "stone", "metal") for z in ("s", "l")]
 
 
@@ -608,7 +620,7 @@ def main():
     for name in ("strings", "timpani", "taiko", "warm"):
         keep["instruments"][name] = {"file": f"{name}.wav", "base": {"strings": 60, "timpani": 41, "taiko": 45, "warm": 60}[name]}
     keep["instruments"].pop("crumble", None)   # DT-624 手直し11: 崩れる音は smash_* に替えた
-    for name in SMASH:
+    for name in SMASH + SE_FILES:
         keep["instruments"][name] = {"file": f"{name}.wav", "base": 60}
     songs = {sid: build_song(sid, s) for sid, s in SONGS.items()}
     songs.update({sid: build_field_song(sid, s) for sid, s in FIELD.items()})
@@ -651,8 +663,8 @@ def main():
                    "melodyGainは主旋律が鳴るフレーズの音量倍率、excludeAlertAtはその警戒度以上で省く層。"
                    "重要SEのダッキングはBGMだけにかけ、SE自身の大きさを保つ")
     # 崩壊は曲に組み込まない（11/27 Shooter「破壊音は破壊音で SE として」）。拍に寄せず、崩れる音をそのまま鳴らす
-    out["sfx"]["collapse"] = COLLAPSE
-    out["_sfx"] = ("効果音。要所の単発（陥落・警戒度・レベルアップのチャイム・卵）は次の16分音符の格子に寄せ、高さはその時の和音から選ぶ。"
+    out["sfx"] = {"collapse": COLLAPSE, **SFX}
+    out["_sfx"] = ("効果音。どれも曲の調・拍とは無関係で、起きた瞬間に鳴らす。楽器の音は使わない（2026-12-26 Shooter）。breath は火の音を鳴らし続け、息の量で大きさだけを変える。"
                    "建物の崩壊（collapse）は曲に組み込まず、壊れる音をすぐ鳴らす。DT-624 手直し11（11/28）：材質（materialByStage＝時代ごと・城壁は wallMaterial）と"
                    "大きさ（size＝建物の大きさごとの [s か l, 高さのずらし]、gain）で smash_<材質>_<s|l> を選ぶ。jitter を順に回して同じ音の繰り返しを崩す（ゲームの乱数は使わない）。"
                    "minGapSec は小（s）と大（l）で別に数える（小屋が続いても大きい建物の音が消えないように）。"
