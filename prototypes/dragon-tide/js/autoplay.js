@@ -160,6 +160,32 @@ function refreshPauseLabels() {
     manual ? STRINGS.manualPauseName(s ? s.icon : "", s ? speciesName(s) : "", runStageNumber) :   // 1ランのステージの数は世界図の併合で変わるので、「/8」は付けない
     pauseName(s ? s.icon : "", s ? speciesName(s) : "");
   nameEl.style.color = s && gameState !== "title" ? s.color : "";
+  q(".ap-flock").replaceChildren(...pauseFlockRows());
+}
+/**
+ * 一時停止の窓の「いまの群れ」：竜の形態・連れている竜傑・王なる卵の力。
+ * 王なる卵の力の説明は、選んだときと、HUD の印を押した5秒しか読めなかったので、止めている間にゆっくり読めるようにする
+ */
+function pauseFlockRows() {
+  if (gameState !== "playing") return [];
+  const add = (cls, ...children) => { const el = document.createElement("div"); el.className = cls; el.append(...children); return el; };
+  const text = (tag, value, color) => { const el = document.createElement(tag); el.textContent = value; if (color) el.style.color = color; return el; };
+  const rows = [add("af-head", STRINGS.pauseFlockHead)];
+  rows.push(add("af-row", text("span", currentFormName(), flockEvoVisual()?.tint || sp().color), text("span", STRINGS.statFlockValue(countFlockNow()))));
+  const heroCounts = new Map();
+  for (const kind of [...runSpecials, ...stageSpecials]) heroCounts.set(kind, (heroCounts.get(kind) || 0) + 1);
+  if (heroCounts.size > 0) rows.push(add("af-head", STRINGS.shopTitleSpecial));
+  for (const [kind, count] of heroCounts) {
+    const def = SPECIAL_DEFS[kind];
+    if (def) rows.push(add("af-row", text("span", spFormName(def.key) + (count > 1 ? ` ×${count}` : ""), def.color), text("span", `Lv.${spFormLv(def.key)}`)));
+  }
+  const powers = PERK_CARD_DEFS.filter(d => stageCards[d.id] > 0);
+  if (powers.length > 0) rows.push(add("af-head", STRINGS.perkCardArtifact));
+  for (const d of powers) {
+    const card = perkCardText(d.id);
+    rows.push(add("af-power", `${d.icon} ${card.name}`, text("small", card.desc)));
+  }
+  return rows;
 }
 // v3.123.0: ボタンは「その上で押して離した」ときだけ効かせる。一時停止を開いたタップの指がボタンの上で離れても押したことにしない
 function bindPauseButton(sel, fn) {
