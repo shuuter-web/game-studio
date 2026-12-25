@@ -292,7 +292,7 @@ function overflowScaledSprites(shaded, drawPx) {
   return out;
 }
 function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody, sparkle, turretArt = null) {
-  if (N < 2) return;
+  if (N < 2 || sp().bodyCap) return;   // 案帳 DT-838: 鯨竜は25体を超えても見た目は25体のまま
   if (captureHidden("dragons")) return;   // 案帳 DT-772 手直し: 撮影用の非表示
   const count = Math.min(flockOverflow, OVERFLOW_DRAW_MAX);
   // 群れの重心・広がり・進む向き（平均の速度）と、向きのそろい具合（0＝ばらばら・回っている／1＝一方向）
@@ -658,8 +658,8 @@ function drawBoids() {
 
     if (onBall && !boidDowned[i] && rollDepth[i] < 0) alpha *= ROLL_BACK_ALPHA;   // v3.30.0: 玉の裏側は薄く
 
-    const wx    = px[i], wy = py[i];
-    const angle = Math.atan2(vy[i], vx[i]);
+    const wx    = px[i] + whaleTremble(i, 0), wy = py[i] + whaleTremble(i, 1);   // 案帳 DT-838: 満タンの鯨竜は軽く震える
+    const angle = whaleFaceAngle(i, Math.atan2(vy[i], vx[i]));   // 案帳 DT-838: 水流を放つ鯨竜は、放つ向きへ体を向ける
     // 体格（止まらぬ鉄塊の巨体など）。当たり判定と共通の boidBodyScale
     const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1)   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
                     * (boidSpecial[i] === SPECIAL_NONE ? evoBounce : 1)   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
@@ -922,6 +922,7 @@ function drawHeroEggMarkers(now) {
   ctx.restore();
 }
 
+const EGG_DRAW_RADIUS = 5;   // ふつうの卵の半径（px）
 function drawEggs(now) {
   ctx.save();
   for (let e = 0; e < MAX_EGGS; e++) {
@@ -932,7 +933,7 @@ function drawEggs(now) {
     ctx.strokeStyle = "rgba(255, 240, 120, 0.60)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(eggWx[e], eggWy[e], 5, 0, Math.PI * 2);
+    ctx.arc(eggWx[e], eggWy[e], EGG_DRAW_RADIUS * (sp().eggSizeMult || 1), 0, Math.PI * 2);   // 案帳 DT-838: 鯨竜の卵は2倍
     ctx.fill();
     ctx.stroke();
   }

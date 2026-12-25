@@ -2346,7 +2346,7 @@ const DEATH_PUSH_CAP   = 560;   // 倒れ込みの押しの上限
 //   ・白く光る（def.wreckStyle: "flash"。生き物）… 倒した瞬間に白く光って白い輪が弾け、抑えた暗さの残骸が残る
 // 生き物を焼き尽くして灰にする絵はレーティング（年齢区分）に掛かりやすいので、生き物には焼き尽くしを使わない。
 // どちらが付くかは敵の定義（MOVER_DEFS の wreckStyle）で決める＝新しい敵は定義に書くだけでよい
-const WRECK_MIN_RADIUS   = 26;    // この大きさ以上が最期を持つ（DEATH_MIN_RADIUS は鯨竜の吸い込み・残骸の重さにも使うので分けた）
+const WRECK_MIN_RADIUS   = 26;    // この大きさ以上が最期を持つ（DEATH_MIN_RADIUS は鯨竜の渦・残骸の重さにも使うので分けた）
 const WRECK_FLASH_RING_R = 2.2;   // 白く光る：弾ける白い輪の大きさ（半径の何倍）
 const WRECK_FLASH_RING_LIFE = 0.35;
 const WRECK_FLASH_RING_COLOR = "#fff6d8";

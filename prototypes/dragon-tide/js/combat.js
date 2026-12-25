@@ -357,7 +357,7 @@ function starBoostMult() {
 function stageAttackMult() {
   let m = (upCount("f_gamble") > 0 ? GAMBLE_ATTACK_MULT : 1) * starBoostMult();   // v3.68.0: ★の強化倍率
   if (tierRush.phase === "active") m *= 1 + RUSH_CARD_ATTACK * upCount("f_rush");
-  if (upCount("f_egg_power") > 0) m *= 1 + Math.min(EGG_POWER_MAX, EGG_POWER_PER_EGG * totalEggCount);   // v3.49.0
+  if (upCount("f_egg_power") > 0) m *= 1 + Math.min(EGG_POWER_MAX, EGG_POWER_PER_EGG * dragonWorth() * totalEggCount);   // v3.49.0
   if (fallRoarTimer > 0) m *= 1 + FALL_ROAR_ATTACK * upCount("f_fall_roar");                            // v3.49.0
   if (heatSec > 0) m *= 1 + heatAttackAdd();                                                           // v3.213.0（DT-202）: いきり立つ血
   if (diceAttackTimer > 0) m *= DICE_ATTACK_MULT;                                                      // v3.113.0（DT-172）: 陥落のダイスの勢いの目

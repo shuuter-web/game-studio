@@ -854,7 +854,7 @@ const CODEX_BOSS_ART_NAMES = {
 
 /** v3.49.0: 卵の衝撃波（強化カード「孵化の衝撃」） */
 function eggShockwave(x, y) {
-  hitInRadius(x, y, EGG_WAVE_RADIUS, { blast: EGG_WAVE_DAMAGE, impact: EGG_WAVE_IMPACT });
+  hitInRadius(x, y, EGG_WAVE_RADIUS, { blast: EGG_WAVE_DAMAGE * dragonWorth(), impact: EGG_WAVE_IMPACT });
   fallFx.push({ kind: "ring", x, y, r: EGG_WAVE_RADIUS, t: 0, life: 0.5 });
   triggerShake(1.2, 0.06);
 }
@@ -873,7 +873,8 @@ function fireSalute() {
 function makeGiants() {
   const pool = [];
   for (let i = 0; i < N; i++) if (!boidDead[i] && !boidDowned[i] && boidSpecial[i] === SPECIAL_NONE && !boidGiant[i]) pool.push(i);
-  for (let k = 0; k < GIANT_COUNT && pool.length > 0; k++) {
+  const giantCount = sp().giantCount || GIANT_COUNT;   // 案帳 DT-838: 鯨竜は1体
+  for (let k = 0; k < giantCount && pool.length > 0; k++) {
     const i = pool.splice(Math.floor(random() * pool.length), 1)[0];
     boidGiant[i] = 1;
     boidGiantTimer[i] = random() * GIANT_STOMP_INTERVAL;

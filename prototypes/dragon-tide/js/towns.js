@@ -460,8 +460,9 @@ function settlementFall(settlementIndex) {
 
   // v0.78: 役割を持つ建物。穀倉は卵をまとめて吐き、鐘楼は町の加速を解く。
   if (settlement._townRole === "granary") {
-    for (let k = 0; k < GRANARY_EGG_COUNT; k++) {
-      const angle = (k / GRANARY_EGG_COUNT) * Math.PI * 2 + random() * 0.5;
+    const eggCount = speciesEggCount(GRANARY_EGG_COUNT);   // 案帳 DT-838: 鯨竜は四分の一
+    for (let k = 0; k < eggCount; k++) {
+      const angle = (k / eggCount) * Math.PI * 2 + random() * 0.5;
       const r = settlement.radius + 16 + random() * 34;
       spawnEgg(settlement.wx + Math.cos(angle) * r, settlement.wy + Math.sin(angle) * r);
     }
@@ -470,8 +471,9 @@ function settlementFall(settlementIndex) {
   // v3.175.0（案帳 DT-089）: 竜檻は卵をどっと吐く。警戒度で建て直っても、卵は最初に壊したときの1回だけ
   if (settlement._townRole === "dragonCage" && !settlement._cageOpened) {
     settlement._cageOpened = true;
-    for (let k = 0; k < DRAGON_CAGE_EGG_COUNT; k++) {
-      const angle = (k / DRAGON_CAGE_EGG_COUNT) * Math.PI * 2 + random() * 0.3;
+    const eggCount = speciesEggCount(DRAGON_CAGE_EGG_COUNT);
+    for (let k = 0; k < eggCount; k++) {
+      const angle = (k / eggCount) * Math.PI * 2 + random() * 0.3;
       const r = settlement.radius + 16 + random() * 60;
       // 案帳 DT-725: 檻のまわりを一周する順に、少しずつ遅らせて拾えるようにする（20匹が同じ一瞬に孵って金の輪の団子になるのを避ける）
       spawnEgg(settlement.wx + Math.cos(angle) * r, settlement.wy + Math.sin(angle) * r, k * DRAGON_CAGE_HATCH_STEP, true);

@@ -389,27 +389,6 @@ function drawFlungMovers() {
   }
 }
 
-// ---- v3.57.0: 竜種「鯨竜」（案帳 DT-049）（続き。この節の説明は dragon-species.js）----
-/** 吸い込み：広がる輪と、中心へ流れ込む筋（見た目だけ） */
-function drawWhaleInhale() {
-  if (flockWeapon !== "inhale" || !whale.on || gameState !== "playing") return;
-  const r = whaleRadius();
-  ctx.save();
-  ctx.strokeStyle = "rgba(160,210,255,0.55)"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(whale.x, whale.y, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = "rgba(120,180,230,0.08)";
-  ctx.beginPath(); ctx.arc(whale.x, whale.y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "rgba(200,230,255,0.5)"; ctx.lineWidth = 1.5;
-  for (let k = 0; k < 12; k++) {
-    const a = k * Math.PI / 6 + breathTime * 0.6;
-    const f = 1 - ((breathTime * 1.2 + k * 0.37) % 1);
-    const r1 = r * f, r2 = Math.max(0, r1 - 26);
-    ctx.beginPath(); ctx.moveTo(whale.x + Math.cos(a) * r1, whale.y + Math.sin(a) * r1);
-    ctx.lineTo(whale.x + Math.cos(a) * r2, whale.y + Math.sin(a) * r2); ctx.stroke();
-  }
-  ctx.restore();
-}
-
 /** 鎖と鉄球を1組描く（ax, ay＝鎖の付け根） */
 // 11/29（案帳 DT-661 手直し・Shooter「攻撃に使う鉄球も本体と同じ感じで飾って下さい。1進化でキラキラ、2進化でトゲトゲが付く感じで」）:
 // 鉄鎖竜の鉄球を竜の覚醒の段階に合わせる。進化前は今までの丸い鉄球、1回目の進化＝スチールグレーのスピネルの全身カットの玉、

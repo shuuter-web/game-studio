@@ -326,7 +326,7 @@ const ATTACK_DEFS = {
                     targets: { building: TARGET_AIM, mover: TARGET_AIM, wall: TARGET_HIT } },
   cannonshell:    { ja: "砲弾",       en: "Shell",             kind: "shell",     recoilDist: 20, fireStun: 0 },   // v3.104.0（DT-174）砲撃竜。DT-714（Shooter「氷竜のように反動の動きを」）: 4→20（氷槍の28だと、外へ押されて射程150から外れ、街を囲む輪の線で傷が4割落ちた）。DT-714 手直し: 反動は斉射の砲弾だけ（機銃は applyFireKick を呼ばない）
   wyvernfire:     { ja: "火炎弾",     en: "Fireball",          kind: "fireball",  recoilDist: 6,  fireStun: 0,   attribute: ATTRIBUTE_FIRE },   // v3.98.0（DT-530）
-  whaleinhale:    { ja: "吸い込み",   en: "Whale Inhale",      kind: "inhale",    recoilDist: 0,  fireStun: 0 },   // v3.57.0
+  whalejet:       { ja: "大水流",     en: "Great Jet",         kind: "jet",       recoilDist: 0,  fireStun: 0 },   // 案帳 DT-838（前は「吸い込み」v3.57.0）
   wispfire:       { ja: "取り憑き火", en: "Haunting Flame",    kind: "wisp",      recoilDist: 0,  fireStun: 0,   attribute: ATTRIBUTE_FIRE },   // v3.36.0
   // v3.31.0: 双子竜。2列の間に張る雷のアーチ（ブレス）
   twinarc:        { ja: "雷の橋",     en: "Twin Arc",          kind: "arc",       recoilDist: 0,  fireStun: 0,    attribute: ATTRIBUTE_THUNDER },
@@ -576,13 +576,26 @@ const SPECIES_DEFS = {
     move: { maxSpeed: 165, accel: 320, turnRate: 2.3, pathEndMode: "stop" },
   },
   // ---- v3.57.0: 案帳 DT-049 ----
-  // 鯨竜: 数体だけの巨体（群れの上限 ×WHALE_CAP_MULT・体 ×WHALE_BODY_SCALE）。最も鈍重。指を離して止まると息を吸い（inhale）、
-  // 周りの動く敵を吸い寄せ、吸っている範囲の建物も削る。もう一度触ると、吸った分をまとめて弾けさせる
+  // 鯨竜: 数体だけの巨体。最も鈍重。
+  // 案帳 DT-838（12/25 Shooter「全ておすすめで」）: 止まって吸い込み、触ると弾けさせる技をやめ、線を引いている間に息をため、
+  // 指を離すと1体ずつが口から幅の広い水流を放つ竜に作り替えた（dragon-species.js の WHALE_JET_*）。前は技が群れで1つだけだったので、増えても強くならなかった。
+  // 数は少なく1体が大きく重い：1体をふつうの竜 dragonWorth 匹分と数え、卵の数・卵の力・上限を超えた分などをこれで換算する（progression.js の dragonWorth）
   whale: {
     ja: "鯨竜", en: "Whale Dragon", icon: "\u{1F40B}", color: "#5f8fb8", element: "whale",
-    attack: "whaleinhale", hpMult: 4.0, capMult: 0.25, bodyScale: 2.2,
-    desc: "数体だけの巨体。指を離して止まると息を吸って周りを吸い寄せ（建物も削る）、もう一度触ると吸った分をまとめて弾けさせる",
-    move: { maxSpeed: 90, accel: 130, turnRate: 1.2, pathEndMode: "stop" },
+    attack: "whalejet", hpMult: 6.0, bodyScale: 2.2,
+    mass: 4, windMult: 0.5,        // 少ない数が弾や風で流されないように（亀竜は 3.5）。風は重さの平方根で割った分
+    keepFormation: true,           // 間隔を保ち、線の終わりでは向きを保って止まる（dragon-flock.js の FORMATION_*）
+    dragonWorth: 4,                // 1体＝ふつうの竜4匹分
+    capMult: 0.25, bodyCap: 25,    // 飛ぶ竜は25体まで（竜傑は数えない）。その先の卵は「上限超えの竜」として群れの攻撃とHPになる
+    startFlock: 2, startFlockFirstRun: 3,
+    eggSizeMult: 2, eggPickup: 90,
+    giantCount: 1, giantScale: 3.3,   // 巨竜化（ふつうは5匹・2.0倍。体が 2.2 倍なので、そのままだと逆に縮む）
+    harpoonPullers: 2,             // 竜狩りの騎士1人では引きずれない
+    camStartScale: 0.9,            // 始まりのカメラの倍率（体が大きく間隔も広いので、ふつうの竜の 1.15 より引く）
+    flockMilestones: [10, 15, 20, 25],
+    desc: "数体だけの巨体。線を引いている間に息をため、指を離すと、全員が正面へ幅の広い水流を放つ。長くためるほど太く、長く、強い。とても遅くて重い",
+    move: { maxSpeed: 90, accel: 130, turnRate: 1.2, pathEndMode: "stop",
+            separationRadius: 90, crowdSpread: false },   // もとから間を空けているので、群れの数による広がりは掛けない（亀竜と同じ）
   },
   // ---- v3.98.0: 案帳 DT-530（Shooter が足した案「デフォルト竜を変更するかもしれない竜」。最初から選べる）----
   // 飛竜: 火炎弾を吐き、体当たりでも相手を押す（衝撃つき・speciesRamImpact）。角度90度（v3.100.0 で150度から。Shooter指示）・射程は進化でも変えない。

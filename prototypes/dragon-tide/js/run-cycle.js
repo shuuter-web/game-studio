@@ -644,7 +644,7 @@ function resumeRun() {
   renderStageCardIcons();
   stageStartTime = performance.now() - (save.stageElapsedMs || 0);
   // v3.11.7: 群れの数・卵・ボスの状態を戻す（位置は開始地点・HPは満タンから）
-  if ((save.flockCount | 0) > 0) { resetBoidsForStageStart(Math.min(MAX_BOIDS, save.flockCount | 0)); resetLeader(); setFlockOverflow(save.flockOverflow | 0); }
+  if ((save.flockCount | 0) > 0) { resetBoidsForStageStart(Math.min(sp().bodyCap ? sp().bodyCap + runSpecials.length : MAX_BOIDS, save.flockCount | 0)); resetLeader(); setFlockOverflow(save.flockOverflow | 0); }
   resetFlockMilestones(save.flockMilestoneReached | 0);   // 案帳 DT-780: 祝い終えた節目を、再開した後に繰り返さない
   reapplyPermanentCards();   // v3.49.0→v3.65.0: 巨竜・特殊個体の分身は位置と一緒に持ち越さないので、カードの分だけ作り直す
   totalEggCount = save.eggs | 0;
@@ -727,6 +727,7 @@ function loadStageWorld(stageIdx) {
 
   // v1.0.0: 地形の生成だけ専用の乱数ストリームで回す（同じ種なら必ず同じ大陸）
   settlements = withWorldRandom(runWorldSeed, () => generateStageLayout(stageIdx));
+  thinEggBearersForSpecies(settlements);   // 案帳 DT-838
   recomputeTownRoles();   // v0.78: 役割を持つ建物（鐘楼・兵舎）の索引を作る
   rebuildBuildingGrid();
   minimapBaseDirty = true;

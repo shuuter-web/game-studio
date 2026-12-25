@@ -482,14 +482,16 @@ function updateParentCall(dt) {
 }
 
 function collectNearbyEggs(dt) {
+  const pickup = sp().eggPickup || EGG_PICKUP_DIST;   // 案帳 DT-838: 鯨竜は卵も体も大きいので遠くから拾う
   for (let e = 0; e < MAX_EGGS; e++) {
     if (!eggActive[e]) continue;
+    const reach = eggHero[e] ? EGG_PICKUP_DIST : pickup;   // 竜傑の卵はどの竜種でも同じ
     if (eggReadyIn[e] > 0) { eggReadyIn[e] -= dt; continue; }   // 案帳 DT-725: 竜檻の卵は順番が来るまで拾えない
     for (let i = 0; i < N; i++) {
       if (boidDead[i]) continue;
       const dx = eggWx[e] - px[i];
       const dy = eggWy[e] - py[i];
-      if (dx * dx + dy * dy < 60 * 60) {
+      if (dx * dx + dy * dy < reach * reach) {
         eggActive[e] = 0;
         if (eggHero[e]) { eggHero[e] = 0; pickUpHeroEgg(eggWx[e], eggWy[e]); break; }   // 案帳 DT-758: 竜傑の卵は孵らずに竜傑の三択
         totalEggCount++;
@@ -566,7 +568,8 @@ function spawnBoidAtEgg(wx, wy) {
   py[idx]                   = wy;
   vx[idx]                   = finalVx;
   vy[idx]                   = finalVy;
-  boidHp[idx]               = BOID_MAX_HP * overflowHpMult() * starBoostMult();   // v3.68.0: ★の強化倍率   // v3.67.0: 上限超えの竜の HP 倍率ぶん（満タンで生まれる）
+  // 案帳 DT-838: 鯨竜は1体が重い（180）ので、30 で孵ると拾った意味が無い。満タンで孵す（ほかの竜種の同じ問題は DT-840）
+  boidHp[idx]               = sp().bodyCap ? effBoidMaxHp() : BOID_MAX_HP * overflowHpMult() * starBoostMult();   // v3.68.0: ★の強化倍率   // v3.67.0: 上限超えの竜の HP 倍率ぶん（満タンで生まれる）
   boidDead[idx]             = 0;
   boidFadeTimer[idx]        = 0;
   boidHitStopTimer[idx]     = 0;
@@ -605,6 +608,7 @@ const LANCE_TAKEN_MULT    = 0.4;    // 先頭が受ける傷の倍率（真っ�
 
 const DOWN_EGG_CHANCE     = 0.5;
 
+const EGG_PICKUP_DIST       = 60;   // 竜が卵を拾える距離（px）
 const EGG_OVERFLOW_XP       = 10;   // 群れ上限到達後の卵1個ぶんのXP
 
 /**
@@ -711,7 +715,7 @@ function boidBodyScale(i) {
 }
 function boidBodyScaleBase(i) {
   if (boidSpecial[i] === SPECIAL_HEAVY && !boidDowned[i] && !boidDead[i]) return effHeavyScale();
-  if (boidGiant[i] && !boidDead[i]) return GIANT_SCALE;   // v3.49.0: 巨竜化
+  if (boidGiant[i] && !boidDead[i]) return sp().giantScale || GIANT_SCALE;   // v3.49.0: 巨竜化（案帳 DT-838: 鯨竜は 3.3 倍）
   if (sp().bodyScale && boidSpecial[i] === SPECIAL_NONE) return sp().bodyScale;   // v3.57.0: 鯨竜の巨体
   // v3.10.0: 極光（旧母竜）だけプレイヤーレベルで育っていたのは撤去（他の特殊個体と同じ大きさ）
   return 1;
@@ -1185,6 +1189,11 @@ const SLING_IDLE_HOP_PERIOD   = 0.7;   // 小ジャンプ1回の秒数
 const SLING_IDLE_HOP_AIR_FRAC = 0.42;  // そのうち宙にいる割合（宙では曲がれない）
 const SLING_IDLE_HOP_GROUND_FRAC = 0.06;  // 着いている間の速さの倍率（ほぼ止まる）
 
+// ---- 案帳 DT-838: 間を空けて並ぶ竜種（SPECIES_DEFS の keepFormation・鯨竜）----
+const FORMATION_STILL_SPEED  = 15;    // 操縦点の速さがこれ未満なら、線の終わりに着いた（指を止めている）とみなす px/s
+const FORMATION_RADIUS_K     = 0.6;   // 止まるときの群れの広がり＝間隔×これ×√竜の数
+const FORMATION_REST_SPEED   = 2;     // 止まっている間に残す速さ px/s（見た目には動かない）
+const FORMATION_SPREAD_SPEED = 62;    // 近すぎる仲間から離れる速さの上限 px/s
 const PATH_TRACE_IDLE_HOLD = 0.3;  // 弧が伸びないまま経った時間がこれを超えたら隊列を解いて操縦点へ戻る
 // 輪を何列ぶんまで詰め込んでよいか。1=きれいな1本の輪だが群れが増えると輪が巨大化して
 // 縦持ち390pxの画面から溢れる。3 なら 80体でも半径119px＝直径238pxに収まり、
@@ -1248,6 +1257,12 @@ function simStep(dt) {
   const accelDustOn = !!sp().accelDust;   // DT-746 手直し: 黒毛和牛は加速している間に土埃を立てる
   const slingOn  = prof.controlScheme === "sling";   // DT-747: 蛙竜の引いて離して跳ぶ操作
   const slingAir = slingOn && slingFlightT > 0;
+  // 案帳 DT-838: 鯨竜は竜どうしの間が 90px と広く、曲がるのも遅いので、操舵の分離だけでは詰まって重なり、止まる所でも真ん中を目指して回り続ける。
+  // 間隔は位置で直接あけ（砲撃竜の斉射の広がりと同じ考え）、線の終わりでは群れの広がりの中に入った竜から、向きを保ったまま止まる
+  const formation = !!sp().keepFormation;
+  const formationStill = formation && leader.vx * leader.vx + leader.vy * leader.vy < FORMATION_STILL_SPEED * FORMATION_STILL_SPEED;
+  const formationR = formation ? sepR * FORMATION_RADIUS_K * Math.sqrt(Math.max(1, countAliveBoids())) : 0;
+  const windMult = sp().windMult ?? 1;   // 案帳 DT-838: 鯨竜は重いので風に流されにくい
   const cannonSlowOn = flockWeapon === "shell";   // DT-714: 砲撃竜の斉射の足止め
   const cannonHoldMult = cannonSlowOn ? cannonHoldSpeedMult() : 1;   // DT-714 手直し: 進化前と攻城系は止まる・連砲系は低速
   const cannonSpreadOn = cannonSlowOn && cannonHoldMult === 0;   // DT-714 手直し3: 止まる間（進化前）だけ少し間隔をとる
@@ -1334,7 +1349,8 @@ function simStep(dt) {
     let sepX = 0, sepY = 0;
     // DT-714 手直し3: 砲撃竜が斉射で止まっている間だけ、少し外まで仲間から離れる（下で位置に足す）
     const cannonHeld = cannonSpreadOn && boidFireSlowT[i] > 0;
-    const spreadR2 = cannonHeld ? sep2 * CANNON_SPREAD_RADIUS_K * CANNON_SPREAD_RADIUS_K : 0;
+    const settled = formationStill && !isVan && dist2(xi, yi, leader.x, leader.y) < formationR * formationR;   // 案帳 DT-838
+    const spreadR2 = cannonHeld ? sep2 * CANNON_SPREAD_RADIUS_K * CANNON_SPREAD_RADIUS_K : formation ? sep2 : 0;
     let spreadX = 0, spreadY = 0;
     let aliX = 0, aliY = 0;
     let cohX = 0, cohY = 0;
@@ -1561,6 +1577,8 @@ function simStep(dt) {
     // 下限も含めて落とす。連砲系（B）に進化した後は低速で動ける（DT-714 手直し5）。機銃では落とさない（Shooter「動きが遅くなったり反動があるのはタップで撃つ方だけ」）
     if (cannonSlowOn && boidFireSlowT[i] > 0) desiredSpeed *= cannonHoldMult;
 
+    if (settled) { desiredSpeed = FORMATION_REST_SPEED; desiredAngle = curAngle; }   // 案帳 DT-838（0 にすると向きを見失う）
+
     // 旋回制限: 1ステップで turnRate*dt ラジアンまでしか向きを変えられない
     // （滞空中は turnLimI=0 ＝ 向きが固定される＝弾道飛行）
     let dAng = desiredAngle - curAngle;
@@ -1595,8 +1613,8 @@ function simStep(dt) {
     // vx/vy 自体には混ぜない＝次フレームの操舵計算を汚さないため。
     // 加算したあと指数減衰させるので「押されて、じわっと収まる」動きになる。
     // v3.16.0: 強風も同じく位置にだけ足す（操舵の速度を汚さない）
-    let nx = xi + (nvx + boidKickX[i] + tierRush.windX + (driftOn ? boidDriftX[i] : 0)) * dt;
-    let ny = yi + (nvy + boidKickY[i] + tierRush.windY + (driftOn ? boidDriftY[i] : 0)) * dt;
+    let nx = xi + (nvx + boidKickX[i] + tierRush.windX * windMult + (driftOn ? boidDriftX[i] : 0)) * dt;
+    let ny = yi + (nvy + boidKickY[i] + tierRush.windY * windMult + (driftOn ? boidDriftY[i] : 0)) * dt;
     if (cannonHeld && (spreadX !== 0 || spreadY !== 0)) {
       // DT-714 手直し3: 旗へ近づく成分を捨ててから、上限の速さで位置に足す（何匹いても旗より前へ押し出さない）
       const fdx = cannon.x - xi, fdy = cannon.y - yi;
@@ -1611,6 +1629,10 @@ function simStep(dt) {
         nx += spreadX / m * v; ny += spreadY / m * v;
       }
     }
+    if (formation && (spreadX !== 0 || spreadY !== 0)) {   // 案帳 DT-838: 近すぎる仲間から離れる
+      const m = Math.sqrt(spreadX * spreadX + spreadY * spreadY), v = Math.min(1, m * 2) * FORMATION_SPREAD_SPEED * dt / m;
+      nx += spreadX * v; ny += spreadY * v;
+    }
     if (cannonHeld) {
       // DT-714 手直し3（Shooter「数が増えると必ず射撃ターゲットより前まで並ぶのが事故」）: 止まっている間は、
       // 旗の手前 CANNON_HOLD_FLAG_GAP の線より前へ進む分（止まりきるまでの惰性も）を捨てる。はじめから線より前にいた竜はそこから進まない
@@ -1622,7 +1644,7 @@ function simStep(dt) {
     if (windOn) {
       // 案帳 DT-741: 風車塔の扇の中は、操舵の速度とは別に位置へ風を足す（強風・外力と同じく vx/vy は汚さない）
       windmillPushOf(i, xi, yi);
-      nx += windPushX * dt; ny += windPushY * dt;
+      nx += windPushX * windMult * dt; ny += windPushY * windMult * dt;
     }
     if (boidNetT[i] > 0) { nx = xi; ny = yi; }   // 案帳 DT-741: 網に絡まった竜はその場から動けない（向きは変わる＝攻撃は出る）
     const kickDecay = Math.exp(-KICK_DECAY_PER_SEC * dt);

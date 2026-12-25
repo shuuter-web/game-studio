@@ -85,7 +85,9 @@ function updateFlockCrisis(dt, wdt) {
   } else {
     const peak = trackFlockCrisisPeak(standing, wdt);
     // 0匹は全滅（すぐ上の枝へ来る）なので、生き残りがいるときだけ
-    const low = peak >= C.minPeak && standing > 0 && standing < peak * C.enterRatio;
+    // 案帳 DT-838: 1体が何匹分にもあたる鯨竜は、直前の規模を匹数に直して比べる（10体から）。10%未満が1体に満たないので、最後の1体も壊滅寸前とみなす
+    const worth = dragonWorth();
+    const low = peak * worth >= C.minPeak && standing > 0 && (standing < peak * C.enterRatio || (worth > 1 && standing === 1));
     f.heldFor = low ? f.heldFor + wdt : 0;
     if (f.heldFor >= C.confirmSec) { f.phase = "crisis"; f.ref = peak; f.age = 0; f.heldFor = 0; }
   }

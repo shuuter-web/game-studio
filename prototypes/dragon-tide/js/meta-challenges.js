@@ -16,7 +16,7 @@ const CHALLENGE_DEFS = [
   { id: "reach3",   name: "三時代の覇者", desc: "STAGE 3 に到達する",       reward: 30,
     done: () => runStageIndex >= 2 || (profile.clears || 0) > 0 },   // v3.0.0: 1ランで STAGE 3 に到達
   { id: "flock60",  name: "大群の主",     desc: "1ランで群れ 60 体に到達",  reward: 50,
-    done: () => runMaxFlock >= 60, cur: () => Math.min(runMaxFlock, 60), goal: 60 },
+    done: () => runMaxFlock * dragonWorth() >= 60, cur: () => Math.min(runMaxFlock * dragonWorth(), 60), goal: 60 },
   { id: "allclear", name: "全文明制覇",   desc: "全ステージをクリアする",    reward: 100,
     done: () => (profile.clears || 0) >= 1 },
   { id: "elite3",   name: "エリート狩り", desc: "エリートを累計 3 体撃破",   reward: 80,

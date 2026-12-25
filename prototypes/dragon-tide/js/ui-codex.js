@@ -1590,7 +1590,7 @@ const CODEX_RUSH_DESC = {
   titan:    () => `岩でできた多脚の巨像が1体、ゆっくり群れへ歩いてくる（体力は精鋭の追跡者の ×${TR_TITAN_HP}・砲塔は無く撃たない）。脚を1本ずつ踏み下ろし、<b>踏む足の下にだけ予告の輪</b>が出て、踏んだ足のまわり（半径${TITAN_STOMP_R}）に衝撃波。輪の無い側から胴を叩く。人間の町は踏みつぶさない。倒すと岩の山に崩れる。${TR_TITAN_DUR}秒で去る`,
   blastrock: () => `ひびの光る爆ぜ岩（近世から先は車輪の付いた鉄の樽の自走爆雷）が四方の画面の外から群れへ転がってくる（警戒度2〜4で ${TR_BLASTROCK_COUNT.slice(1).join("・")}体。群れより少し遅い）。<b>群れに触れると爆ぜて</b>まわり${BLASTROCK_BLAST_R}pxの竜に大きな傷。<b>倒しても${BLASTROCK_FUSE}秒後にその場で爆ぜ</b>、まわりの建物・動く敵・ほかの爆ぜ岩を巻き込む（爆ぜ岩どうしは誘爆する）。転がり出してから${BLASTROCK_SELF_FUSE}〜${BLASTROCK_SELF_FUSE + BLASTROCK_SELF_FUSE_SPREAD}秒で導火線が尽きると、その場で自爆する（残りは岩の上のゲージ。残り${BLASTROCK_FUSE_BLINK}秒で赤く点滅）。追ってくる岩を連れて町を横切り、町の中で割ると町ごと崩せる。1回の誘爆で${BLASTROCK_CHAIN_XP_AT}体以上つながると経験値+${BLASTROCK_CHAIN_XP * MOVER_XP_MULT}。全部割るか${TR_UNIT_MAX_TIME}秒で終わる`,
   ringride: () => `騎兵（警戒度2〜4で ${TR_RINGRIDE_COUNT.slice(1).join("・")}騎）が群れを囲む半径${TR_RINGRIDE_R}pxの輪になって回り、${TR_RINGRIDE_SHOT_EVERY}秒ごとに内へ矢を射る。輪は群れについてくるが秒速${TR_RINGRIDE_FOLLOW}pxまでなので、<b>止まると囲まれ続け、輪の一か所へ線を向けて突っ切れば抜けられる</b>。${Math.round(TR_RINGRIDE_BREAK * 100)}%を倒すと輪が崩れて残りは逃げる（${GEM_ICON}${TR_RINGRIDE_CRYSTALS}）。${TR_RINGRIDE_DUR}秒で去る`,
-  harpoon:  () => `竜狩りの騎士（警戒度2〜4で ${TR_HARPOON_COUNT.slice(1).join("・")}体）が群れの端の竜に銛を打ち込み、綱で引きずる（秒速${TR_HARPOON_PULL}px）。騎士のもとまで引かれた竜は<b>本当に減る</b>。放すには騎士を倒すしかない。${TR_HARPOON_DUR}秒で引き揚げる`,
+  harpoon:  () => `竜狩りの騎士（警戒度2〜4で ${TR_HARPOON_COUNT.slice(1).join("・")}体）が群れの端の竜に銛を打ち込み、綱で引きずる（秒速${TR_HARPOON_PULL}px）。騎士のもとまで引かれた竜は<b>本当に減る</b>。放すには騎士を倒すしかない。重い${SPECIES_DEFS.whale.ja}は1人では引けず、${SPECIES_DEFS.whale.harpoonPullers}人の銛がかかると引かれる。${TR_HARPOON_DUR}秒で引き揚げる`,
 };
 function codexRushHtml() {
   return `<div class="cx-era">警戒度ラッシュ（警戒度が上がるたびに1つ）</div>` +
@@ -1737,9 +1737,15 @@ function codexDragonMainAttackRaw(def) {
     case "magnet":  // v3.31.0
       return { power: { label: label + "（回る破片1つ）", direct: MAG_ORBIT_DMG },
                stat: `${MAG_GRAB_R}px以内で壊れた建物の絵が破片になって周りを回る（最大${MAG_SHARDS_MAX}個） ／ 急に曲がると外へ飛び、速さに応じて最大${MAG_THROW_DMG * 2}で当たる ／ 回っている破片が${MAGNET_CHARGE.tiers.slice(1).map((t) => `${t.count}個で威力×${t.dmg}`).join("・")}（光の弧が出て、破片が光をまとう。投げた破片にも効く）` };
-    case "inhale":  // v3.57.0
-      return { power: { label: label + "（吸っている間・秒間）", shot: WHALE_SUCK_DPS, perSec: true },
-               stat: `指を離して止まると息を吸う：半径${WHALE_R0}px→${WHALE_RMAX}px（${WHALE_GROW_TIME}秒で広がる）の動く敵を引き寄せ、建物も削る ／ もう一度触ると爆発（${WHALE_BURST_DMG}〜${WHALE_BURST_DMG * (1 + WHALE_BURST_CHARGE)}・吸った時間しだい） ／ 群れの上限 ×${SPECIES_DEFS.whale.capMult}・体 ×${SPECIES_DEFS.whale.bodyScale}` };
+    case "jet": {   // 案帳 DT-838
+      const top = WHALE_JET_TIERS[WHALE_JET_TIERS.length - 1], names = ["小", "中", "満タン"];
+      return { power: { label: label + "（満タンのとき・1体の秒間）", shot: top.dps, impact: top.push, perSec: true },
+               stat: `線を引いている間にため、指を離すと1体ずつが放つ ／ ` +
+                     WHALE_JET_TIERS.map((T, k) => `${names[k]}（${codexNum(T.at)}秒から）幅${T.width}px・長さ${T.len}px・${T.dur}秒間・秒間${T.dps}`).join(" ／ ") +
+                     ` ／ 向きは群れの真ん中から指を離した所へ（${WHALE_AIM_MIN_DIST}pxより近ければそれぞれの体の正面へ） ／ ${WHALE_HOLD_MIN}秒より短く触ったときは出ない ／ ` +
+                     `水流の中の動く敵は流れの向きへ押し流す ／ 竜傑の水流は幅と威力が${codexNum(WHALE_HERO_JET_FRAC)}倍 ／ ` +
+                     `HP ×${def.hpMult}・重さ ×${def.mass}・体 ×${def.bodyScale}・1体を竜${def.dragonWorth}匹分と数える（卵の数は1/${def.dragonWorth}）` };
+    }
     case "flail":   // v3.40.0
       return { power: { label: label + "（秒速250px・竜1体のとき）", direct: CHAIN_DMG },
                stat: `群れ全体で鉄球を引く ／ 鎖 ${CHAIN_LENGTH}px＋竜の数の√×${FLAIL_LEN_PER} ／ 鉄球の半径 ${CHAIN_BALL_R}px＋√×${FLAIL_R_PER} ／ 秒速${CHAIN_MIN_SPEED}px以上で当たる（速いほど強い・最大2.5倍）` };
@@ -1782,7 +1788,10 @@ function codexDragonFireRates(def) {
     case "boulder":   return [every(BOULDER_INTERVAL, BOULDER_DAMAGE)];
     case "chain":     return [every(THUNDER_INTERVAL, THUNDER_DAMAGE, "1発目")];
     case "roll":      return [always(ROLL_CRUSH_DPS_BASE, "群れの玉")];
-    case "inhale":    return [always(WHALE_SUCK_DPS, "吸っている間")];
+    case "jet": {   // 案帳 DT-838: 満タンまでためて放つのを繰り返したとき
+      const top = WHALE_JET_TIERS[WHALE_JET_TIERS.length - 1];
+      return [every(top.at + top.dur, top.dps * top.dur, "満タン")];
+    }
     case "arc":       return [always(TWIN_ARC_DPS, "アーチの1点")];
     case "wisp":      return [always(WISP_BURN_PER, "灯1つ")];
   }
@@ -1893,20 +1902,19 @@ function codexFlockCountHtml() {
     return names ? `<li><b>${names}</b>：${text}</li>` : "";
   };
   const whale = SPECIES_DEFS.whale;
-  const whaleCap = whale ? Math.max(1, Math.round(BASE_FLOCK_CAP * whale.capMult)) : 0;
   return (
     `<div class="cx-era">竜の数で変わること</div>` +
     `<div class="cx-box">` +
       `<div class="cx-atk">竜の数＝画面上の群れの数（今戦える竜。ダウン中は数えない）。` +
         `ほとんどの竜種は<b>1体ごとの攻撃とHPは竜の数で変わらない</b>ので、群れの火力はおおよそ竜の数に比例する。</div>` +
       `<ul class="cx-bullets">` +
-        `<li><b>ステージの始まり</b>：${FLOCK_START_BASE}体から（一番最初のランだけ${FLOCK_START_FIRST_RUN}体。恒常強化で増える）。` +
+        `<li><b>ステージの始まり</b>：${FLOCK_START_BASE}体から（一番最初のランだけ${FLOCK_START_FIRST_RUN}体。恒常強化で増える${whale ? `。${whale.ja}は${whale.startFlock}体・最初のランは${whale.startFlockFirstRun}体` : ""}）。` +
           `ステージが変わると竜の数だけ戻り、レベル・カード・竜傑は持ち越す</li>` +
         `<li><b>群れの上限</b>：画面を飛ぶ竜は${MAX_BOIDS}体まで。それを超えた分は「上限超えの竜」として${FLOCK_TOTAL_CAP}体まで数え、` +
           `${OVERFLOW_POWER_BLOCK}体ごとに群れ全体の攻撃が+${Math.round(OVERFLOW_ATTACK_PER_BLOCK * 100)}%・HPが+${Math.round(OVERFLOW_HP_PER_BLOCK * 100)}%` +
           `（${FLOCK_TOTAL_CAP}体で攻撃 約×${codexNum(1 + OVERFLOW_ATTACK_PER_BLOCK * (FLOCK_TOTAL_CAP - MAX_BOIDS) / OVERFLOW_POWER_BLOCK)}・HP 約×${codexNum(1 + OVERFLOW_HP_PER_BLOCK * (FLOCK_TOTAL_CAP - MAX_BOIDS) / OVERFLOW_POWER_BLOCK)}）` +
-          (whale ? `。${whale.icon} ${whale.ja}だけは上限${whaleCap}体で、上限超えの竜は無い` : "") + `</li>` +
-        `<li><b>画面の引き</b>：${BOIDS_INITIAL}体で×${CAM_SCALE_MIN_COUNT}（寄り）、上限（${MAX_BOIDS}体）で×${CAM_SCALE_MAX_COUNT}（引き）。そのあいだは竜の数に合わせてなだらかに引く。${SPECIES_DEFS.twin.ja}・${SPECIES_DEFS.cannon.ja}・${SPECIES_DEFS.rifle.ja}はさらに×${TWIN_CAM_SCALE}（1段引く）</li>` +
+          (whale ? `。${whale.icon} ${whale.ja}は1体を竜${whale.dragonWorth}匹分と数え、画面を飛ぶのは${whale.bodyCap}体まで（竜傑は別に数える）。それを超えて拾った卵は、見た目は変わらず1つにつき竜${whale.dragonWorth}匹分の攻撃とHPになる（${Math.round(FLOCK_TOTAL_CAP * whale.capMult)}体まで）` : "") + `</li>` +
+        `<li><b>画面の引き</b>：${BOIDS_INITIAL}体で×${CAM_SCALE_MIN_COUNT}（寄り）、上限（${MAX_BOIDS}体）で×${CAM_SCALE_MAX_COUNT}（引き）。そのあいだは竜の数に合わせてなだらかに引く。${SPECIES_DEFS.twin.ja}・${SPECIES_DEFS.cannon.ja}・${SPECIES_DEFS.rifle.ja}はさらに×${TWIN_CAM_SCALE}（1段引く）${whale ? `。${whale.ja}は${whale.startFlock}体で×${whale.camStartScale}、${whale.bodyCap}体で×${CAM_SCALE_MAX_COUNT}` : ""}</li>` +
         `<li><b>線をなぞるときの列の数</b>（線の形のまま飛ぶ竜種）：√(竜の数÷3) 列（${PATH_TRACE_COLS_MIN}〜${PATH_TRACE_COLS_MAX}列）。少ないうちは細く、増えると横に広がる` +
           (codexSpeciesNamesByKind("arc") ? `（${codexSpeciesNamesByKind("arc")}は2体で1組として数える）` : "") + `</li>` +
         `<li><b>襲撃隊</b>：竜が${RUSH_FLOCK_THRESHOLD}体以上のあいだ、${RUSH_INTERVAL}秒ごとに群れのまわり${RUSH_SPAWN_RADIUS}pxから敵が攻めてくる。` +
@@ -2798,7 +2806,7 @@ const CODEX_TOWN_KIND_DESC = {
   cannon: "町の外側に破裂砲が並ぶ。まっすぐ飛ぶ破裂弾が竜に当たるとその場で破裂し、周りの竜を町の外へ押し返す。" +
           "近づく爪牙・衝撃は押し返されて途切れる。離れて撃つブレス・狙って落とす爆発が得意",
   wind: "町の表の端に風車塔が1基。羽根の向きの扇（幅 約80°・長さ 約200）の中の竜を町の外へ押し流す（押し流すだけ）。" +
-        "離れて撃つブレス・狙って落とす爆発が得意。近づく爪牙・衝撃は扇の中では届かない（突進の間と、横・後ろへ回り込めば平気）。止まって吸う鯨竜も流される",
+        "離れて撃つブレス・狙って落とす爆発が得意。近づく爪牙・衝撃は扇の中では届かない（突進の間と、横・後ろへ回り込めば平気）。重い鯨竜は半分しか流されない",
   shield: "町の正面に大盾隊が横一列の盾の列で並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
           "盾の正面に当たった竜は押し返される（突進中は押されない）。横・後ろへ回り込めば焼ける",
 };

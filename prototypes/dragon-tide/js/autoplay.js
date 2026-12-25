@@ -522,7 +522,7 @@ function autoplayPlan(c) {
     all++;
     if (!b.fallen && !isTownSurrendered(b._townIndex)) left++;
   }
-  const bossFlock = Math.min(valhallaAi("bossFlock"), Math.max(1, Math.round(effFlockTotalCap() * AUTO_BOSS_MIN_CAP_RATIO)));   // DT-646
+  const bossFlock = Math.min(valhallaAi("bossFlock"), Math.max(1, Math.round((sp().bodyCap || effFlockTotalCap()) * AUTO_BOSS_MIN_CAP_RATIO)));   // DT-646。案帳 DT-838: 鯨竜は飛ぶ竜の上限（25体）の8割＝20体から
   const bossOk = !!boss && !boss.fallen &&
     (standing + flockOverflow >= bossFlock || stageS > AUTO_BOSS_LATE_S || (all > 0 && left / all < AUTO_BOSS_LEFT_RATIO));
   // v3.322.0（案帳 DT-704）: 四方の祠の結界では、首都へ向かう前に立っている祠を先に壊す（行き先＝goal を祠にする）

@@ -627,7 +627,8 @@ function updateShell(dt) {
   // v3.124.0（DT-538 手直し）: オートプレイは線を1フレームで引き終えて指を離すので、殻竜がいると殻にこもりっぱなしで攻撃が止まっていた。
   // オートプレイ中は退いているときだけこもる（攻めている間は指を当てているものとして扱う）
   const holding = isDrawing || (autoDrawsLines() && !autoplay.retreating);   // v3.190.0（DT-617）: 半オート・オートも同じ
-  if (holding || !shellDragonAlive()) { shellReleasedFor = 0; shellOn = false; }
+  if (holding || !shellDragonAlive() || whaleJetting()) {   // 案帳 DT-838: 鯨竜は、離して放った水流が終わってから閉じる
+    shellReleasedFor = 0; shellOn = false; }
   else { shellReleasedFor += dt; shellOn = shellReleasedFor >= SHELL_DELAY; }
   shellAnim = Math.max(0, Math.min(1, shellAnim + (shellOn ? dt * 6 : -dt * 8)));
   const mend = SHELL_MEND_PER_UP * (upCount("sp_shell_mend") + artifactExtraUps("f_shell"));
