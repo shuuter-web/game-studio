@@ -54,7 +54,7 @@ const PLAY_STYLE_OF = {
   swallow:  ["sweep", "range",  "power", "sweep", "power", "rapid"],
   hornet:   ["sweep", "power",  "sweep", "power", "power", "swift"],
   gargoyle: ["sweep", "swift",  "power", "sweep", "charge", "rapid"],
-  ufo:      ["sweep", "swift",  "range", "power", "charge", "power"],
+  ufo:      ["sweep", "swift",  "range", "power", "sweep", "power"],
   comet:    ["sweep", "range",  "power", "sweep", "range", "power"],
   bomber:   ["sweep", "rapid",  "siege", "sweep", "swift", "rapid"],
   wayward:  ["sweep", "rapid",  "sweep", "power", "range", "rapid"],

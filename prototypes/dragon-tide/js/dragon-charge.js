@@ -49,6 +49,7 @@ function isChargeUnlocked() {
   // v3.1.0: 突進は竜種の個性（SPECIES_DEFS の charge を持つ竜種だけ最初から使える）。
   // 三択の「一斉突撃」は撤去した。
   // v3.2.0: 進化の分岐（炉竜・重隼など）でも得られる
+  if (sp().noCharge) return false;   // 案帳 DT-842: UFO
   return !!sp().charge || upCount("charge_unlock") > 0 || permaBuff.chargeStart > 0;
 }
 

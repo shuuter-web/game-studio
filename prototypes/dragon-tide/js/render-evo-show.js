@@ -51,7 +51,7 @@ function drawFlockWithEvoShow() {
 /** drawBoids の竜ごとの振り分け：この周で描く竜か */
 function evoLookPassDraws(i) {
   if (evoLookPass === 0) return true;
-  const isNew = boidSpecial[i] !== SPECIAL_NONE || evoShow.switched[i] === 1;
+  const isNew = (boidSpecial[i] !== SPECIAL_NONE && !sp().specialsAsFlock) || evoShow.switched[i] === 1;
   return evoLookPass === 2 ? isNew : !isNew;
 }
 
@@ -94,7 +94,7 @@ function drawEvoShowWorld() {
       const img = evoShowGlowImage(s.tint);
       ctx.globalAlpha = alpha;
       for (let i = 0; i < N; i++) {
-        if (boidDead[i] || boidDowned[i] || boidSpecial[i] !== SPECIAL_NONE || s.switched[i]) continue;
+        if (boidDead[i] || boidDowned[i] || (boidSpecial[i] !== SPECIAL_NONE && !sp().specialsAsFlock) || s.switched[i]) continue;
         const r = EVO_SHOW_GLOW_R * boidBodyScale(i);
         ctx.drawImage(img, px[i] - r, py[i] - r, r * 2, r * 2);
       }

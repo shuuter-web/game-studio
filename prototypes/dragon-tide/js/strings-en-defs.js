@@ -29,7 +29,7 @@ const DRAGON_EVO_NAMES_EN = {
   swallow:  ["Windshear Swallow", "Feather Storm", "Whirling Plumes", "Swallow Reversal", "Single Flash", "Returning Blade"],
   hornet:   ["Queen Bee", "Great Hive", "Bee Kingdom", "Needle Bee", "Numbing Venom", "Wingbeat"],
   gargoyle: ["Boulder", "Fissure", "Rockfall", "Stonewing", "Stone Charge", "Stone Rain"],
-  ufo:      ["Mothership", "Tractor Beam", "Annihilation Beam", "Scout Craft", "Plunge", "Focused Beam"],
+  ufo:      ["Mothership", "Tractor Beam", "Annihilation Beam", "Scout Craft", "Multi-Beam", "Focused Beam"],
   comet:    ["Meteor Shower", "Meteorite", "Rain of Stars", "Broom Star", "Long Tail", "Star of Ill Omen"],
   bomber:   ["Strategic Bomber", "Incendiaries", "Scorched Earth", "Dive Bomber", "Low Flight", "Rapid Drop"],
   frog:     ["Giant Toad", "Swallow Whole", "Old Master's Tongue", "Poison Frog", "Venomous Tongue", "Hopping Venom"],

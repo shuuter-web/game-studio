@@ -274,7 +274,7 @@ const SPECIES_EVO_SPEC = {
     A: { name: "母船", tint: "#c8ccd8", scale: 1.2, eff: { targets: 2, hp: 0.20 },
          next: [["牽引光", { range: 0.20 }], ["殲滅光", { dmg: 0.25 }]] },
     B: { name: "偵察機", tint: "#a8d8ff", scale: 0.9, eff: { speed: 0.10, range: 0.20 },
-         next: [["突入", { chgDmg: 0.35 }], ["焦点照射", { dmg: 0.25 }]] },
+         next: [["多重照射", { targets: 1 }], ["焦点照射", { dmg: 0.25 }]] },   // 案帳 DT-842: 前は「突入」（突進の威力）。突進をやめたので、1つを強く焼く「焦点照射」と対になる、多くを同時に焼く型にした
   },
   comet: {
     L: [["硬い星屑", { dmg: 0.15 }], ["尾を伸ばす", { count: 1 }], ["速い瞬き", { rate: 0.18 }], ["遠い星", { range: 0.15 }]],
@@ -662,11 +662,11 @@ function speciesKind(speciesId) { return ATTACK_DEFS[SPECIES_DEFS[speciesId].att
 // 竜種の得意な攻撃カテゴリ（§3.1 の分類）。[主, 2つ目]。特殊個体の突然変異の行き先と、図鑑・竜種選択・HUD の表示に使う。
 // 案帳 DT-717（Shooter指示）: カテゴリを ブレス（shot）・爪牙（direct。旧「直接」）・衝撃（impact）・爆発（blast）の4つにした。
 // 得意・苦手の倍率は竜種ではなく当たる相手の側（城壁・盾持ちの敵）に付ける（combat.js の WALL_DAMAGE_RESIST・hitMover の盾）。
-// 突進を持つ竜種（緋竜・鮫竜・UFO・ガーゴイル）は衝撃も得意（12/10 Shooter「突進がある竜は衝撃も得意」。突進の一撃は衝撃を持つ）
+// 突進を持つ竜種（緋竜・鮫竜・ガーゴイル）は衝撃も得意（12/10 Shooter「突進がある竜は衝撃も得意」。突進の一撃は衝撃を持つ）
 const SPECIES_CATEGORIES = {
   fire: ["shot"], ice: ["shot"], swallow: ["shot"], comet: ["shot"], wayward: ["shot"], thunder: ["shot"],
   twin: ["shot"], ray: ["shot"], bone: ["shot"], wisp: ["shot"],   // DT-717: 鬼火は直接→ブレス（取り憑き火）
-  ufo: ["shot", "impact"],                          // 突進あり
+  ufo: ["shot"],                                    // 案帳 DT-842: 突進をやめたので衝撃は外した
   tortoise: ["shot", "impact"], wyvern: ["shot", "impact"],   // 甲羅弾で押す／火炎弾＋体で押す
   crimson: ["direct", "impact"], shark: ["direct", "impact"],   // 突進あり
   wagyu: ["impact"],                                // 案帳 DT-746: 角で撥ね飛ばす体当たり（いつも押す・突進あり）。爪牙の体当たりの緋竜・鮫竜と分ける

@@ -634,6 +634,8 @@ function drawBoids() {
 
   if (flockOverflow > 0 && !onBall && evoLookPassDrawsOverflow()) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
 
+  // 案帳 DT-842: UFO は竜傑も群れと同じ円盤で描く（描く順・体格は竜傑のまま）。竜傑だけの絵を使うのは specialsAsFlock でない竜種
+  const heroesAsFlock = !!sp().specialsAsFlock;
   // v3.170.0（案帳 DT-604・Shooter「特殊個体は通常竜種より優先表示」）: 群れが密になると特殊個体が通常の竜の下に埋もれて
   // 見えなくなるので、1周目で通常の竜、2周目で特殊個体を描く（特殊個体が必ず上）。竜は数百〜1000体いるので
   // 毎フレーム並べ替えはせず、同じ配列を2回なめるだけ。特殊個体がいなければ2周目はしない
@@ -643,8 +645,8 @@ function drawBoids() {
   satellitesDrawnWithBoids = satCount > 0;
   const hideFlock = captureHidden("dragons");
   for (let pass = 0; pass < 2; pass++) {
-  if (pass === 1 && (!hasSpecialToDraw || evoLookPass === 1)) break;   // 案帳 DT-723: 前の姿の周では特殊個体を描かない（新しい姿の周で上に描く）
-  if (pass === 1) drawSpecialMarks();   // 案帳 DT-703: 弔い火の残像は通常の竜の上、特殊個体の本体の下（足元リングは 12/6 にやめた）
+  if (pass === 1 && (!hasSpecialToDraw || (evoLookPass === 1 && !heroesAsFlock))) break;   // 案帳 DT-723: 前の姿の周では特殊個体を描かない（新しい姿の周で上に描く）
+  if (pass === 1 && evoLookPass !== 1) drawSpecialMarks();   // 案帳 DT-703: 弔い火の残像は通常の竜の上、特殊個体の本体の下（足元リングは 12/6 にやめた）
   for (let i = 0; i < N; i++) {
     if ((boidSpecial[i] !== SPECIAL_NONE) !== (pass === 1)) { if (pass === 0) hasSpecialToDraw = true; continue; }
     if (pass === 0 && hideFlock) continue;   // 案帳 DT-772 手直し: 撮影用の非表示「普通の竜」
@@ -662,7 +664,7 @@ function drawBoids() {
     const angle = whaleFaceAngle(i, Math.atan2(vy[i], vx[i]));   // 案帳 DT-838: 水流を放つ鯨竜は、放つ向きへ体を向ける
     // 体格（止まらぬ鉄塊の巨体など）。当たり判定と共通の boidBodyScale
     const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1)   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）
-                    * (boidSpecial[i] === SPECIAL_NONE ? evoBounce : 1)   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
+                    * (boidSpecial[i] === SPECIAL_NONE || heroesAsFlock ? evoBounce : 1)   // 案帳 DT-723: 進化の見せ場の終わりに群れがそろって弾む
                     * hatchGrowScale(i);   // 案帳 DT-725 手直し 2: 卵から孵った竜は半分の大きさから1.5秒で育つ（尻尾・光も同じ割合）
     // 案帳 DT-658 手直し: 尻尾も胴と同じ割合で縮める（胴だけ縮めると尻尾が相対的に長くなり、決まったデザインの釣り合いが変わる）
     const tailScale = unitScale * (boidSpecial[i] === SPECIAL_NONE ? speciesArtScale : 1);
@@ -677,7 +679,7 @@ function drawBoids() {
     // 滞空している蛙竜は「後脚を伸ばした」ポーズへ差し替える＝跳ぶたびに脚が動いて見える
     // v0.98: 特殊個体は**群れの竜種の絵を上書きして**専用スプライトで描く。
     // 足元リングだけだと群れの中で見失うので、本体ごと差し替える。
-    const spKind    = boidSpecial[i];
+    const spKind    = heroesAsFlock ? SPECIAL_NONE : boidSpecial[i];   // DT-842: 絵の上では群れの1匹として扱う
     const spVis     = spKind !== SPECIAL_NONE ? specialEvoVisual(spKind) : null;
     // v3.195.0（DT-620）: 止まらぬ鉄塊は育つほど大きく描くので、その大きさに合わせて細かく焼いた絵を使う
     // v3.309.0（DT-694）: ほかの特殊個体も、いまの画面の上の大きさ（体格×カメラの倍率）に合わせた細かさで焼く

@@ -201,8 +201,12 @@ function drawSpiritImages() {
   for (let i = 0; i < N; i++) {
     if (boidSpecial[i] !== SPECIAL_SPIRIT || boidDead[i] || boidDowned[i]) continue;
     if (!frames) {
-      const vis = specialEvoVisual(SPECIAL_SPIRIT), base = getSpecialSprites(SPECIAL_SPIRIT);
-      frames = vis ? tintedSprites("sp:" + SPECIAL_SPIRIT + "#1", base, vis.tint) : base;
+      if (sp().specialsAsFlock) {   // 案帳 DT-842: UFO の群れの弔い火は円盤なので、残像も円盤（弔い火の色を重ねる）
+        frames = tintedSprites("spiritAsFlock", getSpeciesSprites(flockSpecies), SPECIAL_DEFS[SPECIAL_SPIRIT].color);
+      } else {
+        const vis = specialEvoVisual(SPECIAL_SPIRIT), base = getSpecialSprites(SPECIAL_SPIRIT);
+        frames = vis ? tintedSprites("sp:" + SPECIAL_SPIRIT + "#1", base, vis.tint) : base;
+      }
       if (!frames || !frames.length) break;
     }
     const imageScale = spiritImageScale(), r = SPIRIT_IMAGE_R * imageScale;

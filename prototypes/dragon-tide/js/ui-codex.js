@@ -1826,7 +1826,7 @@ function codexTargetsLabel(targets) {
 function codexDragonHtml() {
   let html =
     `<div class="tree-hint">${SPECIES_CHOICES.length}種。ランの最初に1種を選び、群れ全体がその竜種になる。` +
-      `どの竜種も主攻撃に加えて体当たりを持ち、★一斉突撃を引くと突進が乗る。</div>` +
+      `どの竜種も主攻撃に加えて体当たりを持つ。突進のある竜種と、覚醒で突進を得た竜種は、最高速でそろうと体当たりに突進が乗る。</div>` +
     codexPowerLegend("dragon") +
     `<div class="cx-list">`;
   for (const { species } of SPECIES_CHOICES) {
@@ -1840,7 +1840,7 @@ function codexDragonHtml() {
     const powers = [];
     if (main.power) powers.push(main.power);
     if (!melee) powers.push({ label: "体当たり", direct: COLLISION_DAMAGE * ramK });
-    powers.push({ label: "突進（最大溜め）", direct: ram * ch.damageMult, impact: ch.knockback + (def.attack === "hornram" ? WAGYU_RAM_IMPACT : 0) });   // DT-746: 角撃の押す力も乗る
+    if (!def.noCharge) powers.push({ label: "突進（最大溜め）", direct: ram * ch.damageMult, impact: ch.knockback + (def.attack === "hornram" ? WAGYU_RAM_IMPACT : 0) });   // DT-746: 角撃の押す力も乗る
     html +=
       `<div class="cx-row" style="border-color:${def.color}66">` +
         `<div class="cx-dr-slot" data-species="${species}"></div>` +
