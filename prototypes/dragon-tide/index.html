@@ -951,10 +951,16 @@
     display: none;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     background: rgba(0, 0, 8, 0.35);
     z-index: 50;
+    /* 「つづきから」やヴァルハラで項目が増えると、低い画面では上下が画面の外へ出て押せなかった。入りきらないときは送れるようにする。
+       真ん中寄せを justify-content でやると、あふれたとき上の端へ送れないので、前後の空の箱の余白で寄せる */
+    overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   }
+  #title-overlay > * { flex: none; }
+  #title-overlay::before { content: ""; margin-top: auto; }
+  #title-overlay::after { content: ""; margin-bottom: auto; }
   #title-overlay.visible { display: flex; }
   #title-logo {
     font-family: -apple-system, BlinkMacSystemFont, serif;
@@ -1167,6 +1173,29 @@
     border-color: rgba(255,176,96,0.95);
     background: rgba(80,44,12,0.7);
     box-shadow: 0 0 24px rgba(255,140,40,0.35);
+  }
+
+  /* 低い画面：まず間を詰めて、全部の項目が送らずに入るようにする */
+  @media (max-height: 700px), (min-aspect-ratio: 1/1) and (max-height: 940px) {
+    #title-logo { font-size: 50px; }
+    #title-best { margin-top: 12px; line-height: 1.5; }
+    #title-menu { margin-top: 14px; gap: 8px; }
+    .title-btn { padding: 9px 12px; font-size: 16px; }
+    .title-note { margin: -2px auto 2px; }
+    .title-bubble { margin: -2px auto 0; padding: 4px 10px; }
+  }
+  /* 横向きのスマホ：左に題と記録・右に項目 */
+  @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+    #title-overlay.visible { display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr auto 1fr; justify-content: center; justify-items: center; column-gap: 44px; overflow: hidden; }
+    #title-overlay::before, #title-overlay::after { display: none; }
+    #title-overlay > * { grid-column: 1; }
+    #title-overlay > :first-child { grid-row: 1; align-self: end; }
+    #title-overlay > #title-best { grid-row: 2; }
+    #title-overlay > #title-crash { grid-row: 3; }
+    #title-overlay > :is(#title-menu, #title-hint) { grid-column: 2; grid-row: 1 / 4; align-self: center; margin-top: 0; }
+    #title-menu { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; gap: 6px; }
+    #title-menu > * { flex: none; }
+    .title-btn { padding: 8px 12px; font-size: 15px; }
   }
 
   /* 案帳 DT-631: 「はじめる」「竜晶を使う」の下の吹き出し（その項目を一度選ぶまで出しっぱなし）。上向きの三角でボタンを指す */
@@ -1781,6 +1810,8 @@
   body.layout-wide #species-demo .sd-pick-save { flex: none; text-align: center; }
   body.layout-wide #levelup-overlay.species-mode > #card-list.species-grid { grid-area: cards; width: 100%; box-sizing: border-box; max-height: 100%;
     grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); }
+  /* タイトル：HUD の倍率のままだと項目が多いとき縦に入りきらないので、拡大の分を半分ほどに抑える */
+  body.layout-wide #title-overlay { zoom: calc(1 + (var(--ui-scale) - 1) * 0.45); }
   /* 図鑑・オプション・チャレンジ・竜晶を使う画面：HUD と同じ倍率にする（等倍のままだと PC では文字が小さく、行が横いっぱいに伸びて読みにくい） */
   body.layout-wide :is(#tree-overlay, #challenge-overlay, #codex-overlay, #options-overlay) { zoom: var(--ui-scale); }
   /* 世界図：左に地図・右に残りの命脈と国の説明。縦に積むと、低い画面では国を選ぶたびに説明とボタンまで送ることになる */
