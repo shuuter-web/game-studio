@@ -75,8 +75,9 @@ async function render(songId, mode = "mix", duration = 12, duck = false) {
         sfxPlay("collapse", instrument, soundMusic.instruments[instrument].base, 0.5 + index * 0.22, collapse.gain.small, { pan: (index % 3 - 1) * 0.3 });
       }
       const egg = soundMusic.sfx.egg;
-      for (let index = 0; index < 20; index++) sfxPlay("egg", egg.inst, 72 + index % 12, 2 + index * 0.04, egg.gain * 0.8, { len: 0.3, release: 0.2 });
-      sfxPlay("fall", "bell", 72, 6.9, soundMusic.sfx.townFall.bell);
+      for (let index = 0; index < 20; index++) sfxPlay("egg", egg.inst, soundMusic.instruments[egg.inst].base + index * egg.pitchStep, 2 + index * 0.04, egg.gain * 0.8);
+      const fall = soundMusic.sfx.townFall;
+      sfxPlay("fall", fall.inst, soundMusic.instruments[fall.inst].base, 6.9, fall.gain);
       // High pitched and shorter-than-release samples previously produced reversed envelope times.
       soundPlay(soundNodes.seBus, "hat", 120, 8, 0.01, { attack: 0.03, len: 0.01, release: 0.2 });
       if (duck) sfxDuck(6.9);
