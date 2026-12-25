@@ -412,11 +412,58 @@ function drawOneChainBall(ax, ay, b, R, look, fadeFrac = 0) {
 // 透明→不透明のグラデーションで描き、根元を溶かして目立たなくする。見た目だけ（引く点・振り回す軸は今までどおり重心）。時間・乱数は使わない
 const FLAIL_CHAIN_FADE_FRAC = 0.55;   // 重心から鎖の長さのこの割合までで透明→不透明にする（鉄球側の残りはふつうの濃さ）
 const CHAIN_LINK_TRANSPARENT = "rgba(154,160,168,0)";   // CHAIN_COLORS.link（#9aa0a8）の透明（グラデーションの端の色味をそろえるため）
+// 案帳 DT-817: 鉄球の残像。先が細くなる帯を3枚重ねて（短いほど濃い）、通った弧をなぞる。中くらいの速さでは玉の形の残像も薄く置く
+const FLAIL_TRAIL_LAYERS = [[1, 0.92, 0.2], [0.8, 0.7, 0.2], [0.6, 0.42, 0.26]];   // [長さ, 頭の半幅（半径の何倍）, 濃さ]
+const FLAIL_TRAIL_TAPER  = 1.8;    // 大きいほど尾の近くまで太い（玉の後ろに隠れないように）
+const FLAIL_TRAIL_COLOR  = "#dfe8f4";
+const FLAIL_GHOSTS       = [[0.45, 0.26], [0.9, 0.13]];   // [軌跡のどこか, 濃さ]
+/** 鉄球の残像を描く（鎖と鉄球の下） */
+function drawFlailTrail(R) {
+  const k = flailTrail.k, pts = flailTrail.pts;
+  if (k < 0.05 || pts.length < 3 || captureHidden("breath")) return;
+  // 新しい方からたどり、勢いに応じた長さまでを使う
+  const maxLen = FLAIL_TRAIL_MAX_R * R * k;
+  const xs = [flailBall.x], ys = [flailBall.y], ds = [0];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    if (flailTrail.t - pts[i].t > FLAIL_TRAIL_TIME * (0.4 + 0.6 * k)) break;
+    const n = xs.length - 1, step = Math.hypot(pts[i].x - xs[n], pts[i].y - ys[n]);
+    if (step < 2) continue;   // 止まっている間の重なった点は飛ばす
+    if (ds[n] + step > maxLen) break;
+    xs.push(pts[i].x); ys.push(pts[i].y); ds.push(ds[n] + step);
+  }
+  const last = xs.length - 1;
+  if (last < 2) return;
+  ctx.fillStyle = FLAIL_TRAIL_COLOR;
+  for (const [len, half, alpha] of FLAIL_TRAIL_LAYERS) {
+    const end = ds[last] * len, left = [], right = [];
+    for (let i = 0; i <= last && ds[i] <= end; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(last, i + 1);
+      const dx = xs[b] - xs[a], dy = ys[b] - ys[a], d = Math.hypot(dx, dy) || 1;
+      const w = R * half * (1 - (ds[i] / end) ** FLAIL_TRAIL_TAPER);
+      left.push(xs[i] - dy / d * w, ys[i] + dx / d * w); right.push(xs[i] + dy / d * w, ys[i] - dx / d * w);
+    }
+    if (left.length < 6) continue;
+    ctx.globalAlpha = alpha * (0.4 + 0.6 * k);
+    ctx.beginPath(); ctx.moveTo(left[0], left[1]);
+    for (let i = 2; i < left.length; i += 2) ctx.lineTo(left[i], left[i + 1]);
+    for (let i = right.length - 2; i >= 0; i -= 2) ctx.lineTo(right[i], right[i + 1]);
+    ctx.fill();
+  }
+  ctx.fillStyle = CHAIN_COLORS.light;
+  for (const [at, alpha] of FLAIL_GHOSTS) {
+    let i = 0;
+    while (i < last && ds[i] < ds[last] * at) i++;
+    ctx.globalAlpha = alpha * Math.min(1, k * 2, (1 - k) * 2.5);   // 速くなると玉の残像は引き、弧の軌跡に譲る
+    ctx.beginPath(); ctx.arc(xs[i], ys[i], R * (1 - 0.35 * at), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 /** 鎖と鉄球（竜の下に描く） */
 function drawChainBalls() {
   if (flailBall && sp().flail && countAliveBoids() > 0) {
     const c = calcFriendlyCentroid();
-    ctx.save(); drawOneChainBall(c.x, c.y, flailBall, flailParams().R, flailBallLook(), FLAIL_CHAIN_FADE_FRAC); ctx.restore();
+    const R = flailParams().R;
+    ctx.save(); drawFlailTrail(R); drawOneChainBall(c.x, c.y, flailBall, R, flailBallLook(), FLAIL_CHAIN_FADE_FRAC); ctx.restore();
   }
   if (chainBalls.size === 0) return;
   ctx.save();

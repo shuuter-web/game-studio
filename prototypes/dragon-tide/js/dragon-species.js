@@ -254,6 +254,7 @@ function resetSpeciesMechanics() {
   psiHitFxList.length = 0; slamFxList.length = 0; slamWaveFxList.length = 0;   // 案帳 DT-812
   wisp = null; wispHaunts.length = 0;   // v3.36.0
   flailBall = null; flailPrevC = null;  // v3.40.0
+  resetFlailTrail();      // DT-817
   twinHitFlash.clear();   // DT-816
   whale.t = 0; whale.on = false;        // v3.57.0
   twinTick = 0;
@@ -968,6 +969,42 @@ function updateWhaleInhale(dt) {
   }
 }
 
+// 案帳 DT-817: 鉄球の勢いを残像で見せる（見た目だけ。当たり・速さは変えない）。
+// 当たらない遅さ（CHAIN_MIN_SPEED 未満）では出さず、中くらいで短い残像、FLAIL_TRAIL_FAST 以上で弧の軌跡になる
+const FLAIL_TRAIL_FAST    = 220;    // この速さ（px/秒）で軌跡がいちばん長く濃くなる（オートプレイの実測で速い方の約3%）
+const FLAIL_TRAIL_TIME    = 0.5;    // いちばん長いときに残す秒数
+const FLAIL_TRAIL_MAX_R   = 4;      // 軌跡の長さの上限（鉄球の半径の何倍か。覚醒後の棘・宝石の飾りに被さらない長さ）
+const FLAIL_TRAIL_EASE    = 9;      // 濃さが速さに追いつく速さ（1/秒。鎖が張った瞬間にちらつかないように）
+const FLAIL_SPARK_SPEED   = 200;    // これより速く当たると火花が散る
+const FLAIL_SPARK_COUNT   = 9;      // 火花の数（スマッシュの速さで2倍）
+const FLAIL_SPARK_FAN     = 1.2;    // 火花が広がる角度の半分（rad。鉄球の進む向きが中心）
+const flailTrail = { k: 0, t: 0, pts: [] };   // k＝勢い 0〜1、pts＝通った位置 { x, y, t }（新しい順は後ろ）
+function resetFlailTrail() { flailTrail.k = 0; flailTrail.t = 0; flailTrail.pts.length = 0; }
+function updateFlailTrail(b, dt) {
+  const speed = Math.hypot(b.vx, b.vy);
+  const want = Math.min(1, Math.max(0, (speed - CHAIN_MIN_SPEED) / (FLAIL_TRAIL_FAST - CHAIN_MIN_SPEED)));
+  flailTrail.k += (want - flailTrail.k) * Math.min(1, FLAIL_TRAIL_EASE * dt);
+  flailTrail.t += dt;
+  const pts = flailTrail.pts;
+  pts.push({ x: b.x, y: b.y, t: flailTrail.t });
+  while (pts.length && flailTrail.t - pts[0].t > FLAIL_TRAIL_TIME) pts.shift();
+}
+/** 速く当たったときの火花。鉄球の前の縁から、進む向きへ扇に散らす（出現の火花と同じ金色の粒） */
+function spawnFlailSparks(b, vx, vy, R) {
+  const speed = Math.hypot(vx, vy);
+  if (speed < FLAIL_SPARK_SPEED) return;
+  const heading = Math.atan2(vy, vx);
+  const count = Math.round(FLAIL_SPARK_COUNT * Math.min(2, speed / FLAIL_SPARK_SPEED * (speed >= CHAIN_SMASH_SPEED ? 1.4 : 1)));
+  for (let i = 0, made = 0; i < MAX_PARTICLES && made < count; i++) {
+    if (partActive[i]) continue;
+    const a = heading + (fxRandom() - 0.5) * 2 * FLAIL_SPARK_FAN, v = speed * (1.2 + fxRandom() * 1.6);
+    partActive[i] = 1; partType[i] = 1;
+    partX[i] = b.x + Math.cos(a) * R; partY[i] = b.y + Math.sin(a) * R;
+    partVx[i] = Math.cos(a) * v; partVy[i] = Math.sin(a) * v;
+    partLife[i] = 0.3 + fxRandom() * 0.25;
+    made++;
+  }
+}
 function updateFlailSpecies(dt) {
   if (dt <= 0) return;
   if (countAliveBoids() === 0) return;
@@ -983,10 +1020,13 @@ function updateFlailSpecies(dt) {
   // 「鋭い振り」（間隔の強化）は振ると押す力を強める
   const swingBoost = 1 / effFireIntervalMult("flail");
   const saved = flailBall.vx * flailBall.vx + flailBall.vy * flailBall.vy;
+  const wasStopped = flailBall.stop > 0, hitVx = flailBall.vx, hitVy = flailBall.vy;
   stepChainBall(flailBall, c.x, c.y, flailAnchorV.x, flailAnchorV.y, P.L, P.R, P.dmg, dt);
   // v3.196.1（DT-615 の計測で見つけた落ち）: 鉄球を動かしている途中（当たった先の処理）で鉄球が片付けられる（resetSpeciesMechanics）ことがあり、
   // そのあと鉄球を読むと落ちていた（影竜→鉄鎖竜に突然変異したラン・シード1）
   if (!flailBall) return;
+  if (!wasStopped && flailBall.stop > 0) spawnFlailSparks(flailBall, hitVx, hitVy, P.R);   // DT-817
+  updateFlailTrail(flailBall, dt);
   if (swingBoost > 1 && saved > CHAIN_SWING_MIN * CHAIN_SWING_MIN) {
     const sp0 = Math.sqrt(flailBall.vx * flailBall.vx + flailBall.vy * flailBall.vy) || 1;
     const extra = Math.min(CHAIN_SWING_ACCEL * (swingBoost - 1) * dt, Math.max(0, CHAIN_SWING_MAX - sp0));
