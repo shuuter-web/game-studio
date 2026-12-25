@@ -103,7 +103,9 @@ let runStageNumber = 1;          // v3.185.0（DT-610）: このランの何ス�
 let runWorldTarget = null;       // v3.185.0: いま攻めている国の id（首都を落としたら滅ぼす）
 let worldMapPending = false;     // v3.185.0: ステージクリアの後、世界図で次の国を選ぶ番
 
-let runLives       = RUN_LIVES;
+let runLives       = RUN_LIVES;   // 画面の言葉は「命脈」（案帳 DT-802）
+let stageWipes     = 0;          // 案帳 DT-802: このステージで全滅した回数（結果の画面に出す）
+let runWipes       = 0;          // 案帳 DT-802: ランを通した全滅の回数（ヴァルハラは命脈が減らないので、runLives からは出せない）
 let runSeedBase    = 0;          // ランのシード。各ステージの地形と地域3択はここから作る
 let regionChoices  = [];         // 地域3択を出している最中だけ中身がある
 let runHistory     = [];         // v3.12.0: クリアしたステージ（{ shape, stars }）。地域3択の上の「道のり」に出す
@@ -132,6 +134,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
   runEra        = clampEra(runStageIndex);
   runWorldSeed  = stageWorldSeed(seedIndex);
   regionChoices = [];
+  stageWipes = 0;   // 案帳 DT-802
   wipeGraceTimer = 0;
   wipeShowTimer  = 0;   // v3.12.2: 全滅の見せ場の途中でステージが変わっても持ち越さない
   clearCapitalFallShow();   // 案帳 DT-713: 首都陥落の見せ場・カメラの寄りも持ち越さない
@@ -187,8 +190,7 @@ function triggerStageCleared() {
   runHistory.push({ shape: runShape, stars });   // v3.12.0: ランの道のり
   const starsBest = recordPanelStars(runEra, runShape, stars);
   lastStageTimeMs = stageTimeMs;
-  awardCrystals(crystalsForStageClear(runStageIndex));
-  const stageXp = runTotalXp - (stageXpAtStart || 0);
+  const clearGems = awardCrystals(crystalsForStageClear(runStageIndex));
   updateXpHud();
   evaluateChallenges();
   const railwayBefore = isRegionUnlocked(SHAPE_RAILWAY);
@@ -212,35 +214,10 @@ function triggerStageCleared() {
   stageOverlayEl.classList.remove("visible");   // v3.14.0: 開始の見出しが残っていたら下げる
   clearEpitaphAfterFade();
 
-  overlayEl.classList.add("visible");
-  overlayTitle.textContent = STRINGS.stageClearTitle(clearedNumber);
-  resultStatsEl.innerHTML =
-    resultStoryHtml(stageClearStoryLines(clearedNumber - 1)) +   // v3.14.0
-    `<div class="result-stars">${starsText(stars)}</div>` +
-    `<div class="result-rank">${clearRankName(stars)}` +
-      `${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
-    `${STRINGS.statStageTime}: <span class="stat-value">${formatRunTime(stageTimeMs)}</span><br>` +
-    `${STRINGS.statFlockNow}: <span class="stat-value">${countFlockNow()}</span><br>` +   // DT-622: HUD と同じ数（v3.281.0 DT-640: 「最大」ではないので見出しも合わせた）
-    `${STRINGS.statLives}: <span class="stat-value">${runLives}</span><br>` +
-    // 案帳 DT-758: 拾った竜傑の卵と、この後に受け取る取り逃しの数
-    `${STRINGS.statHeroEggs}: <span class="stat-value">${heroEggsTaken}/${HERO_EGGS_PER_STAGE}</span>` +
-      (heroEggChoicesOwed > 0 ? ` <span class="result-best">${STRINGS.statHeroEggsRest(heroEggChoicesOwed)}</span>` : "") + `<br>` +
-    // v3.68.0（DT-497）: ★4以上で上がる強化倍率を明示する
-    `${STRINGS.statStarBoost}: <span class="stat-value">×${starBoostMult().toFixed(2)}</span>` +
-      (starBoostFor(stars) > 0 ? ` <span class="result-best">${STRINGS.statStarBoostUp(starBoostFor(stars))}</span>` : "");
-  resultStatsEl.classList.add("visible");
-  // v3.58.2（案帳 DT-238・Shooter指示「リザルト画面はステージクリア画面を送った後別画面に」）: 経験値の勘定は次の画面で見せる
-  stageClearPhase = "clear";
-  overlayEl.classList.remove("result-mode");
-  stageResult = { stars, stageXp, levelUps: alertCount() };   // v3.65.0（DT-497）: 店をやめたので、評価のボーナスと貯めた経験値は出さない
-  retryBtn.textContent = STRINGS.stageClearToResult;
-  setTimeout(() => overlayTitle.classList.add("show"), 300);
-  setTimeout(() => retryBtn.classList.add("visible"), 1200);
+  // 案帳 DT-802（12/25 Shooter「基本はAで」）: 勝利とリザルトの2画面をやめ、1画面にまとめて見せる
+  showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGems });
   hapticPulse(200);
 }
-
-// stageClearPhase（上で宣言）: "clear"＝ステージクリアの画面、"result"＝リザルト（経験値の勘定）
-let stageResult = null;
 
 // 直前のステージのクリア時間（アンロック条件「5分以内」などで使う）
 let lastStageTimeMs = Infinity;
@@ -250,11 +227,11 @@ let shopOpen = false;
 /** 「次の時代へ」ボタン。v3.55.0: 地域3択の前に店（竜の巣）へ */
 function proceedToNextStage() {
   if (gameState !== "stage-clear" || regionPicking || shopOpen) return;
-  if (stageClearPhase === "clear" && stageResult) { showStageResult(); return; }   // v3.58.2: まずリザルトへ
   if (stageClearPhase === "artifact") return;   // v3.230.0（DT-645）: アーティファクトを選ぶまで待つ
   if (stageClearPhase === "heroEggs" || stageClearPhase === "heroEggs-done") return;   // 案帳 DT-758: 取り逃した竜傑の卵を選ぶまで待つ
-  if (!retryBtn.classList.contains("visible")) return;   // 数え上げの途中に押した指で店へ飛ばない
+  if (!retryBtn.classList.contains("visible")) return;   // 結果が出そろう前に押した指で次へ飛ばない
   overlayEl.classList.remove("visible", "result-mode");
+  document.body.classList.remove("stage-result");   // 案帳 DT-802
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
   resultStatsEl.classList.remove("visible");
@@ -321,7 +298,8 @@ function checkFlockWipe(dt) {
 
 function triggerWipe() {
   cancelTierRush(true);   // v3.16.0: 全滅したらラッシュは終わり
-  if (!valhalla.active) runLives--;   // v3.229.0（DT-642 2回目）: ヴァルハラは残機無限
+  stageWipes++; runWipes++;   // 案帳 DT-802
+  if (!valhalla.active) runLives--;   // v3.229.0（DT-642 2回目）: ヴァルハラは命脈が減らない
   setBackValhallaBossRamp();   // v3.290.0（DT-642 8回目）: ボスラッシュの強さの段を少し戻す
   // v3.12.2: すぐには戻さず、その場で全滅の様子を見せる（この間は復活しない）
   wipeShowTimer = WIPE_SHOW_SECONDS;
@@ -349,7 +327,7 @@ function clearEpitaphAfterFade() {
   }, STAGE_OVERLAY_FADE_MS);
 }
 
-/** 全滅の見せ場が終わった：残機があればスタート地点から立て直す、無ければランの終わり。 */
+/** 全滅の見せ場が終わった：命脈が残っていればスタート地点から立て直す、無ければランの終わり。 */
 function finishWipe() {
   stageOverlayEl.classList.remove("visible");
   clearEpitaphAfterFade();   // v3.13.0: ステージの見出しなど他の表示に残さない
@@ -389,7 +367,7 @@ function finishWipe() {
   updateHUDStage();
 }
 
-/** 残機0。そこまでの竜晶と解放は残る。 */
+/** 命脈が尽きた。そこまでの竜晶と解放は残る。 */
 function triggerRunDefeat() {
   recordValhallaFlock(false);   // v3.229.0（DT-642 2回目）: 全滅した群れもヴァルハラに残す（11/26 Shooter）
   gameState = "all-clear";   // リザルト画面の状態（R キー・ボタンでタイトルへ）
@@ -446,6 +424,7 @@ function beginRun(speciesId) {
   runWorldTarget = WORLD_MAP.world.eggRegionId;
   runHistory    = [];   // v3.12.0
   runLives      = RUN_LIVES;
+  stageWipes = 0; runWipes = 0;   // 案帳 DT-802
   runStartTime  = performance.now();
   runKills      = 0;
   runMaxFlock   = 0;
@@ -509,7 +488,7 @@ function snapshotRunSave() {
     // v3.0.0: 8ステージ構成
     runStageIndex,
     runSeedBase,
-    runLives,
+    runLives, stageWipes, runWipes,   // 全滅の回数は案帳 DT-802
     runSpecials:   runSpecials.slice(),   // v2 まで保存漏れ（再開すると特殊個体が消えていた）
     regionChoices: regionChoices.slice(), // 中身がある＝地域3択の最中に閉じた
     // v3.185.0（DT-610）: 世界図。シードと滅ぼした順から作り直す
@@ -597,6 +576,9 @@ function resumeRun() {
   runStageIndex = Math.max(0, Math.min(RUN_STAGES - 1, save.runStageIndex | 0));
   runSeedBase   = (save.runSeedBase >>> 0);
   runLives      = Math.max(1, (save.runLives ?? RUN_LIVES) | 0);
+  // 案帳 DT-802: 前の版の途中セーブには全滅の回数が無い。ラン通算は減った命脈から出せる（このステージの分は分からないので 0 から数える）
+  runWipes      = Math.max(0, (save.runWipes ?? (RUN_LIVES - runLives)) | 0);
+  stageWipes    = Math.max(0, save.stageWipes | 0);
   lastStageTimeMs = (typeof save.lastStageTimeMs === "number") ? save.lastStageTimeMs : Infinity;
   runSpecials.length = 0;
   // v3.140.0（案帳 DT-578）: 籠る殻・束ね陣・広げ陣はアーティファクトになった。前の版の途中セーブで連れていたら群れには入れず、
@@ -828,6 +810,7 @@ function returnToTitle(opts = {}) {
   if (valhalla.active && !autoplayActive && !keepValhalla) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
   if (!keepValhalla) closeValhallaMenu();   // v3.271.0
   overlayEl.classList.remove("result-mode");   // v3.59.1
+  document.body.classList.remove("stage-result");   // 案帳 DT-802
   document.body.classList.remove("run-finale");   // v3.223.0（DT-642 手直し）
   stageIntroShowing = false;   // v3.15.0
   gameState       = "title";

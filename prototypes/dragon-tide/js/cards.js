@@ -439,6 +439,8 @@ function openStageClearArtifact() {
   return true;
 }
 const ARTIFACT_OFFER_MAX = 3;   // アーティファクトの三択の枚数（残りが少なければその数だけ）
+/** 案帳 DT-802: 王なる卵の三択に出せる物があるか。結果の画面の「この後」に使う（artifactAvailable は乱数を引くので、ここで呼ぶとランの続きが変わる） */
+function hasRoyalEggChoice() { return perkCardPool(false, true).length > 0; }
 function artifactAvailable() { return pickPerkCards(false, true).length > 0; }
 function queuePerkOffer(townIndex, rare = false, kind = null) {
   if (townIndex === undefined) return;
@@ -496,10 +498,10 @@ function updateStageCardEffects(dt) {
   }
 }
 
-/** 候補から3枚。上限まで取ったものと、特殊個体がいないときの特殊個体向けは出さない。artifact＝アーティファクトだけの三択 */
-function pickPerkCards(rare, artifact = false, exclude = null) {
+/** 三択に出せるカードの全部（乱数は使わない） */
+function perkCardPool(rare, artifact) {
   const catsAll = flockAttackCats(false), catsSp = flockAttackCats(true);
-  const pool = PERK_CARD_DEFS.filter((d) => {
+  return PERK_CARD_DEFS.filter((d) => {
     if (d.retired) return false;   // 案帳 DT-737: もう出さないカード（博打の賽はいつも効く）
     if (!!d.artifact !== artifact) return false;   // v3.124.0（DT-539）: アーティファクトはアーティファクトだけの三択でしか出ず、その三択にはほかのカードを混ぜない
     if (d.stageOnly && !rare) return false;    // DT-511 手直し: ステージ限定は竜玉の町（施設の陥落）の三択だけ
@@ -516,6 +518,10 @@ function pickPerkCards(rare, artifact = false, exclude = null) {
     if (need && !(need.special ? catsSp : catsAll).has(need.cat)) return false;
     return (upgradeCounts[d.id] || 0) + (stageCards[d.id] || 0) < d.max;
   });
+}
+/** 候補から3枚。上限まで取ったものと、特殊個体がいないときの特殊個体向けは出さない。artifact＝アーティファクトだけの三択 */
+function pickPerkCards(rare, artifact = false, exclude = null) {
+  const pool = perkCardPool(rare, artifact);
   // v3.58.0: 加勢のカードは種類が多く、そのままだと三択の半分を占める。候補に残すのは1種類だけ
   const joins = pool.filter(d => d.stageJoin);
   if (joins.length > 1) { const keep = joins[Math.floor(random() * joins.length)]; for (let k = pool.length - 1; k >= 0; k--) if (pool[k].stageJoin && pool[k] !== keep) pool.splice(k, 1); }

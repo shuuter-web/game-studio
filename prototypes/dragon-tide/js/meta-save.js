@@ -130,7 +130,7 @@ let profile = loadProfile();
 function inValhalla() { try { return valhalla.active; } catch (_) { return false; } }
 /** v3.271.0（DT-642 5回目）: タイトルの裏でヴァルハラのランを回しているか（titleBgRun は後ろのファイルで作るので try で包む） */
 function onTitleBgRun() { try { return titleBgRun; } catch (_) { return false; } }
-/** 画面に出す残機（v3.236.0・DT-642 3回目: ヴァルハラは残機無限なので ∞） */
+/** 画面に出す命脈の残り（v3.236.0・DT-642 3回目: ヴァルハラは減らないので ∞） */
 function livesShown() { return inValhalla() ? "∞" : runLives; }
 function saveProfile() {
   if (autoplayActive || inValhalla()) return;   // v3.120.0（DT-538）: オートプレイは眺めるだけ。竜晶・解放・記録を残さない（やめたら読み直して元に戻す）

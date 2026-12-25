@@ -232,7 +232,7 @@ function updateHUDStage() {
   // v0.56: 時代（文明名）はラン中ずっと固定のフレーバー。動くのは警戒度だけ。
   const config = STAGE_CONFIGS[currentStage];
   hudStage.textContent =
-    // v3.0.0: 何ステージ目か・残機を先頭に（ランが8ステージになったため）
+    // v3.0.0: 何ステージ目か・命脈を先頭に（ランが8ステージになったため）
     (gameState === "title" ? "" : `${runStageNumber} ${STRINGS.hudLives(livesShown())}${STRINGS.sepSlash}`) +   // v3.185.0（DT-610）: ステージの数は世界図で変わる
     config.name +
     // v1.2.0: 地域の名前（v3.0.0: 地域を毎ステージ選ぶので大陸でも出す）

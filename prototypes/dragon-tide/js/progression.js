@@ -309,6 +309,7 @@ function resetProgression() {
   // v3.0.0: 8ステージ構成の進行もランごとにゼロへ
   runStageIndex  = 0;
   runLives       = RUN_LIVES;
+  stageWipes = 0; runWipes = 0;   // 案帳 DT-802
   regionChoices  = [];
   wipeGraceTimer = 0;
   wipeShowTimer  = 0;   // v3.12.2

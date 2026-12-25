@@ -141,39 +141,70 @@ function dismissStageIntro() {
   clearEpitaphAfterFade();
 }
 
-const STAGE_RESULT_COUNT_MS = 900;   // 貯めた経験値の数字を数え上げる時間
-const STAGE_RESULT_COUNT_DELAY_MS = 1600;   // ★と行が出そろってから数え上げる（CSS の rsRowIn の遅れに合わせる）
-/** v3.58.2: ステージクリアの次の画面。このステージの経験値＋評価のボーナス＝貯めた経験値 を見せてから店へ */
-function showStageResult() {
-  const r = stageResult;
+const STAGE_RESULT_BUTTON_MS = 1900;   // ★と行が出そろってからボタンを出す（CSS の rsRowIn の遅れに合わせる）
+const STAGE_RESULT_STAR_FIRST_S = 0.25;   // 最初の★が灯るまで
+const STAGE_RESULT_STAR_GAP_S   = 0.12;   // ★と★の間
+const STAGE_RESULT_ROW_FIRST_S  = 0.75;   // 最初の行が出るまで
+const STAGE_RESULT_ROW_GAP_S    = 0.09;   // 行と行の間
+
+/** 案帳 DT-802: このステージで竜が覚醒した回数（分岐で1回・型で2回。ステージの始めに基本の竜種へ戻るので、今の姿から数えられる） */
+function stageAwakeningCount() {
+  const br = runSpeciesBranch[flockSpecies];
+  return br ? (br.t10 ? 1 : 0) + (br.t20 ? 1 : 0) : 0;
+}
+
+/** 案帳 DT-802: 結果の後に開くもの（取り逃した竜傑の卵 → 王なる卵 → 世界図）。無いものは省く。button は最初に開くものの名前 */
+function stageResultNextSteps() {
+  const steps = [];
+  if (heroEggChoicesOwed > 0) steps.push({ name: STRINGS.stageNextHeroEggs(heroEggChoicesOwed), button: STRINGS.toHeroEggs });
+  if (hasRoyalEggChoice()) steps.push({ name: STRINGS.stageNextRoyalEgg, button: STRINGS.toRoyalEgg });
+  // ヴァルハラの「選んだ地域をめぐる」は世界図を通らず次の地域へ行く（showRegionPick）
+  steps.push(valhallaArenaShape() !== null ? { name: STRINGS.stageNextRegion, button: STRINGS.toNextRegion } : { name: STRINGS.stageNextWorldMap, button: STRINGS.toWorldMap });
+  return steps;
+}
+
+/**
+ * 案帳 DT-802: ステージクリアの結果（1画面）。物語の一文の下の金の枠に、★・このステージで起きたこと・この後に選ぶものをまとめる。
+ * 前は「STAGE CLEAR」と「リザルト」の2画面に同じ★を出し、警戒度のための経験値の段の数を「レベルアップ」と書いていた
+ */
+function showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGems }) {
   stageClearPhase = "result";
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
-  overlayTitle.textContent = STRINGS.stageResultTitle;
-  overlayEl.classList.add("result-mode");
-  // ★は1つずつ灯す（暗い☆は最後にまとめて）
-  const starHtml = [...starsText(r.stars)].map((ch, i) => `<span class="rs-star${ch === "★" ? "" : " off"}" style="animation-delay:${0.25 + i * 0.12}s">${ch}</span>`).join("");
+  overlayTitle.textContent = STRINGS.stageClearTitle(clearedNumber);
+  // ★は1つずつ灯す（暗い☆も続けて）
+  const starHtml = [...starsText(stars)].map((ch, i) =>
+    `<span class="rs-star${ch === "★" ? "" : " off"}" style="animation-delay:${STAGE_RESULT_STAR_FIRST_S + i * STAGE_RESULT_STAR_GAP_S}s">${ch}</span>`).join("");
+  const rows = [
+    [STRINGS.statStageTime, formatRunTime(stageTimeMs)],
+    [STRINGS.statAwakenings, STRINGS.statAwakeningsValue(stageAwakeningCount())],
+    [STRINGS.statFinalSpecies, currentFormName().split("・").map(part => `<span class="rs-phrase">${part}</span>`).join("・<wbr>")],   // 「分岐・型」の間でだけ折り返す
+    [STRINGS.statFlockNow, STRINGS.statFlockValue(countFlockNow())],   // DT-622: HUD と同じ数
+    [STRINGS.statHeroEggs, `${heroEggsTaken} / ${HERO_EGGS_PER_STAGE}`],
+  ];
+  // オートプレイとヴァルハラではジェムが残らない（saveProfile）ので出さない
+  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statClearGems, `+${clearGems} ${GEM_ICON}`]);
+  // 全滅はこのステージの回数を主に、命脈はランを通して減るので通算も添える
+  rows.push([STRINGS.statWipes, `${STRINGS.statWipesStage(stageWipes)}<small>${STRINGS.statWipesRun(runWipes)}</small>`]);
+  // v3.68.0（DT-497）: ★4以上で強化倍率が上がったときだけ
+  if (starBoostFor(stars) > 0) rows.push([STRINGS.statStarBoost, `×${starBoostMult().toFixed(2)} <span class="result-best">${STRINGS.statStarBoostUp(starBoostFor(stars))}</span>`]);
+  const rowHtml = rows.map(([label, value], i) =>
+    `<div class="rs-row" style="animation-delay:${(STAGE_RESULT_ROW_FIRST_S + i * STAGE_RESULT_ROW_GAP_S).toFixed(2)}s"><span>${label}</span><span class="rs-v">${value}</span></div>`).join("");
+  const steps = stageResultNextSteps();
   resultStatsEl.innerHTML =
-    `<div class="result-stars">${starHtml}</div>` +
-    `<div class="result-rank">${clearRankName(r.stars)}</div>` +
-    `<div class="rs-table">` +
-      `<span>${STRINGS.statLevelUps}</span><span class="rs-v">${r.levelUps}</span>` +
-      `<span class="rs-sum">${STRINGS.statStageXp}</span><span class="rs-v rs-sum rs-bank" id="rs-bank">✨0</span>` +
+    resultStoryHtml(stageClearStoryLines(clearedNumber - 1)) +   // v3.14.0
+    `<div class="rs-frame">` +
+      `<div class="result-stars">${starHtml}</div>` +
+      `<div class="result-rank">${clearRankName(stars)}${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
+      `<div class="rs-table">${rowHtml}</div>` +
+      `<div class="rs-next"><span>${STRINGS.stageNextLead}</span>${steps.map(s => `<span>${s.name}</span>`).join(`<span class="rs-arrow">→</span>`)}</div>` +
     `</div>`;
-  // このステージで得た経験値を数え上げで見せる（見た目だけ）
-  const bankEl = document.getElementById("rs-bank");
-  r.bonus = r.stageXp;
-  const from = 0, start = performance.now() + STAGE_RESULT_COUNT_DELAY_MS;
-  const tick = () => {
-    if (stageClearPhase !== "result" || !bankEl.isConnected) return;
-    const t = Math.max(0, Math.min(1, (performance.now() - start) / STAGE_RESULT_COUNT_MS));
-    bankEl.textContent = "✨" + Math.round(from + r.bonus * t).toLocaleString();
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-  retryBtn.textContent = STRINGS.toWorldMap;   // v3.185.0（DT-610）: 次の時代は世界図で選ぶ国で決まる
+  retryBtn.textContent = steps[0].button;
+  overlayEl.classList.add("visible", "result-mode");
+  document.body.classList.add("stage-result");   // 上の帯の HUD が見出しと物語に重なるので、結果の間は隠す
+  resultStatsEl.classList.add("visible");
   setTimeout(() => overlayTitle.classList.add("show"), 100);
-  setTimeout(() => retryBtn.classList.add("visible"), STAGE_RESULT_COUNT_DELAY_MS + STAGE_RESULT_COUNT_MS);
+  setTimeout(() => retryBtn.classList.add("visible"), STAGE_RESULT_BUTTON_MS);
 }
 
 // ---- v3.0.0: 全滅（docs/gdd/dragon-tide-run-cycle.md §1.1・Shooter指示）（続き。この節の説明は run-cycle.js）----

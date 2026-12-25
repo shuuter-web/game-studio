@@ -112,7 +112,7 @@ function tick() {
     updateTierRush(wdt, dt);      // v3.16.0: 警戒度ラッシュ（予告と待ちは実時間）
     updateHarpoonKnights(wdt);    // v3.51.0: 竜狩りの騎士の銛
     updateDeathTimers(wdt);
-    checkFlockWipe(wdt);          // v3.0.0: 全員ダウンでスタート地点へ戻す（残機制）
+    checkFlockWipe(wdt);          // v3.0.0: 全員ダウンでスタート地点へ戻す（命脈が減る）
     updateFlockCrisis(dt, wdt);   // 案帳 DT-781: 壊滅寸前と再集結の見せ方（見た目だけ。全滅の判定の後に見る）
     updateParticles(wdt);
     updateAppearEffects(wdt);     // 変更2: 竜出現エフェクト更新

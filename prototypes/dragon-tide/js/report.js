@@ -53,7 +53,7 @@ function buildReportStatusLines() {
     const shown = enemyList.slice(0, REPORT_ENEMY_KINDS_MAX).map(([name, count]) => `${name}×${count}`);
     if (enemyList.length > REPORT_ENEMY_KINDS_MAX) shown.push(`ほか${enemyList.length - REPORT_ENEMY_KINDS_MAX}種`);
     lines.push(`敵: ${shown.length ? shown.join("、") : STRINGS.reportNone}`);
-    lines.push(`群れ: ${countFlockNow()}匹 ／ Lv.${playerLevel} ／ 警戒度 ${powerTier + 1} ／ 残機 ${runLives}`);
+    lines.push(`群れ: ${countFlockNow()}匹 ／ Lv.${playerLevel} ／ 警戒度 ${powerTier + 1} ／ 命脈 ${runLives} ／ 全滅 ${stageWipes}回（ラン通算 ${runWipes}回）`);
     // 案帳 DT-602: 同じシードで地図が違うときに、どこで分かれたかを見比べるための行
     lines.push(`建物の総数: ${settlements.filter(s => !s.isBoss && !s._isWall).length}${mapFingerprintDebugSwitched ? "（デバッグで地域を切り替えた地図）" : ""}`);
     lines.push(`地図の指紋: ${mapFingerprintReportText()}`);
