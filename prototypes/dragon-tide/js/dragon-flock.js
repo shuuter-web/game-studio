@@ -1043,6 +1043,44 @@ function updateDeathTimers(dt) {
 let attackerNow = null;
 let lastDownBy  = null;   // { attacker, tone, dragonName } 最後にダウンした竜のぶん
 
+// ---- 案帳 DT-831: 直近10秒に受けた傷を、攻撃した相手ごとに足しておく（敗北の画面に出す）----
+// 1つ1つの傷は残さない。1秒ごとの箱を使い回すので、ランが長くても量は増えない。時計はゲームの中の時間
+// （メニューを開いている間に古くならないように）。表示だけに使い、ゲームの状態・乱数には触らない。
+const RECENT_WOUND_SECONDS = 10;
+const RECENT_WOUND_TOP     = 3;
+const recentWoundBuckets   = Array.from({ length: RECENT_WOUND_SECONDS }, () => new Map());   // 相手の名前（分からなければ ""）→ 傷の合計
+let recentWoundSlot  = 0;
+let recentWoundClock = 0;   // いまの箱に入ってからの秒数
+function clearRecentWounds() {
+  for (const bucket of recentWoundBuckets) bucket.clear();
+  recentWoundSlot = 0; recentWoundClock = 0;
+}
+function tickRecentWounds(dt) {
+  recentWoundClock += dt;
+  while (recentWoundClock >= 1) {
+    recentWoundClock -= 1;
+    recentWoundSlot = (recentWoundSlot + 1) % RECENT_WOUND_SECONDS;
+    recentWoundBuckets[recentWoundSlot].clear();
+  }
+}
+function noteRecentWound(amount) {
+  const name = attackerNow ? attackerNow.name : "";
+  const bucket = recentWoundBuckets[recentWoundSlot];
+  bucket.set(name, (bucket.get(name) || 0) + amount);
+}
+/** 傷の多い相手から上位だけ [{ name, share }]。share は相手の分からない傷も含めた全体に対する割合。記録が無ければ空 */
+function topRecentWounds() {
+  const sums = new Map();
+  let total = 0;
+  for (const bucket of recentWoundBuckets) for (const [name, amount] of bucket) {
+    sums.set(name, (sums.get(name) || 0) + amount);
+    total += amount;
+  }
+  if (!(total > 0)) return [];
+  return [...sums].filter(([name]) => name !== "").sort((a, b) => b[1] - a[1]).slice(0, RECENT_WOUND_TOP)
+    .map(([name, amount]) => ({ name, share: amount / total }));
+}
+
 function applyDamageToBoid(boidIndex, damage, hit) {
   // 変更2: ダウン中・すでに dead の場合は何もしない
   if (boidDead[boidIndex] || boidDowned[boidIndex]) return;
@@ -1057,6 +1095,7 @@ function applyDamageToBoid(boidIndex, damage, hit) {
               * scatterTakenMult()                  // v3.94.0（DT-204）: 広げ陣の「散り身」
               * (boidIndex === lanceIdx ? LANCE_TAKEN_MULT : 1)   // v3.125.0（DT-548）: 一番槍
               * valhallaEnemyDamageMult();   // v3.290.0（DT-642 8回目）: ボスラッシュは時間で敵の攻撃が強くなる（ほかは 1）
+  noteRecentWound(Math.min(dealt, boidHp[boidIndex]));   // 案帳 DT-831: 残りの HP を超えた分は数えない（実際に減った傷）
   boidHp[boidIndex] -= dealt;
   sfxHit();   // v3.176.0（DT-075）
   reportDragonDamage(boidIndex, dealt);   // v2.11.0: 軽減を掛けた後の、実際に減った量を出す

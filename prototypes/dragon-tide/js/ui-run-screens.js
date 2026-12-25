@@ -443,6 +443,17 @@ function alertLevelBannerHtml(tier) {
          `<div class="tu-pips">${pips}</div>`;
 }
 
+/** 案帳 DT-831: 敗北の画面に出す「最後の10秒に受けた傷」の上位（相手の名前と、全体に対する割合）。記録が無ければ欄ごと出さない */
+function defeatWoundsHtml() {
+  const top = topRecentWounds();
+  if (top.length === 0) return "";
+  const rows = top.map(({ name, share }) => {
+    const percent = Math.round(share * 100);
+    return `<div class="dw-row"><span>${endingEscape(name)}</span><span class="stat-value">${percent > 0 ? percent : "&lt;1"}%</span></div>`;
+  }).join("");
+  return `<div class="defeat-wounds"><div class="dw-title">${STRINGS.defeatWoundsTitle(RECENT_WOUND_SECONDS)}</div>${rows}</div>`;
+}
+
 /**
  * 全滅の一文を el に組み立てる（相手の名前だけ色を付けるので、文字列ではなく要素で組む）。
  * 選び方は fxRandom（見た目だけの乱数。ランの再現を崩さない）。

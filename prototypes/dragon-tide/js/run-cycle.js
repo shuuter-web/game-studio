@@ -285,6 +285,7 @@ function checkFlockWipe(dt) {
     if (wipeShowTimer <= 0) { wipeShowTimer = 0; finishWipe(); }
     return;
   }
+  tickRecentWounds(dt);   // 案帳 DT-831: 全滅の見せ場の間は進めない（敗北の画面まで、直前の10秒を残す）
   if (wipeGraceTimer > 0) { wipeGraceTimer = Math.max(0, wipeGraceTimer - dt); return; }
   let living = 0;
   for (let i = 0; i < N; i++) {
@@ -332,6 +333,7 @@ function finishWipe() {
   stageOverlayEl.classList.remove("visible");
   clearEpitaphAfterFade();   // v3.13.0: ステージの見出しなど他の表示に残さない
   if (runLives <= 0) { triggerRunDefeat(); return; }
+  clearRecentWounds();   // 案帳 DT-831: 立て直した後は、前の全滅の傷を混ぜない
 
   // 戻った先で飛んできている弾に即やられないよう、敵の弾は消しておく
   for (let i = 0; i < MAX_PROJECTILES; i++) projActive[i] = 0;
@@ -380,13 +382,16 @@ function triggerRunDefeat() {
 
   overlayEl.classList.add("visible");
   overlayTitle.textContent = STRINGS.defeatTitle;
+  document.body.classList.add("run-defeat");
   resultStatsEl.innerHTML =
     `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
     resultStoryHtml(runDefeatStoryLines()) +   // v3.41.0
+    `<div class="defeat-cols"><div>` +
     `${STRINGS.statPlayTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
     `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
-    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span>`;
+    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span></div>` +
+    defeatWoundsHtml() + `</div>`;   // 案帳 DT-831
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
   setTimeout(() => overlayTitle.classList.add("show"), 300);
@@ -738,6 +743,7 @@ function loadStageWorld(stageIdx) {
  */
 function buildContinent(tier) {
   stageClearPhase = "none";
+  clearRecentWounds();   // 案帳 DT-831: 前のステージの傷を持ち越さない
   setTiledLayerKeepTight(false);   // 案帳 DT-742 手直し: 首都陥落の見せ場からの「見えている分だけ持つ」を戻す
   stageClearArtifactPending = false; stageClearResumePick = false;   // DT-742 手直し: 次のステージに入ったらアーティファクトの選び残しは無い
   totalEggCount   = 0;
@@ -811,7 +817,7 @@ function returnToTitle(opts = {}) {
   if (!keepValhalla) closeValhallaMenu();   // v3.271.0
   overlayEl.classList.remove("result-mode");   // v3.59.1
   document.body.classList.remove("stage-result");   // 案帳 DT-802
-  document.body.classList.remove("run-finale");   // v3.223.0（DT-642 手直し）
+  document.body.classList.remove("run-finale", "run-defeat");   // v3.223.0（DT-642 手直し）
   stageIntroShowing = false;   // v3.15.0
   gameState       = "title";
   dismissRegionPick();      // v3.185.0（DT-610）: 世界図を出したままタイトルへ戻らない

@@ -266,6 +266,7 @@ const STRINGS = {
   trEliteDown: "精鋭を討った", trHarpoonTaken: "竜が奪われた", trHarpoonLeave: "騎士が引き揚げた", trGateClosed: "門が閉じた", trTwinRage: "怒り狂った", trTwinSync: "同時に討った", trFortressDown: "砦を落とした", trFortressTurretDown: "砲台を壊した", trTitanDown: "巨像を崩した", trTitanLeave: "巨像が去っていく", trRingBroken: "輪が崩れた", trBlastChain: (n) => `${n}連鎖！`,
   trAttackerMeteor: "流星", trAttackerRing: "火の輪",
   defeatTitle: "力尽きた",
+  defeatWoundsTitle: (seconds) => `最後の${seconds}秒に受けた傷`,   // 案帳 DT-831
   // v3.41.0（案帳 DT-129・Shooter指示「力尽きた時のメッセージにもほかと同じようにフレーバーを」）:
   // 力尽きたときの一文。1段目＝その文明が竜を退けて卵を抱え続ける（時代ごと）、2段目＝竜の怒りはまだ終わらない
   storyEraDefeat: [
@@ -1115,6 +1116,7 @@ const STRINGS_EN = {
   trEliteDown: "Elite slain", trHarpoonTaken: "A dragon was taken", trHarpoonLeave: "The knight withdrew", trGateClosed: "Gate closed", trTwinRage: "Enraged!", trTwinSync: "Slain together", trFortressDown: "Fortress destroyed", trFortressTurretDown: "Turret destroyed", trTitanDown: "Colossus toppled", trTitanLeave: "The colossus walks away", trRingBroken: "Ring broken", trBlastChain: (n) => `${n} chain!`,
   trAttackerMeteor: "Meteor", trAttackerRing: "Ring of fire",
   defeatTitle: "Fallen",
+  defeatWoundsTitle: (seconds) => `Damage taken in the last ${seconds} s`,
   storyEraDefeat: [
     "The dragons fell, and the village fire still burns around the {egg}.",
     "The temple bells ring out victory, and the {egg} stays on the altar.",
