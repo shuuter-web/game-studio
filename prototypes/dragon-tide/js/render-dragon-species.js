@@ -348,21 +348,21 @@ const TWIN_ARC_STROKES = [
 /** 雷のアーチ（ジグザグの線。見た目だけなので fxRandom で揺らす） */
 function drawTwinArcs() {
   if (flockWeapon !== "arc" || gameState !== "playing") return;
+  const look = BREATH_STAGE_LOOK.arc, stage = breathStage();   // 案帳 DT-844: 覚醒で強くなると太く、稲妻が何本も重なる
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   forEachTwinPair((a, b, d) => {
     const steps = Math.max(2, Math.round(d / 14));
     const nx = -(py[b] - py[a]) / d, ny = (px[b] - px[a]) / d;
-    const pts = [];
-    for (let k = 0; k <= steps; k++) {
-      const f = k / steps, j = (k === 0 || k === steps) ? 0 : (fxRandom() - 0.5) * 10;
-      pts.push([px[a] + (px[b] - px[a]) * f + nx * j, py[a] + (py[b] - py[a]) * f + ny * j]);
-    }
     const glow = twinHitGlow(a, b);
+    ctx.beginPath();
+    for (let n = 0; n < look.strands[stage]; n++) for (let k = 0; k <= steps; k++) {
+      const f = k / steps, j = (k === 0 || k === steps) ? 0 : (fxRandom() - 0.5) * 10 * (1 + n * 0.6);
+      const x = px[a] + (px[b] - px[a]) * f + nx * j, y = py[a] + (py[b] - py[a]) * f + ny * j;
+      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
     for (const s of TWIN_ARC_STROKES) {
-      ctx.strokeStyle = glow > 0 ? s.hitColor : s.color; ctx.lineWidth = s.w + s.hitW * glow;
-      ctx.beginPath();
-      pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.strokeStyle = glow > 0 ? s.hitColor : s.color; ctx.lineWidth = (s.w + s.hitW * glow) * look.width[stage];
       ctx.stroke();
     }
   });
@@ -601,6 +601,13 @@ const WISP_FLAME = {
 /** 灯と取り憑き火（竜の代わりに描く） */
 function drawWisp() {
   if (!wispActive() || !wisp) return;
+  // 案帳 DT-844: 覚醒で強くなった鬼火は、後ろに大きな炎を重ねて燃え上がらせる（頭の大きさ・コアは変えない）
+  const back = BREATH_STAGE_LOOK.wisp.back[breathStage()];
+  const drawBackFlames = (x, y, ang, R, seed) => {
+    ctx.globalCompositeOperation = "source-over";
+    for (const [size, tilt, strength, shift] of back) { ctx.globalAlpha = strength; drawWispFlame(ctx, x, y, ang + tilt, R * size, wisp.ph, seed + shift); }
+    ctx.globalCompositeOperation = "lighter";
+  };
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   // 取り憑かれた建物の屋根に立つ青い炎
@@ -609,11 +616,13 @@ function drawWisp() {
     if (!s || s.fallen) continue;
     const fl = 0.7 + 0.3 * Math.sin(wisp.ph * 11 + h.sIdx);
     // 屋根の上で上へ伸びる鬼火（頭を下・尾を上に向けると炎の舌が立つ）
+    const hauntR = WISP_FLAME.hauntR * (0.85 + 0.15 * fl);
+    drawBackFlames(s.wx, s.wy - 2, Math.PI / 2, hauntR, h.sIdx);
     ctx.globalAlpha = 0.85;
-    drawWispFlame(ctx, s.wx, s.wy - 2, Math.PI / 2, WISP_FLAME.hauntR * (0.85 + 0.15 * fl), wisp.ph, h.sIdx);
+    drawWispFlame(ctx, s.wx, s.wy - 2, Math.PI / 2, hauntR, wisp.ph, h.sIdx);
   }
   const ls = wisp.lamps, Lc = ls.length;
-  for (let k = 0; k < Lc; k++) {
+  for (const layer of back.length ? ["back", "front"] : ["front"]) for (let k = 0; k < Lc; k++) {   // 後ろの炎は全部の灯の下に敷く
     const cnt = wisp.cnt[k] || 0;
     if (cnt <= 0) continue;
     const L = ls[k];
@@ -625,6 +634,7 @@ function drawWisp() {
     // 進む向き＝後ろの灯から前の灯へ（列は線の上を最後尾→先頭へ進む）。尾は来た道へたなびく
     const a = k > 0 ? ls[k - 1] : L, b = k > 0 ? L : (Lc > 1 ? ls[1] : null);
     const ang = b ? Math.atan2(b.y - a.y, b.x - a.x) : -Math.PI / 2;
+    if (layer === "back") { drawBackFlames(L.x, L.y, ang, R, k); continue; }
     drawWispFlame(ctx, L.x, L.y, ang, R, wisp.ph, k);
     if (grow < 1) {
       ctx.strokeStyle = WISP_RIM_COLOR; ctx.lineWidth = 1.5;

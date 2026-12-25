@@ -246,14 +246,14 @@ function postFxBuildGlowLayer(worldMatrix) {
   }
   // 惑竜の追尾レーザー：先と、尾の少し後ろ2か所（v3.283.0 DT-651 手直し「もう少し光ってる感じ」）
   if (homingLasers.length > 0 && !hideBreath) {
-    const laserSpr = spr[LASER_STYLE.glow];
+    const laserSpr = spr[LASER_STYLE.glow], laserWide = BREATH_STAGE_LOOK.laser.tip[breathStage()];   // 案帳 DT-844
     for (const b of homingLasers) {
-      put(laserSpr, b.x, b.y, G.laserR, G.laserA);
+      put(laserSpr, b.x, b.y, G.laserR * laserWide, G.laserA);
       const t = b.trail;
       for (let back = 1; back <= 2; back++) {
         const k = t.length - 3 - back * 9;   // 3点ずつ戻る
         if (k < 0) break;
-        put(laserSpr, t[k], t[k + 1], G.laserR * (1 - back * 0.25), G.laserA * (1 - back * 0.3));
+        put(laserSpr, t[k], t[k + 1], G.laserR * laserWide * (1 - back * 0.25), G.laserA * (1 - back * 0.3));
       }
     }
   }

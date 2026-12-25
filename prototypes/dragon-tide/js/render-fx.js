@@ -194,9 +194,12 @@ function drawChainFx() {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  const look = BREATH_STAGE_LOOK.chain, stage = breathStage();   // 案帳 DT-844
   for (const fx of chainFxList) {
+    const own = fx.pal === THUNDER_FX_PAL && stage > 0;   // 雷雲竜の雷だけ（敵の電撃は変えない）
+    const forks = own ? look.forks[stage] : 0;
     const a = Math.max(0, fx.life / CHAIN_FX_DURATION);
-    for (const [w, col, alpha] of (fx.pal || CHAIN_FX_PAL_ENEMY)) {   // v3.8.0: 雷雲竜の雷は黄色
+    for (const [w, col, alpha] of (own ? look.pal[stage] : fx.pal || CHAIN_FX_PAL_ENEMY)) {   // v3.8.0: 雷雲竜の雷は黄色
       ctx.globalAlpha = alpha * a;
       ctx.strokeStyle = col;
       ctx.lineWidth = w;
@@ -211,6 +214,17 @@ function drawChainFx() {
       }
       ctx.stroke();
     }
+    if (forks === 0) continue;
+    ctx.globalAlpha = a; ctx.strokeStyle = look.forkColor; ctx.lineWidth = look.forkW[stage];
+    ctx.beginPath();
+    for (const [x0, y0, x1, y1] of fx.segs) for (let n = 0; n < forks; n++) {   // 線の途中から左右へ飛ぶ、一度折れる細い枝
+      const at = 0.25 + fxRandom() * 0.5, turn = n % 2 ? -1 : 1, len = look.forkLen[stage] * (0.6 + fxRandom() * 0.5);
+      const dir = Math.atan2(y1 - y0, x1 - x0) + turn * (0.7 + fxRandom() * 0.4);
+      const x = x0 + (x1 - x0) * at, y = y0 + (y1 - y0) * at, mx = x + Math.cos(dir) * len * 0.5, my = y + Math.sin(dir) * len * 0.5;
+      ctx.moveTo(x, y); ctx.lineTo(mx, my);
+      ctx.lineTo(mx + Math.cos(dir - turn * 0.6) * len * 0.5, my + Math.sin(dir - turn * 0.6) * len * 0.5);
+    }
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
   ctx.restore();

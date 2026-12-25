@@ -73,6 +73,9 @@ function drawBreathAttacks(now) {
   ctx.save();
   ctx.lineCap = "round";
   _breathMuzzleBuf.length = 0;
+  // 案帳 DT-844: 覚醒で強くなった炎息は太く、まわりに炎の筋が巻きつく。筋は全部まとめて最後に1回ずつ描く（数百本でも重くしないため）
+  const look = BREATH_STAGE_LOOK.beam, stage = breathStage();
+  const strands = look.strands[stage], strandPaths = strands.map(() => new Path2D());
   let lastMuzzleIdx = -1, muzzleX = 0, muzzleY = 0;
 
   for (let k = 0; k < activeBreaths.length; k++) {
@@ -97,7 +100,7 @@ function drawBreathAttacks(now) {
       const headAngle = Math.atan2(vy[bIdx], vx[bIdx]);
       const MOUTH_OFFSET = 10;
       const bodyScale = boidBodyScale(bIdx);
-      const muzzleR = BREATH_MUZZLE_R * bodyScale * (1 + BREATH_MUZZLE_FLICKER * Math.sin(breathTime * BREATH_MUZZLE_SPEED + bIdx * 1.7));
+      const muzzleR = BREATH_MUZZLE_R * look.muzzle[stage] * bodyScale * (1 + BREATH_MUZZLE_FLICKER * Math.sin(breathTime * BREATH_MUZZLE_SPEED + bIdx * 1.7));
       const fwd = (MOUTH_OFFSET + BREATH_MUZZLE_R * BREATH_MUZZLE_CORE) * bodyScale;
       muzzleX = px[bIdx] + Math.cos(headAngle) * fwd;
       muzzleY = py[bIdx] + Math.sin(headAngle) * fwd;
@@ -131,7 +134,7 @@ function drawBreathAttacks(now) {
     // v0.8: 通常攻撃の派手化 — グロー太め・コア強め・命中点にフレア
     // 外側グロー（薄く太め）
     ctx.strokeStyle = "rgba(255, 80, 0, 0.28)";
-    ctx.lineWidth = 8;
+    ctx.lineWidth = look.glowW[stage];
     ctx.beginPath();
     ctx.moveTo(fromX, fromY);
     ctx.quadraticCurveTo(midX, midY, toX, toY);
@@ -139,7 +142,7 @@ function drawBreathAttacks(now) {
 
     // メインレーザー
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = look.mainW[stage];
     ctx.beginPath();
     ctx.moveTo(fromX, fromY);
     ctx.quadraticCurveTo(midX, midY, toX, toY);
@@ -147,14 +150,23 @@ function drawBreathAttacks(now) {
 
     // コア（白く輝く中心線）
     ctx.strokeStyle = "rgba(255, 255, 210, 0.85)";
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = look.coreW[stage];
     ctx.beginPath();
     ctx.moveTo(fromX, fromY);
     ctx.quadraticCurveTo(midX, midY, toX, toY);
     ctx.stroke();
 
+    // 炎の筋：線の左右へ S 字に振れる。振れを時間で入れ替えると、線のまわりを巻いて見える
+    strands.forEach(([, , swing, side], n) => {
+      const bend = swing * side * 2 * Math.sin(breathTime * look.strandSpeed + bIdx * 1.3);
+      const path = strandPaths[n];
+      path.moveTo(fromX, fromY);
+      path.quadraticCurveTo(fromX + dx * 0.25 + normalX * bend, fromY + dy * 0.25 + normalY * bend, fromX + dx * 0.5, fromY + dy * 0.5);
+      path.quadraticCurveTo(fromX + dx * 0.75 - normalX * bend, fromY + dy * 0.75 - normalY * bend, toX, toY);
+    });
+
     // 命中点のフレア（脈動する二重光点）
-    const flare = 1 + 0.35 * Math.sin(breathTime * 20 + bIdx * 3.1);
+    const flare = (1 + 0.35 * Math.sin(breathTime * 20 + bIdx * 3.1)) * look.flare[stage];
     ctx.fillStyle = "rgba(255, 160, 40, 0.45)";
     ctx.beginPath();
     ctx.arc(toX, toY, 6.5 * flare, 0, Math.PI * 2);
@@ -168,6 +180,8 @@ function drawBreathAttacks(now) {
     ctx.arc(toX, toY, 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  strands.forEach(([color, width], n) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(strandPaths[n]); });
 
   // DT-730: 口の前の火の玉（線の根元の上に加算で重ねる）。数百匹ぶんを外の玉・芯でそれぞれ1回にまとめて塗る（重さを増やさないため）
   if (_breathMuzzleBuf.length > 0) {

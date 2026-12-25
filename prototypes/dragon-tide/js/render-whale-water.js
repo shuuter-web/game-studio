@@ -333,8 +333,21 @@ function drawWhaleVolley(jets, alpha) {
   ctx.fill();
   ctx.restore();
 
+  // 案帳 DT-844: 覚醒で強くなった大水流は、外側に水の光をまとい、芯の色が濃くなる
+  const look = BREATH_STAGE_LOOK.jet, stage = breathStage();
+  for (const [color, spread, wave] of look.auras[stage]) {
+    ctx.save();
+    ctx.globalAlpha = alpha * (1 - gone);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const j of jets) traceWhaleJet(ctx, j, -spread, wave, 3);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // ①泡 ②水の色を2段。消えるときは内側の青から先に細り、泡だけが残って薄れる
-  const shapes = [[WHALE_FOAM_COLOR, 0, 7], [WHALE_WATER_LIGHT, 6.5 + 13 * gone, 6.5], [WHALE_WATER_MID, 14 + 26 * gone, 6]];
+  const shapes = [[WHALE_FOAM_COLOR, 0, 7], [WHALE_WATER_LIGHT, 6.5 + 13 * gone, 6.5], [WHALE_WATER_MID, 14 + 26 * gone, 6],
+    ...look.cores[stage].map(([color, inset, wave]) => [color, inset + 26 * gone, wave])];
   shapes.forEach(([color, inset, wave], layer) => {
     g.fillStyle = color;
     g.beginPath();

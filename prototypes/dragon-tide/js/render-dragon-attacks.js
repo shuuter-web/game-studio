@@ -14,6 +14,8 @@ let flockWeapon = "beam";
 
 /** 自軍投射物の描画。カメラ変換内（ワールド座標系）で呼ぶこと。 */
 function drawDragonProjectiles() {
+  const stage = breathStage(), look = BREATH_STAGE_LOOK.bullet, orb = BREATH_STAGE_LOOK.missile;   // 案帳 DT-844
+  const orbK = orb.size[stage];
   ctx.save();
   for (let i = 0; i < MAX_DPROJ; i++) {
     if (!dprojActive[i]) continue;
@@ -29,9 +31,29 @@ function drawDragonProjectiles() {
 
     if (dprojKind[i] === 0) {
       // 弾丸: 氷色の細長い光条（進行方向に伸びる）
-      const len = 9;
+      const len = look.len[stage];
+      if (stage > 0) {   // 案帳 DT-844: 竜種の色の光（2段階は穂先のかえしも）
+        const haloLen = look.haloLen[stage], barb = look.barb[stage];
+        const facing = Math.atan2(ny, nx);
+        ctx.fillStyle = look.halo[flockSpecies] || look.halo.ice;
+        ctx.beginPath();
+        ctx.arc(dprojX[i], dprojY[i], look.haloR[stage], facing - Math.PI / 2, facing + Math.PI / 2);
+        ctx.lineTo(dprojX[i] - nx * haloLen, dprojY[i] - ny * haloLen);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineCap = "round";
+        if (barb > 0) {
+          ctx.strokeStyle = "rgba(235,250,255,0.9)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(dprojX[i] - (nx + ny * 0.7) * barb, dprojY[i] - (ny - nx * 0.7) * barb);
+          ctx.lineTo(dprojX[i] + nx * 3, dprojY[i] + ny * 3);
+          ctx.lineTo(dprojX[i] - (nx - ny * 0.7) * barb, dprojY[i] - (ny + nx * 0.7) * barb);
+          ctx.stroke();
+        }
+      }
       ctx.strokeStyle = "rgba(160,232,255,0.95)";
-      ctx.lineWidth   = 2.2;
+      ctx.lineWidth   = look.width[stage];
       ctx.lineCap     = "round";
       ctx.beginPath();
       ctx.moveTo(dprojX[i] - nx * len, dprojY[i] - ny * len);
@@ -39,13 +61,29 @@ function drawDragonProjectiles() {
       ctx.stroke();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(dprojX[i], dprojY[i], 1.6, 0, Math.PI * 2);
+      ctx.arc(dprojX[i], dprojY[i], look.tip[stage], 0, Math.PI * 2);
       ctx.fill();
     } else {
       // ミサイル: 影紫の弾頭＋速度に応じて伸びる排気トレイル
-      const trailLen = 6 + (speed / MISSILE_MAX_SPEED) * 16;
+      const trailLen = (6 + (speed / MISSILE_MAX_SPEED) * 16) * orbK;
+      if (stage > 0) {   // 案帳 DT-844: 影の炎（弾頭を包み、尾へ細る）。2段階は輪も
+        const r = orb.auraR[stage], tail = trailLen * 1.25;
+        ctx.fillStyle = "rgba(120,50,220,0.38)";
+        ctx.beginPath();
+        ctx.arc(dprojX[i], dprojY[i], r, Math.atan2(ny, nx) - Math.PI / 2, Math.atan2(ny, nx) + Math.PI / 2);
+        ctx.lineTo(dprojX[i] - nx * tail, dprojY[i] - ny * tail);
+        ctx.closePath();
+        ctx.fill();
+        if (orb.ringR[stage] > 0) {
+          ctx.strokeStyle = "rgba(226,190,255,0.8)";
+          ctx.lineWidth   = 1.2;
+          ctx.beginPath();
+          ctx.arc(dprojX[i], dprojY[i], orb.ringR[stage], 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
       ctx.strokeStyle = "rgba(192,128,255,0.55)";
-      ctx.lineWidth   = 2.8;
+      ctx.lineWidth   = 2.8 * orbK;
       ctx.lineCap     = "round";
       ctx.beginPath();
       ctx.moveTo(dprojX[i] - nx * trailLen, dprojY[i] - ny * trailLen);
@@ -53,11 +91,11 @@ function drawDragonProjectiles() {
       ctx.stroke();
       ctx.fillStyle = "#c080ff";
       ctx.beginPath();
-      ctx.arc(dprojX[i], dprojY[i], 3.0, 0, Math.PI * 2);
+      ctx.arc(dprojX[i], dprojY[i], 3.0 * orbK, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.85)";
       ctx.beginPath();
-      ctx.arc(dprojX[i], dprojY[i], 1.2, 0, Math.PI * 2);
+      ctx.arc(dprojX[i], dprojY[i], 1.2 * orbK, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -252,6 +290,9 @@ function drawBoulders() {
   ctx.save();
   // 後ろの土ぼこり（地面をこすって転がる感じ）と影（右下に少しずらす＝地面に重く乗っている）
   const dust1 = new Path2D(), dust2 = new Path2D(), shadow = new Path2D();
+  // 案帳 DT-844: 覚醒で強くなった甲羅弾は、後ろに勢いの帯を引いて縁が光る
+  const look = BREATH_STAGE_LOOK.boulder, stage = breathStage();
+  const trails = look.trails[stage], trailPaths = trails.map(() => new Path2D()), rim = new Path2D();
   for (let k = 0; k < BOULDER_MAX; k++) {
     if (!bldActive[k]) continue;
     const x = bldX[k], y = bldY[k];
@@ -259,11 +300,17 @@ function drawBoulders() {
     const ux = bldVx[k] / sp, uy = bldVy[k] / sp;
     dust1.moveTo(x - ux * 9 + 4.2, y - uy * 9 + 2); dust1.arc(x - ux * 9, y - uy * 9 + 2, 4.2, 0, TAU);
     dust2.moveTo(x - ux * 16 + 3.2, y - uy * 16 + 2); dust2.arc(x - ux * 16, y - uy * 16 + 2, 3.2, 0, TAU);
+    trails.forEach(([len, half], n) => {
+      trailPaths[n].moveTo(x - uy * half, y + ux * half); trailPaths[n].lineTo(x - ux * len, y - uy * len); trailPaths[n].lineTo(x + uy * half, y - ux * half); trailPaths[n].closePath();
+    });
+    if (stage > 0) { rim.moveTo(x + look.rimR, y); rim.arc(x, y, look.rimR, 0, TAU); }
     shadow.moveTo(x + 1.8 + 8.4, y + 3); shadow.ellipse(x + 1.8, y + 3, 8.4, 6.6, 0, 0, TAU);
   }
   ctx.fillStyle = "rgba(205,190,140,0.16)"; ctx.fill(dust1);
   ctx.fillStyle = "rgba(205,190,140,0.09)"; ctx.fill(dust2);
   ctx.fillStyle = "rgba(8,18,6,0.38)"; ctx.fill(shadow);
+  trails.forEach(([, , color], n) => { ctx.fillStyle = color; ctx.fill(trailPaths[n]); });
+  if (stage > 0) { ctx.strokeStyle = look.rim; ctx.lineWidth = look.rimW[stage]; ctx.stroke(rim); }
   // 甲羅（弾ごとに向きをずらし、飛んだ距離で転がす。状態を増やさないので見た目のためだけの記録は持たない）
   const shine = new Path2D();
   for (let k = 0; k < BOULDER_MAX; k++) {
@@ -333,22 +380,31 @@ function drawFireballs() {
   if (fbCount === 0) return;
   const imgA = enemyImages.fx_fireball_a, imgB = enemyImages.fx_fireball_b;
   if (!imgA || !imgB) { drawFireballsPlain(); return; }
+  const look = BREATH_STAGE_LOOK.fireball, stage = breathStage();   // 案帳 DT-844
   ctx.save();
   for (let k = 0; k < FIREBALL_MAX; k++) {
     if (!fbActive[k]) continue;
     const x = fbX[k], y = fbY[k], r = fbSize[k];
     const len = r * FIREBALL_SPRITE_LEN;
     ctx.globalAlpha = 0.28; ctx.fillStyle = "#ff6a20";
-    ctx.beginPath(); ctx.arc(x, y, r * 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r * look.haloR[stage], 0, Math.PI * 2); ctx.fill();
     const mix = 0.5 + 0.5 * Math.sin(now * FIREBALL_FLICKER_HZ + k * 1.3);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(Math.atan2(fbVy[k], fbVx[k]) + Math.PI / 2);   // 絵の上＝進む向き
     const wA = len * imgA.width / imgA.height, wB = len * imgB.width / imgB.height;
+    if (stage > 0) {   // 外側の大きな炎（足し合わせて明るく）
+      const k2 = look.outer[stage];
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = look.outerAlpha[stage] * (0.75 + 0.25 * mix);
+      ctx.drawImage(imgB, -wB * k2 / 2, -len * k2 * FIREBALL_SPRITE_CORE, wB * k2, len * k2);
+      ctx.globalCompositeOperation = "source-over";
+    }
     ctx.globalAlpha = 1 - mix * 0.5;
     ctx.drawImage(imgA, -wA / 2, -len * FIREBALL_SPRITE_CORE, wA, len);
     ctx.globalAlpha = 0.5 + mix * 0.5;
     ctx.drawImage(imgB, -wB / 2, -len * FIREBALL_SPRITE_CORE, wB, len);
+    if (look.coreR[stage] > 0) { ctx.globalAlpha = 0.85; ctx.fillStyle = "#fffbe6"; ctx.beginPath(); ctx.arc(0, 0, r * look.coreR[stage], 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }
   ctx.restore();
@@ -674,6 +730,7 @@ const LASER_TIP_HALF_WIDTH = 1.9;  // 針の根元の半分の幅（px）
 function drawHomingLasers() {
   if (homingLasers.length === 0 && homingLaserGhosts.length === 0) return;
   const style = LASER_STYLE;
+  const look = BREATH_STAGE_LOOK.laser, stage = breathStage(), wide = look.width[stage];   // 案帳 DT-844
   ctx.save();
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   const now = homingLaserClock;
@@ -690,9 +747,9 @@ function drawHomingLasers() {
   };
   // 0：にじみ（加算・太く薄い） 1：本体（ふつうの重ね方） 2：芯（加算）
   const passes = [
-    ["lighter",     style.haloColor, style.haloWidth, style.haloAlpha],
-    ["source-over", style.bodyColor, style.bodyWidth, style.bodyAlpha],
-    ["lighter",     style.coreColor, style.coreWidth, style.coreAlpha],
+    ["lighter",     style.haloColor, style.haloWidth * wide, style.haloAlpha * look.halo[stage]],
+    ["source-over", style.bodyColor, style.bodyWidth * wide, style.bodyAlpha],
+    ["lighter",     style.coreColor, style.coreWidth * wide, style.coreAlpha],
   ];
   for (const [op, color, width, alpha] of passes) {
     ctx.globalCompositeOperation = op;
@@ -710,8 +767,8 @@ function drawHomingLasers() {
   // 先端：進む向きへ尖った細い針（本体の色で塗り、芯の色の細い針を重ねる）
   ctx.globalCompositeOperation = "source-over";
   for (let pass = 0; pass < 2; pass++) {
-    const len = LASER_TIP_LENGTH * (pass === 0 ? 1 : 0.7);
-    const hw  = LASER_TIP_HALF_WIDTH * (pass === 0 ? 1 : 0.45);
+    const len = LASER_TIP_LENGTH * look.tip[stage] * (pass === 0 ? 1 : 0.7);
+    const hw  = LASER_TIP_HALF_WIDTH * look.tip[stage] * (pass === 0 ? 1 : 0.45);
     ctx.globalAlpha = pass === 0 ? 0.95 : 0.9;
     ctx.fillStyle = pass === 0 ? style.bodyColor : style.coreColor;
     ctx.beginPath();
@@ -760,6 +817,7 @@ function mistBlobCanvas() {
 function drawMistClouds() {
   if (mistClouds.length === 0) return;
   const blob = mistBlobCanvas();
+  const look = BREATH_STAGE_LOOK.mist, stage = breathStage();   // 案帳 DT-844
   ctx.save();
   for (const c of mistClouds) {
     let alpha, scale;
@@ -772,13 +830,20 @@ function drawMistClouds() {
     }
     if (alpha <= 0.01) continue;
     const r = c.r * scale;
-    ctx.globalAlpha = alpha * 0.6;
+    ctx.globalAlpha = alpha * look.alpha[stage];
     for (let k = 0; k < MIST_PUFFS; k++) {
       const h1 = (c.seed * 7.3 + k * 0.37) % 1, h2 = (c.seed * 13.1 + k * 0.53) % 1;
       const a = c.seed * Math.PI * 2 + k * (Math.PI * 2 / MIST_PUFFS) + breathTime * (k % 2 ? 0.45 : -0.35);
       const dist = r * (0.22 + 0.3 * h1);
       const rr = r * (0.62 + 0.2 * h2);
       ctx.drawImage(blob, c.x + Math.cos(a) * dist - rr, c.y + Math.sin(a) * dist - rr, rr * 2, rr * 2);
+    }
+    if (stage > 0) {   // 霧の中で脈打つ紫の光
+      const glowR = r * look.glowR[stage] * (1 + 0.12 * Math.sin(breathTime * 4 + c.seed * 9));
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = alpha * look.glowA[stage];
+      ctx.drawImage(breathMistGlow(), c.x - glowR, c.y - glowR, glowR * 2, glowR * 2);
+      ctx.globalCompositeOperation = "source-over";
     }
   }
   ctx.restore();
