@@ -1857,10 +1857,10 @@ function codexDragonHtml() {
 function categoryIconsHtml(species, size) {
   const cats = speciesCategories(species);
   const second = Math.round(size * CATEGORY_ICON_SECOND_RATIO);
-  const names = cats.map(cat => CATEGORY_NAMES[cat]).join("・");
+  const names = cats.map(cat => STRINGS.categoryNames[cat]).join("・");
   return `<span class="cat-icons" style="--cat-size:${size}px" title="${names}">` +
-    `<img src="${CATEGORY_ICON_FILES[cats[0]]}" width="${size}" height="${size}" alt="${CATEGORY_NAMES[cats[0]]}">` +
-    (cats[1] ? `<img class="cat-second" src="${CATEGORY_ICON_FILES[cats[1]]}" width="${second}" height="${second}" alt="${CATEGORY_NAMES[cats[1]]}">` : "") +
+    `<img src="${CATEGORY_ICON_FILES[cats[0]]}" width="${size}" height="${size}" alt="${STRINGS.categoryNames[cats[0]]}">` +
+    (cats[1] ? `<img class="cat-second" src="${CATEGORY_ICON_FILES[cats[1]]}" width="${second}" height="${second}" alt="${STRINGS.categoryNames[cats[1]]}">` : "") +
     `</span>`;
 }
 

@@ -240,7 +240,7 @@ const STRINGS = {
 
 
 // v3.328.0（案帳 DT-709）: 世界図の英語（卵の使い道・ボタン・案内）。国の名前は REGION_NAMES_EN。
-// 地図の地名・国の移り変わりの文はまだ日本語のまま（DT-633 の次の回）。{egg} は STRINGS_EN.storyEggWord、{Egg} はその頭を大文字にしたもの
+// {egg} は STRINGS_EN.storyEggWord、{Egg} はその頭を大文字にしたもの
 const WORLD_STRINGS_EN = {
   attack: "Take back the eggs here",
   notChoosable: "Out of reach for now",
@@ -250,6 +250,33 @@ const WORLD_STRINGS_EN = {
     locked: "You can't reach this nation's eggs yet. Pick one that borders a ruin where the dragons are (white dotted line).",
     selected: "Tap \"Take back the eggs here\" to start the stage.",
   },
+  // 地図に書く地名（区画に収まる短さ）
+  mapLabels: {
+    continent: "Plains", riverline: "River", citadel: "Citadel", frontline: "Great Wall", forest: "Forest Sea", badlands: "Wasteland",
+    serpent: "Serpent Jungle", mushroom: "Mushrooms", flower: "Garden", metro: "Metropolis", railway: "Railway", bomb: "Bomb Balls", asteroids: "Asteroids",
+    sanctuary: "Shrines", beach: "Crab Beach", plateau: "Beam Towers", skyland: "Sky Castles", heroland: "Kingdom", swordway: "Sword Road",
+    beacon: "Beacon Hills", mine: "Mines",
+  },
+  mapTitle: "WORLD MAP",
+  difficultyLabel: "Difficulty",
+  grewInto: (toName) => `As it prospered, it grew into the ${toName}.`,
+  grewIntoSpecial: {
+    plateau: "Light replaced the fire on the beacons, and the hills became the Plateau of Beam Towers.",
+    railway: "The minecart rails ran out of the valley and across the land, until trains began to run with no one aboard.",
+  },
+  absorbedChanged: (otherName, toName) => `It swallowed the neighboring ${otherName} and, still surging, became the ${toName}.`,
+  annexedOne: "It swallowed a neighboring nation and widened its lands.",
+  annexedMany: "It has swallowed one neighbor after another, widening its lands.",
+  ruinsTaken: "It pushed its borders into the land of a nation the dragons destroyed.",
+  annexedAndRuins: "It swallowed a neighboring nation and pushed its borders into land the dragons laid waste.",
+  furthermore: "",
+  wentToSpace: (toName) => `At the height of its glory it moved its capital into space and became the ${toName}. It now rules its lands on the ground from beyond the sky.`,
+  bigRealm: "As the nation spread, its civilization advanced, and its capital is tougher than ever.",
+  ruinTitle: "Ruins",
+  ruinText: (name) => `The ${name} once stood here. Only crumbled walls and rubble remain.`,
+  eggRuinText: (name) => `The remains of the ${name}, which stole the dragon eggs. Here the dragons' wrath began.`,
+  doneTitle: "Every nation has fallen",
+  doneText: (first, last) => `The dragons' invasion began with the ${first} and ended with the ${last}. No nation in the world is left.`,
   eraLore: {
     continent: [
       "They bury {egg}s in their fields so the harvest never fails.",
@@ -380,6 +407,9 @@ const WORLD_STRINGS_EN = {
   },
 };
 function worldIsEnglish() { return typeof currentLang === "string" && currentLang === "en"; }
+/** いまの言葉の世界図の文（英語に無いものは日本語のまま）。卵の使い道（eraLore）は形が違うので eraEntry が別に引く */
+const worldStringsEn = { ...STRINGS, ...WORLD_STRINGS_EN, eraLore: STRINGS.eraLore };
+function worldStrings() { return worldIsEnglish() ? worldStringsEn : STRINGS; }
 /** 世界図の文の {egg}・{Egg} を卵の呼び名にする（ゲームの中なら storyEgg で UFO の星卵にも合わせる） */
 function worldEggText(line) {
   const text = typeof storyEgg === "function" ? storyEgg(line.replaceAll("{Egg}", "{EGGCAP}")) : line.replaceAll("{egg}", "竜卵");
@@ -1108,8 +1138,8 @@ function flavorOf(region) {
     if (event.kind === "absorbed") {
       // 呑み込んだ結果 姿が変わったときだけ、呑んだ相手の名を書く
       if (next && next.kind === "mergedInto" && next.after === event.after) {
-        const special = STRINGS.absorbedChangedSpecial[next.to];
-        changes.push(special ? special(regionName(event.other)) : STRINGS.absorbedChanged(regionName(event.other), regionName(next.to)));
+        const special = worldStrings().absorbedChangedSpecial[next.to];
+        changes.push(special ? special(regionName(event.other)) : worldStrings().absorbedChanged(regionName(event.other), regionName(next.to)));
       } else {
         plainAbsorbed += 1;
       }
@@ -1117,17 +1147,17 @@ function flavorOf(region) {
     }
     if (event.kind === "mergedInto") return; // 直前の absorbed と一緒に書いた
     if (event.kind === "resettled") { ruinsTaken += 1; return; }
-    if (event.kind === "grewInto") changes.push(STRINGS.grewIntoSpecial[event.to] || STRINGS.grewInto(regionName(event.to)));
-    if (event.kind === "space") changes.push(STRINGS.wentToSpace(regionName(event.to)));
+    if (event.kind === "grewInto") changes.push(worldStrings().grewIntoSpecial[event.to] || worldStrings().grewInto(regionName(event.to)));
+    if (event.kind === "space") changes.push(worldStrings().wentToSpace(regionName(event.to)));
   });
   const growth = [...changes];
-  if (plainAbsorbed > 0 && ruinsTaken > 0) growth.push(STRINGS.annexedAndRuins);
-  else if (plainAbsorbed > 1) growth.push(STRINGS.annexedMany);
-  else if (plainAbsorbed === 1) growth.push(STRINGS.annexedOne);
-  else if (ruinsTaken > 0) growth.push(STRINGS.ruinsTaken);
-  if (growth.length > changes.length && changes.length > 0) growth[changes.length] = STRINGS.furthermore + growth[changes.length];
-  if (growth.length > 0) paragraphs.push(growth.join(""));
-  if (region.cells.length > 1) paragraphs.push(STRINGS.bigRealm);
+  if (plainAbsorbed > 0 && ruinsTaken > 0) growth.push(worldStrings().annexedAndRuins);
+  else if (plainAbsorbed > 1) growth.push(worldStrings().annexedMany);
+  else if (plainAbsorbed === 1) growth.push(worldStrings().annexedOne);
+  else if (ruinsTaken > 0) growth.push(worldStrings().ruinsTaken);
+  if (growth.length > changes.length && changes.length > 0) growth[changes.length] = worldStrings().furthermore + growth[changes.length];
+  if (growth.length > 0) paragraphs.push(growth.join(worldIsEnglish() ? " " : ""));
+  if (region.cells.length > 1) paragraphs.push(worldStrings().bigRealm);
   return paragraphs;
 }
 
@@ -1198,7 +1228,7 @@ function decorationLayer() {
   // 表題の巻物
   svg += `<g pointer-events="none">
     <path d="M126,3 h108 q7,0 7,8.5 q0,8.5 -7,8.5 h-108 q-7,0 -7,-8.5 q0,-8.5 7,-8.5Z" fill="#f4e7c6" stroke="${INK}" stroke-width="0.9"/>
-    <text x="180" y="16" text-anchor="middle" font-size="${LOOK.titleSize}" font-weight="800" fill="${INK}" letter-spacing="2">${STRINGS.mapTitle}</text>
+    <text x="180" y="16" text-anchor="middle" font-size="${LOOK.titleSize}" font-weight="800" fill="${INK}" letter-spacing="2">${worldStrings().mapTitle}</text>
   </g>`;
 
   svg += `<rect width="${MAP_W}" height="${MAP_H}" fill="url(#vignette)" pointer-events="none"/>`;
@@ -1530,7 +1560,7 @@ function renderMap() {
     const light = region.region === "asteroids";
     svg += appearOpen(region.id);
     svg += `<text x="${lx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="${LOOK.labelSize}" font-weight="800" letter-spacing="1"
-      fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${STRINGS.mapLabels[region.region]}<tspan fill="${light ? "#ffb0a0" : "#b8321f"}" letter-spacing="0"> ★${region.era}</tspan></text>`;
+      fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${worldStrings().mapLabels[region.region]}<tspan fill="${light ? "#ffb0a0" : "#b8321f"}" letter-spacing="0"> ★${region.era}</tspan></text>`;
     // v3.347.0（案帳 DT-727）: 選べる国どうしの難しさを地図だけで見比べられるよう、地名の横に★の数を出す（下に出すと首都の印に重なるため横）
     svg += `</g></g>`;
   });
@@ -1564,7 +1594,7 @@ function placeMapLabels(regions) {
     const [cx, cy] = region.cells.length > 1 ? regionCenter(region) : CELL_CENTERS[region.capitalCell];
     const capitalY = CELL_CENTERS[region.capitalCell][1];
     const baseY = region.cells.length > 1 && Math.abs(cy - capitalY) > 20 ? cy : capitalY - 13;
-    const width = estimateLabelWidth(`${STRINGS.mapLabels[region.region]} ★${region.era}`);
+    const width = estimateLabelWidth(`${worldStrings().mapLabels[region.region]} ★${region.era}`);
     const step = size + LOOK.labelGap;
     let best = null;
     LOOK.labelNudges.forEach(([dxSteps, dySteps], order) => {
@@ -1609,7 +1639,7 @@ function absorbedLayer() {
     const [lx, ly] = CELL_CENTERS[merge.capitalCell];
     const light = merge.region === "asteroids";
     out += `<text x="${lx.toFixed(1)}" y="${(ly - 13).toFixed(1)}" text-anchor="middle" font-size="${LOOK.labelSize}" font-weight="800" letter-spacing="1"
-      fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${STRINGS.mapLabels[merge.region]}</text>`;
+      fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${worldStrings().mapLabels[merge.region]}</text>`;
     out += `</g>`;
   });
   return out;
@@ -1630,10 +1660,10 @@ function renderGuide() {
 
 // 難しさの星：ステージの時代（I〜VIII）をそのまま星の数にする（併合で上がった時代も含む）
 function starsOf(era) {
-  const maxEra = STRINGS.eraNames.length - 1;
+  const maxEra = worldStrings().eraNames.length - 1;
   const on = "★".repeat(era);
   const off = "★".repeat(Math.max(0, maxEra - era));
-  return `<div class="stars" aria-label="${STRINGS.difficultyLabel} ${era}/${maxEra}"><span class="label">${STRINGS.difficultyLabel}</span>${on}<span class="off">${off}</span></div>`;
+  return `<div class="stars" aria-label="${worldStrings().difficultyLabel} ${era}/${maxEra}"><span class="label">${worldStrings().difficultyLabel}</span>${on}<span class="off">${off}</span></div>`;
 }
 
 function renderCard() {
@@ -1641,15 +1671,15 @@ function renderCard() {
   if (world.done) {
     const first = regionName(world.history[0].region);
     const last = regionName(world.history[world.history.length - 1].region);
-    cardElement.innerHTML = `<div class="done-title">${STRINGS.doneTitle}</div>
-      <div class="flavor"><p>${STRINGS.doneText(first, last)}</p></div>
+    cardElement.innerHTML = `<div class="done-title">${worldStrings().doneTitle}</div>
+      <div class="flavor"><p>${worldStrings().doneText(first, last)}</p></div>
 </div>`;
     return;
   }
   if (selectedBurnedCell !== null) {
     const name = regionName(world.burnedNames[selectedBurnedCell]);
-    const text = world.ruinTurn[selectedBurnedCell] === 1 ? STRINGS.eggRuinText(name) : STRINGS.ruinText(name);
-    cardElement.innerHTML = `<h2>${STRINGS.ruinTitle}</h2><div class="era">&nbsp;</div>
+    const text = world.ruinTurn[selectedBurnedCell] === 1 ? worldStrings().eggRuinText(name) : worldStrings().ruinText(name);
+    cardElement.innerHTML = `<h2>${worldStrings().ruinTitle}</h2><div class="era">&nbsp;</div>
       <div class="flavor"><p>${text}</p></div>`;
     return;
   }
@@ -1662,7 +1692,7 @@ function renderCard() {
   const paragraphs = flavorOf(region).map((p) => `<p>${p}</p>`).join("");
   const canAttack = choosableIds().has(region.id);
   cardElement.innerHTML = `<h2>${regionName(region.region)}</h2>
-    <div class="era">${STRINGS.eraNames[region.era]}</div>
+    <div class="era">${worldStrings().eraNames[region.era]}</div>
     ${starsOf(region.era)}
     <div class="flavor">${paragraphs}</div>
     <button class="attack" id="attackButton"${canAttack ? "" : " disabled"}>${canAttack ? worldUiText("attack") : worldUiText("notChoosable")}</button>`;
@@ -1717,7 +1747,7 @@ function destroy(regionId) {
 }
 function mount(container, onAttack) {
   hooks.onAttack = onAttack;
-  container.innerHTML = `<div class="wm-app"><div class="map-wrap"><svg class="wm-map" viewBox="0 0 ${MAP_W} ${MAP_H}" aria-label="${STRINGS.mapTitle}"></svg></div>` +
+  container.innerHTML = `<div class="wm-app"><div class="map-wrap"><svg class="wm-map" viewBox="0 0 ${MAP_W} ${MAP_H}" aria-label="${worldStrings().mapTitle}"></svg></div>` +
     `<div class="guide"></div><div class="card" hidden></div></div>`;
   mapElement = container.querySelector(".wm-map");
   guideElement = container.querySelector(".guide");
