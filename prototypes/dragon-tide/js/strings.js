@@ -154,6 +154,9 @@ const STRINGS = {
   nextEra: (eraName) => `次の時代へ — ${eraName}`,
   // 案帳 DT-802: ステージクリアの結果（1画面）
   statWipes: "全滅回数",
+  // 案帳 DT-797: 完走の結果の画面
+  finaleFlock: (name, count) => count > 0 ? `今回の群れ：${name}と竜傑${count}体` : `今回の群れ：${name}`,
+  finaleRoyalPowers: "王なる卵の力",
   statWipesStage: (n) => `${n}回`,
   statWipesRun: (n) => `ラン通算 ${n}回`,
   statAwakenings: "竜の覚醒",
@@ -1023,6 +1026,8 @@ const STRINGS_EN = {
   toWorldMap: "To the world map",
   nextEra: (eraName) => `On to the next era — ${eraName}`,
   statWipes: "Wipeouts",
+  finaleFlock: (name, count) => count > 0 ? `This flock: ${name} + ${count} hero${count > 1 ? "es" : ""}` : `This flock: ${name}`,
+  finaleRoyalPowers: "Royal Egg powers",
   statWipesStage: (n) => `${n}`,
   statWipesRun: (n) => `Whole run: ${n}`,
   statAwakenings: "Awakenings",

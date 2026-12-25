@@ -818,6 +818,7 @@ function returnToTitle(opts = {}) {
   overlayEl.classList.remove("result-mode");   // v3.59.1
   document.body.classList.remove("stage-result");   // 案帳 DT-802
   document.body.classList.remove("run-finale", "run-defeat");   // v3.223.0（DT-642 手直し）
+  resultStatsEl.innerHTML = "";   // 案帳 DT-797: 結果に置いた世界図の svg を残すと、次のランの世界図と模様の id が重なる
   stageIntroShowing = false;   // v3.15.0
   gameState       = "title";
   dismissRegionPick();      // v3.185.0（DT-610）: 世界図を出したままタイトルへ戻らない

@@ -409,24 +409,100 @@ function cancelSpeciesSelect() {
 /** ラン完走のリザルト（締めとクレジットのあと） */
 // v3.223.0（DT-642 手直し・11/26 Shooter「クレジットの後マップに戻ってくるなら、クレジットの文字と、プレイ結果フィードバック部分と、
 // 竜たちとフィールドだけがいい。フレーバー文や All civilizations… や上部の各種UIは無しで」）:
-// 物語の一文（締めの中で見せた）と見出しを出さず、題名と Thank you の文、★と数字だけを、竜と地面の上に出す。上の HUD は隠す
+// 物語の一文（締めの中で見せた）と見出しは出さず、上の HUD は隠す。
+// 案帳 DT-797・DT-805: 文字を戦場の上に直接出すと炎や竜に重なって読めなかったので、金の枠に入れた。枠の中は上から
+// 戦績・竜がたどった道・今回の群れ・王なる卵の力（1枚のスクリーンショットでランが残る）。どれも今ある記録から出す
+const FINALE_ROW_KINDS_MAX  = 10;     // 竜傑がこの種類までは1段に5つ。多いときは絵を小さくして1段に7つ
+const FINALE_FIT_STEP       = 0.04;   // 枠が画面に収まらないとき、1回に縮める割合
+const FINALE_FIT_MIN        = 0.6;    // これより小さくしない（文字が読めなくなるため）
+const FINALE_ROUTE_DOT_R    = 14;     // 小さい世界図の印（地図の座標。締めの場面の地図より縮めて出すので、その分大きくする）
+const FINALE_ROUTE_NUM_DROP = 6.5;    // 番号を印の真ん中に置くために下げる分
+
+/** 枠の中の1つの欄（見出しと中身）。中身が無ければ欄ごと出さない */
+function finaleSectionHtml(key, title, body) {
+  return body ? `<section class="rf-${key}"><h3>${title}</h3>${body}</section>` : "";
+}
+/** 竜がたどった道：国の名前の並び（小さい世界図は fillFinaleRouteMap が入れる）。世界図を通らないラン（ヴァルハラの「選んだ地域をめぐる」）では "" */
+function finaleRouteHtml(points) {
+  if (!points.length) return "";
+  return `<div class="rf-route-body"><div class="rf-map"></div><ol>` +
+    points.map((p, k) => `<li><b>${k + 1}</b><span>${endingEscape(WORLD_MAP.regionName(p.region) || "")}</span></li>`).join("") + `</ol></div>`;
+}
+/** 締めの「竜がたどった道」と同じ地図に、落とした順の線と番号を付ける（こちらは動かさず、全部を一度に出す） */
+function fillFinaleRouteMap(holder, points) {
+  const svg = endingWorldMapSvg();
+  if (!svg) return;
+  const layer = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  layer.innerHTML = `<polyline class="ending-leg" points="${points.map(p => `${p.x},${p.y}`).join(" ")}"/>` +
+    points.map((p, k) => `<circle class="ending-dot" cx="${p.x}" cy="${p.y}" r="${FINALE_ROUTE_DOT_R}"/>` +
+      `<text class="ending-num" x="${p.x}" y="${p.y + FINALE_ROUTE_NUM_DROP}">${k + 1}</text>`).join("");
+  svg.appendChild(layer);
+  holder.appendChild(svg);
+}
+/** 連れている竜傑を種類ごとにまとめる（加わった順）。合体した竜傑は合体した後の姿だけが runSpecials にいる */
+function finaleSpecialCounts() {
+  const counts = new Map();
+  for (const kind of runSpecials) counts.set(kind, (counts.get(kind) || 0) + 1);
+  return counts;
+}
+/** 竜傑の名前は英語の画面でも日本語のままなので lang を付ける（文節での折り返しが効くように） */
+function finaleSpecialsHtml(counts) {
+  if (!counts.size) return "";
+  return `<div class="rf-specials${counts.size > FINALE_ROW_KINDS_MAX ? " many" : ""}">` + [...counts].map(([kind, count]) =>
+    `<div class="rf-special"><div class="rf-portrait" data-kind="${kind}">${count > 1 ? `<b>×${count}</b>` : ""}</div><span lang="ja">${SPECIAL_DEFS[kind].name}</span></div>`).join("") + `</div>`;
+}
+/** 取った王なる卵の力（印と名前だけ） */
+function finaleRoyalPowersHtml() {
+  const owned = PERK_CARD_DEFS.filter(d => d.artifact && stageCards[d.id] > 0);
+  return owned.length ? `<div class="rf-powers">${owned.map(d => `<span>${d.icon} ${perkCardText(d.id).name}</span>`).join("")}</div>` : "";
+}
+/**
+ * 枠とボタンを画面に収める：はみ出すあいだ、中身を少しずつ縮める（国・竜傑・力の数と画面の形の組み合わせが多く、決まった大きさでは収めきれないため）。
+ * 縮めた分だけ枠の中の幅は広がる（見た目の幅は変えない）
+ */
+function fitRunFinale() {
+  const frame = resultStatsEl.querySelector(".rf-frame");
+  if (!frame || !document.body.classList.contains("run-finale")) return;
+  const area = overlayEl.getBoundingClientRect();
+  for (let scale = 1; ; scale -= FINALE_FIT_STEP) {
+    frame.style.zoom = scale.toFixed(2);
+    const top = resultStatsEl.getBoundingClientRect().top, bottom = retryBtn.getBoundingClientRect().bottom;
+    if ((top >= area.top && bottom <= area.bottom) || scale - FINALE_FIT_STEP < FINALE_FIT_MIN) return;
+  }
+}
+window.addEventListener("resize", () => fitRunFinale());
+
 function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   void storyLines;
   document.body.classList.add("run-finale");
   overlayEl.classList.add("visible");
   overlayTitle.textContent = "";
+  const points = WORLD_MAP.world ? WORLD_MAP.endingRoute().points : [];
+  const specials = finaleSpecialCounts();
+  const rows = [
+    [STRINGS.statTime, formatRunTime(runTimeMs)],
+    [STRINGS.statKills, runKills.toLocaleString()],
+    [STRINGS.statFlock, STRINGS.statFlockValue(runMaxFlock.toLocaleString())],
+    [STRINGS.statLevel, `Lv.${playerLevel}`],
+    [STRINGS.statXp, Math.floor(runTotalXp).toLocaleString()],
+    [STRINGS.statWipes, STRINGS.statWipesStage(runWipes)],
+  ];
   resultStatsEl.innerHTML =
     `<div class="finale-credit">${STRINGS.endingCredits.map(c => `<div>${endingEscape(c.name)}</div>`).join("")}</div>` +
-    `<div class="result-stars">${starsText(stars)}</div>` +
-    `<div class="result-rank">${clearRankName(stars)}` +
-      `${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
-    `${STRINGS.statTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
-    `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
-    `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
-    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span><br>` +
-    `${STRINGS.statXp}: <span class="stat-value">${runTotalXp}</span>`;
+    `<div class="rs-frame rf-frame">` +
+      `<div class="rf-record"><div class="result-stars">${starsText(stars)}</div>` +
+        `<div class="result-rank">${clearRankName(stars)}${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
+        `<div class="rf-table">${rows.map(([label, value]) => `<div class="rs-row"><span>${label}</span><span class="rs-v">${value}</span></div>`).join("")}</div></div>` +
+      finaleSectionHtml("route", STRINGS.endingRouteTitle, finaleRouteHtml(points)) +
+      // 竜傑がいなくても、竜種の名前は見出しで出す
+      `<section class="rf-flock"><h3>${STRINGS.finaleFlock(currentFormName(), runSpecials.length)}</h3>${finaleSpecialsHtml(specials)}</section>` +
+      finaleSectionHtml("royal", STRINGS.finaleRoyalPowers, finaleRoyalPowersHtml()) +
+    `</div>`;
+  if (points.length) fillFinaleRouteMap(resultStatsEl.querySelector(".rf-map"), points);
+  for (const el of resultStatsEl.querySelectorAll(".rf-portrait")) el.prepend(codexSpecialCanvas(Number(el.dataset.kind)));   // 図鑑と同じ絵
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
+  fitRunFinale();
   setTimeout(() => overlayTitle.classList.add("show"), 300);
   setTimeout(() => retryBtn.classList.add("visible"), 1500);
   hapticPulse(300);
