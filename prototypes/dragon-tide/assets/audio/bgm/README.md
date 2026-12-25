@@ -12,7 +12,7 @@
 }
 ```
 
-- `gain`: 曲の大きさ（省略すると 1）
+- `gain`: 曲の大きさ（省略すると 1）。Suno の曲はそのままだと譜面の曲より約7.5 dB 大きいので、0.45 前後にする（v3.453.0 で実測）
 - `loopStart` / `loopEnd`: 繰り返す区間（秒）。省略すると曲全体。Suno の曲は終わりがあるので、区間を指定するとつなぎ目が目立たない
 - 場面の名前: `title` と、`music.json` の `songs` の名前（`continent`・`riverline`・`citadel` …）
 - 曲ファイルが鳴る間、譜面の出来事の旋律（主題）も聞こえなくなる
@@ -27,9 +27,13 @@
 - Custom モードで Instrumental（歌なし）にし、Style に下の文を貼る。テンポは指定どおりにならないことがある
 - 壊れる音・卵の音が埋もれないように、高音が派手すぎる曲は避ける
 
-| 場面 | ファイル名 | Style |
+いま入っている曲（どちらも Suno Pro・v6.1・長さの指定 150 秒）:
+
+| 場面 | ファイル名 | Suno の曲 |
 | --- | --- | --- |
-| title | title.mp3 | instrumental, quiet fantasy overture, solo flute and french horn taking turns, ancient civilization meets dragons, D minor, 76 BPM, spacious, game soundtrack, seamless loop |
-| continent | continent.mp3 | instrumental, dragon army marching across plains, D dorian, 140 BPM, brass riff, frame drums, lute, driving, heroic, 16-bit RPG flavor, steady energy, seamless loop, no fade out |
+| continent（mine も同じ曲） | continent.mp3 | https://suno.com/song/d979780a-ccc8-4014-8551-605108bfd788 |
+| forest | forest.mp3 | https://suno.com/song/471b7247-a2b4-40ce-bfeb-e66000649acf |
+
+方針（Shooter）: 8bit ゲーム機風の音源、戦闘中の曲は速い BPM。Style にループを意識した指定（seamless loop など）は入れない（単調になる）。
 
 ほかの地域は `music.json` の `songs.<名前>` の `_about`（曲の狙いと楽器）と `tempo` をもとに同じ形で書く。
