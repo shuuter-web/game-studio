@@ -1781,6 +1781,24 @@
   body.layout-wide #species-demo .sd-pick-save { flex: none; text-align: center; }
   body.layout-wide #levelup-overlay.species-mode > #card-list.species-grid { grid-area: cards; width: 100%; box-sizing: border-box; max-height: 100%;
     grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); }
+  /* 図鑑・オプション・チャレンジ・竜晶を使う画面：HUD と同じ倍率にする（等倍のままだと PC では文字が小さく、行が横いっぱいに伸びて読みにくい） */
+  body.layout-wide :is(#tree-overlay, #challenge-overlay, #codex-overlay, #options-overlay) { zoom: var(--ui-scale); }
+  /* 世界図：左に地図・右に残りの命脈と国の説明。縦に積むと、低い画面では国を選ぶたびに説明とボタンまで送ることになる */
+  body.layout-wide #world-map-overlay { --wide-map-w: min(560px, 58vw / var(--ui-scale), (100vh / var(--ui-scale) - 32px) * 1.2); }   /* 1.2 = 地図の横÷縦（360×300） */
+  body.layout-wide #world-map-overlay .wm-app { zoom: var(--ui-scale); max-width: none; display: grid; justify-content: center; align-items: start; column-gap: 16px;
+    grid-template-columns: var(--wide-map-w) minmax(0, 340px); grid-template-rows: auto auto 1fr;
+    padding: 16px var(--edge-right) 16px var(--edge-left); }
+  body.layout-wide #world-map-overlay .wm-app > .map-wrap { grid-column: 1; grid-row: 1 / 4; }
+  body.layout-wide #world-map-overlay .wm-app > :is(.wm-lives, .guide, .card) { grid-column: 2; }
+  body.layout-wide #world-map-overlay .wm-app > .wm-lives { grid-row: 1; }
+  body.layout-wide #world-map-overlay .wm-app > .guide { grid-row: 2; margin-top: 0; }
+  body.layout-wide #world-map-overlay .wm-app > .card { grid-row: 3; }
+  /* 完走の締め：道のりの一覧を地図の右に置く（下に積むと、8つ目の国が低い画面の外に出る） */
+  body.layout-wide #world-map-overlay :is(.ending-caption, .ending-route-wrap, .ending-story, .ending-credits, .ending-skip) { zoom: var(--ui-scale); }
+  body.layout-wide #world-map-overlay .ending-route-wrap { max-width: none; display: grid; justify-content: center; align-items: center; column-gap: 16px;
+    grid-template-columns: calc(var(--wide-map-w) - 48px) minmax(0, 340px); padding: 0 var(--edge-right) 0 var(--edge-left); }
+  body.layout-wide #world-map-overlay .ending-title { grid-column: 1 / -1; }
+  body.layout-wide #world-map-overlay .ending-legs { margin-top: 0; }
   /* マウス：指す先のカード・ボタンを明るくする（触れる端末では :hover が残るので、マウスのときだけ） */
   @media (hover: hover) and (pointer: fine) {
     #perk-offer.armed .fo-card:hover, #levelup-overlay.armed .upgrade-card:hover, .tw-go:not(:disabled):hover,

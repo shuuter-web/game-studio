@@ -438,8 +438,9 @@ function renderTree() {
   // 見える幅にツリーを合わせる。寸法はスマホ幅基準で決めてあるので、
   // 広い画面では拡大してやらないと中央に細い帯が残るだけになる。
   const availW = Math.max(240, (treeOverlayEl.clientWidth || window.innerWidth) - 28);
+  // 横画面では窓ごと uiScale 倍に拡大されるので、上限はその分を割って前と同じ大きさにそろえる。
   // 下限 0.78 = 320px 幅（旧iPhone SE）でも横スクロールなしで全体が入る縮小率。
-  const scale = Math.max(0.78, Math.min(1.7, availW / layout.width));
+  const scale = Math.max(0.78, Math.min(1.7 / uiScale, availW / layout.width));
 
   // ---- 枝（SVG）----
   let paths = "";
