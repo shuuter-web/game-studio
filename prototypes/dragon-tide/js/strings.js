@@ -135,6 +135,7 @@ const STRINGS = {
   shopTagJoin: "加入", shopTagSwap: "入れ替え", shopTagEvo: "進化", shopTagFuse: "合成",
   statXp: "総XP",
   toTitle: "タイトルへ",
+  runAgain: (dragon) => `${dragon}でもう一度`,
   levelUp: "LEVEL UP",
   // v0.58: 首都の増援（最初の波だけ非モーダルのバナーで知らせる）
   flockMilestone: (count) => `群竜 ${count}匹`,   // 案帳 DT-780: 群れの数の節目
@@ -595,7 +596,7 @@ const STRINGS = {
   langStartEn: "Start in English",
   langOptionName: "言語 / Language",
   langName: { ja: "日本語", en: "English" },
-  langOptionDesc: "たたくたびに 日本語 ⇄ English。まだ英語になっていない文は日本語のまま出る。",
+  langOptionDesc: "たたくたびに 日本語 ⇄ English。図鑑の中の説明は日本語のまま。",
   optionsTitle: "オプション",
   optionsHint: "設定はこの端末に保存される。ランの途中でも切り替えてよい。",
   optDamageNumbersName: "ダメージ数字",
@@ -943,7 +944,7 @@ const STRINGS_EN = {
   continueNoteWorldMap: (stageNum) => stageNum ? `Resume by choosing the nation for STAGE ${stageNum}` : "Resume by choosing the next nation to attack",
   crashNoticeKilled: (clock) => `⚠ Last time the game stopped suddenly during play${clock ? ` (stage ${clock})` : ""} (the browser may have closed the tab, e.g. low memory). 📝 reports include the details`,
   crashNoticeError: (clock) => `⚠ Last time an error occurred${clock ? ` during play (stage ${clock})` : ""}. 📝 reports include the error log`,
-  langOptionDesc: "Tap to switch 日本語 ⇄ English. Text not yet translated stays in Japanese.",
+  langOptionDesc: "Tap to switch 日本語 ⇄ English. Codex entries are Japanese only.",
   optionsTitle: "Options",
   optionsHint: "Settings are saved on this device. You can change them mid-run.",
   optDamageNumbersName: "Damage numbers",
@@ -1047,6 +1048,7 @@ const STRINGS_EN = {
   shopTagJoin: "Join", shopTagSwap: "Swap", shopTagEvo: "Evolve", shopTagFuse: "Fuse",
   statXp: "Total XP",
   toTitle: "To title",
+  runAgain: (dragon) => `Play again: ${dragon}`,
   flockMilestone: (count) => `${count} Dragons`,
   bossReinforceTitle: "Reinforcements",
   bossReinforceSub: "The capital sent out troops",

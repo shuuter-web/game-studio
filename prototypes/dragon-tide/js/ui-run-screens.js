@@ -430,6 +430,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
     `${STRINGS.statXp}: <span class="stat-value">${runTotalXp}</span>`;
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
+  offerRunAgain();
   setTimeout(() => overlayTitle.classList.add("show"), 300);
   setTimeout(() => retryBtn.classList.add("visible"), 1500);
   hapticPulse(300);

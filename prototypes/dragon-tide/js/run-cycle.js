@@ -394,6 +394,7 @@ function triggerRunDefeat() {
     defeatWoundsHtml() + `</div>`;   // 案帳 DT-831
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
+  offerRunAgain();
   setTimeout(() => overlayTitle.classList.add("show"), 300);
   setTimeout(() => retryBtn.classList.add("visible"), 1500);
   hapticPulse(300);
@@ -837,6 +838,7 @@ function returnToTitle(opts = {}) {
   overlayEl.classList.remove("visible");
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
+  runAgainBtn.classList.remove("offered");
   resultStatsEl.classList.remove("visible");
   stageOverlayEl.classList.remove("visible");
   levelupOverlayEl.classList.remove("visible");
@@ -881,6 +883,24 @@ uiTap(retryBtn, (e) => {   // v3.241.0（DT-649）
   // v3.0.0: ステージクリアの画面では「次の時代へ」、リザルトでは「タイトルへ」
   if (gameState === "stage-clear") proceedToNextStage();
   else returnToTitle();
+});
+
+// 敗北・完走の結果から、タイトルと竜選びを通らずに同じ竜種で次のランを始める。
+// オートプレイ・ヴァルハラの結果では出さない（そちらは自分で次のランへ進む）
+const runAgainBtn = document.getElementById("run-again-btn");
+let runAgainSpecies = "";
+function offerRunAgain() {
+  const offered = !autoplayActive && !inValhalla() && isSpeciesUnlocked(flockSpecies);
+  runAgainSpecies = offered ? flockSpecies : "";
+  if (offered) runAgainBtn.textContent = STRINGS.runAgain(`${SPECIES_DEFS[flockSpecies].icon} ${speciesName(SPECIES_DEFS[flockSpecies])}`);
+  runAgainBtn.classList.toggle("offered", offered);
+}
+uiTap(runAgainBtn, () => {
+  if (gameState !== "all-clear" || !runAgainSpecies) return;
+  const species = runAgainSpecies;   // returnToTitle が群れの竜種を戻すので、先に控える
+  returnToTitle();
+  leaveTitleBgRun();                 // タイトルの裏のランが始まっていたら止めてから（onTitleStart と同じ）
+  beginRun(species);
 });
 
 // タイトル背景タップ：初回ランのみ即開始（2回目以降はメニューボタンで操作）。

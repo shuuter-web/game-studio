@@ -369,6 +369,13 @@
     letter-spacing: 0.1em;
   }
   #retry-btn.visible { display: block; }
+  /* 敗北・完走の結果だけに出す「同じ竜でもう一度」。#retry-btn が出そろうのと一緒に出て、一緒に消える */
+  #result-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; pointer-events: none; }
+  #run-again-btn { display: none; padding: 14px 24px; white-space: nowrap; background: rgba(20, 30, 46, 0.9); border: 2px solid rgba(255, 208, 96, 0.7); border-radius: 30px;
+    color: #ffe8c0; font: 15px -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0.06em; cursor: pointer; pointer-events: auto; }
+  #retry-btn.visible + #run-again-btn.offered { display: block; }
+  @media (max-width: 480px) { #retry-btn.visible:has(+ #run-again-btn.offered) { padding: 14px 18px; font-size: 14px; letter-spacing: 0.04em; } #run-again-btn { padding: 14px 14px; font-size: 14px; letter-spacing: 0; } }
+  @media (max-height: 520px) { #run-again-btn { padding: 8px 24px; } }
 
   /* バージョン表示（左下・スクリーン固定） */
   #hud-version {
@@ -1411,6 +1418,16 @@
   #result-stats .finale-credit { text-align: center; margin: 0 0 18px; font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; }
   #result-stats .finale-credit div:first-child { font-size: 26px; font-weight: 800; letter-spacing: 0.14em; color: #ffe8b0; }
   #result-stats .finale-credit div + div { font-size: 18px; letter-spacing: 0.1em; color: #e8dcc0; margin-top: 6px; }
+  body.run-defeat :is(#assist-btn, #assist-note) { display: none !important; }   /* 操縦の切り替えは結果の画面では使えない。小さい画面ではボタンに重なる */
+  /* 背の低い画面では、完走の結果が上下に切れて「タイトルへ」が押せなくなるので詰める */
+  @media (max-height: 520px) {
+    body.run-finale #overlay { gap: 8px; }
+    body.run-finale #result-stats { margin-top: 0; line-height: 1.5; }
+    body.run-finale #result-stats .finale-credit { margin-bottom: 6px; }
+    body.run-finale #result-stats .finale-credit div:first-child { font-size: 20px; }
+    body.run-finale #result-stats .finale-credit div + div { font-size: 14px; margin-top: 2px; }
+    body.run-finale #retry-btn { padding: 8px 32px; }
+  }
   /* v3.221.0（案帳 DT-642）: 完走の締め。世界図の入れ物を借りる */
   #world-map-overlay.ending { display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 70; }
   #world-map-overlay .ending-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -1816,7 +1833,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 <div id="overlay">
   <div id="overlay-title">EPOCH CONQUERED</div>
   <div id="result-stats"></div>
-  <button id="retry-btn">タイトルへ</button>
+  <div id="result-buttons"><button id="retry-btn">タイトルへ</button><button id="run-again-btn"></button></div>
 </div>
 
 <!-- ステージ間演出 -->
