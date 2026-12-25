@@ -317,6 +317,47 @@ function minimapRoyalEgg() {
   return minimapRoyalEggImage.complete && minimapRoyalEggImage.naturalWidth > 0 ? minimapRoyalEggImage : null;
 }
 
+/** 首都の標（ミニマップと、画面の外の首都を指す印 drawCapitalPointer で同じ絵を使う）。scale はミニマップでの大きさの何倍か */
+function drawCapitalMark(c, x, y, scale) {
+  // ② 暗い縁。街のドットの上に来ても輪郭が沈まないようにする
+  c.fillStyle = "rgba(0,0,0,0.55)";
+  c.beginPath();
+  c.arc(x, y, 5.4 * scale, 0, Math.PI * 2);
+  c.fill();
+  // ③ 本体（DT-755）: 王なる卵の絵。地図の上でこの絵なのは首都だけなので、菱形と同じく形で見分けが付く
+  const royalEgg = minimapRoyalEgg();
+  if (royalEgg) {
+    const eggH = MINIMAP_ROYAL_EGG_HEIGHT * scale;
+    const eggW = eggH * royalEgg.naturalWidth / royalEgg.naturalHeight;
+    // 紅の卵は赤い街の輪（強い町）と色が近いので、暗い円盤と金の輪の上に置いて沈まないようにする
+    c.fillStyle = "rgba(0,0,0,0.72)";
+    c.beginPath(); c.arc(x, y, MINIMAP_ROYAL_EGG_BACKING_RADIUS * scale, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#ffd060";
+    c.lineWidth = 1.2 * scale;
+    c.stroke();
+    c.drawImage(royalEgg, x - eggW / 2, y - eggH / 2, eggW, eggH);
+    return;
+  }
+  // ③' 絵が読めるまでは**菱形**（v1.0.1）。
+  // 落とすべき建物も赤くしたので、色だけでは見分けが付かない。
+  // 地図の上で菱形なのはボスだけなので、形が一番確実な目印になる。
+  const R = 4.6 * scale;
+  c.beginPath();
+  c.moveTo(x, y - R); c.lineTo(x + R, y);
+  c.lineTo(x, y + R); c.lineTo(x - R, y);
+  c.closePath();
+  c.fillStyle = MINIMAP_BOSS_COLOR;
+  c.fill();
+  c.strokeStyle = "#ffffff";
+  c.lineWidth = 1.1 * scale;
+  c.stroke();
+  // 中心の白い芯。縮んでも「ここが本丸」だと分かる
+  c.fillStyle = "#ffffff";
+  c.beginPath();
+  c.arc(x, y, 1.2 * scale, 0, Math.PI * 2);
+  c.fill();
+}
+
 // 焼いた地図には載らない「動くボス」を毎フレーム足すための作業配列（使い回す）
 const _minimapBossBuf = [];
 
@@ -348,43 +389,7 @@ function drawMinimapBoss(c) {
     c.arc(b.mx, b.my, 10, 0, Math.PI * 2);
     c.fill();
     c.globalAlpha = 1;
-    // ② 暗い縁。街のドットの上に来ても輪郭が沈まないようにする
-    c.fillStyle = "rgba(0,0,0,0.55)";
-    c.beginPath();
-    c.arc(b.mx, b.my, 5.4, 0, Math.PI * 2);
-    c.fill();
-    // ③ 本体（DT-755）: 王なる卵の絵。地図の上でこの絵なのは首都だけなので、菱形と同じく形で見分けが付く
-    const royalEgg = minimapRoyalEgg();
-    if (royalEgg) {
-      const eggH = MINIMAP_ROYAL_EGG_HEIGHT;
-      const eggW = eggH * royalEgg.naturalWidth / royalEgg.naturalHeight;
-      // 紅の卵は赤い街の輪（強い町）と色が近いので、暗い円盤と金の輪の上に置いて沈まないようにする
-      c.fillStyle = "rgba(0,0,0,0.72)";
-      c.beginPath(); c.arc(b.mx, b.my, MINIMAP_ROYAL_EGG_BACKING_RADIUS, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = "#ffd060";
-      c.lineWidth = 1.2;
-      c.stroke();
-      c.drawImage(royalEgg, b.mx - eggW / 2, b.my - eggH / 2, eggW, eggH);
-      continue;
-    }
-    // ③' 絵が読めるまでは**菱形**（v1.0.1）。
-    // 落とすべき建物も赤くしたので、色だけでは見分けが付かない。
-    // 地図の上で菱形なのはボスだけなので、形が一番確実な目印になる。
-    const R = 4.6;
-    c.beginPath();
-    c.moveTo(b.mx, b.my - R); c.lineTo(b.mx + R, b.my);
-    c.lineTo(b.mx, b.my + R); c.lineTo(b.mx - R, b.my);
-    c.closePath();
-    c.fillStyle = MINIMAP_BOSS_COLOR;
-    c.fill();
-    c.strokeStyle = "#ffffff";
-    c.lineWidth = 1.1;
-    c.stroke();
-    // 中心の白い芯。縮んでも「ここが本丸」だと分かる
-    c.fillStyle = "#ffffff";
-    c.beginPath();
-    c.arc(b.mx, b.my, 1.2, 0, Math.PI * 2);
-    c.fill();
+    drawCapitalMark(c, b.mx, b.my, 1);
   }
 }
 

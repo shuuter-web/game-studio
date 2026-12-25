@@ -140,6 +140,101 @@ function setBossBarShown(shown) {
   updateHUDBuildings();   // 上の帯の「BOSS xx%」を出す・やめる
 }
 
+// ---- 案帳 DT-827: 首都戦で首都が画面の外へ出たら、首都のある向きの画面の端に、ミニマップの首都の標と同じ王なる卵を出す ----
+// 出すのは体力バーが出ている間だけ（＝首都戦の間）。首都が画面に入る・落ちる・離れてバーが隠れると消える。
+const CAPITAL_POINTER_SCALE     = 1.9;    // ミニマップの標の何倍か（円の半径 約16px）
+const CAPITAL_POINTER_MARGIN    = 12;     // 画面の端から印（矢じりの先）までの余白（px）
+const CAPITAL_POINTER_TIP_GAP   = 4;      // 円の縁から矢じりの根元まで（px）
+const CAPITAL_POINTER_TIP_LEN   = 9;      // 矢じりの長さ（px）
+const CAPITAL_POINTER_TIP_HALF  = 7;      // 矢じりの根元の幅の半分（px）
+const CAPITAL_POINTER_COLOR     = "#ffd060";   // 標の金の輪と同じ色
+const CAPITAL_POINTER_HUD_GAP   = 4;      // HUD との間に空ける幅（px）
+const CAPITAL_POINTER_STEP      = 4;      // HUD を避けて画面の内側へずらす刻み（px）
+const CAPITAL_POINTER_FADE_S    = 0.25;   // 出る・消える秒数
+const CAPITAL_POINTER_EASE_S    = 0.08;   // 位置が追いつく速さ（HUD の角をまたぐときに飛ばないように）
+const CAPITAL_POINTER_IN_SHARE  = 0.5;    // 首都の半径のこの割合まで画面に掛かっていれば、見えているとみなす
+const CAPITAL_POINTER_OUT_SHARE = 1.0;    // この割合より外へ出たら出す（境目でちらつかせない）
+const CAPITAL_POINTER_HUD_MS    = 400;    // HUD の場所を測り直す間隔（毎フレーム測ると画面の組み直しが走る）
+const CAPITAL_POINTER_AVOID = ["xp-bar", "hud-left", "hud-buildings", "h-stage", "h-alert", "tier-gauge", "tr-bar", "boss-bar",
+  "minimap-container", "hud", "hud-version", "report-btn", "assist-btn", "pause-btn", "valhalla-exit"];
+const capitalPointer = { alpha: 0, x: 0, y: 0, angle: 0, wanted: false, lastMs: 0, hudMs: -Infinity, hud: [], viewW: 0, viewH: 0 };
+
+/** いま画面に出ている HUD の四角（画面の px）。隠れている部品は大きさが 0 なので入らない */
+function measureCapitalPointerHud(nowMs) {
+  const P = capitalPointer;
+  if (nowMs - P.hudMs < CAPITAL_POINTER_HUD_MS && P.viewW === viewW && P.viewH === viewH) return;
+  P.hudMs = nowMs; P.viewW = viewW; P.viewH = viewH;
+  P.hud.length = 0;
+  // zoom を掛けた部品の四角は、新しいブラウザでは画面の px、古いブラウザでは拡大前の px で返る
+  const zoomFix = "currentCSSZoom" in Element.prototype ? 1 : uiScale;
+  for (const id of CAPITAL_POINTER_AVOID) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) P.hud.push({ left: r.left * zoomFix, top: r.top * zoomFix, right: r.right * zoomFix, bottom: r.bottom * zoomFix });
+  }
+}
+
+/** 印（中心 x,y・半径 reach）が HUD のどれかに掛かるか */
+function capitalPointerHitsHud(x, y, reach) {
+  for (const r of capitalPointer.hud) {
+    const dx = x - Math.max(r.left, Math.min(r.right, x)), dy = y - Math.max(r.top, Math.min(r.bottom, y));
+    if (dx * dx + dy * dy < reach * reach) return true;
+  }
+  return false;
+}
+
+/** 首都の向きの画面の端に印を描く（画面座標。見出しの下）。見た目だけ：状態は読むだけ・乱数なし */
+function drawCapitalPointer() {
+  const P = capitalPointer, nowMs = performance.now();
+  const dt = Math.min(0.1, Math.max(0, (nowMs - P.lastMs) / 1000));
+  P.lastMs = nowMs;
+  const boss = bossBarShown && !autoplayHidesUi() && !captureHidden("ui") ? bossHudTarget() : null;
+  if (!boss) { P.wanted = false; P.alpha = 0; return; }   // 落ちた・首都戦でなくなったら、すぐ消す
+  const s = worldToScreen(boss.wx, boss.wy);
+  const pad = boss.radius * cam.scale * (P.wanted ? CAPITAL_POINTER_IN_SHARE : CAPITAL_POINTER_OUT_SHARE);
+  P.wanted = s.x < -pad || s.x > viewW + pad || s.y < -pad || s.y > viewH + pad;
+  const fresh = P.alpha <= 0;
+  P.alpha = Math.max(0, Math.min(1, P.alpha + (P.wanted ? dt : -dt) / CAPITAL_POINTER_FADE_S));
+  if (!P.wanted && P.alpha <= 0) return;
+  if (P.wanted) {
+    measureCapitalPointerHud(nowMs);
+    const k = uiScale, radius = MINIMAP_ROYAL_EGG_BACKING_RADIUS * CAPITAL_POINTER_SCALE * k;
+    const reach = radius + (CAPITAL_POINTER_TIP_GAP + CAPITAL_POINTER_TIP_LEN) * k;
+    const cx = viewW * 0.5, cy = viewH * 0.5, dx = s.x - cx, dy = s.y - cy, len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    // 画面の真ん中から首都へ引いた線が、端から余白を取った枠に当たる所。HUD に掛かるなら、同じ線の上を内側へずらす（向きは変わらない）
+    const inset = reach + CAPITAL_POINTER_MARGIN;
+    let dist = Math.min((cx - inset) / Math.max(1e-6, Math.abs(ux)), (cy - inset) / Math.max(1e-6, Math.abs(uy)));
+    const outer = dist;
+    while (dist > 0 && capitalPointerHitsHud(cx + ux * dist, cy + uy * dist, reach + CAPITAL_POINTER_HUD_GAP)) dist -= CAPITAL_POINTER_STEP;
+    if (dist <= 0) dist = outer;   // 画面が小さすぎて逃げ場が無いときは端のまま
+    const ease = fresh ? 1 : 1 - Math.exp(-dt / CAPITAL_POINTER_EASE_S);
+    P.x += (cx + ux * dist - P.x) * ease;
+    P.y += (cy + uy * dist - P.y) * ease;
+    P.angle = Math.atan2(s.y - P.y, s.x - P.x);
+  }
+  const k = uiScale, radius = MINIMAP_ROYAL_EGG_BACKING_RADIUS * CAPITAL_POINTER_SCALE * k;
+  ctx.save();
+  ctx.globalAlpha = P.alpha;
+  ctx.translate(P.x, P.y);
+  // 首都の側へ向けた金の矢じり（煙や炎の上でも形が立つように暗い縁を付ける）
+  ctx.save();
+  ctx.rotate(P.angle);
+  const base = radius + CAPITAL_POINTER_TIP_GAP * k;
+  ctx.beginPath();
+  ctx.moveTo(base + CAPITAL_POINTER_TIP_LEN * k, 0);
+  ctx.lineTo(base, -CAPITAL_POINTER_TIP_HALF * k);
+  ctx.lineTo(base, CAPITAL_POINTER_TIP_HALF * k);
+  ctx.closePath();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.lineWidth = 3 * k; ctx.stroke();
+  ctx.fillStyle = CAPITAL_POINTER_COLOR; ctx.fill();
+  ctx.restore();
+  drawCapitalMark(ctx, 0, 0, CAPITAL_POINTER_SCALE * k);
+  ctx.restore();
+}
+
 /** 猛攻に入ったときの見出しを出す（updateBossFrenzy から。見た目だけ） */
 function showBossFrenzyBanner(boss, kind) {
   const name = bossHudTitle(), sword = kind === "sword";

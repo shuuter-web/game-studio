@@ -225,6 +225,7 @@ function render(now) {
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
   if (!autoplayHidesUi() && !captureHidden("trail")) drawTouchRing();
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
+  drawCapitalPointer();      // 案帳 DT-827: 首都戦で画面の外にある首都の向き（ui-boss-hud.js）
   drawNotices();             // 案帳 DT-788: 首都の名前・猛攻・増援・覚醒の見出し（重なったら優先の高い1つだけ大きく。ui-notices.js）
   drawCapitalFallBanner();   // 案帳 DT-713: 「首都陥落」の見出し（閃光の下）
   drawFlash();
