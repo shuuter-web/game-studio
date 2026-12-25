@@ -52,6 +52,10 @@ function closeOptions() {
   if (autoplayPaused && document.body.classList.contains("manual-pause")) { refreshPauseLabels(); document.body.classList.add("autoplay-paused"); }
 }
 
+document.addEventListener("fullscreenchange", () => {
+  const sw = optionsOverlayEl.querySelector('[data-fullscreen="toggle"] .op-switch');
+  if (sw) sw.classList.toggle("on", !!document.fullscreenElement);
+});
 function renderOptions() {
   let html =
     `<div class="tree-head">` +
@@ -72,6 +76,15 @@ function renderOptions() {
         `<div class="op-switch ${on ? "on" : ""}"></div>` +
       `</div>`;
   }
+  // ブラウザの帯を隠して広く遊ぶ。iPhone のようにできない端末では出さない（ホーム画面に足したアプリでは初めから全画面）
+  if (document.fullscreenEnabled) html +=
+    `<div class="op-row" data-fullscreen="toggle">` +
+      `<div class="op-body">` +
+        `<div class="op-name">${STRINGS.optFullscreenName}</div>` +
+        `<div class="op-desc">${STRINGS.optFullscreenDesc}</div>` +
+      `</div>` +
+      `<div class="op-switch ${document.fullscreenElement ? "on" : ""}"></div>` +
+    `</div>`;
   // v3.226.0（案帳 DT-633）: 言語。たたくたびに 日本語 ⇄ English
   html +=
     `<div class="op-row" data-lang="toggle">` +
@@ -117,6 +130,14 @@ function renderOptions() {
         `<div class="op-desc">${STRINGS.optBgmAboutDesc}</div>` +
       `</div>` +
     `</div>`;
+  // キー・ゲームパッドの操作は、ほかのどの画面にも書いていない（指だけの端末には関係ないので出さない）
+  if (hasMousePointer || activeGamepad()) html +=
+    `<div class="op-row op-info">` +
+      `<div class="op-body">` +
+        `<div class="op-name">${STRINGS.optControlsName}</div>` +
+        STRINGS.optControlsLines.map((line) => `<div class="op-desc">${line}</div>`).join("") +
+      `</div>` +
+    `</div>`;
   html += saveBackupRowsHtml();   // 記録の書き出し・読み込み（ui-save-backup.js）
   // v3.185.0（案帳 DT-610・Shooter「地域のみのサンプルは、デバッグ版のみでオプションあたりから行けるように」）
   if (DEBUG_FEATURES_ENABLED) html +=
@@ -132,6 +153,12 @@ function renderOptions() {
   for (const row of optionsOverlayEl.querySelectorAll(".op-row[data-link]")) {
     uiTap(row, (e) => { window.open(row.getAttribute("data-link"), "_blank"); });
   }
+  const fullscreenRow = optionsOverlayEl.querySelector('[data-fullscreen="toggle"]');
+  if (fullscreenRow) uiTap(fullscreenRow, () => {
+    // 表示の切り替えは fullscreenchange で行う（Esc や端末の戻る操作で抜けたときも同じ道を通すため）。断られたら何もしない
+    const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    if (change) change.catch(() => {});
+  });
   uiTap(optionsOverlayEl.querySelector('[data-lang="toggle"]'), (e) => {
     e.stopPropagation();
     setLanguage(currentLang === "en" ? "ja" : "en");

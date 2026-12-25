@@ -25,11 +25,11 @@ const PAD_SIDE_WEIGHT     = 2.5;    // 横へずれているものほど選ば�
 const PAD_SLIDER_STEP     = 5;
 const PAD_PAGE_FRAC       = 0.4;    // 選べるものが無い方向へ押したとき、一覧を送る量（見えている高さに対して）
 
-const PAD_TARGETS = "button, input[type=range], .fo-card, .upgrade-card, .op-row, .tree-node, .tree-unlock-row, #world-map-overlay .cell";
+const PAD_TARGETS = "button, input[type=range], .fo-card, .upgrade-card, .op-row:not(.op-info), .tree-node, .tree-unlock-row, #world-map-overlay .cell";
 // 盤面の隅に出しっぱなしのもの。一時停止は START で足り、枠が迷い込むと三択を選びにくい
 const PAD_SKIP = "#report-btn, #assist-btn, #pause-btn, #valhalla-exit, #hud-version";
 /** 画面が替わったとき最初に枠を置くもの（前にあるものほど優先） */
-const PAD_FIRST = ["#autoplay-pause .ap-resume", ".title-btn-primary", ".title-btn-start", "#run-again-btn", "#retry-btn", ".species-picked", ".fo-card", ".upgrade-card", ".attack:not(:disabled)", ".cx-tab.on", ".op-row", ".tree-node"];
+const PAD_FIRST = ["#autoplay-pause .ap-resume", ".title-btn-primary", ".title-btn-start", "#run-again-btn", "#retry-btn", ".species-picked", ".fo-card", ".upgrade-card", ".cell.can-pick", ".cx-tab.on", ".op-row", ".tree-node"];
 /** B で押すもの（前にあるものほど優先） */
 const PAD_BACK = [".vh-back", ".vh-leave", ".species-close", "#autoplay-pause .ap-resume"];
 
@@ -106,7 +106,7 @@ function padEnsureFocus() {
   if (padFocusEl && !padFocusEl.isConnected && padFocusAt) {
     const same = list.find((el) => {
       const r = el.getBoundingClientRect();
-      return el.className === padFocusEl.className && padFocusAt.x > r.left && padFocusAt.x < r.right && padFocusAt.y > r.top && padFocusAt.y < r.bottom;
+      return el.tagName === padFocusEl.tagName && padFocusAt.x > r.left && padFocusAt.x < r.right && padFocusAt.y > r.top && padFocusAt.y < r.bottom;
     });
     if (same) { padSetFocus(same); return; }
   }
@@ -161,13 +161,17 @@ function padPress(el) {
   target.dispatchEvent(new PointerEvent("pointerup", { ...init, pointerId: PAD_POINTER_ID }));
   target.dispatchEvent(new MouseEvent("click", { ...init, detail: 0 }));
 }
-/** A：選んでいるものを押す。もう選んである竜・覚醒の札なら、「出撃」「これにする」まで進める */
+/** A：選んでいるものを押す。もう選んである竜・覚醒の札・国なら、「出撃」「これにする」「取り戻す」まで進める */
 function padConfirm() {
   padEnsureFocus();
   if (!padFocusEl) return;
   if (padFocusEl.matches(".upgrade-card.sel, .upgrade-card.species-picked")) {
     const go = document.querySelector(padFocusEl.matches(".sel") ? "#levelup-overlay .tw-go" : "#species-demo .sd-pick-go");
     if (go && !go.disabled && padHitPoint(go)) { padPress(go); return; }
+  }
+  if (padFocusEl.matches(".cell.can-pick.picked")) {
+    const attack = document.getElementById("attackButton");
+    if (attack && !attack.disabled && padHitPoint(attack)) { padPress(attack); return; }
   }
   padPress(padFocusEl);
 }

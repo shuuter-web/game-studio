@@ -1485,7 +1485,7 @@ function renderMap() {
     const region = owner === null ? null : regionById(owner);
     const flash = animateChanges && region && world.flashIds.has(region.id) ? " flash" : "";
     const outline = pathOf(CELL_OUTLINES[cellIndex], true);
-    svg += `<g class="cell${flash}" data-cell="${cellIndex}">`;
+    svg += `<g class="cell${flash}${!world.done && region && choosable.has(region.id) ? " can-pick" : ""}${region && region.id === selectedRegionId ? " picked" : ""}" data-cell="${cellIndex}">`;
     if (region) {
       svg += `<path d="${outline}" fill="${REGION_COLORS[region.region]}"/>`;
       if (region.region !== "asteroids") svg += `<path d="${outline}" fill="url(#hatch)"/>`;

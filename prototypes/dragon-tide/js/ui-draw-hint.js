@@ -79,6 +79,6 @@ function drawDrawHint(now) {
   ctx.fillStyle = "#e8f4ff";
   const textX = viewW * (area.left + area.right) / 2;
   ctx.fillText(STRINGS.drawHint, textX, viewH - area.textUp);
-  if (hasMousePointer) { ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif"; ctx.fillText(STRINGS.drawHintKeys, textX, viewH - area.textUp + DRAW_HINT_KEYS_DOWN); }
+  if (hasMousePointer || padInUse) { ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif"; ctx.fillText(padInUse ? STRINGS.drawHintPad : STRINGS.drawHintKeys, textX, viewH - area.textUp + DRAW_HINT_KEYS_DOWN); }
   ctx.restore();
 }
