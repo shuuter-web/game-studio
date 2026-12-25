@@ -141,6 +141,8 @@ const STRINGS = {
   bossReinforceTitle: "増援",
   bossReinforceSub: "首都が兵を出した",
   chooseDragon: "竜を選ぶ",
+  speciesLaunch: "出撃",       // 案帳 DT-813: 実演の窓の下のボタン
+  speciesWatch: "眺める",
   // v1.6.0: 呼び方を揃えた（Shooter指示）。1マス＝ステージ、列＝地域、行＝時代。
   // 竜は征服しに行くわけではないので「攻め込む」「制圧」は使わない。
   regionPickTitle: "次の地域を選ぶ",   // v3.12.1
@@ -879,6 +881,8 @@ const STRINGS_EN = {
   valhallaAiBuy: (cost) => `${GEM_ICON} Unlock for ${cost}`,
   valhallaAiPoor: (cost, short) => `${GEM_ICON} ${cost} (${short} more)`,
   chooseDragon: "Choose a dragon",
+  speciesLaunch: "Launch",
+  speciesWatch: "Watch",
   autoplayChoose: "Choose a dragon to watch",
   randomDragon: "Random",
   randomDragonDesc: "Pick at random from your unlocked dragons",

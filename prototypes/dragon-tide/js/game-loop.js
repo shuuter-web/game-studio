@@ -209,6 +209,7 @@ function tick() {
   if (canPause !== pauseBtnShown) { pauseBtnShown = canPause; document.body.classList.toggle("can-pause", canPause); }
   if (!onTitle && !overlayCoversGame()) drawMinimap();   // 隠れている地図は描かない
   if (scatterView) restoreFlockScatterView();   // 地図の視野の枠も映っている広さで描いてから戻す
+  updateSpeciesDemo(dt);   // 案帳 DT-813: 竜種選択の実演（開いている間だけ・実時間）
   updateHUD();
   tickFps(now);
   crashLogTick(now);   // 案帳 DT-672: 落ちたときに分かるよう、場面が変わったときと数秒ごとに生存記録を書く（読むだけ・乱数を引かない）

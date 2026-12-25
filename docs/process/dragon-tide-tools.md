@@ -43,6 +43,12 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 **Dragon Tide の首都の硬さの計測**（DT-594〜）: `node tools/dt-capital-bench.mjs --era 0 --flock 150 --overflow 150 [--setup "stageCards.cat_shot=3"]`
 は、首都だけを残して（撃たない・HP無限）群れで輪を引き続け、1秒の傷と「首都の最大HP÷1秒の傷」（落とすまでの秒数）を出す。首都の強さを変えるときはこれで測る。
 
+**竜種選択の実演の確かめ**（DT-813〜）: `node tools/dt-species-demo-check.mjs [--species fire,frog] [--shots 出力フォルダ]`
+竜種選択の窓（`js/ui-species-demo.js`）は、ゲームの攻撃の処理と描画をそのまま、グローバルの中身を実演用に差し替えて動かしている。
+この道具は全竜種の実演を1回ぶん回し、ゲームのグローバルと乱数が1つも変わっていないこと・落ちないことを見る。
+**竜種の攻撃に新しいグローバルの状態（let・配列など）を足したら必ず走らせ**、「変わった」に名前が出たら `ui-species-demo.js` の
+`DEMO_LETS`（let のもの）か `demoContainers`（const の配列・Map・まとめの値）に足す。竜種を足したら `SPECIES_DEMO_SCENES` に場面を足す（無ければ火竜と同じ場面になる）。
+
 **Dragon Tide の新しい仕掛けの確かめ**（DT-333〜）: `node tools/dt-probe.mjs --stage 0,16 --ticks 1500 --probe "bombBalls.length" --shot out.png`
 は、決まった時代・地域（番号は `STAGE_SHAPES` の順）と竜種（`--species`。DT-691 から解放していない竜種もそのまま使う）でオートプレイを回し、式の値と画面の絵を取る（`--setup`・`--each` で群れを置き直せる）。
 指紋を比べる `dt-headless.mjs` と違い、新しい地域・敵が動いているか・どう見えるかを見るための道具。

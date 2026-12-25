@@ -237,6 +237,45 @@ function speciesSortieSummaryEl() {
 }
 
 // 竜種選択メニュー（レベルアップ用オーバーレイを流用）。
+// 案帳 DT-813: カードを触ると「選ぶ」だけにして、一覧の上の窓でその竜種の動きと攻撃を実演する（ui-species-demo.js）。
+// 出撃は窓の下のボタン（いつも同じ所に見えている）か、選んでいるカードをもう一度触る
+const SPECIES_PICK_RANDOM = "random";
+let speciesPicked = null;   // いま選んでいる竜種（または SPECIES_PICK_RANDOM）。次に開いたときもこの竜種から始める
+/** 竜種を選ぶ：カードの印・窓の下の名前・実演を切り替える（一覧は作り直さない＝スクロールの位置はそのまま） */
+function pickSpecies(id) {
+  speciesPicked = id;
+  for (const card of cardListEl.querySelectorAll("[data-species]")) card.classList.toggle("species-picked", card.dataset.species === id);
+  const panel = document.getElementById("species-demo");
+  const isRandom = id === SPECIES_PICK_RANDOM, def = SPECIES_DEFS[id];
+  const name = panel.querySelector(".sd-pick-name");
+  name.textContent = isRandom ? `🎲 ${STRINGS.randomDragon}` : `${def.icon} ${speciesName(def)}`;
+  name.style.color = isRandom ? "" : def.color;
+  setSpeciesDemo(panel.querySelector("canvas"), isRandom ? unlockedSpeciesChoices() : id);
+}
+function unlockedSpeciesChoices() { return SPECIES_CHOICES.map(ch => ch.species).filter(isSpeciesUnlocked); }
+/** カードを触った：選んでいなければ選ぶ、選んでいる竜種なら出撃する */
+function tapSpeciesCard(id) { if (speciesPicked === id) launchPickedSpecies(); else pickSpecies(id); }
+/** 選んでいる竜種で始める（オートプレイの竜選びなら、その竜で眺め始める） */
+function launchPickedSpecies() {
+  const isRandom = speciesPicked === SPECIES_PICK_RANDOM;
+  if (speciesSelectForAutoplay) { startAutoplay(isRandom ? AUTO_SPECIES_RANDOM : speciesPicked); return; }   // v3.123.0: おまかせはランのたびにランダム
+  if (!isRandom) { beginRun(speciesPicked); return; }   // DT-503
+  const choices = unlockedSpeciesChoices();
+  // ランの乱数は beginRun で引き直すので、ここで random() を1回使っても後の展開には響かない
+  beginRun(choices[Math.floor(random() * choices.length)]);
+}
+/** 実演の窓を一覧の上に置く（初めて開いたときに1回だけ作る） */
+function ensureSpeciesDemoPanel() {
+  let panel = document.getElementById("species-demo");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "species-demo";
+    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button></div>`;
+    freshTap(panel.querySelector(".sd-pick-go"), (e) => { e.preventDefault(); launchPickedSpecies(); });
+    levelupOverlayEl.insertBefore(panel, cardListEl);
+  }
+  panel.querySelector(".sd-pick-go").textContent = speciesSelectForAutoplay ? STRINGS.speciesWatch : STRINGS.speciesLaunch;
+}
 let speciesSelectForAutoplay = false;   // v3.123.0（DT-538 手直し）: 竜の一覧をオートプレイの竜選びとして開いているか
 function showSpeciesSelect(forAutoplay = false) {
   leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから
@@ -247,6 +286,8 @@ function showSpeciesSelect(forAutoplay = false) {
   // v0.37: 11種になって1列では画面に収まらない（12行×60px≒776px）。
   // スクロールにすると pointerdown 選択とドラッグが喧嘩するので**2列グリッド**にする。
   cardListEl.classList.add("species-grid");
+  levelupOverlayEl.classList.add("species-mode");
+  ensureSpeciesDemoPanel();
   cardListEl.innerHTML = "";
   // 案帳 DT-835: 出撃した竜種の数と、まだ出撃していない竜の印。オートプレイの竜選びでは、選んでも出撃に数えないので出さない
   if (!forAutoplay) cardListEl.appendChild(speciesSortieSummaryEl());
@@ -280,6 +321,7 @@ function showSpeciesSelect(forAutoplay = false) {
       continue;
     }
     btn.className = "upgrade-card rarity-star";
+    btn.dataset.species = ch.species;
     btn.innerHTML =
       `<span class="card-icon">${s.icon}</span>` +
       // 12/12 案帳 DT-738（Shooter「竜のアイコンもふたつになってる」）: 竜の印は左の card-icon だけに出し、名前の頭には重ねない
@@ -288,11 +330,11 @@ function showSpeciesSelect(forAutoplay = false) {
       // 案帳 DT-738: 得意な攻撃カテゴリ（主・2つ目）のアイコンをカードの右端に出す（DT-717 で文字で出していたもの）
       `<span class="card-cats">${categoryIconsHtml(ch.species, CATEGORY_ICON_PX.pick)}</span>`;
     // v3.38.0: 指を離したときに選ぶ（デバッグメニューと同じ）。押した瞬間に選ぶとスクロールしようとして選んでしまう
-    freshTap(btn, (e) => { e.preventDefault(); if (speciesSelectForAutoplay) startAutoplay(ch.species); else beginRun(ch.species); });   // DT-503
+    freshTap(btn, (e) => { e.preventDefault(); tapSpeciesCard(ch.species); });
     cardListEl.appendChild(btn);
   }
   // v3.47.0（案帳 DT-471・Shooter指示）: 解放済みの竜からランダムに選ぶ。解放済みが1種類だけのときは鍵付き
-  const unlockedSpecies = SPECIES_CHOICES.map(ch => ch.species).filter(isSpeciesUnlocked);
+  const unlockedSpecies = unlockedSpeciesChoices();
   const randomBtn = document.createElement("button");
   if (unlockedSpecies.length < 2) {
     randomBtn.className = "upgrade-card species-locked";
@@ -306,12 +348,8 @@ function showSpeciesSelect(forAutoplay = false) {
       `<span class="card-icon">🎲</span>` +
       `<span><div class="card-name">${STRINGS.randomDragon}</div>` +
       `<div class="card-desc">${STRINGS.randomDragonDesc}</div></span>`;
-    // ランの乱数は beginRun で引き直すので、ここで random() を1回使っても後の展開には響かない
-    freshTap(randomBtn, (e) => {
-      e.preventDefault();
-      if (speciesSelectForAutoplay) { startAutoplay(AUTO_SPECIES_RANDOM); return; }   // v3.123.0: ランのたびにランダム
-      beginRun(unlockedSpecies[Math.floor(random() * unlockedSpecies.length)]);
-    });
+    randomBtn.dataset.species = SPECIES_PICK_RANDOM;
+    freshTap(randomBtn, (e) => { e.preventDefault(); tapSpeciesCard(SPECIES_PICK_RANDOM); });
   }
   cardListEl.appendChild(randomBtn);
   // v3.222.0（案帳 DT-640）: 「もどる」は一覧のいちばん下で、竜が増えて画面の外になったので、ほかの画面と同じ右上の ✕ も置く
@@ -336,6 +374,9 @@ function showSpeciesSelect(forAutoplay = false) {
   // 全画面で被さるとタップを奪う。選択中はタイトルを隠して背景に世界を見せる。
   titleOverlayEl.classList.remove("visible");
   levelupOverlayEl.classList.add("visible");
+  // 前に選んでいた竜種から始める（まだ選んでいない・もう選べないなら、一覧の先頭の竜種）
+  const cards = [...cardListEl.querySelectorAll("[data-species]")].map(card => card.dataset.species);
+  pickSpecies(cards.includes(speciesPicked) ? speciesPicked : cards[0]);
   relayoutCardList();   // v3.64.1
 }
 
@@ -349,6 +390,8 @@ function relayoutCardList() {
 function dismissSpeciesSelect() {
   if (!speciesSelecting) return;
   speciesSelecting = false;
+  stopSpeciesDemo();   // 案帳 DT-813
+  levelupOverlayEl.classList.remove("species-mode");
   const close = levelupOverlayEl.querySelector(".species-close");
   if (close) close.remove();
   speciesSelectForAutoplay = false;
