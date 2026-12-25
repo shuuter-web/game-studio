@@ -1,3 +1,16 @@
 {
-  "tracks": {}
+  "tracks": {
+    "continent": {
+      "file": "continent.mp3",
+      "loopStart": 3.39431,
+      "loopEnd": 137.80426,
+      "gain": 0.45
+    },
+    "forest": {
+      "file": "forest.mp3",
+      "loopStart": 3.26327,
+      "loopEnd": 127.3402,
+      "gain": 0.45
+    }
+  }
 }
