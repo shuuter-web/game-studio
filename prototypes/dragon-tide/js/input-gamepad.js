@@ -32,7 +32,7 @@ const PAD_SKIP = "#report-btn, #assist-btn, #pause-btn, #valhalla-exit, #hud-ver
 /** 画面が替わったとき最初に枠を置くもの（前にあるものほど優先） */
 const PAD_FIRST = ["#autoplay-pause .ap-resume", ".title-btn-primary", ".title-btn-start", "#run-again-btn", "#retry-btn", ".species-picked", ".fo-card", ".upgrade-card", ".cell.can-pick", ".cx-tab.on", ".op-row", ".tree-node"];
 /** B で押すもの（前にあるものほど優先） */
-const PAD_BACK = [".vh-back", ".vh-leave", ".species-close", "#autoplay-pause .ap-resume"];
+const PAD_BACK = [".rp-close", ".species-close", "#autoplay-pause .ap-resume"];
 
 const padSteer = { angle: null };   // 左スティックの向き（倒していなければ null）。input-keys.js が読む
 let padInUse = false;       // 最後の操作がゲームパッドか
@@ -189,7 +189,8 @@ function padConfirm() {
   padPress(padFocusEl);
 }
 function padBack() {
-  if (closeTopMenuByKey()) return;   // 一覧を下まで送っていると ✕ は画面の外なので、Esc と同じ閉じ方をする
+  if (!reportPaused && valhallaMenuPage !== null && valhallaMenuByKey()) return;
+  if (!reportPaused && closeTopMenuByKey()) return;   // 一覧を下まで送っていると ✕ は画面の外なので、Esc と同じ閉じ方をする
   for (const selector of PAD_BACK) {
     for (const el of document.querySelectorAll(selector)) if (padHitPoint(el)) { padPress(el); return; }
   }
@@ -256,7 +257,8 @@ function updateGamepad(now) {
   if (pressed("a") || pressed("start")) soundInit();   // 指・キーと同じく、最初に押したときに音を始める
   if (pressed("a")) { if (canSteer && !perkOfferVisible) tapAheadBySteer(now); else padConfirm(); }
   else if (pressed("b")) { if (!canSteer) padBack(); }
-  else if (pressed("start")) { if (autoplayPaused && !topOpenMenu()) resumeAutoplay(); else if (canSteer && isManualRunPause()) pauseAutoplay(); }
+  else if (pressed("start") && !reportPaused && valhallaMenuByKey()) { /* ヴァルハラのメニューを開け閉めした */ }
+  else if (pressed("start") && !reportPaused) { if (autoplayPaused && !topOpenMenu()) resumeAutoplay(); else if (canSteer && isManualRunPause()) pauseAutoplay(); }
   padPrevButtons = down;
   drawPadRing();
 }
@@ -272,7 +274,7 @@ window.addEventListener("pointerdown", (e) => { if (e.isTrusted) { padInUse = me
 // キーボードでも同じ枠で選べるようにする：矢印・WASD で移る、Enter・Space で押す、Esc で竜選びを閉じる。
 // ほかのキーの処理（タイトルの Enter＝出撃など）より先に見て、枠で押したときはそちらを働かせない
 window.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || reportPaused || padCanSteer()) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || padCanSteer()) return;
   const dir = STEER_KEYS[e.code];
   if (dir) {
     if (e.repeat && steerHeld.has(e.code)) { e.preventDefault(); return; }   // 導いている最中にカードが出たとき、押しっぱなしのキーで枠を動かさない
@@ -280,7 +282,8 @@ window.addEventListener("keydown", (e) => {
     padMoveFocus(dir[0] ? (dir[0] > 0 ? "right" : "left") : (dir[1] > 0 ? "down" : "up"));
   } else if ((e.code === "Enter" || e.code === "Space") && menuCursorOn && padFocusEl) {
     if (!e.repeat) padConfirm();
-  } else if (e.code === "Escape" && speciesSelecting && !topOpenMenu()) padBack();
+  } else if (e.code === "Escape" && !e.repeat && !reportPaused && valhallaMenuByKey()) { /* ヴァルハラのメニューを開け閉めした */ }
+  else if (e.code === "Escape" && speciesSelecting && !topOpenMenu()) padBack();
   else { if (/^(Digit|Numpad)[1-3]$/.test(e.code)) menuCursorOn = false; return; }   // 数字で選んだら、枠の古い位置で Enter が効かないよう下げる
   e.preventDefault();
   e.stopImmediatePropagation();
