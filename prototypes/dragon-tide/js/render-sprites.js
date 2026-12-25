@@ -2858,7 +2858,7 @@ const IMAGE_LOAD_RETRIES = 2;   // 読み込みに失敗した画像を読み直
 
 /**
  * 覚醒した後にだけ使う竜の絵（DRAGON_PART_SPRITES のキー）→ 届くまで代わりに描く覚醒前の絵。
- * 150枚余り・約14MB あり、始めてから何分も使わないので、起動の幕では待たずに後から読む（loadAwakenedDragonImages）
+ * 150枚余り・約3MB あり、始めてから何分も使わないので、起動の幕では待たずに後から読む（loadAwakenedDragonImages）
  */
 const AWAKENED_LOOK_FALLBACK = (() => {
   const fallback = new Map();
@@ -2916,7 +2916,7 @@ function loadAwakenedDragonImages() {
 }
 
 function preloadDragonImages() {
-  // 起動の幕に出す進み具合。画像は400枚近く（約24MB）あり、遅い回線では30秒ほどかかるので、進んでいることを見せる
+  // 起動の幕に出す進み具合。画像は400枚近く（約6MB）あり、遅い回線では10秒ほどかかるので、進んでいることを見せる
   let requested = 0, finished = 0;
   const barEl = document.querySelector("#boot-splash .bs-fill");
   const noteFinished = () => { finished++; if (barEl) barEl.style.transform = `scaleX(${finished / requested})`; };
