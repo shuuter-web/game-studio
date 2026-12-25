@@ -1446,7 +1446,7 @@
   }
   #world-map-overlay.visible { display: block; }
   /* v3.222.0（案帳 DT-640）: 竜を選ぶ画面の ✕（ほかの画面の ✕ と同じ色・大きさで右上） */
-  #levelup-overlay .species-close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(var(--edge-right) + 4px); z-index: 5;
+  #levelup-overlay .species-close { pointer-events: auto; position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(var(--edge-right) + 4px); z-index: 5;
     font-size: 20px; color: #ff8888; background: none; border: none; cursor: pointer; min-width: 40px; min-height: 40px; }
   /* v3.223.0（DT-642 手直し）: 完走のリザルトは竜と地面の上に、題名・Thank you・★と数字だけ（上の HUD・ボタン類は隠す） */
   body.run-finale #hud-topbar, body.run-finale #hud-left, body.run-finale #minimap-container, body.run-finale #hud,

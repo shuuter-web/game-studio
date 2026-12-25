@@ -675,7 +675,7 @@ const STRINGS = {
   drawHintPad: "左スティックでも導ける",
   optControlsName: "キーボード・ゲームパッドの操作",
   optControlsLines: [
-    "キーボード：矢印・WASD＝群れを導く／1〜3＝カードを選ぶ／R＝引き直す／Enter＝これにする／P・Esc＝一時停止／Space＝たたく（砲撃竜の旗・退き潮）",
+    "キーボード：矢印・WASD＝群れを導く・項目を選ぶ／1〜3＝カードを選ぶ／R＝引き直す／Enter＝決める／P＝一時停止／Esc＝一時停止・閉じる／Space＝たたく（砲撃竜の旗・退き潮）",
     "ゲームパッド：左スティック・十字キー＝群れを導く・項目を選ぶ／A＝決める・たたく／B＝戻る／START＝一時停止／右スティック＝一覧を送る",
   ],
   padConnected: "🎮 左スティック＝導く・A＝決める・B＝戻る・START＝一時停止",
@@ -1285,7 +1285,7 @@ const STRINGS_EN = {
   drawHintPad: "The left stick works too",
   optControlsName: "Keyboard and gamepad controls",
   optControlsLines: [
-    "Keyboard: arrows or WASD steer the flock / 1–3 pick a card / R rerolls / Enter confirms an evolution / P or Esc pauses / Space taps (Bombard Dragon's flag, Ebb Tide)",
+    "Keyboard: arrows or WASD steer the flock and move the cursor / 1–3 pick a card / R rerolls / Enter selects / P pauses / Esc pauses or closes / Space taps (Bombard Dragon's flag, Ebb Tide)",
     "Gamepad: left stick or D-pad steers and moves the cursor / A selects and taps / B goes back / START pauses / right stick scrolls",
   ],
   padConnected: "🎮 Left stick: steer · A: select · B: back · START: pause",

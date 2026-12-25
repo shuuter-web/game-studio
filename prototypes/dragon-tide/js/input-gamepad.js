@@ -23,6 +23,7 @@ const PAD_RUMBLE_WEAK     = 0.4;
 const PAD_RING_GAP_PX     = 4;      // 枠と、選んでいるものの間
 const PAD_SIDE_WEIGHT     = 2.5;    // 横へずれているものほど選ばれにくくする重み
 const PAD_SLIDER_STEP     = 5;
+const PAD_PRESSED_KEEP    = 8;
 const PAD_PAGE_FRAC       = 0.4;    // 選べるものが無い方向へ押したとき、一覧を送る量（見えている高さに対して）
 
 const PAD_TARGETS = "button, input[type=range], .fo-card, .upgrade-card, .op-row:not(.op-info), .tree-node, .tree-unlock-row, #world-map-overlay .cell";
@@ -34,13 +35,16 @@ const PAD_FIRST = ["#autoplay-pause .ap-resume", ".title-btn-primary", ".title-b
 const PAD_BACK = [".vh-back", ".vh-leave", ".species-close", "#autoplay-pause .ap-resume"];
 
 const padSteer = { angle: null };   // 左スティックの向き（倒していなければ null）。input-keys.js が読む
-let padInUse = false;       // 最後の操作がゲームパッドか（枠を出すかどうか）
+let padInUse = false;       // 最後の操作がゲームパッドか
+let menuCursorOn = false;   // メニューの枠を出すか（ゲームパッドか矢印キーを使ったら出し、マウス・指を使ったら下げる）
 let padPrevButtons = [];
 let padNavDir = "";         // いま倒している方向
 let padNavNextAt = 0;
+let padNavWait = false;     // 導いていたスティックを戻すまで、メニューの枠を動かさない
 let padFocusEl = null;
 let padFocusAt = null;      // 選んでいたものの真ん中（作り直されて消えたとき、同じ場所のものへ移すため）
 let padRingEl = null;
+const padPressedEls = [];   // 最近押したもの（新しいものほど後ろ）
 let padLastTs = 0;
 
 /** つながっている1台目。使えない環境・つながっていないときは null */
@@ -110,6 +114,13 @@ function padEnsureFocus() {
     });
     if (same) { padSetFocus(same); return; }
   }
+  // 図鑑やオプションを閉じて戻ってきたら、開いたときに押したものへ枠を戻す
+  //（タイトルの項目は戻るたびに作り直されるので、同じ文字のものも同じとみなす）
+  for (let k = padPressedEls.length - 1; k >= 0; k--) {
+    const last = padPressedEls[k], text = last.textContent;
+    const el = list.find((candidate) => candidate === last || (text !== "" && candidate.tagName === last.tagName && candidate.textContent === text));
+    if (el) { padSetFocus(el); return; }
+  }
   for (const selector of PAD_FIRST) {
     const el = list.find((candidate) => candidate.matches(selector));
     if (el) { padSetFocus(el); return; }
@@ -165,6 +176,8 @@ function padPress(el) {
 function padConfirm() {
   padEnsureFocus();
   if (!padFocusEl) return;
+  padPressedEls.push(padFocusEl);
+  if (padPressedEls.length > PAD_PRESSED_KEEP) padPressedEls.shift();
   if (padFocusEl.matches(".upgrade-card.sel, .upgrade-card.species-picked")) {
     const go = document.querySelector(padFocusEl.matches(".sel") ? "#levelup-overlay .tw-go" : "#species-demo .sd-pick-go");
     if (go && !go.disabled && padHitPoint(go)) { padPress(go); return; }
@@ -182,7 +195,7 @@ function padBack() {
   }
 }
 function drawPadRing() {
-  const show = padInUse && padFocusEl && padFocusEl.isConnected && padHitPoint(padFocusEl);
+  const show = menuCursorOn && padFocusEl && padFocusEl.isConnected && padHitPoint(padFocusEl);
   if (!show) { if (padRingEl) padRingEl.style.display = "none"; return; }
   if (!padRingEl) {
     padRingEl = document.createElement("div");
@@ -205,29 +218,36 @@ function readPadSteer(x, y) {
 }
 function updateGamepad(now) {
   const pad = activeGamepad();
-  if (!pad) { padSteer.angle = null; return; }
+  if (!pad) {
+    padSteer.angle = null;
+    if (!menuCursorOn) return;
+    if (padCanSteer()) { padFocusEl = null; padPressedEls.length = 0; } else padEnsureFocus();   // 矢印キーは、導ける場面では三択が出ていても群れの操作に使う
+    drawPadRing();
+    return;
+  }
   const dt = Math.min(0.05, Math.max(0, (now - padLastTs) / 1000));
   padLastTs = now;
   const down = pad.buttons.map((button) => button.pressed);
   const pressed = (key) => down[PAD_BUTTON[key]] && !padPrevButtons[PAD_BUTTON[key]];
   const [x = 0, y = 0, , scrollY = 0] = pad.axes;
-  if (down.some(Boolean) || Math.hypot(x, y) > PAD_NAV_DEADZONE || Math.abs(scrollY) > PAD_NAV_DEADZONE) padInUse = true;
+  if (down.some(Boolean) || Math.hypot(x, y) > PAD_NAV_DEADZONE || Math.abs(scrollY) > PAD_NAV_DEADZONE) padInUse = menuCursorOn = true;
 
   const canSteer = padCanSteer();
   let dx = (down[PAD_BUTTON.right] ? 1 : 0) - (down[PAD_BUTTON.left] ? 1 : 0), dy = (down[PAD_BUTTON.down] ? 1 : 0) - (down[PAD_BUTTON.up] ? 1 : 0);
   if (canSteer && !perkOfferVisible && (dx || dy)) readPadSteer(dx, dy);   // 三択が出ていなければ、十字キーでも導ける
   else readPadSteer(canSteer ? x : 0, canSteer ? y : 0);
 
-  if (canSteer && !perkOfferVisible) { padNavDir = ""; padFocusEl = null; }
+  if (canSteer && !perkOfferVisible) { padNavDir = ""; padFocusEl = null; padNavWait = true; padPressedEls.length = 0; }
   else {
     if (!canSteer && !dx && !dy && Math.hypot(x, y) > PAD_NAV_DEADZONE) { if (Math.abs(x) > Math.abs(y)) dx = Math.sign(x); else dy = Math.sign(y); }
     const dir = dx ? (dx > 0 ? "right" : "left") : dy ? (dy > 0 ? "down" : "up") : "";
-    if (dir && (dir !== padNavDir || now >= padNavNextAt)) {
+    if (!dir) padNavWait = false;
+    if (dir && !padNavWait && (dir !== padNavDir || now >= padNavNextAt)) {
       padNavNextAt = now + (dir === padNavDir ? PAD_REPEAT_NEXT_MS : PAD_REPEAT_FIRST_MS);
       padMoveFocus(dir);
     }
     padNavDir = dir;
-    if (padInUse) padEnsureFocus();
+    if (menuCursorOn) padEnsureFocus();
     if (Math.abs(scrollY) > PAD_SCROLL_DEADZONE) {
       const box = padScrollBox(padFocusEl || topOpenMenu());
       if (box) box.scrollTop += scrollY * PAD_SCROLL_PX_PER_S * dt;
@@ -247,7 +267,24 @@ function padRumble(durationMs) {
 }
 
 // マウス・指を使い始めたら枠を下げる（自分で送った合図は isTrusted が付かない）
-window.addEventListener("pointerdown", (e) => { if (e.isTrusted) { padInUse = false; drawPadRing(); } }, true);
+window.addEventListener("pointerdown", (e) => { if (e.isTrusted) { padInUse = menuCursorOn = false; drawPadRing(); } }, true);
+// キーボードでも同じ枠で選べるようにする：矢印・WASD で移る、Enter・Space で押す、Esc で竜選びを閉じる。
+// ほかのキーの処理（タイトルの Enter＝出撃など）より先に見て、枠で押したときはそちらを働かせない
+window.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || reportPaused || padCanSteer()) return;
+  const dir = STEER_KEYS[e.code];
+  if (dir) {
+    if (e.repeat && steerHeld.has(e.code)) { e.preventDefault(); return; }   // 導いている最中にカードが出たとき、押しっぱなしのキーで枠を動かさない
+    padInUse = false; menuCursorOn = true;
+    padMoveFocus(dir[0] ? (dir[0] > 0 ? "right" : "left") : (dir[1] > 0 ? "down" : "up"));
+  } else if ((e.code === "Enter" || e.code === "Space") && menuCursorOn && padFocusEl) {
+    if (!e.repeat) padConfirm();
+  } else if (e.code === "Escape" && speciesSelecting && !topOpenMenu()) padBack();
+  else { if (/^(Digit|Numpad)[1-3]$/.test(e.code)) menuCursorOn = false; return; }   // 数字で選んだら、枠の古い位置で Enter が効かないよう下げる
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  drawPadRing();
+}, true);
 window.addEventListener("gamepadconnected", (e) => { if (e.gamepad.mapping === "standard") showUnlockToast(STRINGS.padConnected); });
 // 電池切れなどで外れたら、群れが置き去りにならないよう止める
 window.addEventListener("gamepaddisconnected", () => { if (padInUse && !autoplayPaused && isManualRunPause()) pauseAutoplay(); });
