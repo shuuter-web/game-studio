@@ -2851,15 +2851,26 @@ let dragonImagesLoaded = false;
  * 竜のラスター画像を全属性分プリロードする（ice/shadowの単一画像 + fireのbody/wing分離画像）。
  * @returns {Promise<void>} 全画像のロードが完了（または失敗確定）したら解決
  */
+const IMAGE_LOAD_RETRIES = 2;   // 読み込みに失敗した画像を読み直す回数
 function preloadDragonImages() {
+  // 起動の幕に出す進み具合。画像は500枚を超え（約40MB）、遅い回線では1分近くかかるので、進んでいることを見せる
+  let requested = 0, finished = 0;
+  const barEl = document.querySelector("#boot-splash .bs-fill");
+  const noteFinished = () => { finished++; if (barEl) barEl.style.transform = `scaleX(${finished / requested})`; };
   const loadOne = (src, onSuccess) => new Promise((resolve) => {
+    requested++;
+    let retriesLeft = IMAGE_LOAD_RETRIES;
     const img = new Image();
     img.onload = () => {
       onSuccess(img);
+      noteFinished();
       resolve(true);
     };
     img.onerror = () => {
+      // 電波が一瞬切れただけで、その絵が次に開き直すまでベクター描画のままになるのを防ぐ
+      if (retriesLeft > 0) { img.src = `${src}${src.includes("?") ? "&" : "?"}retry=${retriesLeft--}`; return; }
       console.error(`[DragonTide] 竜画像のロードに失敗しました: ${src}`);
+      noteFinished();
       resolve(false);
     };
     img.src = src;

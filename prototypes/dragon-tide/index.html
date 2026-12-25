@@ -927,6 +927,7 @@
     position: relative; width: 140px; height: 2px; margin-top: 44px; overflow: hidden;
     background: rgba(255,176,96,0.15); border-radius: 1px;
   }
+  #boot-splash .bs-fill { position: absolute; inset: 0; background: rgba(255, 160, 72, 0.55); transform: scaleX(0); transform-origin: left; transition: transform 0.2s linear; }   /* 画像の読み込みの進み（render-sprites.js） */
   #boot-splash .bs-ember {
     position: absolute; top: 0; left: 0; width: 40px; height: 100%;
     background: linear-gradient(90deg, rgba(255,176,96,0), #ffb060, rgba(255,176,96,0));
@@ -1772,7 +1773,7 @@
 </head>
 <body>
 <!-- v3.240.0（案帳 DT-647）: 起動の幕。boot() の終わりで消す。文字はタイトルと同じロゴだけ（言語を読む前に出るので言葉を置かない） -->
-<div id="boot-splash"><div class="bs-logo">竜潮</div><div class="bs-sub">DRAGON TIDE</div><div class="bs-track"><div class="bs-ember"></div></div></div>
+<div id="boot-splash"><div class="bs-logo">竜潮</div><div class="bs-sub">DRAGON TIDE</div><div class="bs-track"><div class="bs-fill"></div><div class="bs-ember"></div></div></div>
 <script>
 // 起動の前にスクリプトが落ちたら幕を外す（幕に隠れて不具合が見えなくならないように）。起動を終えたら hideBootSplash が幕ごと消す
 window.addEventListener("error", function () { var el = document.getElementById("boot-splash"); if (el) el.remove(); });
