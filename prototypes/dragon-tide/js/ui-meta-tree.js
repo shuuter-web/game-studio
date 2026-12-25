@@ -151,16 +151,16 @@ function treeSheetHtml() {
 
   let actCls = "", actText = "";
   if (state === "owned") {
-    actText = st && st.enabled ? "OFF にする（効果を切る）" : "ON にする（効果を戻す）";
+    actText = st && st.enabled ? STRINGS.treeTurnOff : STRINGS.treeTurnOn;
   } else if (state === "available") {
-    if (profile.crystals >= node.cost) { actCls = "buy"; actText = `${GEM_ICON} ${node.cost} で解放`; }
-    else { actCls = "poor"; actText = `${GEM_ICON} ${node.cost}（あと ${node.cost - profile.crystals}）`; }
+    if (profile.crystals >= node.cost) { actCls = "buy"; actText = STRINGS.shopUnlockBuy(node.cost); }
+    else { actCls = "poor"; actText = STRINGS.treeShort(node.cost, node.cost - profile.crystals); }
   } else {
     actCls = "locked";
-    actText = "\u{1F512} 前提の強化が必要";
+    actText = STRINGS.treeNeedsPrereq;
   }
   const reqNames = node.prereq.map(p => (TREE_DEFS.find(n => n.id === p) || { name: p }).name);
-  const req = reqNames.length ? `<div class="ts-req">要: ${reqNames.join("・")}</div>` : "";
+  const req = reqNames.length ? `<div class="ts-req">${STRINGS.treePrereq(reqNames.join(STRINGS.listSep))}</div>` : "";
 
   return (
     `<div class="tree-sheet visible"><div class="ts-card">` +
@@ -438,8 +438,9 @@ function renderTree() {
   // 見える幅にツリーを合わせる。寸法はスマホ幅基準で決めてあるので、
   // 広い画面では拡大してやらないと中央に細い帯が残るだけになる。
   const availW = Math.max(240, (treeOverlayEl.clientWidth || window.innerWidth) - 28);
+  // 横画面では窓ごと uiScale 倍に拡大されるので、上限はその分を割って前と同じ大きさにそろえる。
   // 下限 0.78 = 320px 幅（旧iPhone SE）でも横スクロールなしで全体が入る縮小率。
-  const scale = Math.max(0.78, Math.min(1.7, availW / layout.width));
+  const scale = Math.max(0.78, Math.min(1.7 / uiScale, availW / layout.width));
 
   // ---- 枝（SVG）----
   let paths = "";
@@ -515,7 +516,7 @@ function renderTree() {
       `<button class="tree-close">\u2715</button>` +
     `</div>` +
     `<div class="tree-scroll">` + treeUnlockSectionHtml() +   // 案帳 DT-631: 竜種・ヴァルハラの解放の欄を強化の木の上に
-      `<div class="tree-hint">ノードをタップ → 下の詳細から解放／ON・OFF　(解放 ${ownedTotal}/${TREE_DEFS.length})</div>` +
+      `<div class="tree-hint">${STRINGS.treeHint(ownedTotal, TREE_DEFS.length)}</div>` +
       `<div class="tree-fit" style="height:${Math.ceil(layout.height * scale)}px">` +
       `<div class="tree-canvas" style="width:${layout.width}px;height:${layout.height}px;transform:translateX(-50%) scale(${scale})">` +
         `<svg class="tree-edges" width="${layout.width}" height="${layout.height}" viewBox="0 0 ${layout.width} ${layout.height}">${paths}</svg>` +

@@ -135,6 +135,16 @@ const STRINGS = {
   shopTagJoin: "加入", shopTagSwap: "入れ替え", shopTagEvo: "進化", shopTagFuse: "合成",
   statXp: "総XP",
   toTitle: "タイトルへ",
+  backupExportName: "記録を書き出す",
+  backupExportDesc: "竜晶・解放・強化・途中のラン・ヴァルハラを、1つのファイルに保存する",
+  backupImportName: "記録を読み込む",
+  backupImportDesc: "書き出したファイルを選ぶ。機種を替えたとき・記録が消えたときに",
+  backupApplyName: "この記録に入れ替える",
+  backupApplyDesc: (next, now) => `読み込んだ記録：${next}<br>いまの記録（消える）：${now}`,
+  backupSummary: (runs, clears, crystals) => `出撃${runs}回・完走${clears}回・竜晶${crystals}`,
+  backupExportFailed: "書き出せなかった",
+  backupImportFailed: "このファイルは読み込めなかった（いまの記録はそのまま）",
+  runAgain: (dragon) => `${dragon}でもう一度`,
   levelUp: "LEVEL UP",
   // v0.58: 首都の増援（最初の波だけ非モーダルのバナーで知らせる）
   flockMilestone: (count) => `群竜 ${count}匹`,   // 案帳 DT-780: 群れの数の節目
@@ -164,6 +174,9 @@ const STRINGS = {
   statFinalSpecies: "最終的な竜種",
   statFlockValue: (n) => `${n}匹`,
   statClearGems: "クリアのジェム",
+  statRunGems: "このランで得たジェム",
+  statRunGemsShort: "得たジェム",   // 完走の枠は1項目の幅が狭い
+  runGemsSpend: `タイトルの「${GEM_ICON}を使う」で、解放できるものがあります`,
   stageNextLead: "この後：",
   stageNextHeroEggs: (n) => `竜傑の卵 ${n}回`,
   stageNextRoyalEgg: "王なる卵",
@@ -462,7 +475,7 @@ const STRINGS = {
   autoplayNote: "記録は残りません",
   // v3.281.0（案帳 DT-640 手直し・Shooter「手でのプレイにもポーズメニューを追加」）: 手でのプレイの一時停止
   pauseBtn: "⏸ 一時停止",
-  manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
+  manualPauseName: (icon, name, stage) => `${icon} ${name}　STAGE ${stage}`,
   manualPauseNote: "タイトルへ戻っても「つづきから」で再開できます",
   manualResume: "▶ 再開",
   // v3.132.0（案帳 DT-553 2回目）: ゲームから報告する窓
@@ -598,24 +611,33 @@ const STRINGS = {
   langStartEn: "Start in English",
   langOptionName: "言語 / Language",
   langName: { ja: "日本語", en: "English" },
-  langOptionDesc: "たたくたびに 日本語 ⇄ English。まだ英語になっていない文は日本語のまま出る。",
+  langOptionDesc: "たたくたびに 日本語 ⇄ English。",
   optionsTitle: "オプション",
   optionsHint: "設定はこの端末に保存される。ランの途中でも切り替えてよい。",
   optDamageNumbersName: "ダメージ数字",
   optDamageNumbersDesc: "敵に与えたダメージを敵の位置に表示する。同じ敵への連続ダメージは少しの間まとめて数える。",
   optDragonDamageNumbersName: "竜の被ダメージ数字",
   optDragonDamageNumbersDesc: "竜が受けたダメージを赤い「−」付きの数字で、竜の下に出す。近くの竜が近い値を受けたときは代表の1つだけ出し、値が大きく違うものは別に出す。",
+  optScreenShakeName: "画面の揺れ",
+  optScreenShakeDesc: "爆発や首都の一撃で画面を揺らす。",
+  optScreenFlashName: "画面の光",
+  optScreenFlashDesc: "大きな出来事で画面全体を一瞬光らせる。",
+  optHapticsName: "振動",
+  optHapticsDesc: "線を引いたときや大きな一撃で端末を震わせる。",
   optSoundName: "音",
   optSoundDesc: "BGM と効果音を鳴らす。最初に画面に触れたときから鳴る。タブを離れると止まる。",
   optSeVolume: "効果音の音量",
   optBgmVolume: "BGM の音量",
+  optFullscreenName: "全画面",
+  optFullscreenDesc: "ブラウザの帯を隠して、画面いっぱいで遊ぶ。",
   optBgmAboutName: "BGM（地域ごとの曲）",
   optBgmAboutDesc: "曲は地域ごとに1曲。1曲の中に「文明の主題」と「竜の主題」があり、4小節ごとにどちらかを弾く。始めは文明の主題が多く、街を落とすほど竜の主題が増え、首都を落とすと竜の主題だけになる。攻略が進むほど楽団の楽器が増え（和音と主題だけ→低音→刻み→対旋律→全部）、建物を続けて壊している間は刻みのパートがふくらむ。",
   titleHint: "TAP TO START",
   // v3.224.0（案帳 DT-066）: 画質
   gfxOptionName: "画質",
   gfxModeName: { auto: "自動", high: "高", low: "低" },
-  gfxOptionDesc: "たたくたびに替わる。自動＝重い状態が続くと火の粉・煙・光の粒を減らし、続けば光のにじみを切り、さらに続いたときだけ小さいダメージ数字を間引く（軽くなれば戻す）。画面の上下のぼかしは重い状態がしばらく続いたときだけ切り、そのステージの終わりまで切ったまま（次のステージ・再開のときに付け直す）／高＝いつも全部描く／低＝火の粉・煙・光の粒をいつも減らし、上下のぼかし・光のにじみを切る（数字は減らさない）。見た目だけが変わり、ゲームの進み方は変わらない。",
+  // 前は切り替わる条件を全部書いていて、オプションの画面でいちばん長い欄になっていた。くわしい段の条件は render-quality.js
+  gfxOptionDesc: "たたくたびに替わる。自動＝重いときだけ火の粉・煙・光を減らす／高＝いつも全部描く／低＝いつも軽くする。ゲームの進み方は変わらない。",
   challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}${GEM_ICON}`,
   // 案帳 DT-803: 全部で何戦になるかは世界図の併合で変わるので、分母は出さない。番号が読めないときは番号も出さない
   continueRun: (stageNum) => stageNum ? `つづきから　STAGE ${stageNum}` : "つづきから",
@@ -653,10 +675,37 @@ const STRINGS = {
       fallen: ["すまない……先に……"],
     },
   },
+  // 強化の木（ui-meta-tree.js）と、覚醒・竜傑の進化のカード（evolution.js）の文。前はそれぞれのファイルに日本語で直に書いていた
+  drawHint: "なぞった線を、竜の群れが追う",
+  drawHintKeys: "矢印キー・WASD でも導ける",
+  drawHintPad: "左スティックでも導ける",
+  optControlsName: "キーボード・ゲームパッドの操作",
+  optControlsLines: [
+    "キーボード：矢印・WASD＝群れを導く・項目を選ぶ／1〜3＝カードを選ぶ／R＝引き直す／Enter＝決める／P＝一時停止／Esc＝一時停止・閉じる／Space＝たたく（砲撃竜の旗・退き潮）",
+    "ゲームパッド：左スティック・十字キー＝群れを導く・項目を選ぶ／A＝決める・たたく／B＝戻る／START＝一時停止／右スティック＝一覧を送る",
+  ],
+  padConnected: "🎮 左スティック＝導く・A＝決める・B＝戻る・START＝一時停止",
+  codexTabNames: { enemy: "敵", building: "建物", region: "地域", shot: "弾", dragon: "竜", special: "竜傑", card: "カード", misc: "その他", lore: "用語", evo: "進化", map: "踏破", intent: "意図" },
+  pauseFlockHead: "いまの群れ",
+  treeTurnOff: "OFF にする（効果を切る）",
+  treeTurnOn: "ON にする（効果を戻す）",
+  treeShort: (cost, short) => `${GEM_ICON} ${cost}（あと ${short}）`,
+  treeNeedsPrereq: "\u{1F512} 前提の強化が必要",
+  treePrereq: (names) => `要: ${names}`,
+  treeHint: (owned, total) => `ノードをタップ → 下の詳細から解放／ON・OFF　(解放 ${owned}/${total})`,
+  categoryNames: { direct: "爪牙", shot: "ブレス", impact: "衝撃", blast: "爆発" },
+  evoDragonLvDesc: (max) => `竜種のレベルアップ（Lv${max} で覚醒できる）／ 覚醒への段だけ進む`,   // 案帳 DT-723: 竜の進化→覚醒
+  evoHeroLvDesc: (max) => `竜傑のレベルアップ（Lv${max} で進化できる）／ `,
+  evoHeroLvMaxed: "強さは上限（進化への段だけ進む）",
+  evoHeroBranchLead: "色が変わる ／ ",
+  evoCrossDesc: (category, name) => `竜傑の突然変異（${category}の群れ）。この種類が全員${name}になり、Lv1 から。強さは引き継ぐ`,
+  evoFuseDesc: (a, b, to) => `竜傑の合成。${a}1体と${b}1体が、1体の${to}になる（連れ歩きの枠が1つ空く）。強さは2体の合算・Lv1 から・材料の進化は引き継がない`,
+  fusionBorn: " 誕生",
   heroFallen: "英雄を討ち取った",
   // v3.33.0（案帳 DT-076）: 再開ボタンの下に一言。v3.39.0: 「戻らないもの」の説明はやめ、何が起きるかだけを短く書く（Shooter判定）。
   // v3.39.3: 「そのまま残ります」はセーブするときの言い方だった（Shooter判定）。v3.39.4: 建物の一文も外して一言だけに（Shooter指示）
   continueNote: "中断したステージから再開します",
+  launchDropsSave: (stageNum) => `出撃すると、途中のラン（STAGE ${stageNum}）は消えます`,
   continueNoteWorldMap: (stageNum) => stageNum ? `STAGE ${stageNum} で攻める国を選ぶところから再開します` : "次に攻める国を選ぶところから再開します",
   // v3.43.0: 強化カードの三択（案帳 DT-128。もとは町の陥落で選んだので、DT-400 で名前を fallCard → perkCard に直した）
   // v3.44.0: カードは「竜の宝」を取り戻した町でだけ出る（案帳 DT-128）
@@ -709,21 +758,21 @@ const STRINGS = {
     f_egg_power: { name: "卵の力",        get desc() { return `このステージで拾った卵1つにつき、群れの攻撃 +${Math.round(EGG_POWER_PER_EGG * dragonWorth() * 100)}%（最大 +100%）`; } },
     f_fall_roar: { name: "陥落の咆哮",    desc: "町が陥落するたびに、8秒間 群れの攻撃 +100%" },
     // v3.140.0（案帳 DT-578）: 特殊個体だった3つ
-    f_shell:     { name: "籠る殻",        desc: "指を離している間、群れ全体が殻にこもり、受ける傷が7割減る。殻の中では誰も攻撃しない（2枚で 受ける傷8割減・殻の中で毎秒 HP 3%回復）" },
-    f_bundle:    { name: "束ね陣",        desc: "群れの広がりを半分に束ねる。体当たり +30%・弾から受ける傷 -25%。広く薙ぐのは苦手（2枚で 体当たり +60%・弾の傷 -41%）。広げ陣を持っていると出ない" },
-    f_scatter:   { name: "広げ陣",        desc: "群れの広がりをさらに1.4倍に広げる。町を一度に広く薙げるが、撃たれる面も大きくなる（2枚で 広がり1.55倍・受ける傷 -12%）。束ね陣を持っていると出ない" },
+    f_shell:     { name: "籠る殻",        desc: "指を離している間、群れ全体が殻にこもり、受ける傷が7割減る。殻の中では誰も攻撃しない" },
+    f_bundle:    { name: "束ね陣",        desc: "群れの広がりを半分に束ねる。体当たり +30%・弾から受ける傷 -25%。広く薙ぐのは苦手。広げ陣を持っていると出ない" },
+    f_scatter:   { name: "広げ陣",        desc: "群れの広がりをさらに1.4倍に広げる。町を一度に広く薙げるが、撃たれる面も大きくなる。束ね陣を持っていると出ない" },
     // v3.140.0（案帳 DT-417 退き竜）
-    f_heat:      { name: "いきり立つ血",  desc: "群れの攻撃が何かに当たり続けている間、熱が溜まる。当て続けた1秒ごとに群れの攻撃 +4%（15秒で上限 +60%）。2秒どれにも当たらないと冷めて0に戻る（2枚目：上限 +100%・冷めるまで3秒）" },   // 案帳 DT-202
+    f_heat:      { name: "いきり立つ血",  desc: "群れの攻撃が何かに当たり続けている間、熱が溜まる。当て続けた1秒ごとに群れの攻撃 +4%（15秒で上限 +60%）。2秒どれにも当たらないと冷めて0に戻る" },   // 案帳 DT-202
     f_tide:      { name: "大潮",          desc: "竜の数×速さで潮がたまり（止まっている間はたまらない。数えるのは30体まで。30体以上が全速なら約60秒）、満ちたら次に描いた線の上を、群れが線と直角の横一列の帯になって2.5倍の速さで押し流す（最長1200px）。帯の下の小集落・素の街の建物と弱い敵は一撃で崩れ、格上の街・要塞都市の建物と硬い敵は体力の4割、首都は1割2分を削る。押し流している間は竜は傷を受けず、敵の弾は帯に当たると消える" },   // 案帳 DT-720
-    f_ebb:       { name: "退き潮",        desc: "画面をたたくと、群れが来た道を2倍の速さで引き返す（最大1.5秒）。引き返している間は弾が当たらない。次に使えるまで20秒（2枚で12秒）" },
-    f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが回復する（1枚目 35%・2枚目で全快）" },
+    f_ebb:       { name: "退き潮",        desc: "画面をたたくと、群れが来た道を2倍の速さで引き返す（最大1.5秒）。引き返している間は弾が当たらない。次に使えるまで20秒" },
+    f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが35%回復する" },
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
-    f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす（2枚で輪が広がる）" },   // 案帳 DT-400
-    f_dice:      { name: "陥落のダイス",        desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム。2枚で宝の山が出やすく、卵と勢いが増える）" },   // 案帳 DT-172
+    f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす" },   // 案帳 DT-400
+    f_dice:      { name: "陥落のダイス",        desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム）" },   // 案帳 DT-172
     f_sp_double: { name: "双つ魂",        desc: "連れている竜傑が2倍になる（あとから加わった竜傑も2倍）" },
     f_giant:     { name: "巨竜化",        get desc() { return `群れの竜${sp().giantCount || GIANT_COUNT}${sp().bodyCap ? "体" : "匹"}が巨大になる（HP 4倍・まわりを踏みつぶす）`; } },
     f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
-    f_call:      { name: "親竜の呼び声",  desc: "まわり600pxの卵が群れへ転がってくる（2枚で900px）" },
+    f_call:      { name: "親竜の呼び声",  desc: "まわり600pxの卵が群れへ転がってくる" },
     f_rage:      { name: "逆鱗",          desc: "戦える竜が群れの1割を切ると咆哮（群れの数の表示 今/全体 で 今 が全体の1割未満）。まわりの敵を押し返し、10秒間 攻撃の速さ×1.5・受ける傷が半分。全員が起き上がると、また使える" },
     // 案帳 DT-673。割合は SOUL_POWER（この表より後ろで決まるので、読むときに引く）
     f_soul:      { name: "迷わぬ魂",      get desc() { return `ダウンしたふつうの竜が、起き上がるまで青白い魂になって線をなぞり、その竜種の攻撃を${Math.round(SOUL_POWER * 100)}%の威力で出し続ける。魂は撃たれない（群れの数には数えない）`; } },
@@ -863,7 +912,7 @@ const STRINGS_EN = {
   autoplayPauseName: (icon, name) => `👀 Autoplay ${icon} ${name}`,
   autoplayNote: "Nothing is recorded",
   pauseBtn: "⏸ Pause",
-  manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
+  manualPauseName: (icon, name, stage) => `${icon} ${name}　STAGE ${stage}`,
   manualPauseNote: "You can pick up from \"Continue\" on the title",
   manualResume: "▶ Resume",
   autoplayResume: "▶ Back to autoplay",
@@ -917,25 +966,34 @@ const STRINGS_EN = {
   continueRun: (stageNum) => stageNum ? `Continue　STAGE ${stageNum}` : "Continue",
   continueRunWorldMap: "Continue　World map",
   continueNote: "Resume from the stage you left",
+  launchDropsSave: (stageNum) => `Launching discards your run in progress (STAGE ${stageNum})`,
   continueNoteWorldMap: (stageNum) => stageNum ? `Resume by choosing the nation for STAGE ${stageNum}` : "Resume by choosing the next nation to attack",
   crashNoticeKilled: (clock) => `⚠ Last time the game stopped suddenly during play${clock ? ` (stage ${clock})` : ""} (the browser may have closed the tab, e.g. low memory). 📝 reports include the details`,
   crashNoticeError: (clock) => `⚠ Last time an error occurred${clock ? ` during play (stage ${clock})` : ""}. 📝 reports include the error log`,
-  langOptionDesc: "Tap to switch 日本語 ⇄ English. Text not yet translated stays in Japanese.",
+  langOptionDesc: "Tap to switch 日本語 ⇄ English.",
   optionsTitle: "Options",
   optionsHint: "Settings are saved on this device. You can change them mid-run.",
   optDamageNumbersName: "Damage numbers",
   optDamageNumbersDesc: "Show the damage you deal at the enemy's position. Repeated hits on the same enemy are added up for a moment.",
   optDragonDamageNumbersName: "Dragon damage numbers",
   optDragonDamageNumbersDesc: "Show damage your dragons take as red “−” numbers under them. Similar hits on nearby dragons are shown once; very different values are shown separately.",
+  optScreenShakeName: "Screen shake",
+  optScreenShakeDesc: "Shake the screen on explosions and heavy blows.",
+  optScreenFlashName: "Screen flashes",
+  optScreenFlashDesc: "Briefly light up the whole screen on big events.",
+  optHapticsName: "Vibration",
+  optHapticsDesc: "Vibrate the device when you draw a line or land a heavy blow.",
   optSoundName: "Sound",
   optSoundDesc: "Play music and sound effects. Starts from your first touch. Stops when you leave the tab.",
   optSeVolume: "Sound effect volume",
   optBgmVolume: "Music volume",
+  optFullscreenName: "Full screen",
+  optFullscreenDesc: "Hides the browser bars and fills the whole screen.",
   optBgmAboutName: "Music (one song per region)",
   optBgmAboutDesc: "Each region has its own song with two themes, the civilization's and the dragons'. Every 4 bars one of them plays. The civilization's theme leads at first; the more towns you burn, the more the dragon theme takes over, and only the dragon theme remains once the capital falls. As you conquer, more instruments join the band (chords and theme → bass → drums → counter-melody → everything), and a driving part swells while buildings keep crumbling.",
   gfxOptionName: "Graphics",
   gfxModeName: { auto: "Auto", high: "High", low: "Low" },
-  gfxOptionDesc: "Tap to switch. Auto = if the game stays slow, fewer sparks, smoke and light particles, then no glow; only if it stays slow even longer, small damage numbers are thinned out (restored once it runs smoothly). The edge blur is turned off only after a longer slow stretch and stays off until the stage ends (back on at the next stage or when resuming) / High = always draw everything / Low = always fewer sparks, smoke and particles, and no edge blur or glow (numbers untouched). Only visuals change, never the gameplay.",
+  gfxOptionDesc: "Tap to switch. Auto = fewer sparks, smoke and glow only when the game runs slow / High = always draw everything / Low = always keep it light. Gameplay never changes.",
   // ---- v3.279.0（案帳 DT-633 2回目）: 竜の解放の条件・HUD・レベルアップ・ステージの始めと結果・店・ラッシュ・物語の一文・地域の名前 ----
   bestLine: (timeStr, kills) => `BEST: ${timeStr} / ${kills} kills`,
   noRecord: "— No record —",
@@ -1018,6 +1076,16 @@ const STRINGS_EN = {
   shopTagJoin: "Join", shopTagSwap: "Swap", shopTagEvo: "Evolve", shopTagFuse: "Fuse",
   statXp: "Total XP",
   toTitle: "To title",
+  backupExportName: "Export save data",
+  backupExportDesc: "Save crystals, unlocks, upgrades, your run in progress and Valhalla to one file",
+  backupImportName: "Import save data",
+  backupImportDesc: "Choose an exported file. For a new device or lost save data",
+  backupApplyName: "Replace with this save data",
+  backupApplyDesc: (next, now) => `File: ${next}<br>Current (will be lost): ${now}`,
+  backupSummary: (runs, clears, crystals) => `${runs} runs, ${clears} clears, ${crystals} crystals`,
+  backupExportFailed: "Could not export",
+  backupImportFailed: "Could not read this file (your current save is unchanged)",
+  runAgain: (dragon) => `Play again: ${dragon}`,
   flockMilestone: (count) => `${count} Dragons`,
   bossReinforceTitle: "Reinforcements",
   bossReinforceSub: "The capital sent out troops",
@@ -1035,6 +1103,9 @@ const STRINGS_EN = {
   statFinalSpecies: "Final dragon",
   statFlockValue: (n) => `${n}`,
   statClearGems: "Clear gems",
+  statRunGems: "Gems earned this run",
+  statRunGemsShort: "Gems",
+  runGemsSpend: `You can unlock something with “Spend ${GEM_ICON}” on the title screen`,
   stageNextLead: "Next: ",
   stageNextHeroEggs: (n) => `Hero eggs ×${n}`,
   stageNextRoyalEgg: "Royal Egg",
@@ -1220,6 +1291,56 @@ const STRINGS_EN = {
   worldMapLives: (lives) => `Lifeline ${lives}`,
   challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${GEM_ICON}`,
   heroRepelled: "Hero repelled",
+  drawHint: "Draw a line and the flock follows it",
+  drawHintKeys: "Arrow keys or WASD work too",
+  drawHintPad: "The left stick works too",
+  optControlsName: "Keyboard and gamepad controls",
+  optControlsLines: [
+    "Keyboard: arrows or WASD steer the flock and move the cursor / 1–3 pick a card / R rerolls / Enter selects / P pauses / Esc pauses or closes / Space taps (Bombard Dragon's flag, Ebb Tide)",
+    "Gamepad: left stick or D-pad steers and moves the cursor / A selects and taps / B goes back / START pauses / right stick scrolls",
+  ],
+  padConnected: "🎮 Left stick: steer · A: select · B: back · START: pause",
+  codexTabNames: { enemy: "Enemies", building: "Buildings", region: "Regions", shot: "Shots", dragon: "Dragons", special: "Heroes", card: "Cards", misc: "Other", lore: "Terms", evo: "Evolution", map: "Conquest", intent: "Intent" },
+  pauseFlockHead: "Your flock",
+  treeTurnOff: "Turn OFF (disable the effect)",
+  treeTurnOn: "Turn ON (restore the effect)",
+  treeShort: (cost, short) => `${GEM_ICON} ${cost} (${short} short)`,
+  treeNeedsPrereq: "\u{1F512} Requires an earlier upgrade",
+  treePrereq: (names) => `Requires: ${names}`,
+  treeHint: (owned, total) => `Tap a node → unlock it or turn it ON/OFF in the details below (${owned}/${total} unlocked)`,
+  categoryNames: { direct: "claw", shot: "breath", impact: "impact", blast: "blast" },
+  evoDragonLvDesc: (max) => `Dragon level up (can awaken at Lv${max}) / only moves toward awakening`,
+  evoHeroLvDesc: (max) => `Hero level up (can evolve at Lv${max}) / `,
+  evoHeroLvMaxed: "Strength is at its limit (only moves toward evolving)",
+  evoHeroBranchLead: "Changes color / ",
+  evoCrossDesc: (category, name) => `Hero mutation (${category} flock). Every hero of this kind becomes ${name}, from Lv1. Strength carries over`,
+  evoFuseDesc: (a, b, to) => `Hero fusion. One ${a} and one ${b} become one ${to} (frees one slot). Strength is the sum of both, from Lv1; the ingredients' evolutions don't carry over`,
+  fusionBorn: " is born",
+  regionHint: "Each region has its own terrain and way to play. The era (buildings, foes, weapons) works the same everywhere.",
+  regionChangeTitle: "How regions change on the world map",
+  regionChangeHint: "Nations you leave alone change as the eras advance. Destroy them early and they won't. Each region appears only once per run.",
+  regionChangeGrow: (from, to, era) => `When ${from} reaches era ${ERA_NUMERALS[era - 1]} → ${to}`,
+  regionChangeMerge: (from, to, era) => `When ${from} swallows a neighbor in era ${ERA_NUMERALS[era - 1]} or later → ${to}`,
+  regionClears: (n, total) => `Cleared ${n}/${total} eras`,
+  regionShapeWords: { tall: "Tall", wide: "Wide", square: "Square" },
+  heroLines: {
+    appear:   ["Dragons! You shall go no further!", "In the king's name, this blade will stop you!", "Stand back, my people. I will slay the dragons!"],
+    comeback: ["It is not over yet!", "My wounds are healed. Once more!", "This time I will cut you down!"],
+    final:    ["You will not lay a claw on this castle!", "This is the last bastion. I will not yield!"],
+    windup:   ["I see through you!", "There!", "With a single stroke!", "Prepare yourselves!"],
+    stunned:  ["Ngh...!", "Such weight...", "I will not... kneel...!"],
+    lowHp:    ["Not yet... I will not fall!", "This is nothing...!"],
+    repelled: ["I am not fleeing... I am making ready...!", "Next time... I will slay you...!"],
+    fallen:   ["My king... forgive... me..."],
+  },
+  heroMateLines: {
+    shield: { appear: ["This shield guards the hero's back!", "The shield knight is here!"], attack: ["Fly, my shield!", "Take this!", "I'll knock you back!"],
+      lowHp: ["My shield... is cracking...!"], fallen: ["Hero... the rest... is yours..."] },
+    mage: { appear: ["I shall lay down my circles. Mind your feet.", "Ancient light, grant me strength."], attack: ["Circle, open!", "Pillar of light, burn the dragons!", "You won't escape."],
+      lowHp: ["My chant... is faltering..."], fallen: ["My magic... is spent..."] },
+    archer: { appear: ["I never miss.", "Hero, I'll cover you!"], attack: ["Pierce them!", "Loose!", "There!"],
+      lowHp: ["Few arrows... left..."], fallen: ["Forgive me... I go... first..."] },
+  },
   heroFallen: "The hero has fallen",
   perkOfferTitle: "Dragon orb recovered",
   perkOfferTitleRare: "Recovered a dragon orb from an orb facility",
@@ -1291,7 +1412,10 @@ function langChosen() {
   const l = profile && profile.options && profile.options.lang;
   return LANGS.includes(l) ? l : null;
 }
+/** 表や計算の途中に日英を並べて書くときの選び分け */
+function bilingual(ja, en) { return currentLang === "en" && en !== undefined ? en : ja; }
 function applyLanguage(lang) {
+  installEnglishDefs();   // 竜傑・覚醒・カード・敵などの表の名前（strings-en-defs.js）
   currentLang = LANGS.includes(lang) ? lang : "ja";
   for (const k of Object.keys(STRINGS_EN)) STRINGS[k] = currentLang === "en" ? STRINGS_EN[k] : STRINGS_JA[k];
   document.documentElement.lang = currentLang;
@@ -1304,8 +1428,20 @@ function setLanguage(lang) {
   profile.options.lang = lang;
   saveProfile();
   applyLanguage(lang);
+  refreshLanguageLeftovers();
+}
+/** 言葉が変わっても自分では書き直さない欄を書き直す。言語を替えたときと、起動して前に選んだ言語に戻したときに呼ぶ */
+function refreshLanguageLeftovers() {
+  refreshTitleBest();   // タイトルの記録の行は起動のときにしか書いていなかったので、言語を替えても前の言語のまま残っていた
   // v3.279.0（DT-633）: 中身が変わったときだけ組み直す HUD の欄は、言語を替えたら組み直させる
-  if (typeof hudAlertTier !== "undefined") { hudAlertTier = -1; tierGaugeKey = null; }
+  if (typeof hudAlertTier !== "undefined") {
+    hudAlertTier = -1; tierGaugeKey = null;
+    // これらの欄は中身が動いたときにしか書かれない（警戒度が上がるまで前の言語のまま残る）ので、ここで書き直す
+    updateHUDStage();
+    updateTierGauge();
+    updateHUDWeapon();
+    markHUDBuildingsDirty();
+  }
   // v3.281.0（DT-640 手直し）: 手でのプレイの一時停止からオプションを開けるようになり、ランの途中で言語を替えられる。
   // プレイ中に出しっぱなしのボタン（手動・半オート・オート／ヴァルハラの ☰ メニュー）も入れ直す
   if (typeof refreshAssistButton === "function") refreshAssistButton();

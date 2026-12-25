@@ -43,6 +43,20 @@ function renderValhallaMenu() {
     uiTap(el, (e) => { e.stopPropagation(); valhallaMenuAction(el.getAttribute("data-vh-act")); });
   }
 }
+/**
+ * キー（Esc）・ゲームパッド（START・B）での開け閉め。観戦中＝一時停止の窓を開く（画面をたたいたときと同じ）／下のページ＝上のページへ／上のページ＝観戦へ戻る。
+ * ヴァルハラの中で扱ったら true（ほかの一時停止・閉じる処理をさせない）
+ */
+function valhallaMenuByKey() {
+  if (valhallaMenuPage === "setup" || valhallaMenuPage === "flocks") { valhallaMenuAction("top"); return true; }
+  if (valhallaMenuPage !== null) {
+    if (optionsOverlayEl.querySelector('[data-vh-act="watch"]')) valhallaMenuAction("watch");
+    return true;
+  }
+  if (!valhalla.active || autoplayPaused || topOpenMenu()) return false;   // 窓が開いていれば、ふだんの「再開」に任せる
+  pauseAutoplay();
+  return true;
+}
 function valhallaMenuAction(act) {
   if (act === "watch") {
     closeValhallaMenu();

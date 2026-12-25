@@ -474,7 +474,7 @@ function heroDefeated(m) {
   runKills++;
   if (heroState.final) {
     heroState.defeated = true;
-    profile.crystals += HERO_FINAL_CRYSTALS; saveProfile();
+    profile.crystals += HERO_FINAL_CRYSTALS; runCrystals += HERO_FINAL_CRYSTALS; saveProfile();
     triggerFlash("rgba(255,230,160,0.35)", 0.4);
     pushWorldText(m.wx, m.wy, STRINGS.heroFallen, "#ffe08a", true);
     heroSpeak("fallen", true, m);

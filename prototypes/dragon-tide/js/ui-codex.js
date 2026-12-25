@@ -237,12 +237,13 @@ function attackCategoryName(cat, side) {
   return side === "dragon" && c.jaDragon ? c.jaDragon : c.ja;
 }
 
-/** 図鑑用の数値（小数1桁・末尾の .0 は落とす）。[最小, 最大] を渡すと幅で出す。 */
+/** 図鑑用の数値（小数1桁、1未満は2桁・末尾の 0 は落とす）。[最小, 最大] を渡すと幅で出す。 */
 function codexNum(v) {
   if (Array.isArray(v)) {
     return v[0] === v[1] ? codexNum(v[0]) : codexNum(v[0]) + "〜" + codexNum(v[1]);
   }
-  return String(Math.round(v * 10) / 10);
+  const digits = Math.abs(v) < 1 ? 100 : 10;   // 1未満は小数2桁（0.25倍が0.3倍と出ないように）
+  return String(Math.round(v * digits) / digits);
 }
 
 /**
@@ -492,7 +493,7 @@ function codexRegionCapitalsHtml() {
   const thumbs = STAGE_SHAPES.map((shape, index) => {
     const sources = CAPITAL_IMAGE_SOURCES[shape.id];
     if (!sources) return "";
-    const src = sources.alive ?? ENEMY_IMAGE_SOURCES.citadel;
+    const src = gameImageUrl(sources.alive ?? ENEMY_IMAGE_SOURCES.citadel);
     return `<img class="cx-capital" src="${src}" alt="" title="${STRINGS.shapeNames[index] ?? shape.id}">`;
   }).join("");
   return `<div class="cx-stat">地域ごとの首都：</div><div class="cx-capitals">${thumbs}</div>`;
@@ -770,18 +771,16 @@ function openCodex()  { leaveTitleBgRun(); codexTab = "enemy"; renderCodex(); co
 function closeCodex() { codexOverlayEl.classList.remove("visible"); refreshTitleMenu(); }
 
 function renderCodex() {
-  const tabs = [["enemy", "敵"], ["building", "建物"], ["region", "地域"], ["shot", "弾"],
-                ["dragon", "竜"], ["special", "竜傑"], ["card", "カード"], ["misc", "その他"], ["lore", "用語"],
-                ["evo", "進化"], ["map", "踏破"]];   // v3.4.0
-  if (DEBUG_FEATURES_ENABLED) tabs.push(["intent", "意図"]);   // DT-595: バランスの意図の数字はデバッグのときだけ
+  const tabs = ["enemy", "building", "region", "shot", "dragon", "special", "card", "misc", "lore", "evo", "map"];   // v3.4.0
+  if (DEBUG_FEATURES_ENABLED) tabs.push("intent");   // DT-595: バランスの意図の数字はデバッグのときだけ
   let html =
     `<div class="tree-head">` +
-      `<div class="tree-title">図鑑</div>` +
+      `<div class="tree-title">${STRINGS.openCodex}</div>` +
       `<button class="tree-close">✕</button>` +
     `</div>` +
     `<div class="cx-tabs">` +
-      tabs.map(([id, label]) =>
-        `<button class="cx-tab ${codexTab === id ? "on" : ""}" data-tab="${id}">${label}</button>`).join("") +
+      tabs.map((id) =>
+        `<button class="cx-tab ${codexTab === id ? "on" : ""}" data-tab="${id}">${STRINGS.codexTabNames[id]}</button>`).join("") +
     `</div>`;
 
   if (codexTab === "building") html += codexBuildingHtml();
@@ -804,6 +803,7 @@ function renderCodex() {
   if (codexTab === "dragon") codexFillDragonCanvases();
   if (codexTab === "special") codexFillSpecialCanvases();
   if (codexTab === "region") codexFillRegionCanvases();
+  translateCodex(codexOverlayEl);   // 英語のときだけ、日本語で組み立てた文を差し替える（strings-en-codex.js）
   uiTap(codexOverlayEl.querySelector(".tree-close"), (e) => {
     e.stopPropagation();
     closeCodex();
@@ -837,7 +837,7 @@ function codexEnemyHtml() {
     }
     const def = e.def;
     const spriteKey = def.sprite ?? def.name;
-    const src = ENEMY_IMAGE_SOURCES[def.codexSprite ?? spriteKey];   // 案帳 DT-239/487 手直し: 部品を組み立てる敵は代表の部品の絵
+    const src = gameImageUrl(ENEMY_IMAGE_SOURCES[def.codexSprite ?? spriteKey]);   // 案帳 DT-239/487 手直し: 部品を組み立てる敵は代表の部品の絵
     const tags = [];
     if (def.elite) tags.push("エリート");
     if (def.knockback) tags.push("押してくる");
@@ -1147,7 +1147,7 @@ function codexBuildingHtml() {
     const def = EMPLACEMENT_DEFS[key];
     html +=
       `<div class="cx-row" style="border-color:${def.ring}">` +
-        `<div class="cx-thumb">${TOWN_WEAPON_BODY_KEYS[key] ? codexTownWeaponThumb(key) : `<img src="${BUILDING_IMAGE_SOURCES[key] ?? BUILDING_IMAGE_SOURCES.large}" alt="">`}</div>` +
+        `<div class="cx-thumb">${TOWN_WEAPON_BODY_KEYS[key] ? codexTownWeaponThumb(key) : `<img src="${gameImageUrl(BUILDING_IMAGE_SOURCES[key] ?? BUILDING_IMAGE_SOURCES.large)}" alt="">`}</div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${def.label}</div>` +
           `<div class="cx-tags">${codexEmplacementEras(key)}</div>` +
@@ -1168,7 +1168,7 @@ function codexBuildingHtml() {
     html +=
       `<div class="cx-row" style="border-color:${def.ring}">` +
         `<div class="cx-thumb"><img src="${
-            BUILDING_IMAGE_SOURCES[key === "rampart" ? "e1_rampart" : "role_" + key]}" alt=""></div>` +
+            gameImageUrl(BUILDING_IMAGE_SOURCES[key === "rampart" ? "e1_rampart" : "role_" + key])}" alt=""></div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${def.label}</div>` +
           `<div class="cx-tags">${
@@ -1208,7 +1208,7 @@ function codexBuildingHtml() {
     const last  = STAGE_CONFIGS[STAGE_CONFIGS.length - 1].buildings[b.size];
     html +=
       `<div class="cx-row">` +
-        `<div class="cx-thumb"><img src="${BUILDING_IMAGE_SOURCES["e1_" + b.size] ?? BUILDING_IMAGE_SOURCES[b.size]}" alt=""></div>` +
+        `<div class="cx-thumb"><img src="${gameImageUrl(BUILDING_IMAGE_SOURCES["e1_" + b.size] ?? BUILDING_IMAGE_SOURCES[b.size])}" alt=""></div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${b.label}</div>` +
           `<div class="cx-tags">全文明</div>` +
@@ -1227,7 +1227,7 @@ function codexBuildingHtml() {
   for (const lm of CODEX_LANDMARKS) {
     html +=
       `<div class="cx-row">` +
-        `<div class="cx-thumb"><img src="${BUILDING_IMAGE_SOURCES["e1_" + lm.key]}" alt=""></div>` +
+        `<div class="cx-thumb"><img src="${gameImageUrl(BUILDING_IMAGE_SOURCES["e1_" + lm.key])}" alt=""></div>` +
         `<div class="cx-body">` +
           `<div class="cx-name">${lm.label}</div>` +
           `<div class="cx-tags">全文明 ／ ${lm.where}</div>` +
@@ -1253,7 +1253,7 @@ function codexBuildingHtml() {
 
   html += `</div><div class="cx-era">首都</div><div class="cx-list">` +
     `<div class="cx-row elite">` +
-      `<div class="cx-thumb"><img src="${ENEMY_IMAGE_SOURCES.citadel}" alt=""></div>` +
+      `<div class="cx-thumb"><img src="${gameImageUrl(ENEMY_IMAGE_SOURCES.citadel)}" alt=""></div>` +
       `<div class="cx-body">` +
         `<div class="cx-name">首都</div>` +
         `<div class="cx-tags">全文明 ／ 文明ごとに大技が違う</div>` +
@@ -1867,10 +1867,10 @@ function codexDragonHtml() {
 function categoryIconsHtml(species, size) {
   const cats = speciesCategories(species);
   const second = Math.round(size * CATEGORY_ICON_SECOND_RATIO);
-  const names = cats.map(cat => CATEGORY_NAMES[cat]).join("・");
+  const names = cats.map(cat => STRINGS.categoryNames[cat]).join("・");
   return `<span class="cat-icons" style="--cat-size:${size}px" title="${names}">` +
-    `<img src="${CATEGORY_ICON_FILES[cats[0]]}" width="${size}" height="${size}" alt="${CATEGORY_NAMES[cats[0]]}">` +
-    (cats[1] ? `<img class="cat-second" src="${CATEGORY_ICON_FILES[cats[1]]}" width="${second}" height="${second}" alt="${CATEGORY_NAMES[cats[1]]}">` : "") +
+    `<img src="${gameImageUrl(CATEGORY_ICON_FILES[cats[0]])}" width="${size}" height="${size}" alt="${STRINGS.categoryNames[cats[0]]}">` +
+    (cats[1] ? `<img class="cat-second" src="${gameImageUrl(CATEGORY_ICON_FILES[cats[1]])}" width="${second}" height="${second}" alt="${STRINGS.categoryNames[cats[1]]}">` : "") +
     `</span>`;
 }
 
@@ -2067,7 +2067,7 @@ function codexDragonFormsHtml(species) {
     if (!spec[o]) continue;
     html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="1" data-opt="${o}"></div><div class="cx-form-name" style="color:${spec[o].tint}">${spec[o].name}</div></div>`;
     for (const t of tier2Options(species, o)) {
-      html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="2" data-opt="${t.id}"></div><div class="cx-form-name" style="color:${t.tint}">${t.name.split("・").pop()}</div></div>`;
+      html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="2" data-opt="${t.id}"></div><div class="cx-form-name" style="color:${t.tint}">${t.typeName}</div></div>`;
     }
   }
   return html + `</div>`;
@@ -2354,7 +2354,7 @@ function codexCardHtml() {
     const list = PERK_CARD_DEFS.filter((d) => !d.stageJoin && !d.retired && g.pick(d));
     if (list.length === 0) continue;
     // DT-755: 王なる卵の力の見出しには、ゲームの三択の見出しと同じ王なる卵の絵を添える（図鑑はゲームの中と同じ見た目）
-    const groupIcon = g.icon ? `<img class="cx-royal-egg" src="${g.icon}" alt="">` : "";
+    const groupIcon = g.icon ? `<img class="cx-royal-egg" src="${gameImageUrl(g.icon)}" alt="">` : "";
     html += `<div class="cx-era">${groupIcon}${g.name}</div><div class="tree-hint">${g.hint}</div><div class="cx-list">`;
     for (const c of list) {
       const t = perkCardText(c.id);
@@ -2831,8 +2831,8 @@ function codexTownKindsHtml() {
     const grades = TOWN_GRADES.filter(g => def.grades[g])
       .map(g => def.perMap ? CODEX_GRADE_LABELS[g] : `${CODEX_GRADE_LABELS[g]}の${Math.round(def.grades[g] * 100)}%`).join("・");
     const where = def.perMap ? `${grades}に1マップ${def.perMap}つまで（${Math.round(def.mapChance * 100)}%のマップ）` : `${grades}ほど`;
-    const thumb = key === "dragonCage" ? `<img src="${BUILDING_IMAGE_SOURCES.role_dragonCage}" alt="">`
-      : key === "shield" ? `<img src="${ENEMY_IMAGE_SOURCES.shieldman}" alt="">`
+    const thumb = key === "dragonCage" ? `<img src="${gameImageUrl(BUILDING_IMAGE_SOURCES.role_dragonCage)}" alt="">`
+      : key === "shield" ? `<img src="${gameImageUrl(ENEMY_IMAGE_SOURCES.shieldman)}" alt="">`
       : key === "smoke" ? codexTownWeaponThumb("smokeTower")
       : key === "cannon" ? codexTownWeaponThumb("burstCannon")
       : key === "wind" ? codexTownWeaponThumb("windmill")

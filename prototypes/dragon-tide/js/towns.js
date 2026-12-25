@@ -291,9 +291,7 @@ function _queryBuildingsForAttack(bx, by) {
  * v0.11.4: 通常建物の式を大幅に絞った。旧式 max(radius*1.55, radius+14) は
  * 「+14」の定数項が小さい建物（tiny/small: radius 6〜10）で支配的になり、
  * 実際の建物間最小配置間隔（tinyで20px）に対して倍以上の半幅（20〜24px）を
- * 取ってしまっていた。密集市街ではクリア矩形どうしが数珠つなぎに重なり合い、
- * settlementFall() の巻き込み修復（collectOverlappingCluster）が
- * 連結成分112棟・処理29〜63msという致命的な性能劣化を起こすことを実測で確認した。
+ * 取ってしまっていた。広いほど、1棟壊れたときに描き直す建物（flushBuildingLayerRepaints）が増える。
  * 廃墟スプライト自体は radius*2.2（半幅 radius*1.1）なので、わずかな
  * 余白（+4px）だけ足せば見た目上は十分（v0.11.6で焦土は廃止済み）。
  * ボスと要塞建物（軍旗の描画が radius+9 上方まで伸びる）だけは従来の余裕ある式を残す。
@@ -304,94 +302,6 @@ function settlementLayerPadding(settlement) {
   if (settlement._isWall) return WALL_LAYER_PADDING;
   if (settlement._fortified) return Math.max(settlement.radius * 1.55, settlement.radius + 14);
   return settlement.radius * 1.3 + 4;
-}
-
-/**
- * v0.11.4: settlement 1棟ぶんのクリア矩形だけを消す（描画はしない）。
- *
- * 複数棟が互いのクリア矩形を巻き込む密集地では、「1棟ずつクリア→描画」を
- * 順番に繰り返すと、後から処理した棟のクリアが直前に描いたばかりの棟の
- * スプライトを再び消してしまう（3棟以上の連鎖で発覚。B死亡時にA→Cの順で
- * 処理すると、Cのクリアが直前に復元したAを再度巻き込む）。
- * そのため settlementFall() では「影響範囲の全棟を先にクリアし終えてから、
- * 全棟をまとめて描画する」の二段階に分離する。クリア同士は結果が可換
- * （どの順でクリアしても合成後の消去範囲は同じ）なので、これで安全になる。
- */
-function clearSettlementLayerBox(bc, settlement) {
-  const padding = settlementLayerPadding(settlement);
-  // v0.11.3: このキャンバスは建物専用レイヤー（地面・道路・畑・川は別キャンバス
-  // 地面レイヤー側）なので、ここでクリアしても地面側は一切影響を受けない。
-  bc.clearRect(
-    settlement.wx - padding,
-    settlement.wy - padding,
-    padding * 2,
-    padding * 2,
-  );
-}
-
-// v0.11.4: settlementFall 専用のBFS作業キュー・訪問集合（毎回使い回す）。
-// 呼び出し中に他コードから割り込みで参照されることはない（同期実行のため）。
-const _clusterQueue = [];
-const _clusterQueryBuf = [];
-
-// v0.11.5: 連結成分の探索上限（純粋な安全弁。通常は絶対に発動しない値にしてある）。
-//
-// 密集した町の中心部ではクリア矩形が数珠つなぎに重なり続け、連結成分が
-// 90〜110棟に達することを実測で確認した。上限を「実測される最大規模ぎりぎり」
-// （例:48）に絞ると、連結成分の一部だけを毎回バラバラに塗り直すことになり、
-// 巻き込み漏れ（廃墟の消失）がむしろ増えることも実測で確認済み
-// （キャップ不足の中途半端な打ち切りは、キャップなしより悪化しうる）。
-// 1棟あたりの実描画コストは実測で約0.15〜0.3ms程度と軽いため、
-// 実測上限90〜110棟を大きく超える150を安全弁として設定し、
-// 通常のゲームプレイでは常に連結成分全体をカバーして廃墟の消失を防ぐ。
-// この上限はあくまで「万一さらに稠密なマップが将来追加された場合」の
-// 処理コスト暴走を防ぐ保険であり、実測される密度では発動しない。
-const CLUSTER_REPAINT_CAP = 150;
-
-/**
- * originIdx の建物から出発し、クリア矩形が連鎖的に重なり合う建物を
- * 幅優先探索（FIFO）で近い順に集める（A⊃B, B⊃C なら A,B,C 全部）。
- * CLUSTER_REPAINT_CAP 件に達したら打ち切る（起点から遠い分だけが漏れる）。
- *
- * 経緯: 1ホップ隣接（自分と直接重なる相手だけ）を復元する方式では、密集地で
- * 3棟以上が数珠つなぎに重なっている場合に対応できなかった
- * （A死亡→A,B,Cを直す→次にB'死亡→BとC'は直るがCから見て初めて重なるDは
- * 直らない、という取りこぼしが実測で確認された）。
- * 円距離での重なり判定は正方形どうしの重なりを見落とす場合があるため
- * （対角方向のオフセットでは実際は重なっているのに距離判定だと重ならないと
- * 誤判定しうる）、軸並行の矩形同士の重なり判定（AABB）に修正している。
- */
-function collectOverlappingCluster(originIdx) {
-  // DT-728: 出発点の建物が名簿に無いときは何もしない（隣の建物の方は下の !n で同じように飛ばしている）
-  if (!settlements[originIdx]) return [];
-  const visited = new Set([originIdx]);
-  _clusterQueue.length = 0;
-  _clusterQueue.push(originIdx);
-  let head = 0; // FIFO: shift()のO(n)コストを避けるためインデックスで進める
-
-  while (head < _clusterQueue.length && visited.size < CLUSTER_REPAINT_CAP) {
-    const curIdx = _clusterQueue[head++];
-    const cur = settlements[curIdx];
-    const curPad = settlementLayerPadding(cur);
-
-    buildingGridQuery(cur.wx, cur.wy, _clusterQueryBuf);
-    for (const nIdx of _clusterQueryBuf) {
-      if (visited.size >= CLUSTER_REPAINT_CAP) break;
-      if (visited.has(nIdx)) continue;
-      const n = settlements[nIdx];
-      if (!n) continue;
-      const nPad = settlementLayerPadding(n);
-      // AABB重なり判定（軸ごとに独立。円距離判定より正確）
-      if (Math.abs(n.wx - cur.wx) > curPad + nPad) continue;
-      if (Math.abs(n.wy - cur.wy) > curPad + nPad) continue;
-      visited.add(nIdx);
-      _clusterQueue.push(nIdx);
-    }
-  }
-
-  const result = [];
-  for (const idx of visited) result.push(settlements[idx]);
-  return result;
 }
 
 // v0.23: 花火要塞の撃破ボーナス
@@ -524,30 +434,7 @@ function settlementFall(settlementIndex) {
 
   // 建物レイヤーを部分的に再描画（fallen状態に更新）
   if (buildingTiledLayer && stillListed && !isMovingBuilding(settlement)) {   // 動く建物はタイルに描いていない
-    // v0.11.4: 密集した市街地ではクリア矩形が連鎖的に重なり合う（A⊃B⊃C…）ため、
-    // 自分と直接重なる相手だけ直しても、3棟以上の巻き込みは取りこぼす。
-    // 重なりが連鎖する範囲全体（連結成分）をBFSで集め、
-    // 「全棟クリア→全棟描画」の二段階でまとめて処理する。
-    //
-    // v0.49: タイル化により、対象は「その棟に掛かる生成済みタイル」だけになる。
-    // 未生成のタイルは触らない（後で焼かれるとき fallen 状態で描かれる）。
-    // 二段階の順序はタイル内でも保たれる（全棟のクリアを終えてから全棟を描く）。
-    const affected = collectOverlappingCluster(currentIndex).filter(s => !isMovingBuilding(s));
-    for (const s of affected) {
-      const pad = settlementLayerPadding(s);
-      forEachLayerTileOverlapping(buildingTiledLayer, s.wx - pad, s.wy - pad, s.wx + pad, s.wy + pad,
-        (tile) => clearSettlementLayerBox(tile.ctx, s));
-    }
-    const wallsByTile = new Map();   // 城壁はタイルごとにまとめて、建物の後に描く（影 → 壁 → 塔の順をそろえるため）
-    for (const s of affected) {
-      const pad = settlementLayerPadding(s);
-      forEachLayerTileOverlapping(buildingTiledLayer, s.wx - pad, s.wy - pad, s.wx + pad, s.wy + pad, (tile) => {
-        if (!s._isWall) { paintSettlementScorchAndSprite(tile.ctx, s); return; }
-        const list = wallsByTile.get(tile);
-        if (list) list.push(s); else wallsByTile.set(tile, [s]);
-      });
-    }
-    for (const [tile, walls] of wallsByTile) WALL_ART.drawAll(tile.ctx, walls);
+    queueBuildingLayerRepaint(settlement);
   }
   else if (stillListed) bakeBeachRuin(settlement);   // 案帳 DT-745: 宿借りの浜の倒れたヤドカリの廃墟はタイルに焼く（動く建物でもう描かない）
 

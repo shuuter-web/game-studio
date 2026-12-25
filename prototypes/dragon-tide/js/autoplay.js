@@ -157,9 +157,35 @@ function refreshPauseLabels() {
   const nameEl = q(".ap-name");
   const pauseName = vh ? STRINGS.valhallaPauseName : STRINGS.autoplayPauseName;
   nameEl.textContent = gameState === "title" ? "" :
-    manual ? STRINGS.manualPauseName(s ? s.icon : "", s ? speciesName(s) : "", runStageNumber, RUN_STAGES) :
+    manual ? STRINGS.manualPauseName(s ? s.icon : "", s ? speciesName(s) : "", runStageNumber) :   // 1ランのステージの数は世界図の併合で変わるので、「/8」は付けない
     pauseName(s ? s.icon : "", s ? speciesName(s) : "");
   nameEl.style.color = s && gameState !== "title" ? s.color : "";
+  q(".ap-flock").replaceChildren(...pauseFlockRows());
+}
+/**
+ * 一時停止の窓の「いまの群れ」：竜の形態・連れている竜傑・王なる卵の力。
+ * 王なる卵の力の説明は、選んだときと、HUD の印を押した5秒しか読めなかったので、止めている間にゆっくり読めるようにする
+ */
+function pauseFlockRows() {
+  if (gameState !== "playing") return [];
+  const add = (cls, ...children) => { const el = document.createElement("div"); el.className = cls; el.append(...children); return el; };
+  const text = (tag, value, color) => { const el = document.createElement(tag); el.textContent = value; if (color) el.style.color = color; return el; };
+  const rows = [add("af-head", STRINGS.pauseFlockHead)];
+  rows.push(add("af-row", text("span", currentFormName(), flockEvoVisual()?.tint || sp().color), text("span", STRINGS.statFlockValue(countFlockNow()))));
+  const heroCounts = new Map();
+  for (const kind of [...runSpecials, ...stageSpecials]) heroCounts.set(kind, (heroCounts.get(kind) || 0) + 1);
+  if (heroCounts.size > 0) rows.push(add("af-head", STRINGS.shopTitleSpecial));
+  for (const [kind, count] of heroCounts) {
+    const def = SPECIAL_DEFS[kind];
+    if (def) rows.push(add("af-row", text("span", spFormName(def.key) + (count > 1 ? ` ×${count}` : ""), def.color), text("span", `Lv.${spFormLv(def.key)}`)));
+  }
+  const powers = PERK_CARD_DEFS.filter(d => stageCards[d.id] > 0);
+  if (powers.length > 0) rows.push(add("af-head", STRINGS.perkCardArtifact));
+  for (const d of powers) {
+    const card = perkCardText(d.id);
+    rows.push(add("af-power", `${d.icon} ${card.name}`, text("small", card.desc)));
+  }
+  return rows;
 }
 // v3.123.0: ボタンは「その上で押して離した」ときだけ効かせる。一時停止を開いたタップの指がボタンの上で離れても押したことにしない
 function bindPauseButton(sel, fn) {
@@ -750,7 +776,32 @@ const pauseBtnEl = document.getElementById("pause-btn");   // 文字は applyLan
 pauseBtnEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); pauseAutoplay(); });
 // キーボードでは Esc で止める・戻す（オプション・報告の窓を開いているときはそちらを優先して触らない）
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || reportPaused || optionsOverlayEl.classList.contains("visible")) return;
+  if (reportPaused) return;
+  const isPauseKey = (e.key === "p" || e.key === "P") && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target);
+  if (e.key !== "Escape" && !isPauseKey) return;
+  if (isPauseKey ? topOpenMenu() : closeTopMenuByKey()) return;   // 図鑑・オプションなどを開いていれば、Esc はまずそれを閉じる（P は何もしない）
   if (autoplayPaused) resumeAutoplay();
   else if (isManualRunPause()) pauseAutoplay();
+});
+function isTypingTarget(el) { return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable); }
+/** いま開いている全画面のメニュー（図鑑・オプション・竜晶・チャレンジ）。無ければ null */
+function topOpenMenu() {
+  return [optionsOverlayEl, codexOverlayEl, treeOverlayEl, challengeOverlayEl].find((overlay) => overlay.classList.contains("visible")) || null;
+}
+/** 全画面のメニュー（図鑑・オプション・竜晶・チャレンジ）が開いていれば、右上の ✕ を押したのと同じに閉じる。閉じたら true */
+function closeTopMenuByKey() {
+  if (valhallaMenuPage !== null) return false;   // ヴァルハラのメニューは同じ枠（オプション）を使うが、閉じ方が別
+  const overlay = topOpenMenu();
+  if (!overlay) return false;
+  const close = overlay.querySelector(".tree-close");
+  if (close) close.click();
+  return true;
+}
+// アプリを切り替えた・画面を消したら、手でのプレイを自動で一時停止する。
+// 裏に回ってもゲームループは間引かれながら動き続けるので、電話に出ている間に指の無い群れが撃たれて減っていた。
+// 裏にいる間にスマホがタブを捨てることもあるので、そのときの盤面もここで書いておく（ふだんの自動セーブは4秒おき）
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden || !isManualRunPause() || reportPaused) return;
+  if (!autoplayPaused) snapshotRunSave();
+  pauseAutoplay();
 });

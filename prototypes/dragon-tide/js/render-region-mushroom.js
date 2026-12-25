@@ -28,20 +28,6 @@ const MUSH_MOVER_CAP_SCALE    = 0.62;
 const MUSH_MOVER_CAP_MIN      = 3.5;
 const MUSH_MOVER_CAP_MAX      = 16;
 
-/** 生えた家を建物レイヤーに描き足す（settlementFall と同じ「重なる範囲を全部消してから全部描く」） */
-function paintGrownMushHouse(idx) {
-  if (!buildingTiledLayer) return;
-  const affected = collectOverlappingCluster(idx).filter(b => !isMovingBuilding(b));
-  for (const b of affected) {
-    const pad = settlementLayerPadding(b);
-    forEachLayerTileOverlapping(buildingTiledLayer, b.wx - pad, b.wy - pad, b.wx + pad, b.wy + pad, (tile) => clearSettlementLayerBox(tile.ctx, b));
-  }
-  for (const b of affected) {
-    const pad = settlementLayerPadding(b);
-    forEachLayerTileOverlapping(buildingTiledLayer, b.wx - pad, b.wy - pad, b.wx + pad, b.wy + pad, (tile) => paintSettlementScorchAndSprite(tile.ctx, b));
-  }
-}
-
 /** キノコの家を建物レイヤーに描く。上から見た赤い笠に白い点、笠の下に根元と小さな戸口 */
 function drawMushroomHouseOnLayer(c, s) {
   const x = s.wx, y = s.wy;

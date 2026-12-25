@@ -211,6 +211,9 @@ function tick() {
   if (scatterView) restoreFlockScatterView();   // 地図の視野の枠も映っている広さで描いてから戻す
   updateSpeciesDemo(dt);   // 案帳 DT-813: 竜種選択の実演（開いている間だけ・実時間）
   updateHUD();
+  updateScreenAwake(now);
+  updateGamepad(now);
+  updateSteerKeys(now);
   tickFps(now);
   crashLogTick(now);   // 案帳 DT-672: 落ちたときに分かるよう、場面が変わったときと数秒ごとに生存記録を書く（読むだけ・乱数を引かない）
 }
@@ -230,6 +233,7 @@ async function boot() {
   // 必ずこの await の後で呼ぶこと。ロード失敗時も preloadDragonImages 内で
   // dragonImagesLoaded=false が設定され、renderDragonFrame が自動でベクター描画に切り替わる。
   await preloadDragonImages();
+  loadAwakenedDragonImages();   // 覚醒した後の絵は待たずに裏で読む
   // v0.12: ボス城塞をリング層に分解（画像ロード完了後に一度だけ。失敗時は一枚絵のまま）
   buildBossRingLayers();
   // 竜スプライトを起動時に一度だけプリレンダする（DPR確定後・画像ロード完了後に呼ぶこと）
@@ -255,6 +259,7 @@ async function boot() {
   // v0.6: タイトル画面から開始（背景でアイドル旋回する群れが見える）
   recomputePermaBuff();   // v0.20: 保存済みツリーから永続バフを反映
   applyLanguage(langChosen() ?? "ja");   // v3.226.0（DT-633）
+  refreshLanguageLeftovers();   // 英語で遊んだ人の次の起動で、警戒度と「手動」が日本語のまま残らないように
   refreshTitleBest();
   refreshTitleMenu();
   titleOverlayEl.classList.add("visible");

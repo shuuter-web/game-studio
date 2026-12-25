@@ -76,6 +76,7 @@ function evoAttackName(sid) {
 }
 /** 効果の読める説明（カードの本文）。sid＝竜種（竜傑の効果なら null） */
 function evoEffectText(effects, sid) {
+  if (currentLang === "en") return evoEffectTextEn(effects, sid);
   const pct = (v) => Math.round(v * 100) + "%";
   const sqrtPct = (v) => pct(Math.sqrt(1 + v) - 1);   // 半径に √ で効く広さ
   const kind = sid && SPECIES_DEFS[sid] ? speciesKind(sid) : null;
@@ -461,35 +462,38 @@ SPECIES_EVO_SPEC.wagyu = {
 // 覚醒1 は素の値からの倍率（×1.3）、覚醒2 は覚醒1 からの変わり方（×1.3→×1.6）で書く。
 // 表は後のファイル（dragon-attacks.js）にあるので、ここでは読み込み時に触らず、文を作るときに引く。
 const evoFmtMult = (v) => "×" + (Math.round(v * 100) / 100);
-const evoMultField = (label) => (from, to) => from === 1 ? `${label} ${evoFmtMult(to)}` : `${label} ${evoFmtMult(from)}→${evoFmtMult(to)}`;
+const evoMultField = (label, english) => (from, to) => `${bilingual(label, english)} ${from === 1 ? "" : evoFmtMult(from) + "→"}${evoFmtMult(to)}`;
 const EVO_FORM_TEXT = {
   wyvern: [
     { table: () => WYVERN_FIRE_FORMS, fields: {
-      interval: evoMultField("火炎弾を撃つ間隔"), dmg: evoMultField("火炎弾の威力"), blast: evoMultField("火炎弾が爆ぜる広さ"), size: evoMultField("火炎弾の大きさ"),
-      impact: (from, to) => from === 0 ? "火炎弾が当たった相手を押し退ける" : null } },
-    { table: () => WYVERN_RAM_FORMS, fields: { dmg: evoMultField("体当たりの威力"), impact: evoMultField("体当たりで押す力") } },
+      interval: evoMultField("火炎弾を撃つ間隔", "Fireball interval"), dmg: evoMultField("火炎弾の威力", "Fireball damage"),
+      blast: evoMultField("火炎弾が爆ぜる広さ", "Fireball blast area"), size: evoMultField("火炎弾の大きさ", "Fireball size"),
+      impact: (from, to) => from === 0 ? bilingual("火炎弾が当たった相手を押し退ける", "Fireballs push back what they hit") : null } },
+    { table: () => WYVERN_RAM_FORMS, fields: { dmg: evoMultField("体当たりの威力", "Ramming damage"), impact: evoMultField("体当たりで押す力", "Ramming push") } },
   ],
   cannon: "cannonForms", rifle: "cannonForms",
   ray: [
     { table: () => RAY_FORMS, fields: {
-      interval: evoMultField("光線弾を撃つ間隔"), dmg: evoMultField("光線弾の威力"), len: evoMultField("光線弾の長さと太さ"),
-      ways: (from, to) => `光線弾を撃つ向き ${from}→${to}方向`, reach: evoMultField("光線弾が届く距離") } },
+      interval: evoMultField("光線弾を撃つ間隔", "Laser Bolt interval"), dmg: evoMultField("光線弾の威力", "Laser Bolt damage"),
+      len: evoMultField("光線弾の長さと太さ", "Laser Bolt length and width"),
+      ways: (from, to) => bilingual(`光線弾を撃つ向き ${from}→${to}方向`, `Laser Bolt directions ${from}→${to}`), reach: evoMultField("光線弾が届く距離", "Laser Bolt range") } },
   ],
   bone: [
     { table: () => BONE_FORMS, fields: {
-      mistLife: evoMultField("屍の霧が残る時間"), soldierDmg: evoMultField("骨の兵の威力"),
-      soldierHits: (from, to) => `骨の兵が耐える弾 +${to - from}発`, soldierExtra: (from, to) => `瓦礫から起き上がる骨の兵 +${to - from}体` } },
+      mistLife: evoMultField("屍の霧が残る時間", "Grave Mist duration"), soldierDmg: evoMultField("骨の兵の威力", "Bone soldier damage"),
+      soldierHits: (from, to) => bilingual(`骨の兵が耐える弾 +${to - from}発`, `Shots a bone soldier withstands +${to - from}`), soldierExtra: (from, to) => bilingual(`瓦礫から起き上がる骨の兵 +${to - from}体`, `Bone soldiers rising from rubble +${to - from}`) } },
   ],
   wagyu: [
-    { table: () => WAGYU_RAM_FORMS, fields: { dmg: evoMultField("角撃の威力"), impact: evoMultField("角撃で押す力") } },
+    { table: () => WAGYU_RAM_FORMS, fields: { dmg: evoMultField("角撃の威力", "Horn Ram damage"), impact: evoMultField("角撃で押す力", "Horn Ram push") } },
   ],
 };
 EVO_FORM_TEXT.cannon = EVO_FORM_TEXT.rifle = [
   { table: () => CANNON_FORMS, fields: {
-    dmg: evoMultField("斉射の砲弾の威力"), blast: evoMultField("斉射の砲弾が爆ぜる広さ"), spread: evoMultField("斉射の砲弾の散らばり"),
-    salvos: (from, to) => `旗1本で撃つ斉射 ${from}→${to}回`,
-    cooldown: (from, to) => `次の旗を立てられるまで ${CANNON_FLAG_COOLDOWN * from}→${CANNON_FLAG_COOLDOWN * to}秒`,
-    move: (from, to) => to && !from ? `斉射の間も動ける（速さ ${evoFmtMult(CANNON_HOLD_MULT_EVOLVED)}）` : null } },
+    dmg: evoMultField("斉射の砲弾の威力", "Salvo shell damage"), blast: evoMultField("斉射の砲弾が爆ぜる広さ", "Salvo shell blast area"),
+    spread: evoMultField("斉射の砲弾の散らばり", "Salvo shell scatter"),
+    salvos: (from, to) => bilingual(`旗1本で撃つ斉射 ${from}→${to}回`, `Salvos per flag ${from}→${to}`),
+    cooldown: (from, to) => bilingual(`次の旗を立てられるまで ${CANNON_FLAG_COOLDOWN * from}→${CANNON_FLAG_COOLDOWN * to}秒`, `Wait before the next flag ${CANNON_FLAG_COOLDOWN * from}→${CANNON_FLAG_COOLDOWN * to}s`),
+    move: (from, to) => to && !from ? bilingual(`斉射の間も動ける（速さ ${evoFmtMult(CANNON_HOLD_MULT_EVOLVED)}）`, `Can move during salvos (speed ${evoFmtMult(CANNON_HOLD_MULT_EVOLVED)})`) : null } },
 ];
 /** 覚醒の分岐・型で形そのものが変わる分の文（数字つき）。opt＝"A"/"B"（覚醒1）・"A1" など（覚醒2） */
 function evoFormLines(sid, opt) {
@@ -515,12 +519,12 @@ function evoBranchLines(sid, opt, eff) {
     if (!t) continue;
     const m = t.match(/^(.+?) ([+-].*)$/);
     const i = m ? out.findIndex((line) => line.startsWith(m[1] + " ×")) : -1;
-    if (i >= 0) out[i] += `（さらに ${m[2]}）`;
+    if (i >= 0) out[i] += bilingual(`（さらに ${m[2]}）`, ` (and ${m[2]})`);
     else out.push(t);
   }
   return out;
 }
-function evoBranchText(sid, opt, eff) { return evoBranchLines(sid, opt, eff).join("、"); }
+function evoBranchText(sid, opt, eff) { return evoBranchLines(sid, opt, eff).join(bilingual("、", ", ")); }
 /** v3.197.0（DT-618）: その竜種の解放の条件の文（「ロケットマン×2 を連れてステージをクリア」）。組み合わせで解放する竜種でなければ ""。 */
 function speciesPairUnlockText(sid) {
   if (SPECIES_UNLOCK_PLAN[sid]) return STRINGS.unlockCondWithCost(speciesUnlockText(sid), STRINGS.unlockCostLine(speciesUnlockCost(sid)));   // v3.237.0（DT-644）: 段と地域の条件・値段
@@ -674,6 +678,8 @@ const SPECIES_CATEGORIES = {
   mole: ["blast"],
   shadow: ["blast", "shot"],                        // 影弾は追って爆ぜる
 };
+/** 「前の姿 → 次の姿」のカードの名前 */
+function evoStepLabel(from, to) { return bilingual(`${from}→【${to}】`, `${from} → ${to}`); }
 const CATEGORY_NAMES = { direct: "爪牙", shot: "ブレス", impact: "衝撃", blast: "爆発" };
 // 案帳 DT-738（12/11 Shooter「基本は A が良い」）: カテゴリのアイコンは A メダル（ChatGPT の依頼票 DT-738 で描いた絵）。
 // 衝撃は ChatGPT の A ハンマー（DT-738-2）の鎚が石を打つ形。12/12 に3通りを見本ページに並べ、B（地面が割れて衝撃の波）を仮に入れている
@@ -814,7 +820,10 @@ function levelGain(slope, L, max = EVO_LV_MAX, perSlope = EVO_LV_PER_SLOPE) {
 function tier2Options(sid, t10) {
   const b = SPECIES_EVO_SPEC[sid]?.[t10];
   if (!b || !b.next) return [];
-  return b.next.map(([name], i) => ({ id: `${t10}${i + 1}`, name: `${b.name}・${name}`,   // 案帳 DT-773 手直し2: 形の変わる分は evoFormLines（前は手で書いた note）
+  return b.next.map(([jaName], i) => ({ id: `${t10}${i + 1}`,   // 案帳 DT-773 手直し2: 形の変わる分は evoFormLines（前は手で書いた note）
+    // 名前は読むたびに今の言語で作る（カードは起動のときに1回だけ作るため）。typeName＝分岐の名前を付けない、型だけの名前
+    get typeName() { return bilingual(jaName, dragonEvoNameEn(sid, this.id)); },
+    get name() { return b.name + STRINGS.sepDot + this.typeName; },
     eff: b.types[i].eff, stacks: b.types[i].stacks, tint: b.tint, scale: (b.scale || 1) * EVO_TIER2_SCALE }));
 }
 
@@ -926,7 +935,7 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     get lv() { return runFormLv + 1; }, lvCount: FORM_LV_MAX,
     label: () => `${currentFormName()} Lv${runFormLv + 1}`,
     // v3.194.0（DT-618）: 強さの仕組みをやめたので、形態のレベルを進めるだけ（伸びは進化のときに付く）
-    desc: () => `竜種のレベルアップ（Lv${FORM_LV_MAX} で覚醒できる）／ 覚醒への段だけ進む`,   // 案帳 DT-723: 竜の進化→覚醒
+    desc: () => STRINGS.evoDragonLvDesc(FORM_LV_MAX),   // 案帳 DT-723: 竜の進化→覚醒
   });
   // 同系統の分岐（Lv10: A/B、Lv20: 型）
   for (const sid in SPECIES_EVO_SPEC) {
@@ -935,10 +944,10 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     for (const br of ["A", "B"]) {
       const b = SPECIES_EVO_SPEC[sid][br];
       defineEvoCard(`evo.br.${sid}.${br}`, { sid, tier: 10, opt: br, icon: "\u{1F409}", rarity: "star", tag: "branch", color: b.tint,
-        label: `${def.ja}→【${b.name}】`, desc: () => evoBranchText(sid, br, b.eff) });   // 案帳 DT-773: 「姿が変わる」は書かない（覚醒は必ず姿が変わる）
+        label: () => evoStepLabel(speciesName(def), b.name), desc: () => evoBranchText(sid, br, b.eff) });   // 案帳 DT-773: 「姿が変わる」は書かない（覚醒は必ず姿が変わる）
       for (const o of tier2Options(sid, br)) {
         defineEvoCard(`evo.br.${sid}.${o.id}`, { sid, tier: 20, opt: o.id, parent: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
-          color: o.tint, label: `${b.name}→【${o.name}】`, desc: () => evoBranchText(sid, o.id, o.eff) });
+          color: o.tint, label: () => evoStepLabel(b.name, o.name), desc: () => evoBranchText(sid, o.id, o.eff) });
       }
     }
   }
@@ -948,17 +957,16 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     if (kindNum === undefined) continue;
     const def = SPECIAL_DEFS[kindNum];
     const icon = CARD_DEFS.find(c => c.specialJoin === kindNum)?.icon || "✨";
-    defineEvoCard(`evo.slv.${key}`, { special: kindNum, key, icon, rarity: "common", tag: "special", tagOwner: def.name,
+    defineEvoCard(`evo.slv.${key}`, { special: kindNum, key, icon, rarity: "common", tag: "special", get tagOwner() { return def.name; },
       weight: EVO_W_SP_LV, get color() { return runSpBranch[key] ? SPECIAL_EVO_SPEC[key][runSpBranch[key]].tint : def.color; },
       get lv() { return spFormLv(key) + 1; }, lvCount: FORM_LV_MAX,
       label: () => `${spFormName(key)} Lv${spFormLv(key) + 1}`,
-      desc: () => `竜傑のレベルアップ（Lv${FORM_LV_MAX} で進化できる）／ ` +
-                  (evoEffectText(levelGain(SPECIAL_SLOPE[key], spLevel(key)), null) || "強さは上限（進化への段だけ進む）") });
+      desc: () => STRINGS.evoHeroLvDesc(FORM_LV_MAX) + (evoEffectText(levelGain(SPECIAL_SLOPE[key], spLevel(key)), null) || STRINGS.evoHeroLvMaxed) });
     for (const br of ["A", "B"]) {
       const b = SPECIAL_EVO_SPEC[key][br];
       defineEvoCard(`evo.sbr.${key}.${br}`, { special: kindNum, key, opt: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
-        color: b.tint, weight: EVO_W_SP_BRANCH, label: `${def.name}→【${b.name}】`,
-        desc: () => "色が変わる ／ " + evoEffectText(b.eff, null) });
+        color: b.tint, weight: EVO_W_SP_BRANCH, label: () => evoStepLabel(def.name, b.name),
+        desc: () => STRINGS.evoHeroBranchLead + evoEffectText(b.eff, null) });
     }
     for (const cat in (SPECIAL_CROSS[key] || {})) {
       const toKey = SPECIAL_CROSS[key][cat];
@@ -967,8 +975,8 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
       defineEvoCard(`evo.scx.${key}.${toKey}`, { special: kindNum, key, becomesSpecial: toKey, needsCategory: cat,
         icon: CARD_DEFS.find(c => c.specialJoin === toKind)?.icon || "✨", rarity: "star", tag: "cross",
         color: SPECIAL_DEFS[toKind].color, weight: EVO_W_SP_BRANCH,
-        label: () => `${def.name}→【${SPECIAL_DEFS[toKind].name}】`,
-        desc: `竜傑の突然変異（${CATEGORY_NAMES[cat]}の群れ）。この種類が全員${SPECIAL_DEFS[toKind].name}になり、Lv1 から。強さは引き継ぐ` });
+        label: () => evoStepLabel(def.name, SPECIAL_DEFS[toKind].name),
+        desc: () => STRINGS.evoCrossDesc(STRINGS.categoryNames[cat], SPECIAL_DEFS[toKind].name) });
     }
   }
   // v3.10.0: 特殊個体の合成
@@ -976,9 +984,8 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     const A = SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[r.a]], B = SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[r.b]];
     const T = SPECIAL_DEFS[SPECIAL_KIND_BY_KEY[r.to]];
     defineEvoCard(`evo.fuse.${r.id}`, { fuse: r, icon: "\u{1F52F}", rarity: "star", tag: "fuse", color: T.color,
-      label: () => `${A.name}＋${B.name}→【${T.name}】`,
-      desc: () => `竜傑の合成。${A.name}1体と${B.name}1体が、1体の${T.name}になる（連れ歩きの枠が1つ空く）。` +
-                  `強さは2体の合算・Lv1 から・材料の進化は引き継がない` });
+      label: () => evoStepLabel(`${A.name}${bilingual("＋", " + ")}${B.name}`, T.name),
+      desc: () => STRINGS.evoFuseDesc(A.name, B.name, T.name) });
   }
 })();
 
@@ -1006,7 +1013,7 @@ function doFusion(r) {
   // 加入カードの「取った回数」を戻す（抜けたぶんはまた加入させられる）
   for (const k of [r.a, r.b]) if (upgradeCounts["sp_" + k] > 0) upgradeCounts["sp_" + k]--;
   recordEvoSeen(`fz:${r.to}`, EVO_NODES[`evo.fuse.${r.id}`]);
-  if (sa >= 0) pushWorldText(px[sa], py[sa] - 24, SPECIAL_DEFS[kt].name + " 誕生", SPECIAL_DEFS[kt].color);
+  if (sa >= 0) pushWorldText(px[sa], py[sa] - 24, SPECIAL_DEFS[kt].name + STRINGS.fusionBorn, SPECIAL_DEFS[kt].color);
 }
 
 /** 竜が分岐のレベルに着いていて、まだ選んでいなければ、その選択肢。 */

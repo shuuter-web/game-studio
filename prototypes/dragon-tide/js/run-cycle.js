@@ -42,6 +42,7 @@ let currentRunIsFirst = true;
 // ---- リザルト用ラン統計（ラン開始ごとにリセット）----
 let runStartTime  = 0;
 let runKills      = 0;
+let runCrystals   = 0;   // このランで得たジェム（結果に出す）
 let runMaxFlock   = BOIDS_INITIAL;
 let runTotalXp    = 0;
 
@@ -382,6 +383,8 @@ function triggerRunDefeat() {
 
   overlayEl.classList.add("visible");
   overlayTitle.textContent = STRINGS.defeatTitle;
+  stageOverlayEl.classList.remove("visible");   // 開始の見出しが残っていたら下げる（結果の文字に重なるため）
+  stageEpitaphEl.textContent = "";
   document.body.classList.add("run-defeat");
   resultStatsEl.innerHTML =
     `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
@@ -390,10 +393,11 @@ function triggerRunDefeat() {
     `${STRINGS.statPlayTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
     `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
-    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span></div>` +
+    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span>${runCrystalsHtml()}</div>` +
     defeatWoundsHtml() + `</div>`;   // 案帳 DT-831
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
+  offerRunAgain();
   setTimeout(() => overlayTitle.classList.add("show"), 300);
   setTimeout(() => retryBtn.classList.add("visible"), 1500);
   hapticPulse(300);
@@ -432,6 +436,7 @@ function beginRun(speciesId) {
   stageWipes = 0; runWipes = 0;   // 案帳 DT-802
   runStartTime  = performance.now();
   runKills      = 0;
+  runCrystals   = 0;
   runMaxFlock   = 0;
   runTotalXp    = 0;
   lastStageTimeMs = Infinity;
@@ -487,6 +492,7 @@ function snapshotRunSave() {
     flockWeapon,                  // 旧版で読めるように攻撃の kind も残す
     upgradeCounts: Object.assign({}, upgradeCounts),
     runKills,
+    runCrystals,
     runMaxFlock,
     runTotalXp,
     elapsedMs:     performance.now() - runStartTime,
@@ -573,6 +579,7 @@ function resumeRun() {
 
   // ラン統計の復元（経過時間を継続させる）
   runKills     = save.runKills || 0;
+  runCrystals  = save.runCrystals || 0;
   runMaxFlock  = save.runMaxFlock || 0;
   runTotalXp   = save.runTotalXp || 0;
   runStartTime = performance.now() - (save.elapsedMs || 0);
@@ -839,6 +846,7 @@ function returnToTitle(opts = {}) {
   overlayEl.classList.remove("visible");
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
+  runAgainBtn.classList.remove("offered");
   resultStatsEl.classList.remove("visible");
   stageOverlayEl.classList.remove("visible");
   levelupOverlayEl.classList.remove("visible");
@@ -885,6 +893,24 @@ uiTap(retryBtn, (e) => {   // v3.241.0（DT-649）
   else returnToTitle();
 });
 
+// 敗北・完走の結果から、タイトルと竜選びを通らずに同じ竜種で次のランを始める。
+// オートプレイ・ヴァルハラの結果では出さない（そちらは自分で次のランへ進む）
+const runAgainBtn = document.getElementById("run-again-btn");
+let runAgainSpecies = "";
+function offerRunAgain() {
+  const offered = !autoplayActive && !inValhalla() && isSpeciesUnlocked(flockSpecies);
+  runAgainSpecies = offered ? flockSpecies : "";
+  if (offered) runAgainBtn.textContent = STRINGS.runAgain(`${SPECIES_DEFS[flockSpecies].icon} ${speciesName(SPECIES_DEFS[flockSpecies])}`);
+  runAgainBtn.classList.toggle("offered", offered);
+}
+uiTap(runAgainBtn, () => {
+  if (gameState !== "all-clear" || !runAgainSpecies) return;
+  const species = runAgainSpecies;   // returnToTitle が群れの竜種を戻すので、先に控える
+  returnToTitle();
+  leaveTitleBgRun();                 // タイトルの裏のランが始まっていたら止めてから（onTitleStart と同じ）
+  beginRun(species);
+});
+
 // タイトル背景タップ：初回ランのみ即開始（2回目以降はメニューボタンで操作）。
 titleOverlayEl.addEventListener("pointerdown", (e) => {
   e.stopPropagation();
@@ -899,6 +925,8 @@ document.addEventListener("keydown", (e) => {
     if (endingShowing) finishRunEnding();
     else if (gameState === "all-clear") returnToTitle();
   } else if (e.key === " " || e.key === "Enter") {
+    // 図鑑やオプションを開いている間に押すと、その裏で出撃が始まっていた。ボタンに合わせて押したときは、そのボタンの仕事だけにする
+    if (topOpenMenu() || (e.target instanceof Element && e.target.closest("button, input, select, textarea"))) return;
     if (gameState === "title" && !speciesSelecting && !regionPicking) onTitleStart();
   }
 });

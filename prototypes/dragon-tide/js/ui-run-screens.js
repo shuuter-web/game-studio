@@ -178,7 +178,7 @@ function showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGe
   const rows = [
     [STRINGS.statStageTime, formatRunTime(stageTimeMs)],
     [STRINGS.statAwakenings, STRINGS.statAwakeningsValue(stageAwakeningCount())],
-    [STRINGS.statFinalSpecies, currentFormName().split("・").map(part => `<span class="rs-phrase">${part}</span>`).join("・<wbr>")],   // 「分岐・型」の間でだけ折り返す
+    [STRINGS.statFinalSpecies, currentFormName().split(STRINGS.sepDot).map(part => `<span class="rs-phrase">${part}</span>`).join(STRINGS.sepDot + "<wbr>")],   // 「分岐・型」の間でだけ折り返す
     [STRINGS.statFlockNow, STRINGS.statFlockValue(countFlockNow())],   // DT-622: HUD と同じ数
     [STRINGS.statHeroEggs, `${heroEggsTaken} / ${HERO_EGGS_PER_STAGE}`],
   ];
@@ -270,11 +270,14 @@ function ensureSpeciesDemoPanel() {
   if (!panel) {
     panel = document.createElement("div");
     panel.id = "species-demo";
-    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button></div>`;
+    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button><span class="sd-pick-save"></span></div>`;
     freshTap(panel.querySelector(".sd-pick-go"), (e) => { e.preventDefault(); launchPickedSpecies(); });
     levelupOverlayEl.insertBefore(panel, cardListEl);
   }
   panel.querySelector(".sd-pick-go").textContent = speciesSelectForAutoplay ? STRINGS.speciesWatch : STRINGS.speciesLaunch;
+  // 新しく始めると途中のラン（つづきから）は消える（beginRun）。確かめる窓は挟まず、押すボタンのすぐ下で知らせる
+  const save = speciesSelectForAutoplay ? null : loadRunSave();
+  panel.querySelector(".sd-pick-save").textContent = save ? STRINGS.launchDropsSave(Math.max(1, save.runStageNumber | 0)) : "";
 }
 let speciesSelectForAutoplay = false;   // v3.123.0（DT-538 手直し）: 竜の一覧をオートプレイの竜選びとして開いているか
 function showSpeciesSelect(forAutoplay = false) {
@@ -466,7 +469,7 @@ function fitRunFinale() {
   const area = overlayEl.getBoundingClientRect();
   for (let scale = 1; ; scale -= FINALE_FIT_STEP) {
     frame.style.zoom = scale.toFixed(2);
-    const top = resultStatsEl.getBoundingClientRect().top, bottom = retryBtn.getBoundingClientRect().bottom;
+    const top = resultStatsEl.getBoundingClientRect().top, bottom = retryBtn.parentElement.getBoundingClientRect().bottom;   // 小さい画面では「もう一度」が2段目に来る
     if ((top >= area.top && bottom <= area.bottom) || scale - FINALE_FIT_STEP < FINALE_FIT_MIN) return;
   }
 }
@@ -475,6 +478,7 @@ window.addEventListener("resize", () => fitRunFinale());
 function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   void storyLines;
   document.body.classList.add("run-finale");
+  overlayEl.classList.remove("result-mode");   // ステージの結果の幅が残ると、枠が狭くなる
   overlayEl.classList.add("visible");
   overlayTitle.textContent = "";
   const points = WORLD_MAP.world ? WORLD_MAP.endingRoute().points : [];
@@ -487,6 +491,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
     [STRINGS.statXp, Math.floor(runTotalXp).toLocaleString()],
     [STRINGS.statWipes, STRINGS.statWipesStage(runWipes)],
   ];
+  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statRunGemsShort, `+${runCrystals} ${GEM_ICON}`]);   // 残らない場面では出さない
   resultStatsEl.innerHTML =
     `<div class="finale-credit">${STRINGS.endingCredits.map(c => `<div>${endingEscape(c.name)}</div>`).join("")}</div>` +
     `<div class="rs-frame rf-frame">` +
@@ -502,6 +507,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   for (const el of resultStatsEl.querySelectorAll(".rf-portrait")) el.prepend(codexSpecialCanvas(Number(el.dataset.kind)));   // 図鑑と同じ絵
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
+  offerRunAgain();
   fitRunFinale();
   setTimeout(() => overlayTitle.classList.add("show"), 300);
   setTimeout(() => retryBtn.classList.add("visible"), 1500);
@@ -517,6 +523,13 @@ function alertLevelBannerHtml(tier) {
   return `<div class="tu-level">${STRINGS.alertWord}<b class="tu-from">${from}</b>→<b class="tu-to">${to}</b>` +
          `<span class="tu-max">${to >= TIERS_PER_RUN ? STRINGS.tierUpMax : "/" + TIERS_PER_RUN}</span></div>` +
          `<div class="tu-pips">${pips}</div>`;
+}
+
+/** ランの結果に出す、このランで得たジェムと、それで解放できるものがあるか。オートプレイとヴァルハラではジェムが残らないので出さない */
+function runCrystalsHtml() {
+  if (autoplayActive || inValhalla()) return "";
+  return `<br>${STRINGS.statRunGems}: <span class="stat-value">+${runCrystals} ${GEM_ICON}</span>` +
+    (canSpendCrystals() ? `<div class="result-spend">${STRINGS.runGemsSpend}</div>` : "");
 }
 
 /** 案帳 DT-831: 敗北の画面に出す「最後の10秒に受けた傷」の上位（相手の名前と、全体に対する割合）。記録が無ければ欄ごと出さない */

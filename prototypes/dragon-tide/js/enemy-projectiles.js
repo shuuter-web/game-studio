@@ -581,8 +581,6 @@ function findNearestAliveBoid(wx, wy) {
 
 // 建物Spatial Hashの近傍クエリ用バッファ
 const _buildingNeighbourBuf = [];
-// settlementFall 専用の近傍探索バッファ（_clusterQueryBuf 等）は
-// collectOverlappingCluster の定義側にまとめてある。
 // _buildingNeighbourBuf は呼び出し側（updateCollisionAttacks 等）が
 // for-of で反復している最中に settlementFall() を呼ぶことがあるため、
 // settlementFall 系の処理でこの配列を使い回してはいけない（専用配列を使うこと）。

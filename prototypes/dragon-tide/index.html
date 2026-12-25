@@ -4,7 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>竜潮 / Dragon Tide — World Map</title>
+<meta name="theme-color" content="#08101a" />
+<meta name="description" content="線をなぞって竜の群れを導き、奪われた王なる卵を取り戻すゲーム。Draw a line, lead a flock of dragons, and take back the stolen Royal Egg." />
+<link rel="icon" type="image/png" href="assets/app_icon_180.png" />
+<link rel="apple-touch-icon" href="assets/app_icon_180.png" />
+<title>竜潮 / Dragon Tide</title>
 <style>
   html, body {
     margin: 0;
@@ -42,6 +46,10 @@
     --pause-top: calc(env(safe-area-inset-top, 0px) + 16px);   /* v3.344.0（DT-724）: 右の隅のいちばん上（経験値ゲージ 13px の下）。v3.352.0 からミニマップの高さ */
     /* v3.352.0（DT-724 手直し）: 右下に積むボタン（一時停止・操作の切り替え・📝）のいちばん下。下の隅の FPS の上 */
     --btn-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+    /* 左右の端に置く表示の余白。横向きのスマホはノッチ（ダイナミックアイランド）が左右どちらかに来て、端から 8px では隠れる。
+       横画面の HUD は --ui-scale 倍に拡大されるので、端末の幅のほうは割っておく */
+    --edge-left:  max(8px, calc(env(safe-area-inset-left, 0px) / var(--ui-scale)));
+    --edge-right: max(8px, calc(env(safe-area-inset-right, 0px) / var(--ui-scale)));
     --btn-step: 42px;   /* 積んだボタンの間隔（高さ 36px ＋すき間 6px） */
     --ui-scale: 1;      /* 横画面で HUD・三択を拡大する倍率（canvas-camera.js の resize が入れる。縦画面は 1） */
   }
@@ -50,7 +58,7 @@
   #hud {
     position: fixed;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
-    right: 8px;
+    right: var(--edge-right);
     padding: 2px 7px;
     background: rgba(8, 16, 26, 0.55);
     border-radius: 5px;
@@ -65,20 +73,22 @@
 
   /* 最上段: 戦況＋ステージ名。横長の文字列なので中央に積む。
      折り返すと下の左上・右上と重なるので nowrap で潰す。 */
-  /* v3.352.0（DT-724 手直し）: スマホ縦は右上にミニマップが来るので、帯は左上の群れの枠（右端 約89px）とミニマップの間で中央に寄せる */
+  /* v3.352.0（DT-724 手直し）: スマホ縦は右上にミニマップが来るので、帯はその左に置く。
+     左上の群れの枠は竜傑の卵の欄が増えて幅が約140pxになり、間で中央に寄せると警戒度の行が群れの数に重なったので、ミニマップの側へ右寄せにする */
   #hud-topbar {
     position: fixed;
     top: var(--hud-top);
-    left: 92px; right: calc(var(--minimap-w, 120px) + 14px);
+    left: var(--edge-left); right: calc(var(--minimap-w, 120px) + 6px + var(--edge-right));
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
     gap: 2px;
     pointer-events: none;
     z-index: 20;
   }
   #hud-topbar > * {
-    max-width: 94vw;
+    max-width: 100%;   /* 英語の長い地域名がミニマップの上へはみ出さないように */
+    box-sizing: border-box;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -89,7 +99,7 @@
   #hud-left {
     position: fixed;
     top: var(--hud-band);
-    left: 8px;
+    left: var(--edge-left);
     padding: 4px 8px 5px;
     background: rgba(8, 16, 26, 0.70);
     border: 1px solid rgba(120, 200, 255, 0.20);
@@ -164,7 +174,7 @@
   #minimap-container {
     position: fixed;
     top: var(--pause-top);
-    right: 8px;
+    right: var(--edge-right);
     background: rgba(8, 16, 26, 0.80);
     border: 1px solid rgba(120, 200, 255, 0.25);
     border-radius: 4px;
@@ -196,8 +206,10 @@
   #hud-bars > * { max-width: 94vw; white-space: nowrap; overflow: hidden; }
   /* 幅 360px ほどの狭いスマホは、1行目（首都の「BOSS xx% | 体力」）を真ん中に置くとミニマップに掛かるので、帯をミニマップの左に右寄せでそろえる */
   @media (max-width: 379px) {
-    #hud-topbar { align-items: flex-end; }
     #tr-track { width: calc(34vw - 34px); }
+  }
+  @media (max-width: 359px) {
+    #tier-gauge .tg-k { display: none; }   /* さらに狭い画面では「次の警戒度まで」の文字が群れの数に重なるので、すぐ上の警戒度と同じ列の目盛りだけにする */
   }
   /* 左上の FLOCK の枠・右の📝に掛からないよう、全体の幅をラッシュの帯（名前6字＋34vw）とほぼ同じに収める：
      ゲージを残りの%のぶん短くし、長い名前（英語）は省略する（名前は見出しで一度大きく出している） */
@@ -244,7 +256,7 @@
   #hud-stagecards .sc b { font-size: 9px; color: #ffd890; margin-left: 1px; }
   #hud-stagecards:not(:empty) { pointer-events: auto; cursor: pointer; padding: 3px 0; }
   /* v3.43.1: アイコンをタップすると、持っている強化カードの一覧を出す */
-  #stagecard-list { position: fixed; left: 8px; top: calc(var(--hud-band) + 110px); display: none; max-width: min(320px, 90vw); z-index: 30;
+  #stagecard-list { position: fixed; left: var(--edge-left); top: calc(var(--hud-band) + 110px); display: none; max-width: min(320px, 90vw); z-index: 30;
     background: rgba(12,14,22,0.94); border: 1px solid rgba(255,200,110,0.45); border-radius: 8px; padding: 6px 10px;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #fff; }
   #stagecard-list.visible { display: block; }
@@ -256,7 +268,7 @@
   /* v3.49.0（案帳 DT-238）: 止めずにスロー。画面下に縦の3択。暗幕は無く、カードの外は線を描ける。
      v3.124.1（DT-539 手直し）: 強化カード・特殊個体の三択はこのまま。アーティファクトの三択だけ下の .artifact で時間を止めて中央に出す */
   #perk-offer { position: fixed; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; align-items: center;
-    z-index: 46; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 0 10px calc(10px + env(safe-area-inset-bottom));
+    z-index: 46; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 0 max(10px, var(--edge-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, var(--edge-left));
     pointer-events: none; background: linear-gradient(to top, rgba(4,6,12,0.78), rgba(4,6,12,0)); }
   #perk-offer.visible { display: flex; }
   #perk-offer .fo-title { font-size: 16px; font-weight: 700; color: #ffe08a; letter-spacing: 0.06em; text-shadow: 0 0 12px rgba(255,190,90,0.7); }
@@ -365,12 +377,19 @@
     letter-spacing: 0.1em;
   }
   #retry-btn.visible { display: block; }
+  /* 敗北・完走の結果だけに出す「同じ竜でもう一度」。#retry-btn が出そろうのと一緒に出て、一緒に消える */
+  #result-buttons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; pointer-events: none; }
+  #run-again-btn { display: none; padding: 14px 24px; white-space: nowrap; background: rgba(20, 30, 46, 0.9); border: 2px solid rgba(255, 208, 96, 0.7); border-radius: 30px;
+    color: #ffe8c0; font: 15px -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0.06em; cursor: pointer; pointer-events: auto; }
+  #retry-btn.visible + #run-again-btn.offered { display: block; }
+  @media (max-width: 480px) { #retry-btn.visible:has(+ #run-again-btn.offered) { padding: 14px 18px; font-size: 14px; letter-spacing: 0.04em; } #run-again-btn { padding: 14px 14px; font-size: 14px; letter-spacing: 0; } }
+  @media (max-height: 520px) { #run-again-btn { padding: 8px 24px; } }
 
   /* バージョン表示（左下・スクリーン固定） */
   #hud-version {
     position: fixed;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
-    left: 8px;
+    left: var(--edge-left);
     font-family: -apple-system, BlinkMacSystemFont, monospace;
     font-size: 10px;
     color: rgba(120, 180, 255, 0.45);
@@ -592,7 +611,7 @@
   @media (max-height: 520px) {
     #overlay.result-mode { gap: 8px; }
     body.stage-result #xp-bar { visibility: hidden; }   /* 見出しが画面の上の端まで来る */
-    #overlay.result-mode #result-stats { width: min(620px, 90vw); }
+    #overlay.result-mode #result-stats { width: min(620px, 90vw, max(360px, 100vw - 2 * (var(--edge-right) + 88px))); }   /* 88px＝右下の「手動」などのボタンに枠が重ならない幅 */
     #overlay.result-mode .result-story { margin-bottom: 10px; line-height: 1.4; }
     #overlay.result-mode .result-story p { margin: 0; }
     .rs-table { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
@@ -869,17 +888,21 @@
     pointer-events: auto; border: 1px solid rgba(255,208,96,0.6); border-radius: 10px; background: #0a0f18;
     font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
   #species-demo canvas { display: block; width: 100%; aspect-ratio: 5 / 2; }
-  #species-demo .sd-pick-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 6px 5px 12px; }
-  #species-demo .sd-pick-name { font-size: 15px; font-weight: bold; color: #ffe8c0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #species-demo .sd-pick-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 6px 5px 12px; }
+  #species-demo .sd-pick-name { flex: 1; font-size: 15px; font-weight: bold; color: #ffe8c0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #species-demo .sd-pick-go { flex: none; min-width: 116px; min-height: 40px; border: none; border-radius: 8px; cursor: pointer;
     font: bold 16px/1 -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0.12em; color: #2a1804;
     background: linear-gradient(180deg, #ffe08a, #e8a838); -webkit-tap-highlight-color: transparent; }
   #species-demo .sd-pick-go:active { transform: scale(0.97); }
+  #species-demo .sd-pick-save { flex: 1 0 100%; font-size: 11px; line-height: 1.35; text-align: right; color: #ffb890; }
+  #species-demo .sd-pick-save:empty { display: none; }
   #card-list.species-grid .upgrade-card.species-picked { background: rgba(92,70,20,0.95); border-color: #ffe08a; box-shadow: 0 0 0 1px #ffe08a, 0 0 16px rgba(255,208,96,0.6); }
   @media (max-height: 480px) {
     #levelup-overlay.species-mode #species-demo { display: flex; }
     #species-demo canvas { width: 55%; }
-    #species-demo .sd-pick-row { flex: 1; min-width: 0; flex-direction: column; justify-content: center; padding: 6px; }
+    #species-demo .sd-pick-row { flex: 1; min-width: 0; flex-flow: column nowrap; justify-content: center; gap: 5px; padding: 6px; }
+    #species-demo .sd-pick-name, #species-demo .sd-pick-save { flex: none; max-width: 100%; }
+    #species-demo .sd-pick-save { font-size: 10px; line-height: 1.2; text-align: center; }
   }
   /* 案帳 DT-835: 出撃した竜種の数と「未出撃」「記録なし」の札。言い切れない「記録なし」は枠だけにして控えめにする */
   .sortie-summary { font-family: -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; font-size: 12px; color: #cfe2f5; letter-spacing: 0.04em; }
@@ -912,6 +935,7 @@
     position: relative; width: 140px; height: 2px; margin-top: 44px; overflow: hidden;
     background: rgba(255,176,96,0.15); border-radius: 1px;
   }
+  #boot-splash .bs-fill { position: absolute; inset: 0; background: rgba(255, 160, 72, 0.55); transform: scaleX(0); transform-origin: left; transition: transform 0.2s linear; }   /* 画像の読み込みの進み（render-sprites.js） */
   #boot-splash .bs-ember {
     position: absolute; top: 0; left: 0; width: 40px; height: 100%;
     background: linear-gradient(90deg, rgba(255,176,96,0), #ffb060, rgba(255,176,96,0));
@@ -927,10 +951,16 @@
     display: none;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     background: rgba(0, 0, 8, 0.35);
     z-index: 50;
+    /* 「つづきから」やヴァルハラで項目が増えると、低い画面では上下が画面の外へ出て押せなかった。入りきらないときは送れるようにする。
+       真ん中寄せを justify-content でやると、あふれたとき上の端へ送れないので、前後の空の箱の余白で寄せる */
+    overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   }
+  #title-overlay > * { flex: none; }
+  #title-overlay::before { content: ""; margin-top: auto; }
+  #title-overlay::after { content: ""; margin-bottom: auto; }
   #title-overlay.visible { display: flex; }
   #title-logo {
     font-family: -apple-system, BlinkMacSystemFont, serif;
@@ -979,23 +1009,23 @@
   body.autoplay:not(.autoplay-ui) #tree-overlay, body.autoplay:not(.autoplay-ui) #challenge-overlay, body.autoplay:not(.autoplay-ui) #codex-overlay, body.autoplay:not(.autoplay-ui):not(.vh-menu-open) #options-overlay,
   body.autoplay:not(.autoplay-ui) #challenge-toast, body.autoplay:not(.autoplay-ui) #challenge-toast * { visibility: hidden !important; pointer-events: none !important; }
   #autoplay-pause { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(4,8,16,0.55);
-    flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: monospace; color: #cfeaff; }
+    box-sizing: border-box; padding: 0 var(--edge-right) 0 var(--edge-left); flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: monospace; color: #cfeaff; }
   body.autoplay.autoplay-paused #autoplay-pause { display: flex; }
   /* v3.132.0（案帳 DT-553 2回目）: ゲームから報告する「📝」。右の隅に小さく置く（盤面の指の邪魔をしない隅）。
      v3.352.0（DT-724 手直し・Shooter「一時停止などのボタンは以前の位置だと竜を操作している時に誤タップが頻発する。右下に入れ替え」）:
      右上のミニマップと入れ替えて右下へ。下の隅から 一時停止 → 操作の切り替え → 📝 の順に上へ積む */
-  #report-btn { position: fixed; bottom: calc(var(--btn-bottom) + 2 * var(--btn-step)); right: 8px; z-index: 30; width: 36px; height: 36px;
+  #report-btn { position: fixed; bottom: calc(var(--btn-bottom) + 2 * var(--btn-step)); right: var(--edge-right); z-index: 30; width: 36px; height: 36px;
     border-radius: 10px; font-size: 18px; line-height: 34px; text-align: center; padding: 0; cursor: pointer;
     background: rgba(8, 16, 26, 0.80); border: 1px solid rgba(120, 200, 255, 0.35); color: #fff;
     touch-action: manipulation; }
   body.on-title #report-btn, body.autoplay:not(.autoplay-ui) #report-btn { display: none; }
   /* v3.190.0（案帳 DT-617）: ラン中に「手動・半オート・オート」を切り替えるボタン。📝の下に置く（眺めるだけのオートプレイでは出さない） */
-  #assist-btn { position: fixed; bottom: calc(var(--btn-bottom) + var(--btn-step)); right: 8px; z-index: 30; height: 36px; min-width: 36px;
+  #assist-btn { position: fixed; bottom: calc(var(--btn-bottom) + var(--btn-step)); right: var(--edge-right); z-index: 30; height: 36px; min-width: 36px;
     border-radius: 10px; font-size: 12px; line-height: 34px; text-align: center; padding: 0 8px; cursor: pointer; white-space: nowrap;
     background: rgba(8, 16, 26, 0.80); border: 1px solid rgba(120, 200, 255, 0.35); color: #fff; font-family: monospace;
     touch-action: manipulation; }
   #assist-btn.assist-on { background: rgba(30, 70, 40, 0.88); border-color: rgba(150, 240, 170, 0.7); }
-  #assist-note { position: fixed; bottom: calc(var(--btn-bottom) + 3 * var(--btn-step)); right: 8px; z-index: 30; max-width: 220px; padding: 4px 8px;
+  #assist-note { position: fixed; bottom: calc(var(--btn-bottom) + 3 * var(--btn-step)); right: var(--edge-right); z-index: 30; max-width: 220px; padding: 4px 8px;
     border-radius: 8px; font-size: 11px; font-family: monospace; color: #e4f2ff; background: rgba(8, 16, 26, 0.85);
     pointer-events: none; opacity: 0; transition: opacity 0.3s; }
   #assist-note.visible { opacity: 1; }
@@ -1029,6 +1059,22 @@
   #autoplay-pause .ap-note { font-size: 11px; color: rgba(207,234,255,0.6); margin-bottom: 6px; }
   #autoplay-pause button { font-family: monospace; font-size: 15px; color: #fff; min-width: 220px; padding: 12px 18px;
     border-radius: 14px; cursor: pointer; background: rgba(20,60,90,0.9); border: 1px solid rgba(140,216,255,0.7); }
+  /* 一時停止の窓の「いまの群れ」。長くなったら欄の中だけを送る（ボタンを画面の外へ押し出さない） */
+  #autoplay-pause .ap-flock { width: min(340px, 86vw); max-height: 36vh; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+    box-sizing: border-box; padding: 8px 12px; border-radius: 12px; background: rgba(10,22,36,0.88); border: 1px solid rgba(140,216,255,0.28);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 12px; line-height: 1.45; }
+  #autoplay-pause .ap-flock:empty { display: none; }
+  #autoplay-pause .af-head { margin: 8px 0 3px; font-size: 11px; color: #ffd27a; }
+  #autoplay-pause .af-head:first-child { margin-top: 0; }
+  #autoplay-pause .af-row { display: flex; gap: 8px; justify-content: space-between; }
+  #autoplay-pause .af-row span:last-child { color: rgba(207,234,255,0.75); white-space: nowrap; }
+  #autoplay-pause .af-power { margin-bottom: 5px; }
+  #autoplay-pause .af-power small { display: block; font-size: 11px; color: rgba(207,234,255,0.68); }
+  /* 横長の画面は縦が足りないので、左の列に出してボタンを右へ寄せる */
+  @media (min-width: 600px) and (min-aspect-ratio: 4/3) {
+    #autoplay-pause:has(.ap-flock:not(:empty)) { padding-left: 46%; gap: 8px; }
+    #autoplay-pause .ap-flock { position: absolute; left: max(4%, var(--edge-left)); top: 16px; bottom: 16px; width: 40%; max-height: none; }
+  }
   #autoplay-pause button.ap-stop { background: rgba(120,30,30,0.85); border-color: rgba(255,160,160,0.7); }
   #autoplay-pause button.ap-report { background: rgba(30,60,90,0.9); border-color: rgba(140,216,255,0.6); }   /* v3.164.0（DT-599） */
   #autoplay-pause button.ap-ui { background: rgba(40,40,60,0.9); border-color: rgba(200,200,240,0.6); }
@@ -1059,7 +1105,7 @@
   .op-row.vh-sel { border-color: #ffe08a; box-shadow: 0 0 10px rgba(255,224,138,0.25); }
   .vh-sel-badge { font-size: 11px; color: #ffe08a; white-space: nowrap; margin-left: 8px; }
   /* v3.236.0: 自分で操作しているヴァルハラを出るボタン（一時停止と同じ場所。v3.352.0 DT-724 手直しから右下の隅） */
-  #valhalla-exit { display: none; position: fixed; bottom: var(--btn-bottom); right: 8px; z-index: 30; height: 36px;
+  #valhalla-exit { display: none; position: fixed; bottom: var(--btn-bottom); right: var(--edge-right); z-index: 30; height: 36px;
     border-radius: 10px; font-size: 12px; line-height: 34px; padding: 0 8px; cursor: pointer; white-space: nowrap;
     background: rgba(60, 20, 20, 0.85); border: 1px solid rgba(255, 170, 150, 0.6); color: #fff; font-family: monospace;
     touch-action: manipulation; }
@@ -1067,7 +1113,7 @@
   /* v3.281.0（案帳 DT-640 手直し・Shooter「手でのプレイにもポーズメニューを追加」）: 手でのプレイの一時停止。ヴァルハラの「☰ メニュー」と同じ場所・同じ形で、色だけ落ち着いた青 */
   /* v3.344.0（案帳 DT-724）で右上のいちばん上へ。v3.352.0（DT-724 手直し）でミニマップと入れ替えて右下の隅（FPS のすぐ上）。
      ヴァルハラの「☰ メニュー」も同じ場所のまま追いかける */
-  #pause-btn { display: none; position: fixed; bottom: var(--btn-bottom); right: 8px; z-index: 30; height: 36px;
+  #pause-btn { display: none; position: fixed; bottom: var(--btn-bottom); right: var(--edge-right); z-index: 30; height: 36px;
     border-radius: 10px; font-size: 12px; line-height: 34px; padding: 0 8px; cursor: pointer; white-space: nowrap;
     background: rgba(8, 16, 26, 0.80); border: 1px solid rgba(120, 200, 255, 0.35); color: #fff; font-family: monospace;
     touch-action: manipulation; }
@@ -1129,6 +1175,29 @@
     box-shadow: 0 0 24px rgba(255,140,40,0.35);
   }
 
+  /* 低い画面：まず間を詰めて、全部の項目が送らずに入るようにする */
+  @media (max-height: 700px), (min-aspect-ratio: 1/1) and (max-height: 940px) {
+    #title-logo { font-size: 50px; }
+    #title-best { margin-top: 12px; line-height: 1.5; }
+    #title-menu { margin-top: 14px; gap: 8px; }
+    .title-btn { padding: 9px 12px; font-size: 16px; }
+    .title-note { margin: -2px auto 2px; }
+    .title-bubble { margin: -2px auto 0; padding: 4px 10px; }
+  }
+  /* 横向きのスマホ：左に題と記録・右に項目 */
+  @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
+    #title-overlay.visible { display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr auto 1fr; justify-content: center; justify-items: center; column-gap: 44px; overflow: hidden; }
+    #title-overlay::before, #title-overlay::after { display: none; }
+    #title-overlay > * { grid-column: 1; }
+    #title-overlay > :first-child { grid-row: 1; align-self: end; }
+    #title-overlay > #title-best { grid-row: 2; }
+    #title-overlay > #title-crash { grid-row: 3; }
+    #title-overlay > :is(#title-menu, #title-hint) { grid-column: 2; grid-row: 1 / 4; align-self: center; margin-top: 0; }
+    #title-menu { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; gap: 6px; }
+    #title-menu > * { flex: none; }
+    .title-btn { padding: 8px 12px; font-size: 15px; }
+  }
+
   /* 案帳 DT-631: 「はじめる」「竜晶を使う」の下の吹き出し（その項目を一度選ぶまで出しっぱなし）。上向きの三角でボタンを指す */
   .title-bubble {
     position: relative; margin: -6px auto 2px; max-width: min(300px, 84vw); box-sizing: border-box;
@@ -1165,7 +1234,7 @@
     top: 0; left: 0; right: 0; bottom: 0;
     display: none;
     flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px);   /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(var(--edge-right) + 6px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(var(--edge-left) + 6px);   /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
     background: radial-gradient(120% 80% at 50% 0%, #0b1120 0%, #04060e 70%);
     z-index: 55;
     pointer-events: auto;
@@ -1340,7 +1409,7 @@
   #challenge-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     display: none; flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px); background: #04060e;   /* 案帳 DT-631: 解放の一覧を外して短くなり、下にタイトルのボタンが透けて見えたので塗りつぶす */
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(var(--edge-right) + 6px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(var(--edge-left) + 6px); background: #04060e;   /* 案帳 DT-631: 解放の一覧を外して短くなり、下にタイトルのボタンが透けて見えたので塗りつぶす */
     /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
     z-index: 55; pointer-events: auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
@@ -1363,7 +1432,7 @@
   #codex-overlay, #options-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
     display: none; flex-direction: column;
-    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px); background: rgba(4,6,14,0.96);
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(var(--edge-right) + 6px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(var(--edge-left) + 6px); background: rgba(4,6,14,0.96);
     /* v3.188.1（DT-614）: viewport-fit=cover で上の✕が時計の帯の下に入って押せなかった */
     z-index: 55; pointer-events: auto; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
@@ -1377,17 +1446,20 @@
   }
   #world-map-overlay.visible { display: block; }
   /* v3.222.0（案帳 DT-640）: 竜を選ぶ画面の ✕（ほかの画面の ✕ と同じ色・大きさで右上） */
-  #levelup-overlay .species-close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; z-index: 5;
+  #levelup-overlay .species-close { pointer-events: auto; position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(var(--edge-right) + 4px); z-index: 5;
     font-size: 20px; color: #ff8888; background: none; border: none; cursor: pointer; min-width: 40px; min-height: 40px; }
   /* v3.223.0（DT-642 手直し）: 完走のリザルトは竜と地面の上に、題名・Thank you と金の枠だけ（上の HUD・ボタン類は隠す） */
   body.run-finale #hud-topbar, body.run-finale #hud-left, body.run-finale #minimap-container, body.run-finale #hud,
   body.run-finale #xp-bar, body.run-finale #report-btn, body.run-finale #assist-btn, body.run-finale #assist-note,
   body.run-finale #stage-overlay, body.run-finale #hud-version, body.run-finale #tr-bar { display: none !important; }
   body.run-finale #overlay-title { display: none; }
+  body.run-defeat :is(#assist-btn, #assist-note) { display: none !important; }   /* 操縦の切り替えは結果の画面では使えない。小さい画面ではボタンに重なる */
   /* 案帳 DT-797・DT-805: 完走の結果。金の枠（.rs-frame）に、上から戦績・竜がたどった道・今回の群れ・王なる卵の力。枠の外は戦場と竜が見えるよう、暗幕はごく薄く */
   body.run-finale #overlay { background: rgba(4,4,10,0.28); gap: 12px; padding: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom)); box-sizing: border-box; }
   body.run-finale #result-stats { width: calc(100% - 32px); max-width: 400px; margin: 0; line-height: 1.4; animation: ending-fade 0.6s ease-out both; }
   body.run-finale #retry-btn { display: block; padding: 11px 38px; }
+  body.run-finale #run-again-btn.offered { display: block; padding: 9px 22px; }
+  body.run-finale #retry-btn:not(.visible) + #run-again-btn { visibility: hidden; }
   body.run-finale #retry-btn:not(.visible) { visibility: hidden; }   /* 出る前から場所を取る（出たときに枠が動かないように・枠の大きさを先に決められるように） */
   #result-stats .finale-credit { text-align: center; margin: 0 0 12px; font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; text-shadow: 0 2px 6px #000, 0 0 14px #000; }
   #result-stats .finale-credit div:first-child { font-size: 25px; line-height: 1.3; font-weight: 800; letter-spacing: 0.14em; color: #ffe8b0; }
@@ -1396,6 +1468,7 @@
   .rf-frame .result-stars { font-size: 28px; line-height: 1.15; }
   .rf-frame .result-rank { margin: 0 0 3px; padding: 0; border: none; font-family: inherit; }
   .rf-table { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+  .rf-table .rs-v { white-space: nowrap; }
   .rf-table .rs-row { font-size: 13px; padding: 0; gap: 6px; animation: none; }
   .rf-frame section { margin-top: 7px; padding-top: 5px; border-top: 1px solid rgba(201,162,74,0.45); }
   .rf-frame h3 { margin: 0 0 4px; font-size: 12px; font-weight: normal; line-height: 1.3; text-align: left; color: #d9b45c; }
@@ -1414,6 +1487,7 @@
   /* 6文字の名前は列より長いので、文節で2行に（幅を5文字未満にして、最後の1文字だけが次の行へ落ちないように） */
   .rf-specials.many .rf-special > span { max-width: 4.8em; margin: 0 auto; white-space: normal; word-break: auto-phrase; }
   @media (max-width: 350px) { .rf-special > span { max-width: 4.8em; margin: 0 auto; white-space: normal; word-break: auto-phrase; } }
+  html[lang="en"] .rf-special > span { white-space: normal; font-size: 9px; letter-spacing: -0.02em; }   /* 英語の名前は語で折り返せる。1行だと隣の名前に重なる */
   .rf-portrait { position: relative; width: 38px; height: 38px; margin: 0 auto 1px; }
   .rf-portrait .cx-shot.cx-portrait { display: block; box-sizing: border-box; width: 100%; height: 100%; border: 1px solid #c9a24a; border-radius: 50%; background: #0c0c10; }
   .rf-portrait b { position: absolute; right: -9px; bottom: -1px; font-size: 11.5px; color: #ffe060; text-shadow: 0 0 3px #000, 0 0 3px #000; }
@@ -1440,7 +1514,7 @@
   /* v3.221.0（案帳 DT-642）: 完走の締め。世界図の入れ物を借りる */
   #world-map-overlay.ending { display: flex; align-items: center; justify-content: center; overflow: hidden; z-index: 70; }
   #world-map-overlay .ending-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-  #world-map-overlay .ending-skip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 14px; z-index: 2;
+  #world-map-overlay .ending-skip { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(var(--edge-right) + 6px); z-index: 2;
     font: 600 14px system-ui, -apple-system, sans-serif; color: #e8dcc0; background: rgba(0,0,0,0.45); border: 1px solid #6a5638; border-radius: 18px; padding: 8px 14px; }
   @keyframes ending-pull { from { transform: scale(1.18); } to { transform: scale(1); } }
   @keyframes ending-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -1712,20 +1786,26 @@
   }
   #result-stats .result-story p { margin: 0 0 6px; }
   #result-stats .stat-value { color: #ffe060; font-weight: bold; }
+  #result-stats .result-spend { font-size: 12px; line-height: 1.5; color: #ffe08a; margin-top: 2px; }
   /* 案帳 DT-831: 敗北の画面の「最後の10秒に受けた傷」。戦場の絵に重なっても読めるよう、この欄だけ暗い面を敷く */
   .defeat-wounds { margin-top: 10px; padding: 8px 12px; border: 1px solid rgba(255,176,160,0.35); border-radius: 8px; background: rgba(10,6,8,0.72); line-height: 1.6; }
   .defeat-wounds .dw-title { font-size: 13px; color: #ffb0a0; }
   .defeat-wounds .dw-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
   /* 背の低い画面では、欄が増えた分だけ詰めて、見出しとボタンを画面の中に収める */
   @media (max-height: 700px) {
-    #overlay:has(.defeat-wounds) { gap: 10px; }
-    #result-stats:has(.defeat-wounds) { margin-top: 0; line-height: 1.6; }
-    #result-stats:has(.defeat-wounds) .result-story { line-height: 1.5; margin-bottom: 8px; }
+    body.run-defeat #overlay { gap: 10px; }
+    body.run-defeat :is(#hud-left, #minimap-container) { visibility: hidden; }   /* 低い画面では、結果の文字が左上の群れの枠と地図に重なる */
+    body.run-defeat #result-stats { max-width: calc(100vw - 20px); }
+    body.run-defeat #result-stats { margin-top: 0; line-height: 1.6; }
+    body.run-defeat #result-stats .result-story { line-height: 1.5; margin-bottom: 8px; }
   }
   @media (max-height: 520px) {
     .defeat-cols { display: grid; grid-template-columns: auto minmax(220px, 1fr); align-items: center; column-gap: 28px; }
     .defeat-cols .defeat-wounds { margin-top: 0; }
-    #overlay:has(.defeat-wounds) #retry-btn { padding: 8px 32px; }
+    .defeat-cols:not(:has(.defeat-wounds)) { grid-template-columns: auto; justify-content: center; }
+    body.run-defeat #retry-btn { padding: 8px 32px; }
+    body.run-defeat #result-stats .result-rank { text-align: center; }
+    body.run-defeat #result-stats .result-story { max-width: min(84vw, 620px); }
   }
   /* ===============================================================
      横画面・PC（v3.352.0 案帳 DT-724・Shooter「Steam で出すことは決まっているものとして、横画面・PC の対応を進めて」）
@@ -1740,7 +1820,7 @@
      =============================================================== */
   body.layout-wide :is(#xp-bar, #hud-topbar, #hud-left, #minimap-container, #hud, #hud-version, #tr-warn, #stagecard-list,
     #pause-btn, #valhalla-exit, #assist-btn, #assist-note, #report-btn, #challenge-toast, #perk-offer, #autoplay-pause, #overlay) { zoom: var(--ui-scale); }
-  body.layout-wide #hud-topbar { left: 0; right: 0; }
+  body.layout-wide #hud-topbar { left: 0; right: 0; align-items: center; }
   body.layout-wide #hud-topbar > * { max-width: 560px; }
   body.layout-wide #hud-topbar > #hud-bars { position: static; max-width: none; }
   body.layout-wide #hud-bars > * { max-width: 560px; }
@@ -1756,6 +1836,7 @@
   body.layout-wide #fo-cards { flex-direction: row; align-items: stretch; max-width: 1000px; gap: 10px; }
   body.layout-wide #fo-cards .fo-card { flex: 1 1 0; min-width: 0; }
   body.layout-wide #perk-offer.artifact #fo-cards { max-width: 960px; gap: 14px; }
+  body.layout-wide #perk-offer.artifact .fo-card { padding-top: 22px; }   /* 幅が狭いぶん説明が長くなり、名前が右上の「王なる卵の力」に重なるため */
   /* 竜の進化：左に進化ツリー・右に選択肢。zoom はこの画面のときだけ（同じ器を使う店・地域選び・竜選びはまだ縦の並び） */
   body.layout-wide #levelup-overlay.visible.lv-center:not(.shop-mode):not(.region-mode) {
     zoom: var(--ui-scale); display: grid; justify-content: center; align-content: center; column-gap: 18px; row-gap: 8px;
@@ -1766,6 +1847,44 @@
     height: auto; max-height: calc(100vh / var(--ui-scale) - 90px); align-self: start; }
   body.layout-wide #levelup-overlay.lv-center:not(.shop-mode):not(.region-mode) > #card-list { grid-area: cards; width: 400px; max-height: calc(100vh / var(--ui-scale) - 150px); align-self: start; }
   body.layout-wide #levelup-overlay.lv-center:not(.shop-mode):not(.region-mode) > .tw-go { grid-area: go; align-self: start; justify-self: center; margin-top: 4px; }
+  /* 竜を選ぶ画面：左に実演の窓と出撃ボタン、右に竜の一覧（画面の幅に入るだけ列を増やす）。
+     縦の並びのままだと、横に広い画面でも一覧が2列しか見えず、低い画面では一度に2体ほどしか選べなかった */
+  body.layout-wide #levelup-overlay.visible.species-mode {
+    zoom: var(--ui-scale); display: grid; justify-content: center; column-gap: 14px;
+    grid-template-columns: min(280px, 30%) minmax(0, 670px); grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "title title" "demo cards"; padding-left: var(--edge-left); padding-right: var(--edge-right); }
+  body.layout-wide #levelup-overlay.species-mode > #levelup-title { grid-area: title; justify-self: center; }
+  body.layout-wide #levelup-overlay.species-mode > #levelup-dragon { display: none; }
+  body.layout-wide #levelup-overlay.species-mode > #species-demo { grid-area: demo; display: block; width: 100%; margin: 0; align-self: start; }
+  body.layout-wide #species-demo canvas { width: 100%; }
+  body.layout-wide #species-demo .sd-pick-row { flex-flow: column nowrap; align-items: stretch; gap: 6px; padding: 8px; }
+  body.layout-wide #species-demo .sd-pick-name { flex: none; text-align: center; }
+  body.layout-wide #species-demo .sd-pick-save { flex: none; text-align: center; }
+  body.layout-wide #levelup-overlay.species-mode > #card-list.species-grid { grid-area: cards; width: 100%; box-sizing: border-box; max-height: 100%;
+    grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); }
+  /* ゲームパッドで選んでいるものの枠（input-gamepad.js） */
+  #pad-ring { position: fixed; display: none; z-index: 120; box-sizing: border-box; pointer-events: none; border: 3px solid #ffe08a; border-radius: 14px;
+    box-shadow: 0 0 14px rgba(255,208,96,0.85), inset 0 0 8px rgba(255,208,96,0.35); }
+  /* タイトル：HUD の倍率のままだと項目が多いとき縦に入りきらないので、拡大の分を半分ほどに抑える */
+  body.layout-wide #title-overlay { zoom: calc(1 + (var(--ui-scale) - 1) * 0.45); }
+  /* 図鑑・オプション・チャレンジ・竜晶を使う画面：HUD と同じ倍率にする（等倍のままだと PC では文字が小さく、行が横いっぱいに伸びて読みにくい） */
+  body.layout-wide :is(#tree-overlay, #challenge-overlay, #codex-overlay, #options-overlay) { zoom: var(--ui-scale); }
+  /* 世界図：左に地図・右に残りの命脈と国の説明。縦に積むと、低い画面では国を選ぶたびに説明とボタンまで送ることになる */
+  body.layout-wide #world-map-overlay { --wide-map-w: min(560px, 58vw / var(--ui-scale), (100vh / var(--ui-scale) - 32px) * 1.2); }   /* 1.2 = 地図の横÷縦（360×300） */
+  body.layout-wide #world-map-overlay .wm-app { zoom: var(--ui-scale); max-width: none; display: grid; justify-content: center; align-items: start; column-gap: 16px;
+    grid-template-columns: var(--wide-map-w) minmax(0, 340px); grid-template-rows: auto auto 1fr;
+    padding: 16px var(--edge-right) 16px var(--edge-left); }
+  body.layout-wide #world-map-overlay .wm-app > .map-wrap { grid-column: 1; grid-row: 1 / 4; }
+  body.layout-wide #world-map-overlay .wm-app > :is(.wm-lives, .guide, .card) { grid-column: 2; }
+  body.layout-wide #world-map-overlay .wm-app > .wm-lives { grid-row: 1; }
+  body.layout-wide #world-map-overlay .wm-app > .guide { grid-row: 2; margin-top: 0; }
+  body.layout-wide #world-map-overlay .wm-app > .card { grid-row: 3; }
+  /* 完走の締め：道のりの一覧を地図の右に置く（下に積むと、8つ目の国が低い画面の外に出る） */
+  body.layout-wide #world-map-overlay :is(.ending-caption, .ending-route-wrap, .ending-story, .ending-credits, .ending-skip) { zoom: var(--ui-scale); }
+  body.layout-wide #world-map-overlay .ending-route-wrap { max-width: none; display: grid; justify-content: center; align-items: center; column-gap: 16px;
+    grid-template-columns: calc(var(--wide-map-w) - 48px) minmax(0, 340px); padding: 0 var(--edge-right) 0 var(--edge-left); }
+  body.layout-wide #world-map-overlay .ending-title { grid-column: 1 / -1; }
+  body.layout-wide #world-map-overlay .ending-legs { margin-top: 0; }
   /* マウス：指す先のカード・ボタンを明るくする（触れる端末では :hover が残るので、マウスのときだけ） */
   @media (hover: hover) and (pointer: fine) {
     #perk-offer.armed .fo-card:hover, #levelup-overlay.armed .upgrade-card:hover, .tw-go:not(:disabled):hover,
@@ -1781,7 +1900,7 @@
 </head>
 <body>
 <!-- v3.240.0（案帳 DT-647）: 起動の幕。boot() の終わりで消す。文字はタイトルと同じロゴだけ（言語を読む前に出るので言葉を置かない） -->
-<div id="boot-splash"><div class="bs-logo">竜潮</div><div class="bs-sub">DRAGON TIDE</div><div class="bs-track"><div class="bs-ember"></div></div></div>
+<div id="boot-splash"><div class="bs-logo">竜潮</div><div class="bs-sub">DRAGON TIDE</div><div class="bs-track"><div class="bs-fill"></div><div class="bs-ember"></div></div></div>
 <script>
 // 起動の前にスクリプトが落ちたら幕を外す（幕に隠れて不具合が見えなくならないように）。起動を終えたら hideBootSplash が幕ごと消す
 window.addEventListener("error", function () { var el = document.getElementById("boot-splash"); if (el) el.remove(); });
@@ -1842,7 +1961,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 <div id="overlay">
   <div id="overlay-title">EPOCH CONQUERED</div>
   <div id="result-stats"></div>
-  <button id="retry-btn">タイトルへ</button>
+  <div id="result-buttons"><button id="retry-btn">タイトルへ</button><button id="run-again-btn"></button></div>
 </div>
 
 <!-- ステージ間演出 -->
@@ -1895,7 +2014,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 <div id="world-map-overlay"></div>   <!-- v3.185.0（案帳 DT-610）: 世界図 -->
 
 <!-- v3.120.0（案帳 DT-538）: オートプレイ中の帯 -->
-<div id="autoplay-pause"><div class="ap-title"></div><div class="ap-name"></div><div class="ap-note"></div><button type="button" class="ap-resume"></button><button type="button" class="ap-ui"></button><button type="button" class="ap-options"></button><button type="button" class="ap-report"></button><button type="button" class="ap-take"></button><button type="button" class="ap-restart"></button><button type="button" class="ap-vmenu"></button><button type="button" class="ap-stop"></button></div>
+<div id="autoplay-pause"><div class="ap-title"></div><div class="ap-name"></div><div class="ap-note"></div><div class="ap-flock"></div><button type="button" class="ap-resume"></button><button type="button" class="ap-ui"></button><button type="button" class="ap-options"></button><button type="button" class="ap-report"></button><button type="button" class="ap-take"></button><button type="button" class="ap-restart"></button><button type="button" class="ap-vmenu"></button><button type="button" class="ap-stop"></button></div>
 
 <!-- v3.132.0（案帳 DT-553 2回目）: ゲームから案帳の報告ポストへ報告する -->
 <button type="button" id="report-btn">📝</button><button type="button" id="assist-btn"></button><div id="assist-note"></div><button type="button" id="valhalla-exit"></button><button type="button" id="pause-btn"></button>
@@ -1922,7 +2041,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 // -----------------------------------------------------------------
 // バージョン定数（ここだけ更新すれば画面に反映される）
 // -----------------------------------------------------------------
-const GAME_VERSION = "v3.451.0";
+const GAME_VERSION = "v3.452.0";
 document.getElementById("hud-version").textContent = GAME_VERSION;
 
 // -----------------------------------------------------------------
@@ -1942,131 +2061,139 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 
 </script>
 <!-- DT-639: ゲームの本体は js/ のファイルに分けてある（竜潮 / Dragon Tide — Stage Edition v3）。読む順が動く順なので並びを変えない -->
-<script src="js/crash-log.js?v=v3.451.0"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
-<script src="js/random.js?v=v3.451.0"></script>
-<script src="js/world-seed.js?v=v3.451.0"></script>
-<script src="js/util.js?v=v3.451.0"></script>
-<script src="js/debug-panel.js?v=v3.451.0"></script>
-<script src="js/defs-world-dragons.js?v=v3.451.0"></script>
-<script src="js/defs-specials.js?v=v3.451.0"></script>
-<script src="js/defs-cards.js?v=v3.451.0"></script>
-<script src="js/defs-stages.js?v=v3.451.0"></script>
-<script src="js/canvas-camera.js?v=v3.451.0"></script>
-<script src="js/map-settlements.js?v=v3.451.0"></script>
-<script src="js/map-country.js?v=v3.451.0"></script>
-<script src="js/map-town-kinds.js?v=v3.451.0"></script>
-<script src="js/map-regions.js?v=v3.451.0"></script>
-<script src="js/map-enemies.js?v=v3.451.0"></script>
-<script src="js/towns.js?v=v3.451.0"></script>
-<script src="js/combat.js?v=v3.451.0"></script>
-<script src="js/enemy-movers.js?v=v3.451.0"></script>
-<script src="js/enemy-projectiles.js?v=v3.451.0"></script>
-<script src="js/enemy-walker-rail.js?v=v3.451.0"></script>
-<script src="js/enemy-giant-arm.js?v=v3.451.0"></script>
-<script src="js/enemy-bosses.js?v=v3.451.0"></script>
-<script src="js/enemy-rush.js?v=v3.451.0"></script>
-<script src="js/region-plateau.js?v=v3.451.0"></script>
-<script src="js/region-hills.js?v=v3.451.0"></script>
-<script src="js/region-mine.js?v=v3.451.0"></script>
-<script src="js/region-rail.js?v=v3.451.0"></script>
-<script src="js/region-asteroid.js?v=v3.451.0"></script>
-<script src="js/region-skyland.js?v=v3.451.0"></script>
-<script src="js/region-serpent.js?v=v3.451.0"></script>
-<script src="js/region-sword.js?v=v3.451.0"></script>
-<script src="js/region-flower.js?v=v3.451.0"></script>
-<script src="js/region-beach.js?v=v3.451.0"></script>
-<script src="js/region-bomb.js?v=v3.451.0"></script>
-<script src="js/region-mushroom.js?v=v3.451.0"></script>
-<script src="js/region-forest.js?v=v3.451.0"></script>
-<script src="js/region-metro.js?v=v3.451.0"></script>
-<script src="js/region-wasteland.js?v=v3.451.0"></script>
-<script src="js/region-heroland.js?v=v3.451.0"></script>
-<script src="js/region-flood.js?v=v3.451.0"></script>
-<script src="js/region-sanctuary.js?v=v3.451.0"></script>
-<script src="js/fx.js?v=v3.451.0"></script>
-<script src="js/fx-capital-fall.js?v=v3.451.0"></script>
-<script src="js/fx-evo-show.js?v=v3.451.0"></script>
-<script src="js/fx-flock-crisis.js?v=v3.451.0"></script>
-<script src="js/fx-flock-scatter.js?v=v3.451.0"></script>
-<script src="js/dragon-flock.js?v=v3.451.0"></script>
-<script src="js/dragon-charge.js?v=v3.451.0"></script>
-<script src="js/dragon-attacks.js?v=v3.451.0"></script>
-<script src="js/dragon-weapons.js?v=v3.451.0"></script>
-<script src="js/dragon-species.js?v=v3.451.0"></script>
-<script src="js/dragon-specials.js?v=v3.451.0"></script>
-<script src="js/strings.js?v=v3.451.0"></script>
-<script src="js/evolution.js?v=v3.451.0"></script>
-<script src="js/progression.js?v=v3.451.0"></script>
-<script src="js/cards.js?v=v3.451.0"></script>
-<script src="js/dragon-hero-eggs.js?v=v3.451.0"></script>
-<script src="js/meta-save.js?v=v3.451.0"></script>
-<script src="js/meta-tree.js?v=v3.451.0"></script>
-<script src="js/meta-challenges.js?v=v3.451.0"></script>
-<script src="js/meta-unlocks.js?v=v3.451.0"></script>
-<script src="js/audio.js?v=v3.451.0"></script>
-<script src="js/run-world-map.js?v=v3.451.0"></script>
-<script src="js/run-cycle.js?v=v3.451.0"></script>
-<script src="js/run-story.js?v=v3.451.0"></script>
-<script src="js/run-era.js?v=v3.451.0"></script>
-<script src="js/input.js?v=v3.451.0"></script>
-<script src="js/autoplay.js?v=v3.451.0"></script>
-<script src="js/valhalla.js?v=v3.451.0"></script>
-<script src="js/render-ground.js?v=v3.451.0"></script>
-<script src="js/render-buildings.js?v=v3.451.0"></script>
-<script src="js/render-walls.js?v=v3.451.0"></script>
-<script src="js/render-world.js?v=v3.451.0"></script>
-<script src="js/render-enemies.js?v=v3.451.0"></script>
-<script src="js/render-era-enemies.js?v=v3.451.0"></script>
-<script src="js/render-projectiles.js?v=v3.451.0"></script>
-<script src="js/render-rush.js?v=v3.451.0"></script>
-<script src="js/render-region-plateau.js?v=v3.451.0"></script>
-<script src="js/render-region-hills.js?v=v3.451.0"></script>
-<script src="js/render-region-mine.js?v=v3.451.0"></script>
-<script src="js/render-region-rail.js?v=v3.451.0"></script>
-<script src="js/render-region-asteroid.js?v=v3.451.0"></script>
-<script src="js/render-region-skyland.js?v=v3.451.0"></script>
-<script src="js/render-region-serpent.js?v=v3.451.0"></script>
-<script src="js/render-region-sword.js?v=v3.451.0"></script>
-<script src="js/render-region-flower.js?v=v3.451.0"></script>
-<script src="js/render-region-beach.js?v=v3.451.0"></script>
-<script src="js/render-region-bomb.js?v=v3.451.0"></script>
-<script src="js/render-region-mushroom.js?v=v3.451.0"></script>
-<script src="js/render-region-forest.js?v=v3.451.0"></script>
-<script src="js/render-region-metro.js?v=v3.451.0"></script>
-<script src="js/render-region-wasteland.js?v=v3.451.0"></script>
-<script src="js/render-region-heroland.js?v=v3.451.0"></script>
-<script src="js/render-region-flood.js?v=v3.451.0"></script>
-<script src="js/render-region-sanctuary.js?v=v3.451.0"></script>
-<script src="js/render-dragons.js?v=v3.451.0"></script>
-<script src="js/render-dragon-attacks.js?v=v3.451.0"></script>
-<script src="js/render-dragon-species.js?v=v3.451.0"></script>
-<script src="js/render-whale-water.js?v=v3.451.0"></script>
-<script src="js/render-specials.js?v=v3.451.0"></script>
-<script src="js/render-dragon-fx.js?v=v3.451.0"></script>
-<script src="js/render-fx.js?v=v3.451.0"></script>
-<script src="js/render-evo-show.js?v=v3.451.0"></script>
-<script src="js/render-flock-crisis.js?v=v3.451.0"></script>
-<script src="js/render-minimap.js?v=v3.451.0"></script>
-<script src="js/render-sprites.js?v=v3.451.0"></script>
-<script src="js/render-quality.js?v=v3.451.0"></script>
-<script src="js/render-postfx.js?v=v3.451.0"></script>
-<script src="js/ui-notices.js?v=v3.451.0"></script>
-<script src="js/ui-flock-milestone.js?v=v3.451.0"></script>
-<script src="js/ui-hud.js?v=v3.451.0"></script>
-<script src="js/ui-boss-hud.js?v=v3.451.0"></script>
-<script src="js/ui-levelup.js?v=v3.451.0"></script>
-<script src="js/ui-cards.js?v=v3.451.0"></script>
-<script src="js/ui-meta-tree.js?v=v3.451.0"></script>
-<script src="js/ui-challenges.js?v=v3.451.0"></script>
-<script src="js/ui-codex.js?v=v3.451.0"></script>
-<script src="js/ui-options.js?v=v3.451.0"></script>
-<script src="js/ui-title.js?v=v3.451.0"></script>
-<script src="js/ui-species-demo.js?v=v3.451.0"></script>
-<script src="js/ui-run-screens.js?v=v3.451.0"></script>
-<script src="js/ui-shop.js?v=v3.451.0"></script>
-<script src="js/ui-ending.js?v=v3.451.0"></script>
-<script src="js/ui-valhalla.js?v=v3.451.0"></script>
-<script src="js/report.js?v=v3.451.0"></script>
-<script src="js/game-loop.js?v=v3.451.0"></script>
+<script src="js/crash-log.js?v=v3.452.0"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
+<script src="js/random.js?v=v3.452.0"></script>
+<script src="js/world-seed.js?v=v3.452.0"></script>
+<script src="js/util.js?v=v3.452.0"></script>
+<script src="js/debug-panel.js?v=v3.452.0"></script>
+<script src="js/defs-webp.js?v=v3.452.0"></script>
+<script src="js/defs-world-dragons.js?v=v3.452.0"></script>
+<script src="js/defs-specials.js?v=v3.452.0"></script>
+<script src="js/defs-cards.js?v=v3.452.0"></script>
+<script src="js/defs-stages.js?v=v3.452.0"></script>
+<script src="js/canvas-camera.js?v=v3.452.0"></script>
+<script src="js/map-settlements.js?v=v3.452.0"></script>
+<script src="js/map-country.js?v=v3.452.0"></script>
+<script src="js/map-town-kinds.js?v=v3.452.0"></script>
+<script src="js/map-regions.js?v=v3.452.0"></script>
+<script src="js/map-enemies.js?v=v3.452.0"></script>
+<script src="js/towns.js?v=v3.452.0"></script>
+<script src="js/combat.js?v=v3.452.0"></script>
+<script src="js/enemy-movers.js?v=v3.452.0"></script>
+<script src="js/enemy-projectiles.js?v=v3.452.0"></script>
+<script src="js/enemy-walker-rail.js?v=v3.452.0"></script>
+<script src="js/enemy-giant-arm.js?v=v3.452.0"></script>
+<script src="js/enemy-bosses.js?v=v3.452.0"></script>
+<script src="js/enemy-rush.js?v=v3.452.0"></script>
+<script src="js/region-plateau.js?v=v3.452.0"></script>
+<script src="js/region-hills.js?v=v3.452.0"></script>
+<script src="js/region-mine.js?v=v3.452.0"></script>
+<script src="js/region-rail.js?v=v3.452.0"></script>
+<script src="js/region-asteroid.js?v=v3.452.0"></script>
+<script src="js/region-skyland.js?v=v3.452.0"></script>
+<script src="js/region-serpent.js?v=v3.452.0"></script>
+<script src="js/region-sword.js?v=v3.452.0"></script>
+<script src="js/region-flower.js?v=v3.452.0"></script>
+<script src="js/region-beach.js?v=v3.452.0"></script>
+<script src="js/region-bomb.js?v=v3.452.0"></script>
+<script src="js/region-mushroom.js?v=v3.452.0"></script>
+<script src="js/region-forest.js?v=v3.452.0"></script>
+<script src="js/region-metro.js?v=v3.452.0"></script>
+<script src="js/region-wasteland.js?v=v3.452.0"></script>
+<script src="js/region-heroland.js?v=v3.452.0"></script>
+<script src="js/region-flood.js?v=v3.452.0"></script>
+<script src="js/region-sanctuary.js?v=v3.452.0"></script>
+<script src="js/fx.js?v=v3.452.0"></script>
+<script src="js/fx-capital-fall.js?v=v3.452.0"></script>
+<script src="js/fx-evo-show.js?v=v3.452.0"></script>
+<script src="js/fx-flock-crisis.js?v=v3.452.0"></script>
+<script src="js/fx-flock-scatter.js?v=v3.452.0"></script>
+<script src="js/dragon-flock.js?v=v3.452.0"></script>
+<script src="js/dragon-charge.js?v=v3.452.0"></script>
+<script src="js/dragon-attacks.js?v=v3.452.0"></script>
+<script src="js/dragon-weapons.js?v=v3.452.0"></script>
+<script src="js/dragon-species.js?v=v3.452.0"></script>
+<script src="js/dragon-specials.js?v=v3.452.0"></script>
+<script src="js/strings.js?v=v3.452.0"></script>
+<script src="js/strings-en-defs.js?v=v3.452.0"></script>
+<script src="js/strings-en-codex.js?v=v3.452.0"></script>
+<script src="js/evolution.js?v=v3.452.0"></script>
+<script src="js/progression.js?v=v3.452.0"></script>
+<script src="js/cards.js?v=v3.452.0"></script>
+<script src="js/dragon-hero-eggs.js?v=v3.452.0"></script>
+<script src="js/meta-save.js?v=v3.452.0"></script>
+<script src="js/meta-tree.js?v=v3.452.0"></script>
+<script src="js/meta-challenges.js?v=v3.452.0"></script>
+<script src="js/meta-unlocks.js?v=v3.452.0"></script>
+<script src="js/audio.js?v=v3.452.0"></script>
+<script src="js/run-world-map.js?v=v3.452.0"></script>
+<script src="js/run-cycle.js?v=v3.452.0"></script>
+<script src="js/run-story.js?v=v3.452.0"></script>
+<script src="js/run-era.js?v=v3.452.0"></script>
+<script src="js/input.js?v=v3.452.0"></script>
+<script src="js/autoplay.js?v=v3.452.0"></script>
+<script src="js/valhalla.js?v=v3.452.0"></script>
+<script src="js/render-ground.js?v=v3.452.0"></script>
+<script src="js/render-buildings.js?v=v3.452.0"></script>
+<script src="js/render-walls.js?v=v3.452.0"></script>
+<script src="js/render-world.js?v=v3.452.0"></script>
+<script src="js/render-enemies.js?v=v3.452.0"></script>
+<script src="js/render-era-enemies.js?v=v3.452.0"></script>
+<script src="js/render-projectiles.js?v=v3.452.0"></script>
+<script src="js/render-rush.js?v=v3.452.0"></script>
+<script src="js/render-region-plateau.js?v=v3.452.0"></script>
+<script src="js/render-region-hills.js?v=v3.452.0"></script>
+<script src="js/render-region-mine.js?v=v3.452.0"></script>
+<script src="js/render-region-rail.js?v=v3.452.0"></script>
+<script src="js/render-region-asteroid.js?v=v3.452.0"></script>
+<script src="js/render-region-skyland.js?v=v3.452.0"></script>
+<script src="js/render-region-serpent.js?v=v3.452.0"></script>
+<script src="js/render-region-sword.js?v=v3.452.0"></script>
+<script src="js/render-region-flower.js?v=v3.452.0"></script>
+<script src="js/render-region-beach.js?v=v3.452.0"></script>
+<script src="js/render-region-bomb.js?v=v3.452.0"></script>
+<script src="js/render-region-mushroom.js?v=v3.452.0"></script>
+<script src="js/render-region-forest.js?v=v3.452.0"></script>
+<script src="js/render-region-metro.js?v=v3.452.0"></script>
+<script src="js/render-region-wasteland.js?v=v3.452.0"></script>
+<script src="js/render-region-heroland.js?v=v3.452.0"></script>
+<script src="js/render-region-flood.js?v=v3.452.0"></script>
+<script src="js/render-region-sanctuary.js?v=v3.452.0"></script>
+<script src="js/render-dragons.js?v=v3.452.0"></script>
+<script src="js/render-dragon-attacks.js?v=v3.452.0"></script>
+<script src="js/render-dragon-species.js?v=v3.452.0"></script>
+<script src="js/render-whale-water.js?v=v3.452.0"></script>
+<script src="js/render-specials.js?v=v3.452.0"></script>
+<script src="js/render-dragon-fx.js?v=v3.452.0"></script>
+<script src="js/render-fx.js?v=v3.452.0"></script>
+<script src="js/render-evo-show.js?v=v3.452.0"></script>
+<script src="js/render-flock-crisis.js?v=v3.452.0"></script>
+<script src="js/render-minimap.js?v=v3.452.0"></script>
+<script src="js/render-sprites.js?v=v3.452.0"></script>
+<script src="js/render-quality.js?v=v3.452.0"></script>
+<script src="js/render-postfx.js?v=v3.452.0"></script>
+<script src="js/ui-notices.js?v=v3.452.0"></script>
+<script src="js/ui-flock-milestone.js?v=v3.452.0"></script>
+<script src="js/ui-hud.js?v=v3.452.0"></script>
+<script src="js/ui-draw-hint.js?v=v3.452.0"></script>
+<script src="js/ui-screen-awake.js?v=v3.452.0"></script>
+<script src="js/input-gamepad.js?v=v3.452.0"></script>
+<script src="js/input-keys.js?v=v3.452.0"></script>
+<script src="js/ui-boss-hud.js?v=v3.452.0"></script>
+<script src="js/ui-levelup.js?v=v3.452.0"></script>
+<script src="js/ui-cards.js?v=v3.452.0"></script>
+<script src="js/ui-meta-tree.js?v=v3.452.0"></script>
+<script src="js/ui-challenges.js?v=v3.452.0"></script>
+<script src="js/ui-codex.js?v=v3.452.0"></script>
+<script src="js/ui-options.js?v=v3.452.0"></script>
+<script src="js/ui-save-backup.js?v=v3.452.0"></script>
+<script src="js/ui-title.js?v=v3.452.0"></script>
+<script src="js/ui-species-demo.js?v=v3.452.0"></script>
+<script src="js/ui-run-screens.js?v=v3.452.0"></script>
+<script src="js/ui-shop.js?v=v3.452.0"></script>
+<script src="js/ui-ending.js?v=v3.452.0"></script>
+<script src="js/ui-valhalla.js?v=v3.452.0"></script>
+<script src="js/report.js?v=v3.452.0"></script>
+<script src="js/game-loop.js?v=v3.452.0"></script>
 </body>
 </html>

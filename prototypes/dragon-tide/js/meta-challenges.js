@@ -46,6 +46,7 @@ function evaluateChallenges() {
     if (ch.done()) {
       profile.challenges[ch.id] = { done: true };
       profile.crystals += ch.reward;
+      runCrystals += ch.reward;
       changed = true;
       showChallengeToast(ch);
     }

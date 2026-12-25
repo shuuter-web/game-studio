@@ -61,11 +61,15 @@ function refreshTitleMenu() {
   // 言語を選ぶまでは背景をたたいても始めない（どちらかを選んでもらうため）
   const askLang = first && !langChosen();
   titleHintEl.style.display = first && !askLang ? "" : "none";
+  titleBestEl.style.visibility = askLang ? "hidden" : "";   // 言語を選ぶ前は「記録なし」を出さない（読めない言葉かもしれない。場所は取っておく）
   if (askLang) {
     titleMenuEl.style.display = "flex";
-    for (const [lang, label] of [["ja", STRINGS.langStartJa], ["en", STRINGS.langStartEn]]) {
+    // 端末の言語が日本語でない人には、英語を先に・目立つほうで出す
+    const choices = [["ja", STRINGS.langStartJa], ["en", STRINGS.langStartEn]];
+    if (!/^ja\b/i.test(navigator.language || "ja")) choices.reverse();
+    for (const [lang, label] of choices) {
       const b = document.createElement("button");
-      b.className = "title-btn" + (lang === "ja" ? " title-btn-primary" : "");
+      b.className = "title-btn" + (lang === choices[0][0] ? " title-btn-primary" : "");
       b.textContent = label;
       uiTap(b, (e) => { setLanguage(lang); refreshTitleMenu(); onTitleStart(); });
       titleMenuEl.appendChild(b);

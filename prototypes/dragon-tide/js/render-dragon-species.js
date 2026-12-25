@@ -413,7 +413,7 @@ function flailBallImage(tier) {
   const src = FLAIL_BALL_IMAGES[tier];
   if (!src || typeof Image === "undefined") return null;
   let img = flailBallImages[tier];
-  if (!img) { img = new Image(); img.src = src; flailBallImages[tier] = img; }
+  if (!img) { img = new Image(); img.src = gameImageUrl(src); flailBallImages[tier] = img; }
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 /** 鉄鎖竜の鉄球の絵ときらめき（絵が読めていなければ null＝丸い鉄球で描く）。進化の段階は宝石の竜と同じ決め方（gemSparkleForSpecies） */

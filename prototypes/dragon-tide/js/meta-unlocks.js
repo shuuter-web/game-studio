@@ -126,6 +126,11 @@ function ensureUnlocks() {
 function isSpeciesReady(id) {
   return !isSpeciesUnlocked(id) && !!(profile && profile.unlocks && profile.unlocks.speciesReady && profile.unlocks.speciesReady[id]);
 }
+/** いまの竜晶で解放できるもの（強化ツリーの項目か竜種）があるか */
+function canSpendCrystals() {
+  return TREE_DEFS.some((node) => treeNodeState(node.id) === "available" && profile.crystals >= node.cost) ||
+    Object.keys(SPECIES_UNLOCK_PLAN).some((id) => isSpeciesReady(id) && profile.crystals >= speciesUnlockCost(id));
+}
 /** 竜を選ぶ画面・「竜晶を使う」の画面（案帳 DT-631）で竜晶を払って解放する。足りなければ何もしない */
 function spendToUnlockSpecies(id) {
   const cost = speciesUnlockCost(id);

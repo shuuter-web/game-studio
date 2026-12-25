@@ -665,7 +665,7 @@ function renderDebugPanel() {
       // 2列の並び：1段目に分岐 A・B、その下に A の型2つ、B の型2つ
       for (const o of ["A", "B"]) if (spec[o]) addBtn(`└ ${spec[o].name}${isNow(o, null) ? " ●" : ""}`, pick(o, null), { color: spec[o].tint });
       for (const o of ["A", "B"]) {
-        for (const t of tier2Options(species, o)) addBtn(`└└ ${t.name.split("・").pop()}${isNow(o, t.id) ? " ●" : ""}`, pick(o, t.id), { color: t.tint });
+        for (const t of tier2Options(species, o)) addBtn(`└└ ${t.typeName}${isNow(o, t.id) ? " ●" : ""}`, pick(o, t.id), { color: t.tint });
       }
     }
     return;

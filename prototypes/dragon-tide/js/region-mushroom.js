@@ -185,7 +185,7 @@ function spawnMushHouse(v, parent, x, y, color) {
   const st = typeof v.key === "number" ? townStats.get(v.key) : null;
   if (st) st.total++;   // 町の陥落の割合は、増えた家も入れて数える
   mushNewborn.push({ s, t: mushClock });
-  paintGrownMushHouse(idx);
+  queueBuildingLayerRepaint(s);
   // 案帳 DT-735: 地図の下絵は生えた点のまわりだけ描き足す（DT-718 の落ちた点の塗り直しと同じ仕組み）。
   // 全部を焼き直す印を立てていたので、画面の中の里が0.8秒ごとに生えるたびに1回5〜16msの焼き直しが走っていた
   queueMinimapDot(idx);

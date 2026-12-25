@@ -33,9 +33,15 @@ const titleOverlayEl = document.getElementById("title-overlay");
 const BEST_TIME_KEY  = "dragonTide_bestTimeMs";   // 旧キー（移行元としてのみ参照）
 const BEST_KILLS_KEY = "dragonTide_bestKills";    // 旧キー（移行元としてのみ参照）
 const PROFILE_KEY     = "dragonTide_profile";
+const PROFILE_BROKEN_KEY = "dragonTide_profile_broken";   // 読めなかった記録の控え（loadProfile）
 const RUN_SAVE_KEY    = "dragonTide_run";
 const PROFILE_VERSION = 1;
 const RUN_SAVE_VERSION = 3;   // v3.0.0: 8ステージ構成（v1 は読み捨てる＝未サービスイン）。v3.185.0（DT-610）: 世界図（v2 は読み捨てる）
+
+/** 端末の設定で「視差効果を減らす（動きを減らす）」が選ばれているか */
+function prefersReducedMotion() {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 function defaultProfile() {
   return {
@@ -53,7 +59,8 @@ function defaultProfile() {
     unlockedContinents: 1,
     // v0.99.1: 遊び方の好みで切り替える設定。**既定値はここが唯一の定義**。
     // 増やすときは OPTION_DEFS にも1行足す（画面はそれを見て作られる）。
-    options: { damageNumbers: true, dragonDamageNumbers: true },
+    // 揺れ・光は、端末の「視差効果を減らす」を入れている人には最初から切っておく
+    options: { damageNumbers: true, dragonDamageNumbers: true, screenShake: !prefersReducedMotion(), screenFlash: !prefersReducedMotion(), haptics: true },
     // v0.99.8: 時代ごとのクリア評価（★1〜5）の自己ベスト。key = 時代の添字。
     // v1.2.0: 大陸以外の列は "時代:列" を key にする（panelKey）。
     eraStars: {},
@@ -95,7 +102,11 @@ function loadProfile() {
   let p = null;
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
-    p = raw ? JSON.parse(raw) : null;
+    try { p = raw ? JSON.parse(raw) : null; } catch (_) {
+      // 読めない記録を白紙で上書きすると二度と戻せないので、元の文字を別の名前に残しておく
+      p = null;
+      localStorage.setItem(PROFILE_BROKEN_KEY, raw);
+    }
   } catch (_) { p = null; }
   if (!p || typeof p !== "object") {
     // 初回起動 or 破損 → 既定＋旧ベスト移行
@@ -265,6 +276,7 @@ function awardCrystals(n) {
   const gain = Math.max(0, Math.round(n * permaBuff.crystalGain));
   if (gain <= 0) return 0;
   profile.crystals += gain;
+  runCrystals += gain;
   saveProfile();
   return gain;
 }

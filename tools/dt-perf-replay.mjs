@@ -2,12 +2,15 @@
 // Dragon Tide の重い場面を開き直して測る（案帳 DT-638）
 //
 //   node tools/dt-perf-replay.mjs --species fire --seed 3 --at-ms 1234000 [--frames 120] [--profile] [--shot heavy.png]
-//        [--setup "式"] [--file prototypes/dragon-tide/index.html]
+//        [--steps] [--setup "式"] [--file prototypes/dragon-tide/index.html]
 //
 // dt-run-stats.mjs --perf が出した「重い場面」は、竜種・シード・ランの頭からの時刻で決まる。
 // このツールは同じ始め方（オートプレイで竜種を決めて beginRun）でランを始め、その時刻まで描かずに早送りし、
 // そこから --frames 歩だけ毎歩描いて、1歩のロジックと描画の本物の時間（平均・最大）を出す。
 // --profile を付けると、その間の CPU の使い方（関数ごとの自分の時間の上位）を出す＝どこを直せば軽くなるかの見当を付ける。
+// --steps を付けると、render の工程（drawBoids・drawChargeFx など）ごとに描画を最後まで実行させて、工程ごとの本当の時間を出す。
+//   canvas の描画は溜めてから後でまとめて実行されるので、--profile では溜まった分が、たまたま後に来た drawImage
+//   （たいてい drawTiledLayer）に全部載って見える。描画のどこが重いかは --steps で見る（毎工程で待つので合計は長く出る）。
 // --shot でその場面の絵を撮る。
 // ゲームの状態・乱数には触らない（描いても描かなくても同じランになる。dt-headless.mjs --render で確かめてある）。
 // 時間は計測する機械で変わるので、直す前と後を同じ機械で比べる（直した写しは --file で渡す）。
@@ -27,6 +30,8 @@ const frames = Number(arg("frames", "120"));
 const setupExpr = arg("setup", "");
 const shot = arg("shot", "");
 const profile = args.includes("--profile");
+const bySteps = args.includes("--steps");
+const STEPS_TOP = 20;
 const STEP_MS = 16;
 const CHUNK_STEPS = Math.round(1000 / STEP_MS);   // dt-run-stats と同じ区切りで進める（同じ時刻に着くため）
 const PROFILE_TOP = 25;
@@ -56,6 +61,27 @@ try {
     window.render = function (...a) { const t0 = window.__dtRealNow(); const r = real.apply(this, a); window.__dtRenderMs += window.__dtRealNow() - t0; return r; };
     window.drawMinimap = window.__dtRealMinimap;
   });
+  if (bySteps) {
+    await page.evaluate(() => {
+      const names = new Set([...window.__dtRealRender.toString().matchAll(/\b([a-zA-Z_]\w*)\(/g)].map((m) => m[1]));
+      const mainContext = document.getElementById(canvas.id).getContext("2d");
+      const finishDrawing = () => mainContext.getImageData(0, 0, 1, 1);   // 1画素読むと、溜まった描画が全部実行される
+      const spent = window.__dtStepMs = {};
+      let inside = false;   // 工程の中から呼ばれた別の工程は、外側にまとめて数える
+      for (const name of names) {
+        const original = window[name];
+        if (name === "render" || typeof original !== "function" || original.toString().includes("[native code]")) continue;
+        window[name] = function (...a) {
+          if (inside) return original.apply(this, a);
+          inside = true;
+          finishDrawing();
+          const t0 = window.__dtRealNow();
+          try { return original.apply(this, a); }
+          finally { finishDrawing(); spent[name] = (spent[name] || 0) + window.__dtRealNow() - t0; inside = false; }
+        };
+      }
+    });
+  }
   let cdp = null;
   if (profile) {
     cdp = await page.context().newCDPSession(page);
@@ -88,6 +114,13 @@ try {
   console.log(`場面: ステージ${res.scene.stage}（${res.scene.era}／${res.scene.shape}）警戒度${res.scene.tier} 群れ${res.scene.flock} 建物${res.scene.buildings}/${res.scene.settlements} 敵${res.scene.movers} 弾${res.scene.projectiles} 火の粉${res.scene.particles} 火${res.scene.fires} ${res.scene.state}`);
   console.log(`1歩のロジック: 平均 ${res.logicAvg.toFixed(2)}ms 最大 ${res.logicMax.toFixed(2)}ms`);
   console.log(`1枚の描画:     平均 ${res.renderAvg.toFixed(2)}ms 最大 ${res.renderMax.toFixed(2)}ms`);
+  if (bySteps) {
+    const spent = await page.evaluate(() => window.__dtStepMs);
+    console.log("\n描画の工程ごとの時間（1枚あたり）");
+    for (const [name, ms] of Object.entries(spent).sort((a, b) => b[1] - a[1]).slice(0, STEPS_TOP)) {
+      console.log(`${(ms / frames).toFixed(1).padStart(7)}ms  ${name}`);
+    }
+  }
   if (cdp) {
     const { profile: prof } = await cdp.send("Profiler.stop");
     // 関数ごとの自分の時間（標本の数 × 間隔）。名前の無い関数は場所で示す
