@@ -211,6 +211,11 @@ function drawMagnetShards() {
 }
 
 // ---- v3.31.0: 双子竜（案帳 DT-051）— 群れが線の左右2列に分かれ、2列の間を雷のアーチで焼く（続き。この節の説明は dragon-species.js）----
+// 案帳 DT-816: ふだんのアーチは細く、当たった組だけ白く太くする。hitW は当たった瞬間に足す太さ（光が引くにつれて戻る）
+const TWIN_ARC_STROKES = [
+  { w: 4,   hitW: 8,   color: "rgba(255,224,112,0.2)", hitColor: "rgba(255,240,170,0.45)" },
+  { w: 1.2, hitW: 3.8, color: "rgba(255,240,170,0.75)", hitColor: "#ffffff" },
+];
 /** 雷のアーチ（ジグザグの線。見た目だけなので fxRandom で揺らす） */
 function drawTwinArcs() {
   if (flockWeapon !== "arc" || gameState !== "playing") return;
@@ -224,8 +229,9 @@ function drawTwinArcs() {
       const f = k / steps, j = (k === 0 || k === steps) ? 0 : (fxRandom() - 0.5) * 10;
       pts.push([px[a] + (px[b] - px[a]) * f + nx * j, py[a] + (py[b] - py[a]) * f + ny * j]);
     }
-    for (const [w, col] of [[6, "rgba(255,224,112,0.25)"], [2, "rgba(255,248,200,0.9)"]]) {
-      ctx.strokeStyle = col; ctx.lineWidth = w;
+    const glow = twinHitGlow(a, b);
+    for (const s of TWIN_ARC_STROKES) {
+      ctx.strokeStyle = glow > 0 ? s.hitColor : s.color; ctx.lineWidth = s.w + s.hitW * glow;
       ctx.beginPath();
       pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
       ctx.stroke();

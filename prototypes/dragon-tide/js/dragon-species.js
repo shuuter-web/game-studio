@@ -253,6 +253,7 @@ function resetSpeciesMechanics() {
   magnetShards = []; shatterDebris = []; magnetPrevC = null; magnetFlockV.x = 0; magnetFlockV.y = 0;   // v3.31.0
   wisp = null; wispHaunts.length = 0;   // v3.36.0
   flailBall = null; flailPrevC = null;  // v3.40.0
+  twinHitFlash.clear();   // DT-816
   whale.t = 0; whale.on = false;        // v3.57.0
   twinTick = 0;
 }
@@ -672,9 +673,19 @@ function forEachTwinPair(fn) {
     fn(a, b, Math.max(1, Math.hypot(px[b] - px[a], py[b] - py[a])));
   }
 }
+// 案帳 DT-816: 当たった組のアーチだけを短く白く光らせる（見た目だけ）。左の竜の番号ごとに、相手の番号と残り秒数を持つ。
+// 組は毎歩作り直すので、相手まで同じときだけ光らせる（組み替わった隣の空振りのアーチが光らないように）
+const TWIN_HIT_FLASH_LIFE = 0.18;   // 光っている秒数（当たりの判定の間隔 0.2 より短い＝当たるたびに瞬く）
+const twinHitFlash = new Map();     // 左の竜 → { mate, t }
+/** そのアーチの光り具合 0〜1 */
+function twinHitGlow(a, b) {
+  const f = twinHitFlash.get(a);
+  return f && f.mate === b ? f.t / TWIN_HIT_FLASH_LIFE : 0;
+}
 /** 双子竜の攻撃（kind "arc"） */
 function updateTwinArcs(dt) {
   buildTwinPairs();
+  for (const [a, f] of twinHitFlash) { f.t -= dt; if (f.t <= 0) twinHitFlash.delete(a); }
   twinTick += dt;
   if (twinTick < TWIN_TICK) return;
   const t = twinTick;
@@ -684,10 +695,12 @@ function updateTwinArcs(dt) {
   forEachTwinPair((a, b, d) => {
     if (smokeBlocksBreath && (pointInSmoke(px[a], py[a]) || pointInSmoke(px[b], py[b]))) return;   // 案帳 DT-740: 煙の中ではブレスが出ない
     const steps = Math.max(1, Math.round(d / TWIN_ARC_STEP));
+    let hits = 0;
     for (let k = 1; k < steps; k++) {
       const f = k / steps;
-      hitInRadius(px[a] + (px[b] - px[a]) * f, py[a] + (py[b] - py[a]) * f, TWIN_ARC_HIT_R, { shot: dmg }, targets);
+      hits += hitInRadius(px[a] + (px[b] - px[a]) * f, py[a] + (py[b] - py[a]) * f, TWIN_ARC_HIT_R, { shot: dmg }, targets);
     }
+    if (hits > 0) twinHitFlash.set(a, { mate: b, t: TWIN_HIT_FLASH_LIFE });
   });
 }
 
