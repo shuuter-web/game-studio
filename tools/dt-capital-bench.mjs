@@ -2,13 +2,15 @@
 // Dragon Tide: 首都を落とすまでの時間を、決まった群れで測る（案帳 DT-594）
 //
 //   node tools/dt-capital-bench.mjs [--era 0] [--shape 0] [--species fire] [--flock 150] [--overflow 150]
-//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart] [--file …] [--armed]
+//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart|hold] [--file …] [--armed]
 //
 // 首都だけを残し（城壁・ほかの建物は陥落扱い）、首都は撃ってこずHP無限にして、
 // 群れ（動く竜 --flock 体＋上限超えの竜 --overflow 体）で首都のまわりに輪を引き続け、入った傷を測る。
 // 出すもの：1秒の傷・首都の最大HP・その傷で落とすまでの秒数（最大HP÷1秒の傷）。
 // 動く敵・敵の弾は毎歩消し、群れは無敵にする（守りの強さではなく、群れの攻撃に対する首都の硬さを見るため）。
 // 経験値・レベルアップは止める。強化カードの分は --setup "式" で入れる（例: --setup "stageCards.cat_shot=3"）
+//
+// --pattern hold（案帳 DT-838）は、首都の手前に群れを置き、指を2.5秒置いてから離すのを繰り返す（鯨竜の、ためて放つ水流を測る）。
 //
 // 想定の群れ（DT-594・v3.161.0 の叩き台）の入れ方: --flock 150 --overflow 150 に
 //   --setup "stageCards.cat_shot=3; applyEvoNode(EVO_NODES['evo.br.fire.A'], effBoidMaxHp())"（焔竜。炉竜は .B）
@@ -40,6 +42,11 @@ const LOOP_MARGIN_PX = 70;       // 輪の半径＝首都の半径＋この余�
 const LOOP_REDRAW_S = 5;
 const DART_EVERY_S = 3;
 const STROKE_STEP_PX = 24;
+// hold（案帳 DT-838）：首都の手前で指を首都の方へ引き、置いたままにしてから離す。鯨竜の水流のように、ためて離す攻撃を測る
+const HOLD_S = 2.5;              // 指を置いている秒数（鯨竜の満タンは 2 秒）
+const HOLD_EVERY_S = 4;          // 次の線まで（dt-bench の hold と同じ）
+const HOLD_STANDOFF_PX = 80;     // 首都の縁からこれだけ手前に群れを置く
+const HOLD_AIM_PX = 90;          // そこから首都の方へ指を引く長さ
 
 const { browser, page, errors } = await openGame({ file, seed: SEED });
 try {
@@ -75,7 +82,7 @@ try {
     return { maxHp, alive: countAliveBoids(), overflow: flockOverflow, era: currentStage, stage: runStageIndex };
   }, { ERA, SHAPE, SPECIES, FLOCK, OVERFLOW, SETUP, ARMED });
 
-  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX }) => {
+  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX }) => {
     const C = window.__cap;
     const stroke = (pts) => {
       cam.x = C.cx; cam.y = C.cy;
@@ -84,12 +91,27 @@ try {
       const s0 = worldToScreen(pts[0].x, pts[0].y);
       beginDraw(s0.x, s0.y, now);
       for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
-      inputEnd();
+      if (PATTERN === "hold") { C.releaseT = HOLD_S; C.finger = pts[pts.length - 1]; } else inputEnd();
+    };
+    const release = () => {
+      if (!(C.releaseT > 0)) return;
+      // 指の世界の座標は毎歩カメラで読み直される。カメラは群れへ戻っていくので、狙った点の上に指を置き直す（でないと指が首都から離れていく）
+      const f = worldToScreen(C.finger.x, C.finger.y);
+      touchRing.x = f.x; touchRing.y = f.y;
+      C.releaseT -= STEP_MS / 1000;
+      if (C.releaseT <= 0) { pointerWorldX = C.finger.x; pointerWorldY = C.finger.y; inputEnd(); }
     };
     const drawNext = () => {
       const c = calcFriendlyCentroid();
       const pts = [];
-      if (PATTERN === "dart") {
+      if (PATTERN === "hold") {
+        const dx = C.cx - c.x, dy = C.cy - c.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+        const near = C.r + HOLD_STANDOFF_PX, sx = C.cx - ux * near, sy = C.cy - uy * near;
+        const len = Math.hypot(sx - c.x, sy - c.y), n = Math.ceil(len / STROKE_STEP_PX) + 1;
+        for (let k = 0; k <= n; k++) pts.push({ x: c.x + (sx - c.x) * k / n, y: c.y + (sy - c.y) * k / n });
+        pts.push({ x: sx + ux * HOLD_AIM_PX, y: sy + uy * HOLD_AIM_PX });
+        C.strokeT = HOLD_EVERY_S;
+      } else if (PATTERN === "dart") {
         const dx = C.cx - c.x, dy = C.cy - c.y, d = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.ceil(d / STROKE_STEP_PX));
         for (let k = 0; k <= n; k++) pts.push({ x: c.x + dx * k / n, y: c.y + dy * k / n });
         C.strokeT = DART_EVERY_S;
@@ -108,6 +130,7 @@ try {
         if (countAliveBoids() <= 0) { C.wiped = true; break; }
         C.strokeT -= STEP_MS / 1000;
         if (C.strokeT <= 0) drawNext();
+        release();
         window.__dtStep(STEP_MS);
         C.t += STEP_MS / 1000;
         const b = settlements[C.bossIdx];
@@ -119,6 +142,7 @@ try {
     for (let s = 0; s < steps; s++) {
       C.strokeT -= STEP_MS / 1000;
       if (C.strokeT <= 0) drawNext();
+      release();
       window.__dtStep(STEP_MS);
       debugClearEnemies();
       projActive.fill(0);
@@ -128,7 +152,7 @@ try {
       if (measuring && d > 0) C.dealt += d;
     }
     return { dealt: C.dealt, state: gameState };
-  }, { seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX });
+  }, { seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX });
 
   if (ARMED) {
     let res = null;

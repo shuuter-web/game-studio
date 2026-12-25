@@ -62,7 +62,7 @@ function rageActive() { return rageState.timer > 0; }
 // その竜種の攻撃を SOUL_POWER 倍の威力で出し続ける。ダウンの扱い（有効な頭数・敵の狙い・竜狩りの銛・復帰の時間・全滅）は変えない：
 // boidDowned は立てたまま、群れの動き（boidFlies）と竜の攻撃（boidCanAttack）のループだけが魂を通す。
 // 魂の当たりは soulHitScale（combat.js）で弱め、飛んでいく弾は撃った時の威力に掛けて持たせる。
-// 群れで1つの技を出す竜種（塊竜・土竜・念竜・双子竜・鉄鎖竜・鯨竜・鬼火）の技には魂は加わらない（体当たりだけは加わる）
+// 群れで1つの技を出す竜種（塊竜・土竜・念竜・双子竜・鉄鎖竜・鬼火）の技には魂は加わらない（体当たりだけは加わる）。鯨竜は DT-838 から1体ずつ放つので加わる
 const SOUL_POWER       = 0.4;
 const SOUL_DRAW_ALPHA  = 0.32;     // 魂の濃さ（ふだんの竜は 0.85）
 const SOUL_TINT        = "#9fd8ff";
@@ -284,7 +284,8 @@ function diceSparks(d) {
   }
   return hits.length;
 }
-function diceDropEggs(d, n) {
+function diceDropEggs(d, faceEggs) {
+  const n = speciesEggCount(faceEggs);   // 案帳 DT-838: 鯨竜は四分の一
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI * 2 + random() * 0.4, r = DICE_SIZE + 10 + random() * 30;
     spawnEgg(d.x + Math.cos(a) * r, d.y + Math.sin(a) * r);

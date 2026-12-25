@@ -26,6 +26,7 @@ const DEMO_FLOCK = 7;
 const DEMO_LEADER_LEAD = 1.05;     // 先導点の速さ（竜の最高速に対する倍率）
 const DEMO_KICK_DECAY = 6;         // 反動の収まり（1/秒）
 const DEMO_SETTLE_R = 14;          // 止まるとき、居たい所からこの距離に入ったら着いたとみなす px
+const DEMO_POINTER_LEAD = 80;      // 指を離した所として渡す、先導点の前の距離 px（鯨竜の水流の向き。群れの真ん中に近すぎると向きが決まらない）
 const DEMO_BRAKE = 4;              // 止まる・遅くなる強さ（最高速の何倍を1秒で落とせるか）
 const DEMO_FACE_EASE = 5;          // 隊列の向きが先導点に追いつく速さ（1/秒）
 const DEMO_TRACE_LEAD = 34;        // 線をなぞる竜種で、指が群れの先頭より前にいる長さ px
@@ -81,8 +82,9 @@ const SPECIES_DEMO_SCENES = {
   flail:    { start: [-300, 0], line: [[40, 0], [56, -20], [40, -60], [-60, -60], [-110, -60], [-130, -30], [-110, 0], [300, 0]],
               traced: true, view: 600, speed: 250, n: 6, loop: 4.9,
               houses: [[70, 32, "medium", 0.4], [20, 40, "small", 0.4], [112, 58, "large", 0.4], [150, 92, "medium", 0.4], [96, 94, "small", 0.4], [170, 50, "small", 0.4]] },
-  whale:    { start: [-190, 10], line: [[-40, 0], [0, 0]], view: 560, n: 2, speed: 150, loop: 4.4, at: [[3.45, (d) => { d.touch = true; }]],
-              houses: [[-96, -44, "medium"], [-70, 58, "small"], [76, -56, "large"], [104, 40, "medium"], [150, -10, "medium"], [10, 82, "small"], [0, -82, "small"]] },
+  // 鯨竜：線を引いてためながら進み、満タンで離すと、並んだ水流が1つの流れになって家並みを押し流す
+  whale:    { start: [-330, 0], line: [[-104, 0]], view: 620, n: 3, speed: 100, loop: 4.8,
+              houses: [[40, -58, "medium", 0.6], [62, 4, "large", 0.6], [48, 60, "small", 0.6], [118, -34, "medium", 0.6], [126, 36, "large", 0.6], [168, -4, "medium", 0.6], [186, -62, "small", 0.6], [182, 62, "medium", 0.6]] },
   wyvern:   { start: [-190, 20], line: [[330, 0]], houses: DEMO_HOUSES_AHEAD },
   cannon:   { start: [-250, 20], line: [[-110, 10]], view: 460, at: [[1.15, (d) => d.tapAt(106, 2, cannonPlantFlag)]],
               loop: 4.6,
@@ -128,6 +130,7 @@ const DEMO_LETS = [
   [() => breathTime, v => { breathTime = v; }, () => 0], [() => shellOn, v => { shellOn = v; }, () => false],
   [() => smokeBlocksBreath, v => { smokeBlocksBreath = v; }, () => false], [() => heatIdle, v => { heatIdle = v; }, () => 0],
   [() => isDrawing, v => { isDrawing = v; }, () => false], [() => pathLen, v => { pathLen = v; }, () => 0],
+  [() => pointerWorldX, v => { pointerWorldX = v; }, () => 0], [() => pointerWorldY, v => { pointerWorldY = v; }, () => 0],
   [() => settlements, v => { settlements = v; }, () => []], [() => movers, v => { movers = v; }, () => []],
   [() => terrainObstacles, v => { terrainObstacles = v; }, () => []], [() => serpents, v => { serpents = v; }, () => []],
   [() => bldCount, v => { bldCount = v; }, () => 0], [() => fbCount, v => { fbCount = v; }, () => 0],
@@ -203,6 +206,7 @@ const DEMO_FUNCTIONS = {
   isTownSurrendered: () => false,
   hitBuilding: demoHitBuilding,
   settlementFall: demoNothing, hitMover: demoNothing, canopyApplyBlast: demoNothing, canopyApplyFire: demoNothing,
+  autoDrawsLines: () => false,   // 案帳 DT-838: 鯨竜は、遊ぶ人の任せ方（オートなど）によらず手で引く形で見せる
   updateShell: demoNothing, updateSpecials: demoNothing, updateBoneSoldierDefense: demoNothing,
   triggerShake: demoNothing, triggerFlash: demoNothing, triggerChargeHitStop: demoNothing, hapticPulse: demoNothing,
   pathGet: (k) => (k === 0 ? speciesDemo.pullFrom : speciesDemo.finger),   // 蛙竜の引き（drawSlingBand が読む）
@@ -313,6 +317,7 @@ function demoStepLeader(dt) {
   isDrawing = !p.end || d.touch;
   d.fingerDown = isDrawing;
   d.finger = { x: leader.x, y: leader.y };
+  pointerWorldX = leader.x + Math.cos(d.face) * DEMO_POINTER_LEAD; pointerWorldY = leader.y + Math.sin(d.face) * DEMO_POINTER_LEAD;
 }
 /** 蛙竜：引いて（予告とゴムが出る）、離すと群れごと跳び、着いた所を叩く */
 function demoStepSling(dt) {
@@ -459,7 +464,7 @@ function demoDraw(dpr) {
   drawBreathAttacks(now);
   drawDragonProjectiles(); drawBoulders(); drawFireballs(); drawCannon(); drawRayBolts(); drawHomingLasers(); drawMistClouds();
   drawAccelDust(); drawBombs(); drawExplosionFx(); drawChargeFx(); drawSlamFx();
-  drawMoleCracks(); drawTwinArcs(); drawWhaleInhale(); drawChainBalls(); drawMagnetShards(); drawRollBall();
+  drawMoleCracks(); drawTwinArcs(); drawWhaleWater(); drawChainBalls(); drawMagnetShards(); drawRollBall();
   drawMovers();   // 敵はいないので、落下叩きつけの輪だけ
   if (N > 0) drawBoids();
   drawCannonShellsAir(); drawChargeHitFx(); drawClawFx(); drawPsiHitFx();

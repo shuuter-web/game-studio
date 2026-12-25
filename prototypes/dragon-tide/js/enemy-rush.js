@@ -626,11 +626,40 @@ function updateTrTwinRage() {
   }
 }
 
+const TR_HARPOON_SNAP       = 1.25;         // 案帳 DT-838: 引けない綱が切れる長さ（銛が届く距離の何倍か）
+const TR_HARPOON_JOIN_SCORE = 1e9;          // 案帳 DT-838: もう銛の掛かっている竜を先に狙わせる点（距離の点より必ず大きい）
+/** 案帳 DT-838: 竜 i に銛を掛けている騎士の数（except は数えない） */
+function harpoonHooksOn(i, except = null) {
+  let count = 0;
+  for (const o of movers) if (o !== except && o.alive && o._harpoon && o._harpoon.target === i) count++;
+  return count;
+}
+/** 案帳 DT-838: 竜 i に掛かった銛が pullers 本そろっていて、騎士 m がその中でいちばん竜に近いか（同じ距離なら先の騎士） */
+function harpoonLeads(m, i, pullers) {
+  if (harpoonHooksOn(i) < pullers) return false;
+  let lead = null, leadD2 = Infinity;
+  for (const o of movers) {
+    if (!o.alive || !o._harpoon || o._harpoon.target !== i) continue;
+    const d2 = dist2(o.wx, o.wy, px[i], py[i]);
+    if (d2 < leadD2) { leadD2 = d2; lead = o; }
+  }
+  return lead === m;
+}
+/** 案帳 DT-838: 1人で引けずにいる騎士 m が加わる先＝自分より先の騎士が掛けている、銛の足りない竜（届くもの）。無ければ今の竜 current のまま */
+function harpoonJoinTarget(m, pullers, current) {
+  for (const o of movers) {
+    if (o === m) break;   // 先の騎士にだけ合わせる（互いに相手の竜へ掛け替え続けないように）
+    const j = o.alive && o._harpoon ? o._harpoon.target : -1;
+    if (j >= 0 && j !== current && harpoonHooksOn(j) < pullers && dist2(px[j], py[j], m.wx, m.wy) <= TR_HARPOON_RANGE * TR_HARPOON_RANGE) return j;
+  }
+  return current;
+}
 /** v3.51.0（案帳 DT-476）: 竜狩りの騎士の銛。群れの端の竜（特殊個体は狙わない）に銛を打ち込み、綱で引きずる。
  *  騎士のもとまで引かれた竜は本当に減る（ダウンではない）。騎士を倒すと放される。 */
 function updateHarpoonKnights(dt) {
   if (dt <= 0) return;
   const c = calcFriendlyCentroid();
+  const pullers = sp().harpoonPullers || 1;   // 案帳 DT-838: 引きずるのに要る銛の数（重い鯨竜は2）
   for (const m of movers) {
     const h = m._harpoon;
     if (!h || !m.alive) continue;
@@ -645,8 +674,10 @@ function updateHarpoonKnights(dt) {
         if (boidDead[j] || boidDowned[j] || boidSpecial[j] !== SPECIAL_NONE) continue;
         const d2 = dist2(px[j], py[j], m.wx, m.wy);
         if (d2 > TR_HARPOON_RANGE * TR_HARPOON_RANGE) continue;
-        if (movers.some(o => o !== m && o.alive && o._harpoon && o._harpoon.target === j)) continue;
-        const score = dist2(px[j], py[j], c.x, c.y) - d2 * 0.5;
+        const hooked = harpoonHooksOn(j, m);
+        if (hooked >= pullers) continue;
+        // 案帳 DT-838: 1人では引けない竜種（鯨竜）は、ほかの騎士の銛が掛かっている竜を先に狙う
+        const score = dist2(px[j], py[j], c.x, c.y) - d2 * 0.5 + (hooked > 0 ? TR_HARPOON_JOIN_SCORE : 0);
         if (score > bestScore) { bestScore = score; best = j; }
       }
       if (best < 0) { h.cd = 0.5; continue; }
@@ -657,6 +688,11 @@ function updateHarpoonKnights(dt) {
     // 引きずる：竜を騎士の方へ動かす（竜自身の速さは殺す）
     const dx = m.wx - px[i], dy = m.wy - py[i], d = Math.sqrt(dx * dx + dy * dy) || 1;
     if (debugInvincible) continue;   // デバッグ「竜を無敵」中は引かない（観察用）
+    if (pullers > 1 && !harpoonLeads(m, i, pullers)) {   // 案帳 DT-838: 銛がそろうまで動かない。そろったら、いちばん近い騎士の方へ引く
+      if (dist2(m.wx, m.wy, px[i], py[i]) > TR_HARPOON_RANGE * TR_HARPOON_RANGE * TR_HARPOON_SNAP * TR_HARPOON_SNAP) { h.target = -1; h.cd = TR_HARPOON_INTERVAL * 0.5; }   // 引けないまま離されたら綱が切れる
+      else if (harpoonHooksOn(i) < pullers) h.target = harpoonJoinTarget(m, pullers, i);   // 別々の竜に1本ずつ掛けたままにしない
+      continue;
+    }
     if (d <= moverRadiusOf(m) + TR_HARPOON_TAKE) {
       // 奪われた：本当に減る（ダウンではない。スロットごと外す）
       boidDead[i] = 1; boidDowned[i] = 0; boidHp[i] = 0;

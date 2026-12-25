@@ -21,6 +21,7 @@ const FLOCK_MILESTONE_ZOOM_IN_S   = 0.18;   // 寄るまでの秒数
 const FLOCK_MILESTONE_ZOOM_OUT_S  = 0.75;   // 戻るまでの秒数
 const FLOCK_MILESTONE_PIVOT_RATE  = 20;     // 寄りの中心が指へ移る速さ（1秒あたり）。途中で触ったときに画面を跳ねさせない
 
+// 案帳 DT-838: 数の少ない鯨竜は、竜種の定義の flockMilestones（10・15・20・25体）で祝う
 let flockMilestoneReached  = 0;       // このステージで達した（始めから越えていた分も含む）いちばん大きい節目。途中セーブにも残す
 let flockMilestoneCounting = false;   // 始めの数を見終えたか（見終えるまでは、越えている節目を祝わずに達した扱いにする）
 let flockMilestoneZoomWaiting = false;   // 見出しが大きく出るのを待っている
@@ -41,7 +42,7 @@ function updateFlockMilestone(dt) {
   if (gameState !== "playing" || titleBgRun) { flockMilestoneZoomT = Infinity; return; }
   const flockNow = countFlockNow();
   let reached = 0;
-  for (const milestone of FLOCK_MILESTONES) if (flockNow >= milestone) reached = milestone;
+  for (const milestone of sp().flockMilestones || FLOCK_MILESTONES) if (flockNow >= milestone) reached = milestone;
   const celebrate = flockMilestoneCounting && reached > flockMilestoneReached;
   flockMilestoneCounting = true;
   flockMilestoneReached  = Math.max(flockMilestoneReached, reached);

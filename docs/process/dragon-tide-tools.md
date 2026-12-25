@@ -50,6 +50,7 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 
 **Dragon Tide の首都の硬さの計測**（DT-594〜）: `node tools/dt-capital-bench.mjs --era 0 --flock 150 --overflow 150 [--setup "stageCards.cat_shot=3"]`
 は、首都だけを残して（撃たない・HP無限）群れで輪を引き続け、1秒の傷と「首都の最大HP÷1秒の傷」（落とすまでの秒数）を出す。首都の強さを変えるときはこれで測る。
+`--pattern hold`（DT-838）は、首都の手前に群れを置き、指を2.5秒置いてから離すのを繰り返す（鯨竜の水流のように、ためて離す攻撃を測る。既定の輪は一瞬で引いて離すので、ためる攻撃は出ない）。
 
 **竜種選択の実演の確かめ**（DT-813〜）: `node tools/dt-species-demo-check.mjs [--species fire,frog] [--shots 出力フォルダ]`
 竜種選択の窓（`js/ui-species-demo.js`）は、ゲームの攻撃の処理と描画をそのまま、グローバルの中身を実演用に差し替えて動かしている。

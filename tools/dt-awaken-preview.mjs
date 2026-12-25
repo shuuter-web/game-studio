@@ -42,7 +42,7 @@ const PLAY_STYLES = {
 };
 // 「城壁に効きが落ちない」と言える竜種：主な攻撃の威力の強化が、爆発（blast）か、城壁に別に効く鉄球のスマッシュに掛かる竜種。
 // 飛竜の大火球・黒毛和牛の角は、押す力（衝撃。押せない城壁には傷になる）が増える型だけを認める（下の siegeOk）
-const SIEGE_SPECIES = new Set(["bomber", "mole", "whale", "cannon", "rifle", "flail"]);
+const SIEGE_SPECIES = new Set(["bomber", "mole", "cannon", "rifle", "flail"]);
 const siegeOk = (sid, text) => SIEGE_SPECIES.has(sid) || /押す力|押し退ける/.test(text);
 // 並びは [A, B, A1, A2, B1, B2]（覚醒1の2つ → それぞれの先の覚醒2）
 const PLAY_STYLE_OF = {
@@ -68,7 +68,7 @@ const PLAY_STYLE_OF = {
   twin:     ["sweep", "power",  "sweep", "power", "tough", "power"],
   wisp:     ["swift", "sweep",  "sweep", "power", "power", "power"],
   flail:    ["siege", "sweep",  "siege", "tough", "rapid", "sweep"],
-  whale:    ["siege", "sweep",  "siege", "tough", "sweep", "rapid"],
+  whale:    ["power", "rapid",  "power", "tough", "sweep", "rapid"],   // 案帳 DT-838: 水流（ブレス＋衝撃）は城壁に効きが落ちるので攻城型から外した
   wyvern:   ["power", "charge", "rapid", "siege", "charge", "tough"],
   cannon:   ["siege", "rapid",  "siege", "sweep", "rapid", "range"],
   rifle:    ["siege", "rapid",  "siege", "sweep", "rapid", "range"],

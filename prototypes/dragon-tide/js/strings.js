@@ -164,6 +164,9 @@ const STRINGS = {
   nextEra: (eraName) => `次の時代へ — ${eraName}`,
   // 案帳 DT-802: ステージクリアの結果（1画面）
   statWipes: "全滅回数",
+  // 案帳 DT-797: 完走の結果の画面
+  finaleFlock: (name, count) => count > 0 ? `今回の群れ：${name}と竜傑${count}体` : `今回の群れ：${name}`,
+  finaleRoyalPowers: "王なる卵の力",
   statWipesStage: (n) => `${n}回`,
   statWipesRun: (n) => `ラン通算 ${n}回`,
   statAwakenings: "竜の覚醒",
@@ -751,7 +754,7 @@ const STRINGS = {
     f_down_egg: { name: "形見の卵",       desc: "竜が落ちると、半分の確率でその場に卵を残す（このステージだけ）" },
     f_gamble:   { name: "捨て身の賭け",   desc: "群れのHPが半分になるかわりに、攻撃が2倍" },
     f_rush:     { name: "逆襲の血",       desc: "ラッシュの間、群れの攻撃 +100%" },
-    f_egg_power: { name: "卵の力",        desc: "このステージで拾った卵1つにつき、群れの攻撃 +2%（最大 +100%）" },
+    f_egg_power: { name: "卵の力",        get desc() { return `このステージで拾った卵1つにつき、群れの攻撃 +${Math.round(EGG_POWER_PER_EGG * dragonWorth() * 100)}%（最大 +100%）`; } },
     f_fall_roar: { name: "陥落の咆哮",    desc: "町が陥落するたびに、8秒間 群れの攻撃 +100%" },
     // v3.140.0（案帳 DT-578）: 特殊個体だった3つ
     f_shell:     { name: "籠る殻",        desc: "指を離している間、群れ全体が殻にこもり、受ける傷が7割減る。殻の中では誰も攻撃しない" },
@@ -766,8 +769,8 @@ const STRINGS = {
     f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす" },   // 案帳 DT-400
     f_dice:      { name: "陥落のダイス",        desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム）" },   // 案帳 DT-172
     f_sp_double: { name: "双つ魂",        desc: "連れている竜傑が2倍になる（あとから加わった竜傑も2倍）" },
-    f_giant:     { name: "巨竜化",        desc: "群れの竜5匹が巨大になる（HP 4倍・まわりを踏みつぶす）" },
-    f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍" },
+    f_giant:     { name: "巨竜化",        get desc() { return `群れの竜${sp().giantCount || GIANT_COUNT}${sp().bodyCap ? "体" : "匹"}が巨大になる（HP 4倍・まわりを踏みつぶす）`; } },
+    f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
     f_call:      { name: "親竜の呼び声",  desc: "まわり600pxの卵が群れへ転がってくる" },
     f_rage:      { name: "逆鱗",          desc: "戦える竜が群れの1割を切ると咆哮（群れの数の表示 今/全体 で 今 が全体の1割未満）。まわりの敵を押し返し、10秒間 攻撃の速さ×1.5・受ける傷が半分。全員が起き上がると、また使える" },
     // 案帳 DT-673。割合は SOUL_POWER（この表より後ろで決まるので、読むときに引く）
@@ -1090,6 +1093,8 @@ const STRINGS_EN = {
   toWorldMap: "To the world map",
   nextEra: (eraName) => `On to the next era — ${eraName}`,
   statWipes: "Wipeouts",
+  finaleFlock: (name, count) => count > 0 ? `This flock: ${name} + ${count} hero${count > 1 ? "es" : ""}` : `This flock: ${name}`,
+  finaleRoyalPowers: "Royal Egg powers",
   statWipesStage: (n) => `${n}`,
   statWipesRun: (n) => `Whole run: ${n}`,
   statAwakenings: "Awakenings",
@@ -1389,7 +1394,7 @@ const SPECIES_DESC_EN = {
     twin:     "The flock splits into two rows on either side of your line and burns between them with lightning arcs. Nothing outside the rows is hit.",
     wisp:     "Doesn't fly: lays lanterns along your line and inches forward. Burns around the lanterns; spent lanterns leave blue fire on nearby buildings.",
     flail:    "The whole flock drags an iron ball on a chain. Turn sharply to swing it wide; the faster, the harder it smashes.",
-    whale:    "Only a few giants. Stop to inhale and pull things in (scraping buildings too); touch again to blast it all out at once.",
+    whale:    "Only a few giants. Hold your line to build up breath, then let go: every whale fires a wide water jet straight ahead. The longer the charge, the wider, longer and stronger the jet. Very slow and heavy.",
     wyvern:   "Spits fireballs ahead and shoves foes with its body. Standard handling.",
     cannon:   "Tap without drawing to plant a flag: the whole flock lobs shells at it for 3 seconds (every 8 seconds). Weak normal shots. Standard handling.",
     rifle:    "Tap without drawing to plant a flag: the whole flock halts and fires shells straight at it in turn. Shells burst on the first foe or wall in their path. Machine-guns otherwise. Standard handling.",

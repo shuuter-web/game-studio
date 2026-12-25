@@ -144,9 +144,12 @@ function refreshTitleMenu() {
 
 function stageStartFlockCount() {
   // v3.229.0（DT-642 2回目）: ヴァルハラの群れは、残したときの数で毎ステージ始める
-  if (valhalla.active && valhalla.entry) return Math.max(FLOCK_START_BASE, Math.min(MAX_BOIDS, valhalla.entry.flockCount | 0));
-  const base = currentRunIsFirst ? FLOCK_START_FIRST_RUN : FLOCK_START_BASE;
-  return base + permaBuff.startFlock;   // v0.20: 恒常ツリーで初期数を底上げ
+  // 案帳 DT-838: 鯨竜は2体から（1体だと、1体倒れただけで全滅になる）。竜傑は群れの数に数えないので、その分を足す
+  const def = sp(), heroes = def.bodyCap ? runSpecials.length : 0;
+  const startBase = def.startFlock || FLOCK_START_BASE;
+  if (valhalla.active && valhalla.entry) return Math.max(startBase + heroes, Math.min(def.bodyCap ? def.bodyCap + heroes : MAX_BOIDS, valhalla.entry.flockCount | 0));
+  const base = currentRunIsFirst ? def.startFlockFirstRun || FLOCK_START_FIRST_RUN : startBase;
+  return base + heroes + permaBuff.startFlock;   // v0.20: 恒常ツリーで初期数を底上げ
 }
 
 // タイトルのタップ／「はじめる」の入口。

@@ -436,9 +436,10 @@ const cam = { x: 400, y: WORLD_H / 2, scale: CAM_SCALE_MIN_COUNT };
 // BOIDS_INITIAL〜effFlockCap() の範囲で線形補間し、範囲外はクランプする。
 // v0.6: 上限は「大繁殖」カードで動的に増えるため effFlockCap() を参照する。
 function calcTargetCamScale(aliveCount) {
-  const t = (aliveCount - BOIDS_INITIAL) / (effFlockCap() - BOIDS_INITIAL);
+  const startCount = sp().startFlock || BOIDS_INITIAL, startScale = sp().camStartScale || CAM_SCALE_MIN_COUNT;   // 案帳 DT-838: 鯨竜は2体で ×0.9 から
+  const t = (aliveCount - startCount) / (effFlockCap() - startCount);
   const tc = Math.max(0, Math.min(1, t));
-  return CAM_SCALE_MIN_COUNT + (CAM_SCALE_MAX_COUNT - CAM_SCALE_MIN_COUNT) * tc;
+  return startScale + (CAM_SCALE_MAX_COUNT - startScale) * tc;
 }
 
 function worldToScreen(wx, wy) {

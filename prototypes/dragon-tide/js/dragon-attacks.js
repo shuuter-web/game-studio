@@ -1755,6 +1755,7 @@ function clearDragonAttackShots() {
   cannonShells.length = 0; cannonBullets.length = 0; cannonBlasts.length = 0; cannonMuzzles.length = 0;
   clearRayBolts();
   clearHomingLasers();
+  clearWhaleWater();   // 案帳 DT-838
 }
 
 function updateWeaponAttacks(dt) {
@@ -1811,8 +1812,8 @@ function updateWeaponAttacks(dt) {
     updateWispAttacks(dt);    // v3.36.0: 鬼火
   } else if (flockWeapon === "flail") {
     updateFlailSpecies(dt);   // v3.40.0: 鉄鎖竜
-  } else if (flockWeapon === "inhale") {
-    updateWhaleInhale(dt);    // v3.57.0: 鯨竜
+  } else if (flockWeapon === "jet") {
+    updateWhaleJet(dt);       // 案帳 DT-838: 鯨竜
   }
   // melee は遠隔攻撃なし（強化された体当たり = updateCollisionAttacks が担う）
   smokeBlocksBreath = false;   // DT-740: 体当たり・特殊個体・飛んでいる弾には煙を効かせない

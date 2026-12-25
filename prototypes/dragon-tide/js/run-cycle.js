@@ -651,7 +651,7 @@ function resumeRun() {
   renderStageCardIcons();
   stageStartTime = performance.now() - (save.stageElapsedMs || 0);
   // v3.11.7: 群れの数・卵・ボスの状態を戻す（位置は開始地点・HPは満タンから）
-  if ((save.flockCount | 0) > 0) { resetBoidsForStageStart(Math.min(MAX_BOIDS, save.flockCount | 0)); resetLeader(); setFlockOverflow(save.flockOverflow | 0); }
+  if ((save.flockCount | 0) > 0) { resetBoidsForStageStart(Math.min(sp().bodyCap ? sp().bodyCap + runSpecials.length : MAX_BOIDS, save.flockCount | 0)); resetLeader(); setFlockOverflow(save.flockOverflow | 0); }
   resetFlockMilestones(save.flockMilestoneReached | 0);   // 案帳 DT-780: 祝い終えた節目を、再開した後に繰り返さない
   reapplyPermanentCards();   // v3.49.0→v3.65.0: 巨竜・特殊個体の分身は位置と一緒に持ち越さないので、カードの分だけ作り直す
   totalEggCount = save.eggs | 0;
@@ -734,6 +734,7 @@ function loadStageWorld(stageIdx) {
 
   // v1.0.0: 地形の生成だけ専用の乱数ストリームで回す（同じ種なら必ず同じ大陸）
   settlements = withWorldRandom(runWorldSeed, () => generateStageLayout(stageIdx));
+  thinEggBearersForSpecies(settlements);   // 案帳 DT-838
   recomputeTownRoles();   // v0.78: 役割を持つ建物（鐘楼・兵舎）の索引を作る
   rebuildBuildingGrid();
   minimapBaseDirty = true;
@@ -825,6 +826,7 @@ function returnToTitle(opts = {}) {
   overlayEl.classList.remove("result-mode");   // v3.59.1
   document.body.classList.remove("stage-result");   // 案帳 DT-802
   document.body.classList.remove("run-finale", "run-defeat");   // v3.223.0（DT-642 手直し）
+  resultStatsEl.innerHTML = "";   // 案帳 DT-797: 結果に置いた世界図の svg を残すと、次のランの世界図と模様の id が重なる
   stageIntroShowing = false;   // v3.15.0
   gameState       = "title";
   dismissRegionPick();      // v3.185.0（DT-610）: 世界図を出したままタイトルへ戻らない

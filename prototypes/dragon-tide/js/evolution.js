@@ -67,7 +67,7 @@ function evoStacksOf(key, value) {
 // 案帳 DT-773 手直し2（12/22 Shooter「攻撃の威力アップとあるが、ブレスと爪牙と衝撃全部が上がるということ？」「攻撃の間隔・攻撃が届く距離も対象が分からない」）:
 // dmg・range・rate はその竜種の攻撃（ATTACK_DEFS の名前。火竜なら「炎息」）だけに効く（progression.js の effWeaponDmgMult などは攻撃の種類ごと）。
 // カテゴリ（ブレス・爪牙・衝撃・爆発）全部に効くのではないので、文には攻撃の正式な名前を入れる。
-// 平方根で効く広さ（雷の橋の幅・突き上げ・吸い込み）と、振る勢いに読み替わる鉄球は、実際に変わる量を出す。
+// 平方根で効く広さ（雷の橋の幅・突き上げ）と、振る勢いに読み替わる鉄球は、実際に変わる量を出す。
 /** その竜種の攻撃の正式な名前（STRINGS は持たないので ATTACK_DEFS の ja）。竜傑（sid なし）は「攻撃」 */
 function evoAttackName(sid) {
   if (!sid || !SPECIES_DEFS[sid]) return "攻撃";
@@ -88,7 +88,8 @@ function evoEffectText(effects, sid) {
       case "magnet":    return `${A}が破片を集める範囲と破片の数 +${pct(v)}`;
       case "flail":     return `鉄球の鎖の長さ +${pct(v)}`;
       case "arc":       return `${A}の幅 +${sqrtPct(v)}`;
-      case "erupt": case "inhale": return `${A}の広さ +${sqrtPct(v)}`;
+      case "erupt":     return `${A}の広さ +${sqrtPct(v)}`;
+      case "jet":       return `${A}の幅と長さ +${pct(v)}`;
       case "wisp":      return `${A}が取り憑く広さと燃やす広さ +${pct(v)}`;
       case "mist":      return `${A}が届く距離 +${pct(v)}（霧の広さは +${pct(v / 2)}）`;
       case "chain":     return `${A}が届く距離と飛び移れる距離 +${pct(v)}`;
@@ -99,7 +100,7 @@ function evoEffectText(effects, sid) {
     switch (kind) {
       case "magnet":  return `破片が同じ相手に続けて当たる間隔 -${pct(v)}`;
       case "flail":   return `鉄球を振る勢い +${pct(1 / (1 - v) - 1)}`;
-      case "inhale":  return `${A}が広がりきるまでの時間 -${pct(v)}`;
+      case "jet":     return `${A}をためる時間 -${pct(v)}`;
       case "erupt":   return `${A}の後、潜り直せるまでの待ち -${pct(v)}`;
       case "wisp":    return `${A}の灯が次へ進む間隔 -${pct(v)}`;
       case "shell":   return `斉射の砲弾の間と機銃を撃つ間隔 -${pct(v)}`;
@@ -152,6 +153,8 @@ function evoEffectText(effects, sid) {
 // 特殊個体の効果の書き方（値＝旧カードの枚数）。基本値は各定数から**読むときに**引く
 // （カードの本文は表示するたびに作るので、定数を変えても文言がずれない）
 const EVO_SPECIAL_EFFECT_TEXT = {
+  whale_vortex:      () => `満タンの大水流の先に渦が${WHALE_VORTEX_LIFE}秒残り、まわり${WHALE_VORTEX_R}pxの動く敵を引き寄せる`,   // 案帳 DT-838
+  whale_vortex_wide: (n) => `渦の広さ +${Math.round(n * 100)}%`,
   mbreath_dmg:      (n) => `虹のブレスの威力 +${Math.round(30 * n)}%`,
   mbreath_rate:     (n) => `虹のブレスを吐く間隔 -${Math.round((1 - Math.pow(0.82, n)) * 100)}%（基本 ${MOTHER_BREATH_INTERVAL}秒ごと）`,
   sp_beacon_len:    (n) => `回る光条の長さ +${Math.round(25 * n)}%`,
@@ -352,13 +355,14 @@ SPECIES_EVO_SPEC.flail = {
   B: { name: "大鉄球竜", tint: "#d8dce4", scale: 1.0, eff: { flail_ball: 1, rate: 0.15 },
        next: [["遠心", { rate: 0.18 }], ["巨大な鉄球", { flail_ball: 1 }]] },
 };
-// v3.57.0: 鯨竜。範囲＝吸い込みの広さ、間隔＝広がる速さ
+// v3.57.0: 鯨竜。案帳 DT-838: 範囲＝水流の幅と長さ、間隔＝ためる時間。
+// A は太く重い一撃、B は満タンの水流の先に渦が残って動く敵を引き寄せる（whale_vortex。吸い込みはここにだけ残した）
 SPECIES_EVO_SPEC.whale = {
-  L: [["深い息", { dmg: 0.15 }], ["大きな口", { range: 0.15 }], ["深い息・二", { dmg: 0.15 }], ["速い吸い込み", { rate: 0.18 }]],
+  L: [["深い息", { dmg: 0.15 }], ["大きな口", { range: 0.15 }], ["深い息・二", { dmg: 0.15 }], ["速い息", { rate: 0.18 }]],
   A: { name: "大鯨竜", tint: "#2f5f88", scale: 1.15, eff: { dmg: 0.25, hp: 0.25 },
        next: [["潮吹き", { dmg: 0.25 }], ["厚い皮", { hp: 0.30 }]] },
-  B: { name: "渦鯨竜", tint: "#a0d8f0", scale: 1.0, eff: { range: 0.25, rate: 0.15 },
-       next: [["大渦", { range: 0.20 }], ["速い渦", { rate: 0.18 }]] },
+  B: { name: "渦鯨竜", tint: "#a0d8f0", scale: 1.0, eff: { whale_vortex: 1, rate: 0.15 },
+       next: [["大渦", { whale_vortex_wide: 0.40 }], ["速い渦", { rate: 0.18 }]] },
 };
 // v3.98.0（案帳 DT-530）: 飛竜。角度と射程は進化でも変えない（Shooter指示）ので range・arc は入れない。
 // A＝ブレス系（A1 連射系・A2 単発系）、B＝突進系。弾と体当たりの性質の違いは WYVERN_FIRE_FORMS・WYVERN_RAM_FORMS。
@@ -643,7 +647,7 @@ const AWAKEN2_OWN_MULT   = 5;     // 覚醒2（型）の能力の倍率（旧ツ
 const AWAKEN1_COUNT_MULT = 2;     // 数で数える効果の倍率（覚醒1）。共通の分があったころは +1 されていたのと同じくらい
 const AWAKEN2_COUNT_MULT = 3;     // 数で数える効果の倍率（覚醒2）
 // 倍にしない効果（できる・できない）と、倍率の上限を決める効果
-const AWAKEN_FLAG_KEYS = { charge: 1, chgEase: 1 };
+const AWAKEN_FLAG_KEYS = { charge: 1, chgEase: 1, whale_vortex: 1, whale_vortex_wide: 1 };   // 案帳 DT-838: 渦は有る・無しと、決めた広さそのまま
 // 群れの速さは強めすぎると線をなぞりにくい。突進中の軽減は上限（CHARGE_GUARD_MAX）に当たるので以前と同じ2倍まで。
 // 攻撃の間隔は撃つ数が増えて重くなるので 2.5倍まで（2回の覚醒を重ねた手数が、共通の分があったころと同じくらいになる）
 const AWAKEN_KEY_MULT_MAX = { speed: 2, turn: 2, chgGuard: 2, rate: 2.5 };
@@ -670,7 +674,8 @@ const SPECIES_CATEGORIES = {
   frog: ["impact", "direct"],                       // DT-747: 跳んで着地の一撃（衝撃）が主・舌撃（爪牙）が2つ目
   gargoyle: ["impact"], ball: ["impact"],           // 落下叩きつけ・押し潰し
   flail: ["impact", "direct"],                      // 鉄球で砕く
-  bomber: ["blast"], cannon: ["blast"], rifle: ["blast"], whale: ["blast"], mole: ["blast"],
+  bomber: ["blast"], cannon: ["blast"], rifle: ["blast"], whale: ["shot", "impact"],   // 案帳 DT-838: 爆発→ブレス＋衝撃（水流で押し流す。亀竜と同じ）
+  mole: ["blast"],
   shadow: ["blast", "shot"],                        // 影弾は追って爆ぜる
 };
 /** 「前の姿 → 次の姿」のカードの名前 */

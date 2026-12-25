@@ -21,6 +21,21 @@ function regionEggMult() { return worldShape === SHAPE_MINE ? MINE_EGG_MULT : 1;
 const HAMLET_EGG_CHANCE = 0.5;
 
 /**
+ * 案帳 DT-838: 1体が何匹分にもあたる竜種（鯨竜）は、卵持ちの建物を 1/dragonWorth に減らす。
+ * 地図を作り終えてから、並びの順に数えて間引く（町も小集落も、地図全体から同じ割合で残る）。地図の乱数は引かないので、
+ * 同じ種なら竜種によらず同じ地図になり、「つづきから」で組み直しても同じ建物が残る
+ */
+function thinEggBearersForSpecies(list) {
+  const keepEvery = dragonWorth();
+  if (keepEvery <= 1) return;
+  let seen = 0;
+  for (const s of list) {
+    if (!s || !s.isEggBearer) continue;
+    if (seen++ % keepEvery !== 0) s.isEggBearer = false;
+  }
+}
+
+/**
  * v0.75: 集落1箇所ぶんの棟から、抽選で1棟だけ卵持ちにする。
  * 卵はできるだけ**民家**に置く（シンボルはHPが民家の5倍あり、
  * 「ついでに壊したら卵が出た」というテンポにならないため）。

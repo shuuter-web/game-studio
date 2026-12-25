@@ -257,7 +257,7 @@ function resetSpeciesMechanics() {
   flailBall = null; flailPrevC = null;  // v3.40.0
   resetFlailTrail();      // DT-817
   twinHitFlash.clear();   // DT-816
-  whale.t = 0; whale.on = false;        // v3.57.0
+  resetWhale();   // 案帳 DT-838
   twinTick = 0;
 }
 function resetMole() {
@@ -941,62 +941,325 @@ function flailParams() {
   };
 }
 // =====================================================================
-// v3.57.0: 竜種「鯨竜」（案帳 DT-049）
+// 竜種「鯨竜」（v3.57.0・案帳 DT-049。案帳 DT-838 で「ためて放つ幅広い水流」の竜に作り替えた）
 // =====================================================================
-// 指を離している（線を描いていない）間、群れの重心のまわりで息を吸う。吸っている範囲は時間とともに広がり、
-// 中の動く敵を中心へ引きずり、建物を削る（Shooter指示「吸い寄せる時に建物にもダメージ」）。
-// もう一度指で触ると、吸っていた時間に応じた大きさの爆発でまとめて弾けさせる（中心から外へ押す）。
-const WHALE_R0          = 90;    // 吸い始めの半径
-const WHALE_RMAX        = 330;   // いちばん広がったときの半径（届く距離の強化で広がる）
-const WHALE_GROW_TIME   = 3.0;   // 広がりきるまでの秒数（手数の強化で縮む）
-const WHALE_PULL        = 120;   // 動く敵を引きずる速さ（px/秒。中心に近いほど弱い）
-const WHALE_SUCK_DPS    = 16;    // 吸っている範囲の建物・敵への秒間の傷（ブレス）
-const WHALE_TICK        = 0.25;
-const WHALE_BURST_DMG   = 120;   // 弾けさせる爆発の基本の威力（吸っていた時間が長いほど最大 ×(1+WHALE_BURST_CHARGE)）
-const WHALE_BURST_CHARGE = 2.0;
-const WHALE_BURST_IMPACT = 220;
-const WHALE_MIN_INHALE  = 0.4;   // これより短い吸い込みは弾けない（線を引き直しただけ）
-const whale = { t: 0, on: false, tick: 0, x: 0, y: 0 };
-function whaleRadius() {
-  const grow = Math.min(1, whale.t / (WHALE_GROW_TIME * effFireIntervalMult("inhale")));
-  return (WHALE_R0 + (WHALE_RMAX - WHALE_R0) * grow) * Math.sqrt(effWeaponRangeMult("inhale"));
+// 線を引いている間（指を止めて押さえている間も）息をため、離すと、1体ずつが口から水流を放つ。
+// ためた時間で小・中・満タンの3段。満タンのまま持っていられる。水流の中の建物・敵は全員が傷を受け、動く敵は水流の向きへ押し流される。
+// 向きは「群れの真ん中から指を離した所」へ全員そろえる＝並んだ水流がつながって、広い1つの流れになる。
+// 線を引いていない間はたまらず撃たない。水流が出ている間に触ると線はすぐ引けるが、次のチャージは水流が終わってから始まる。
+// 半オート・オート・ヴァルハラは線を一瞬で引き終えるので、飛んでいる間ずっとため、満タンで正面の水流の届く所に相手が入ったら放つ。
+// 絵は render-whale-water.js（図鑑の竜種選択の実演も同じ関数で描く）。
+const WHALE_JET_TIERS = [   // at＝要るチャージの秒数、width・len＝水流の幅と長さ（px）、dur＝出ている秒数、dps＝毎秒の傷、push＝動く敵を押す衝撃
+  { at: 0.3, width: 70,  len: 180, dur: 0.6, dps: 16, push: 90 },
+  { at: 1.0, width: 100, len: 260, dur: 0.9, dps: 27, push: 150 },
+  { at: 2.0, width: 140, len: 340, dur: 1.4, dps: 40, push: 240 },
+];
+const WHALE_CHARGE_FULL   = WHALE_JET_TIERS[WHALE_JET_TIERS.length - 1].at;
+const WHALE_HOLD_MIN      = 0.3;    // これより短く触っただけなら放たない（向きを直すだけの短い線で暴発しない。チャージが速くなっても変えない）
+const WHALE_AIM_MIN_DIST  = 60;     // 群れの真ん中から離した所までがこれより近いと、向きが決められないのでそれぞれの体の正面へ
+const WHALE_MOUTH_OFFSET  = 11;     // 体の中心から口まで（px・体格倍率1のとき）
+const WHALE_JET_SPEED     = 1500;   // 水の先が伸びる速さ・出終わった水の尾が離れていく速さ（px/秒）
+const WHALE_JET_ROOT      = 0.26;   // 口もとの幅（いちばん太い所に対する割合）
+const WHALE_JET_FLARE     = 0.5;    // 水流の長さのこの割合の所で、いちばん太くなる
+const WHALE_JET_TICK      = 0.1;    // 傷と押しを入れる間隔（秒）。全部の水流の分を相手ごとに足して1回で入れる
+const WHALE_JET_BUILDING_IMPACT = 2;   // 建物への衝撃。傷にはほぼならないごく弱い値で、水流で壊れた建物を砕けて流れる壊れ方にするためだけに入れる
+const WHALE_HERO_JET_FRAC = 0.25;   // 竜傑の水流の幅と威力（鯨竜に対する割合）
+const WHALE_AUTO_CHECK    = 0.12;   // オートで「正面に相手がいるか」を調べる間隔（秒）
+const WHALE_AUTO_SHARE    = 0.34;   // 群れのこの割合の正面に相手が入ったら放つ（先頭の1体だけが届いた所で全員が空へ放たないように）
+const WHALE_AUTO_PATIENCE = 0.8;    // 誰かの正面に相手がいる間、割合に届かなくてもこの秒数で放つ
+const WHALE_VORTEX_R      = 110;    // 渦鯨竜の渦が動く敵を引き寄せる半径（px）
+const WHALE_VORTEX_LIFE   = 1.5;    // 水流が終わってから渦が残る秒数
+const WHALE_VORTEX_LEAD   = 0.35;   // 渦は水流が終わるこの秒数前から巻き始める（流れの先がそのまま渦になって見えるように）
+const WHALE_VORTEX_PULL   = 150;    // 引き寄せる速さ（px/秒。中心に近いほど弱い）
+const WHALE_VORTEX_SWIRL  = 0.55;   // 引き寄せながら回す速さ（引く速さに対する割合）
+const WHALE_VORTEX_MAX    = 8;      // 一度に残る渦の数
+const WHALE_VORTEX_GAP    = 1.6;    // 渦どうしの間（半径の何倍か）。並んだ水流の先が重なる所は1つの渦にまとめる
+const whale = {
+  charge: 0,         // ためた秒数（チャージの時間の強化を掛けた後。WHALE_CHARGE_FULL で満タン）
+  hold: 0,           // 今の線を引き始めてからの秒数
+  drawing: false,    // 前の歩で線を引いていたか（離した瞬間を見る）
+  tick: 0, autoT: 0, autoWait: 0,
+  volley: 0,         // 何回目の一斉か（同じ一斉の水流を1つの流れとして描く）
+  clock: 0,          // 見た目の時計（秒）
+  tierAt: -1,        // 段が上がってからの秒数（輪が広がる合図。-1＝出していない）
+  jets: [],          // { i, x, y, ang, t, dur, len, width, dps, push, tier, hero, volley, seed, crowd, vortex }
+  vortices: [],      // { x, y, r, t, life, dir, seed }
+  spray: [],         // しぶき・霧（見た目だけ） { x, y, vx, vy, t, life, r, kind }
+  wet: [],           // 濡れた地面（見た目だけ） { x, y, ang, len, width, t }
+};
+/** 水流・渦・しぶきを消す（ステージの替わり目・竜種の切り替え・首都陥落の見せ場） */
+function clearWhaleWater() {
+  whale.jets.length = 0; whale.vortices.length = 0; whale.spray.length = 0; whale.wet.length = 0;
 }
-function updateWhaleInhale(dt) {
-  const alive = countAliveBoids();
-  if (alive === 0) { whale.on = false; whale.t = 0; return; }
-  if (isDrawing) {
-    // 触った：吸っていたなら弾けさせる
-    if (whale.on && whale.t >= WHALE_MIN_INHALE) {
-      const r = whaleRadius();
-      const charge = Math.min(1, whale.t / (WHALE_GROW_TIME * effFireIntervalMult("inhale")));
-      const dmg = WHALE_BURST_DMG * (1 + WHALE_BURST_CHARGE * charge) * effWeaponDmgMult("inhale");
-      hitInRadius(whale.x, whale.y, r * 0.85, { blast: dmg, impact: WHALE_BURST_IMPACT }, attackTargets());
-      fallFx.push({ kind: "ring", x: whale.x, y: whale.y, r: r, t: 0, life: 0.55 });
-      triggerShake(2.4, 0.12);
-      hapticPulse(80);
-    }
-    whale.on = false; whale.t = 0;
-    return;
+function resetWhale() {
+  clearWhaleWater();
+  whale.charge = 0; whale.hold = 0; whale.drawing = false; whale.tick = 0; whale.autoT = 0; whale.autoWait = 0; whale.tierAt = -1;
+}
+/** 水流が出ているか（出終わって消えていく見た目の間は含まない） */
+function whaleJetting() {
+  for (const j of whale.jets) if (j.t < j.dur) return true;
+  return false;
+}
+/** ためた秒数の段（0〜2。小に届いていなければ -1） */
+function whaleTier(charge) {
+  let tier = -1;
+  for (let k = 0; k < WHALE_JET_TIERS.length; k++) if (charge >= WHALE_JET_TIERS[k].at) tier = k;
+  return tier;
+}
+/** 水流の、口から s の所の幅の半分 */
+function whaleJetHalfWidth(jet, s) {
+  const u = Math.max(0, Math.min(1, s / (jet.len * WHALE_JET_FLARE)));
+  return jet.width / 2 * (WHALE_JET_ROOT + (1 - WHALE_JET_ROOT) * u * (2 - u));
+}
+/** 水の先が届いている長さ */
+function whaleJetReach(jet) { return Math.min(jet.len, WHALE_JET_SPEED * jet.t); }
+/** 相手（中心 wx, wy・半径 r）が、口 (x, y) から向き (cos, sin) の水流の中か */
+function whaleJetCovers(jet, x, y, cos, sin, reach, wx, wy, r) {
+  const dx = wx - x, dy = wy - y, along = dx * cos + dy * sin;
+  if (along < -r || along > reach + r) return false;
+  return Math.abs(dy * cos - dx * sin) <= whaleJetHalfWidth(jet, along) + r;
+}
+/** (x, y) から向き (cos, sin) の水流が触れる建物・動く敵を順に渡す。fn が true を返したら止める */
+function forEachWhaleJetTarget(jet, x, y, cos, sin, reach, targets, fn) {
+  const mx = x + cos * reach / 2, my = y + sin * reach / 2, R = Math.hypot(reach, jet.width) / 2;
+  buildingGridQueryRadius(mx, my, Math.max(1, Math.ceil(R / BUILDING_GRID_CELL)), _whaleBuf);
+  for (const sIdx of _whaleBuf) {
+    const s = settlements[sIdx];
+    if (!s || s.fallen || !targetHittable(targets, settlementTargetClass(s))) continue;
+    if (whaleJetCovers(jet, x, y, cos, sin, reach, s.wx, s.wy, s.radius) && fn(s, sIdx)) return true;
   }
+  if (targetHittable(targets, "mover")) for (const m of moversNear(mx, my, R)) {
+    if (!m.alive) continue;
+    if (whaleJetCovers(jet, x, y, cos, sin, reach, m.wx, m.wy, moverRadiusOf(m)) && fn(m, -1)) return true;
+  }
+  return false;
+}
+const _whaleBuf = [];
+/** 竜 i の口の位置を jet に書く（体は水流の向きへ向いている） */
+function whaleJetMouth(jet) {
+  const off = WHALE_MOUTH_OFFSET * boidBodyScale(jet.i);
+  jet.x = px[jet.i] + Math.cos(jet.ang) * off;
+  jet.y = py[jet.i] + Math.sin(jet.ang) * off;
+}
+/** 今の強化での、段 tier の水流の形。竜傑は幅と威力が四分の一 */
+function whaleJetShape(tier, hero) {
+  const T = WHALE_JET_TIERS[tier], range = effWeaponRangeMult("jet"), frac = hero ? WHALE_HERO_JET_FRAC : 1;
+  return { len: T.len * range, width: T.width * range * frac, dps: T.dps * effWeaponDmgMult("jet") * frac, dur: T.dur, push: T.push };
+}
+/** 全員が水流を放つ。aim＝指を離した所（null ならそれぞれの体の正面へ） */
+function whaleFire(tier, aim) {
   const c = calcFriendlyCentroid();
-  whale.x = c.x; whale.y = c.y;
-  whale.on = true;
-  whale.t += dt;
-  const r = whaleRadius();
-  // 動く敵を中心へ引きずる（大きい敵・ボス級は引かない）
-  for (const m of moversNear(c.x, c.y, r)) {
-    if (!m.alive || m.def.part || isRailVehicle(m.def) || (m.def.radius || 10) >= DEATH_MIN_RADIUS) continue;
-    const dx = c.x - m.wx, dy = c.y - m.wy, d = Math.sqrt(dx * dx + dy * dy);
-    if (d > r || d < 20) continue;
-    const step = WHALE_PULL * Math.min(1, d / r + 0.3) * dt;
-    m.wx += dx / d * step; m.wy += dy / d * step;
+  const common = aim && dist2(aim.x, aim.y, c.x, c.y) >= WHALE_AIM_MIN_DIST * WHALE_AIM_MIN_DIST
+    ? Math.atan2(aim.y - c.y, aim.x - c.x) : null;
+  const vortexOn = tier === WHALE_JET_TIERS.length - 1 && upCount("whale_vortex") > 0;
+  const fresh = [];
+  whale.volley++;
+  for (let i = 0; i < N; i++) {
+    if (!boidCanAttack(i)) continue;   // 迷わぬ魂の魂も放つ（当たりは弱い）。煙の中・押されている竜は放てない
+    if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
+    const hero = boidSpecial[i] !== SPECIAL_NONE;
+    const jet = { i, x: px[i], y: py[i], ang: common ?? Math.atan2(vy[i], vx[i]), t: 0, tier, hero,
+                  volley: whale.volley, seed: fxRandom() * 1000, crowd: 0, vortex: vortexOn && !hero && !boidDowned[i], ...whaleJetShape(tier, hero) };
+    whaleJetMouth(jet);
+    fresh.push(jet);
   }
-  whale.tick += dt;
-  if (whale.tick >= WHALE_TICK) {
-    const dmg = WHALE_SUCK_DPS * whale.tick * effWeaponDmgMult("inhale") * Math.min(alive, 6) / 3;
-    whale.tick = 0;
-    hitInRadius(c.x, c.y, r, { shot: dmg }, attackTargets());
+  soulHitScale = 1;
+  for (const a of fresh) for (const b of fresh) {   // 重なっている水流の数（描くとき、重なるほど1本ずつの筋を薄くする）
+    if (a !== b && dist2(a.x, a.y, b.x, b.y) < a.len * a.len && Math.abs((b.y - a.y) * Math.cos(a.ang) - (b.x - a.x) * Math.sin(a.ang)) < a.width / 2) a.crowd++;
   }
+  whale.jets.push(...fresh);
+  whale.charge = 0; whale.tick = 0; whale.autoWait = 0; whale.tierAt = -1;
+  if (fresh.length === 0) return;
+  triggerShake(1 + tier * 0.7, 0.1 + tier * 0.05);
+  hapticPulse(30 + tier * 25);
+}
+/** オート：満タンで、正面の水流の届く所に相手が入った竜がいるか（割合が足りなければ少し待つ） */
+function whaleAutoReady(dt) {
+  whale.autoT -= dt;
+  if (whale.autoWait > 0) whale.autoWait += dt;
+  if (whale.autoT > 0) return false;
+  whale.autoT = WHALE_AUTO_CHECK;
+  const shape = whaleJetShape(WHALE_JET_TIERS.length - 1, false), targets = attackTargets();
+  let flying = 0, facing = 0;
+  for (let i = 0; i < N; i++) {
+    if (boidDead[i] || boidDowned[i] || boidSpecial[i] !== SPECIAL_NONE) continue;
+    flying++;
+    const ang = Math.atan2(vy[i], vx[i]);
+    if (forEachWhaleJetTarget(shape, px[i], py[i], Math.cos(ang), Math.sin(ang), shape.len, targets, () => true)) facing++;
+  }
+  if (facing === 0) { whale.autoWait = 0; return false; }
+  if (whale.autoWait === 0) whale.autoWait = 1e-6;
+  return facing >= flying * WHALE_AUTO_SHARE || whale.autoWait >= WHALE_AUTO_PATIENCE;
+}
+function updateWhaleJet(dt) {
+  whale.clock += dt;
+  stepWhaleJets(dt);
+  if (gameState !== "playing") return;   // 水流が首都を落とした
+  stepWhaleVortices(dt);
+  stepWhaleSpray(dt);
+  const released = whale.drawing && !isDrawing, held = whale.hold;
+  whale.drawing = isDrawing;
+  whale.hold = isDrawing ? whale.hold + dt : 0;
+  if (countAliveBoids() === 0) { whale.charge = 0; whale.tierAt = -1; return; }
+  if (whaleJetting()) { whale.charge = 0; return; }   // 次のチャージは水流が終わってから
+  const auto = autoDrawsLines();
+  if (released && held >= WHALE_HOLD_MIN) {
+    const tier = whaleTier(whale.charge);
+    if (tier >= 0) { whaleFire(tier, { x: pointerWorldX, y: pointerWorldY }); return; }
+  }
+  if (!isDrawing && !auto) { whale.charge = 0; whale.tierAt = -1; return; }
+  const before = whaleTier(whale.charge);
+  whale.charge = Math.min(WHALE_CHARGE_FULL, whale.charge + dt / effFireIntervalMult("jet"));
+  if (whale.tierAt >= 0) whale.tierAt += dt;
+  if (whaleTier(whale.charge) > before) { whale.tierAt = 0; if (whaleTier(whale.charge) === WHALE_JET_TIERS.length - 1) hapticPulse(20); }
+  if (auto && !isDrawing && whale.charge >= WHALE_CHARGE_FULL && whaleAutoReady(dt)) whaleFire(WHALE_JET_TIERS.length - 1, null);
+}
+const _whaleHits = new Map();   // 相手 → { sIdx, dmg, push, dx, dy }（1回の刻みで入れる分）
+/** 水流を進め、WHALE_JET_TICK ごとに中の相手へ傷と押しを入れる */
+function stepWhaleJets(dt) {
+  if (whale.jets.length === 0) return;
+  whale.tick -= dt;
+  const hitNow = whale.tick <= 0;
+  if (hitNow) whale.tick += WHALE_JET_TICK;
+  const targets = attackTargets();
+  _whaleHits.clear();
+  let w = 0;
+  for (const jet of whale.jets) {
+    const before = jet.t;
+    jet.t += dt;
+    if (jet.t < jet.dur) {
+      if (boidDead[jet.i] || (boidDowned[jet.i] && !boidIsSoul(jet.i))) jet.dur = jet.t;   // 倒れたら、そこで水が切れる
+      else whaleJetMouth(jet);
+    }
+    if (jet.vortex && jet.t >= jet.dur - WHALE_VORTEX_LEAD) { jet.vortex = false; if (jet.t < jet.dur) spawnWhaleVortex(jet); }
+    if (before < jet.dur && jet.t >= jet.dur) { spawnWhaleWet(jet); burstWhaleJetEnd(jet); }
+    if (jet.t >= jet.dur + jet.len / WHALE_JET_SPEED + WHALE_JET_FADE) continue;
+    whale.jets[w++] = jet;
+    if (jet.t < jet.dur) emitWhaleJetSpray(jet, dt);
+    if (!hitNow || jet.t >= jet.dur) continue;
+    const cos = Math.cos(jet.ang), sin = Math.sin(jet.ang);
+    const dmg = jet.dps * WHALE_JET_TICK * (boidDowned[jet.i] ? SOUL_POWER : 1);
+    forEachWhaleJetTarget(jet, jet.x, jet.y, cos, sin, whaleJetReach(jet), targets, (target, sIdx) => {
+      let h = _whaleHits.get(target);
+      if (!h) _whaleHits.set(target, h = { sIdx, dmg: 0, push: 0, dx: 0, dy: 0 });
+      h.dmg += dmg; h.push = Math.max(h.push, jet.push * (jet.hero ? WHALE_HERO_JET_FRAC : 1)); h.dx += cos; h.dy += sin;
+      return false;
+    });
+  }
+  whale.jets.length = w;
+  let splashes = WHALE_SPLASH_PER_TICK;
+  for (const [target, h] of _whaleHits) {
+    const d = Math.hypot(h.dx, h.dy) || 1, ux = h.dx / d, uy = h.dy / d;
+    const r = h.sIdx >= 0 ? target.radius : moverRadiusOf(target);
+    if (splashes-- > 0) spawnWhaleSplash(target.wx - ux * r * 0.7, target.wy - uy * r * 0.7, ux, uy, r);
+    // 発生点は相手から見て水流の上手（押す向き・盾の向きに使う）
+    const fromX = target.wx - ux * (r + 40), fromY = target.wy - uy * (r + 40);
+    if (h.sIdx >= 0) { if (settlements[h.sIdx] === target) hitBuilding(h.sIdx, { shot: h.dmg, impact: WHALE_JET_BUILDING_IMPACT }, fromX, fromY); }
+    else if (target.alive) hitMover(target, { shot: h.dmg, impact: h.push }, fromX, fromY);
+    if (gameState !== "playing") return;   // この一撃で首都が落ちた
+  }
+}
+/** 満タンの水流の先に渦を残す（近くにもう巻き始めた渦があれば、それにまとめる） */
+function spawnWhaleVortex(jet) {
+  const r = WHALE_VORTEX_R * (1 + upCount("whale_vortex_wide"));
+  const x = jet.x + Math.cos(jet.ang) * jet.len * 0.9, y = jet.y + Math.sin(jet.ang) * jet.len * 0.9;
+  if (whale.vortices.length >= WHALE_VORTEX_MAX) return;
+  for (const v of whale.vortices) if (dist2(v.x, v.y, x, y) < r * r * WHALE_VORTEX_GAP * WHALE_VORTEX_GAP) return;
+  whale.vortices.push({ x, y, r, t: 0, life: WHALE_VORTEX_LEAD + WHALE_VORTEX_LIFE, seed: fxRandom() * 1000 });
+}
+function stepWhaleVortices(dt) {
+  if (whale.vortices.length === 0) return;
+  let w = 0;
+  for (const v of whale.vortices) {
+    v.t += dt;
+    if (v.t >= v.life + WHALE_VORTEX_FADE) continue;
+    whale.vortices[w++] = v;
+    if (v.t >= v.life) continue;
+    emitWhaleVortexSpray(v, dt);
+    for (const m of moversNear(v.x, v.y, v.r)) {
+      // 大きい敵・部品・線路の車両は引かない（位置を直接動かすので、持ち場や線路から外れてしまう）
+      if (!m.alive || m.def.part || isRailVehicle(m.def) || (m.def.radius || 10) >= DEATH_MIN_RADIUS) continue;
+      const dx = v.x - m.wx, dy = v.y - m.wy, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > v.r || d < 12) continue;
+      const step = Math.min(d, WHALE_VORTEX_PULL * Math.min(1, d / v.r + 0.35) * dt), swirl = step * WHALE_VORTEX_SWIRL;
+      m.wx += dx / d * step + dy / d * swirl; m.wy += dy / d * step - dx / d * swirl;
+    }
+  }
+  whale.vortices.length = w;
+}
+
+// ---- しぶき・霧・濡れた地面（見た目だけ。乱数は fxRandom） ----
+const WHALE_JET_FADE        = 0.35;   // 水の尾が抜けきってから、泡が消えるまで（秒）
+const WHALE_VORTEX_FADE     = 0.4;    // 渦がほどけて消えるまで（秒）
+const WHALE_SPRAY_MAX       = 260;    // 同時に出すしぶきの上限（25体が放っても重くならないように）
+const WHALE_SPLASH_PER_TICK = 10;     // 1回の刻みで、当たった相手から上げるしぶきの数の上限
+const WHALE_WET_LIFE        = 2.6;    // 濡れた地面が乾くまで（秒）
+function pushWhaleSpray(x, y, vx, vy, life, r, kind) {
+  if (whale.spray.length >= WHALE_SPRAY_MAX) return;
+  whale.spray.push({ x, y, vx, vy, t: 0, life, r, kind });
+}
+/** 水流の縁から飛び散る粒と、先で上がる霧。水流が多いほど1本あたりを減らす */
+function emitWhaleJetSpray(jet, dt) {
+  const thin = Math.min(1, 9 / Math.max(1, whale.jets.length)) * (jet.hero ? 0.4 : 1) / (1 + gfxLevel);
+  const cos = Math.cos(jet.ang), sin = Math.sin(jet.ang), reach = whaleJetReach(jet), k = jet.width / 140;
+  if (fxRandom() < 42 * thin * dt) {   // 縁：流れに乗りながら外へ
+    const s = reach * (0.15 + 0.85 * fxRandom()), side = fxRandom() < 0.5 ? -1 : 1, hw = whaleJetHalfWidth(jet, s) * 0.95;
+    const along = 260 + 320 * fxRandom(), out = (50 + 110 * fxRandom()) * side;
+    pushWhaleSpray(jet.x + cos * s - sin * hw * side, jet.y + sin * s + cos * hw * side,
+      cos * along - sin * out, sin * along + cos * out, 0.25 + 0.3 * fxRandom(), (1.6 + 2.6 * fxRandom()) * (0.6 + 0.4 * k), "drop");
+  }
+  if (fxRandom() < 34 * thin * dt) {   // 先：砕けて広がる霧
+    const lat = (fxRandom() - 0.5) * jet.width * 0.9, out = (fxRandom() - 0.5) * 160;
+    pushWhaleSpray(jet.x + cos * reach - sin * lat, jet.y + sin * reach + cos * lat,
+      cos * (90 + 130 * fxRandom()) - sin * out, sin * (90 + 130 * fxRandom()) + cos * out, 0.45 + 0.35 * fxRandom(), (13 + 13 * fxRandom()) * (0.5 + 0.5 * k), "mist");
+  }
+}
+/** 水が切れたとき、流れのあった所に残る霧と泡の粒（流れの向きへ漂って消える） */
+function burstWhaleJetEnd(jet) {
+  const reach = whaleJetReach(jet), cos = Math.cos(jet.ang), sin = Math.sin(jet.ang);
+  const n = Math.max(1, Math.round((jet.hero ? 2 : 9) * Math.min(1, 9 / Math.max(1, whale.jets.length)) / (1 + gfxLevel)));
+  for (let k = 0; k < n; k++) {
+    const s = reach * (0.35 + 0.65 * fxRandom()), lat = (fxRandom() - 0.5) * 1.7 * whaleJetHalfWidth(jet, s), v = 90 + 170 * fxRandom();
+    const mist = k % 3 !== 2;
+    pushWhaleSpray(jet.x + cos * s - sin * lat, jet.y + sin * s + cos * lat, cos * v, sin * v,
+      mist ? 0.55 + 0.45 * fxRandom() : 0.35 + 0.3 * fxRandom(), mist ? jet.width * (0.12 + 0.12 * fxRandom()) : 2 + 2 * fxRandom(), mist ? "mist" : "drop");
+  }
+}
+/** 当たった相手の手前で跳ね返る水 */
+function spawnWhaleSplash(x, y, ux, uy, r) {
+  const n = gfxLevel > 1 ? 1 : 2;
+  for (let k = 0; k < n; k++) {
+    const side = (fxRandom() - 0.5) * 2, back = -40 - 90 * fxRandom();
+    pushWhaleSpray(x - uy * side * r * 0.7, y + ux * side * r * 0.7, ux * back - uy * side * 190, uy * back + ux * side * 190,
+      0.22 + 0.22 * fxRandom(), 1.8 + 2.4 * fxRandom(), "drop");
+  }
+  if (fxRandom() < 0.3) pushWhaleSpray(x, y, ux * 40, uy * 40, 0.4, 9 + r * 0.5, "mist");
+}
+/** 渦の縁から巻き上がる粒（渦の回る向きへ） */
+function emitWhaleVortexSpray(v, dt) {
+  if (fxRandom() >= 26 * dt / (1 + gfxLevel)) return;
+  const a = fxRandom() * Math.PI * 2, d = v.r * (0.72 + 0.26 * fxRandom()), sp = 120 + 90 * fxRandom();
+  pushWhaleSpray(v.x + Math.cos(a) * d, v.y + Math.sin(a) * d, -Math.sin(a) * sp - Math.cos(a) * 60, Math.cos(a) * sp - Math.sin(a) * 60,
+    0.3 + 0.3 * fxRandom(), 1.4 + 2.2 * fxRandom(), "drop");
+}
+function spawnWhaleWet(jet) {
+  if (jet.hero) return;
+  if (whale.wet.length >= 60) whale.wet.shift();
+  whale.wet.push({ x: jet.x, y: jet.y, ang: jet.ang, len: jet.len, width: jet.width, t: 0 });
+}
+function stepWhaleSpray(dt) {
+  let w = 0;
+  const drag = Math.exp(-3.2 * dt);
+  for (const p of whale.spray) {
+    p.t += dt;
+    if (p.t >= p.life) continue;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy *= drag;
+    whale.spray[w++] = p;
+  }
+  whale.spray.length = w;
+  w = 0;
+  for (const s of whale.wet) { s.t += dt; if (s.t < WHALE_WET_LIFE) whale.wet[w++] = s; }
+  whale.wet.length = w;
 }
 
 // 案帳 DT-817: 鉄球の勢いを残像で見せる（見た目だけ。当たり・速さは変えない）。

@@ -157,7 +157,7 @@ function render(now) {
   drawSpecialUnder();        // v0.85: 光剣の光条（竜の下）。弔い火の残像は DT-703 から drawBoids が通常の竜の上に描く
   drawMoleCracks();   // v3.29.0: 土竜の盛り上がる地面
   drawTwinArcs();     // v3.31.0: 双子竜の雷のアーチ
-  drawWhaleInhale();  // v3.57.0: 鯨竜の吸い込み
+  if (!captureHidden("breath")) drawWhaleWater();   // 案帳 DT-838: 鯨竜の水流・渦・ためている水の玉と輪
   drawHeroMateFx();   // v3.60.0: 英雄の仲間の盾・魔法陣
   drawKites();        // v3.61.0: 雷凧の兵の糸と凧
   drawAimDragons();   // v3.64.0: 狙い火の溜め・照準・火の玉
@@ -561,7 +561,7 @@ function drawEggBearerMarkers(now) {
 
     // カメラズームに関係なくスクリーン上で最低 5px の半径を保証する。
     // ワールド座標半径 = max(5 / cam.scale, 5) で計算する。
-    const worldR = Math.max(5 / cam.scale, 5);
+    const worldR = Math.max(5 / cam.scale, 5) * (sp().eggSizeMult || 1);   // 案帳 DT-838: 鯨竜の卵は2倍
 
     // 外側グロー（金色・広め・薄め）
     ctx.globalAlpha = pulse * 0.35;
@@ -593,11 +593,11 @@ function drawEggBearerMarkers(now) {
   for (const st of frameMarked.granaries) {
     if (st.wx < bounds.minX || st.wx > bounds.maxX ||
         st.wy < bounds.minY || st.wy > bounds.maxY) continue;
-    const worldR = Math.max(GRANARY_EGG_MARK_MIN_PX / cam.scale, GRANARY_EGG_MARK_MIN_PX);
+    const worldR = Math.max(GRANARY_EGG_MARK_MIN_PX / cam.scale, GRANARY_EGG_MARK_MIN_PX) * (sp().eggSizeMult || 1);
     const gap = worldR * GRANARY_EGG_MARK_GAP;
     const isCage = st._townRole === "dragonCage";   // v3.175.0（DT-089）: 竜檻は卵20個をぎっしり
-    const eggCount = isCage ? DRAGON_CAGE_EGG_COUNT : GRANARY_EGG_COUNT;
-    const cols = isCage ? DRAGON_CAGE_EGG_MARK_COLS : Math.ceil(Math.sqrt(eggCount));
+    const eggCount = speciesEggCount(isCage ? DRAGON_CAGE_EGG_COUNT : GRANARY_EGG_COUNT);   // 案帳 DT-838: 鯨竜は四分の一
+    const cols = isCage && dragonWorth() === 1 ? DRAGON_CAGE_EGG_MARK_COLS : Math.ceil(Math.sqrt(eggCount));
     const rows = Math.ceil(eggCount / cols);
     for (let k = 0; k < eggCount; k++) {
       const ox = st.wx + ((k % cols) - (cols - 1) / 2) * gap;

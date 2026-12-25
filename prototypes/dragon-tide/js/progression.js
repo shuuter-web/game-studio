@@ -10,7 +10,6 @@ const SPIN_TURRET_XP_MULT = 4;        // 倒すと経験値多め
 
 const HEAVY_CANNON_XP_MULT = 3;              // 倒すと経験値多め
 
-const BASE_FLOCK_CAP = 100;   // 鯨竜（capMult<1）の上限の元。ふつうの竜種は FLOCK_TOTAL_CAP
 // v3.67.0（DT-497・Shooter指示「群れの上限を1000くらいに。150以降は攻撃力とHPに変換して、見た目だけの竜を足す」）:
 // 動く竜（配列）は MAX_BOIDS=150 のまま。その先は「上限超えの竜」の数 flockOverflow として数えるだけにし、
 // 群れ全体の攻撃・HP の倍率に換算する。見た目は本物2体のあいだに描く竜（drawOverflowDragons）で出す。
@@ -75,13 +74,20 @@ function effMagnetRadius()  { return XP_MAGNET_RADIUS_BASE * (1 + 0.40 * genCoun
 // 「敵が強くなる」と同時に「増やせる数が増える」ので、遷移が損ではなく解放になる。
 // v3.24.0: 警戒度で上限が開く仕組み（55%→70%→85%→100%）をやめ、最初から最大まで育てられるようにした
 // （Shooter指示「群れの上限を警戒度によって上げる理由がよくわからない」）
-/** v3.67.0: 群れ全体の上限（上限超えの竜を含む）。鯨竜は数体だけの竜種なので、従来どおり上限超えは無し。 */
+/** 案帳 DT-838: 今の竜種の1体が、ふつうの竜何匹分か（鯨竜は4。ほかは1）。竜の数・卵の数で決まる仕組みはこれで換算する */
+function dragonWorth() { return sp().dragonWorth || 1; }
+/** 案帳 DT-838: 地図・建物・ダイスから出る卵の数を今の竜種に合わせる（鯨竜は四分の一。最低1個） */
+function speciesEggCount(count) { return Math.max(1, Math.round(count / dragonWorth())); }
+/** 案帳 DT-838: 群れの中の竜傑の数（鯨竜の上限には数えない） */
+function countSpecialBoids() {
+  let count = 0;
+  for (let i = 0; i < N; i++) if (!boidDead[i] && boidSpecial[i] !== SPECIAL_NONE) count++;
+  return count;
+}
+/** v3.67.0: 群れ全体の上限（上限超えの竜を含む）。案帳 DT-838: 鯨竜も上限超えを持つ（1体＝4匹分なので上限は四分の一） */
 function effFlockTotalCap() {
   const capMult = sp().capMult || 1;
-  if (capMult < 1) {   // v3.57.0: 鯨竜は数体だけ
-    const base = (BASE_FLOCK_CAP + permaBuff.flockCap) * capMult;   // v3.68.0: 大繁殖は上限を開かない
-    return Math.max(1, Math.min(MAX_BOIDS, Math.round(base)));
-  }
+  if (sp().bodyCap) return Math.round((FLOCK_TOTAL_CAP + permaBuff.flockCap) * capMult) + countSpecialBoids();
   return Math.max(1, Math.round((FLOCK_TOTAL_CAP + permaBuff.flockCap) * capMult));   // v3.68.0: 大繁殖は上限を開かない
 }
 /** v3.199.1（案帳 DT-622）: ランの最大の群れ（リザルトの「最大群れ数」）を更新する。
@@ -89,11 +95,14 @@ function effFlockTotalCap() {
  *  HUD の分母と同じく、群れに加わっている竜（動く竜）＋上限超えの竜で数える */
 function noteRunMaxFlock() { if (N + flockOverflow > runMaxFlock) runMaxFlock = N + flockOverflow; }
 /** 動く竜（配列）の上限。ここを超えた分は flockOverflow に数える。 */
-function effFlockCap()      { return Math.min(MAX_BOIDS, effFlockTotalCap()); }
+function effFlockCap() {
+  if (sp().bodyCap) return Math.min(MAX_BOIDS, sp().bodyCap + countSpecialBoids());   // 案帳 DT-838: 鯨竜は25体＋竜傑
+  return Math.min(MAX_BOIDS, effFlockTotalCap());
+}
 /** v3.67.0: 上限超えの竜が群れ全体の攻撃に掛ける倍率（DT-594 で HP と分けた）。 */
-function overflowAttackMult() { return 1 + OVERFLOW_ATTACK_PER_BLOCK * flockOverflow / OVERFLOW_POWER_BLOCK; }
+function overflowAttackMult() { return 1 + OVERFLOW_ATTACK_PER_BLOCK * flockOverflow * dragonWorth() / OVERFLOW_POWER_BLOCK; }
 /** DT-594: 上限超えの竜が群れ全体のHPに掛ける倍率（攻撃とは別の上げ幅） */
-function overflowHpMult() { return 1 + OVERFLOW_HP_PER_BLOCK * flockOverflow / OVERFLOW_POWER_BLOCK; }
+function overflowHpMult() { return 1 + OVERFLOW_HP_PER_BLOCK * flockOverflow * dragonWorth() / OVERFLOW_POWER_BLOCK; }
 /**
  * v3.67.0: 上限超えの竜の数を変える唯一の入口。最大HPが倍率ぶん動くので、今のHPも同じ比で動かす
  * （そうしないと、増えるたびに全員が「削れた」HPバーを出す）。
