@@ -459,7 +459,7 @@ const STRINGS = {
   autoplayNote: "記録は残りません",
   // v3.281.0（案帳 DT-640 手直し・Shooter「手でのプレイにもポーズメニューを追加」）: 手でのプレイの一時停止
   pauseBtn: "⏸ 一時停止",
-  manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
+  manualPauseName: (icon, name, stage) => `${icon} ${name}　STAGE ${stage}`,
   manualPauseNote: "タイトルへ戻っても「つづきから」で再開できます",
   manualResume: "▶ 再開",
   // v3.132.0（案帳 DT-553 2回目）: ゲームから報告する窓
@@ -602,6 +602,12 @@ const STRINGS = {
   optDamageNumbersDesc: "敵に与えたダメージを敵の位置に表示する。同じ敵への連続ダメージは少しの間まとめて数える。",
   optDragonDamageNumbersName: "竜の被ダメージ数字",
   optDragonDamageNumbersDesc: "竜が受けたダメージを赤い「−」付きの数字で、竜の下に出す。近くの竜が近い値を受けたときは代表の1つだけ出し、値が大きく違うものは別に出す。",
+  optScreenShakeName: "画面の揺れ",
+  optScreenShakeDesc: "爆発や首都の一撃で画面を揺らす。",
+  optScreenFlashName: "画面の光",
+  optScreenFlashDesc: "大きな出来事で画面全体を一瞬光らせる。",
+  optHapticsName: "振動",
+  optHapticsDesc: "線を引いたときや大きな一撃で端末を震わせる。",
   optSoundName: "音",
   optSoundDesc: "BGM と効果音を鳴らす。最初に画面に触れたときから鳴る。タブを離れると止まる。",
   optSeVolume: "効果音の音量",
@@ -612,7 +618,8 @@ const STRINGS = {
   // v3.224.0（案帳 DT-066）: 画質
   gfxOptionName: "画質",
   gfxModeName: { auto: "自動", high: "高", low: "低" },
-  gfxOptionDesc: "たたくたびに替わる。自動＝重い状態が続くと火の粉・煙・光の粒を減らし、続けば光のにじみを切り、さらに続いたときだけ小さいダメージ数字を間引く（軽くなれば戻す）。画面の上下のぼかしは重い状態がしばらく続いたときだけ切り、そのステージの終わりまで切ったまま（次のステージ・再開のときに付け直す）／高＝いつも全部描く／低＝火の粉・煙・光の粒をいつも減らし、上下のぼかし・光のにじみを切る（数字は減らさない）。見た目だけが変わり、ゲームの進み方は変わらない。",
+  // 前は切り替わる条件を全部書いていて、オプションの画面でいちばん長い欄になっていた。くわしい段の条件は render-quality.js
+  gfxOptionDesc: "たたくたびに替わる。自動＝重いときだけ火の粉・煙・光を減らす／高＝いつも全部描く／低＝いつも軽くする。ゲームの進み方は変わらない。",
   challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}${GEM_ICON}`,
   // 案帳 DT-803: 全部で何戦になるかは世界図の併合で変わるので、分母は出さない。番号が読めないときは番号も出さない
   continueRun: (stageNum) => stageNum ? `つづきから　STAGE ${stageNum}` : "つづきから",
@@ -860,7 +867,7 @@ const STRINGS_EN = {
   autoplayPauseName: (icon, name) => `👀 Autoplay ${icon} ${name}`,
   autoplayNote: "Nothing is recorded",
   pauseBtn: "⏸ Pause",
-  manualPauseName: (icon, name, stage, total) => `${icon} ${name}　STAGE ${stage}/${total}`,
+  manualPauseName: (icon, name, stage) => `${icon} ${name}　STAGE ${stage}`,
   manualPauseNote: "You can pick up from \"Continue\" on the title",
   manualResume: "▶ Resume",
   autoplayResume: "▶ Back to autoplay",
@@ -924,6 +931,12 @@ const STRINGS_EN = {
   optDamageNumbersDesc: "Show the damage you deal at the enemy's position. Repeated hits on the same enemy are added up for a moment.",
   optDragonDamageNumbersName: "Dragon damage numbers",
   optDragonDamageNumbersDesc: "Show damage your dragons take as red “−” numbers under them. Similar hits on nearby dragons are shown once; very different values are shown separately.",
+  optScreenShakeName: "Screen shake",
+  optScreenShakeDesc: "Shake the screen on explosions and heavy blows.",
+  optScreenFlashName: "Screen flashes",
+  optScreenFlashDesc: "Briefly light up the whole screen on big events.",
+  optHapticsName: "Vibration",
+  optHapticsDesc: "Vibrate the device when you draw a line or land a heavy blow.",
   optSoundName: "Sound",
   optSoundDesc: "Play music and sound effects. Starts from your first touch. Stops when you leave the tab.",
   optSeVolume: "Sound effect volume",
@@ -932,7 +945,7 @@ const STRINGS_EN = {
   optBgmAboutDesc: "Each region has its own song with two themes, the civilization's and the dragons'. Every 4 bars one of them plays. The civilization's theme leads at first; the more towns you burn, the more the dragon theme takes over, and only the dragon theme remains once the capital falls. As you conquer, more instruments join the band (chords and theme → bass → drums → counter-melody → everything), and a driving part swells while buildings keep crumbling.",
   gfxOptionName: "Graphics",
   gfxModeName: { auto: "Auto", high: "High", low: "Low" },
-  gfxOptionDesc: "Tap to switch. Auto = if the game stays slow, fewer sparks, smoke and light particles, then no glow; only if it stays slow even longer, small damage numbers are thinned out (restored once it runs smoothly). The edge blur is turned off only after a longer slow stretch and stays off until the stage ends (back on at the next stage or when resuming) / High = always draw everything / Low = always fewer sparks, smoke and particles, and no edge blur or glow (numbers untouched). Only visuals change, never the gameplay.",
+  gfxOptionDesc: "Tap to switch. Auto = fewer sparks, smoke and glow only when the game runs slow / High = always draw everything / Low = always keep it light. Gameplay never changes.",
   // ---- v3.279.0（案帳 DT-633 2回目）: 竜の解放の条件・HUD・レベルアップ・ステージの始めと結果・店・ラッシュ・物語の一文・地域の名前 ----
   bestLine: (timeStr, kills) => `BEST: ${timeStr} / ${kills} kills`,
   noRecord: "— No record —",
@@ -1299,6 +1312,7 @@ function setLanguage(lang) {
   profile.options.lang = lang;
   saveProfile();
   applyLanguage(lang);
+  refreshTitleBest();   // タイトルの記録の行は起動のときにしか書いていなかったので、言語を替えても前の言語のまま残っていた
   // v3.279.0（DT-633）: 中身が変わったときだけ組み直す HUD の欄は、言語を替えたら組み直させる
   if (typeof hudAlertTier !== "undefined") { hudAlertTier = -1; tierGaugeKey = null; }
   // v3.281.0（DT-640 手直し）: 手でのプレイの一時停止からオプションを開けるようになり、ランの途中で言語を替えられる。

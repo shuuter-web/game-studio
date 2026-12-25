@@ -19,6 +19,19 @@ const { chromium } = require("playwright");
  */
 export async function openGame({ file, seed, noRender = false, viewport = { width: 390, height: 844 } }) {
   const browser = await chromium.launch();
+  // 途中で失敗したらここで閉じる。呼び出し側は browser を受け取れていないので閉じられず、残ったブラウザが計測を重くし、親の node も終わらなくなる
+  try {
+    return await openGameInBrowser(browser, { file, seed, noRender, viewport });
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
+}
+
+// 何本も同時に開くと約700ファイルの読み込みが既定の30秒を超えることがある
+const PAGE_LOAD_TIMEOUT_MS = 120000;
+
+async function openGameInBrowser(browser, { file, seed, noRender, viewport }) {
   // DT-694: 環境変数 DT_DPR で端末の画素比を変えられる（既定 1。スマホは 2〜3 で、竜の絵を焼く大きさ・描く重さが変わるので、絵の細かさの比べは 2 で測る）
   const deviceScaleFactor = Number(process.env.DT_DPR) || 1;
   // DT-711: PV を撮る道具（dt-pv-capture.mjs）は横長の画面で開くので、画面の大きさを渡せる（既定はスマホ縦）
@@ -83,7 +96,7 @@ export async function openGame({ file, seed, noRender = false, viewport = { widt
   });
 
   const url = pathToFileURL(file).href + `?seed=${encodeURIComponent(seed)}`;
-  await page.goto(url);
+  await page.goto(url, { timeout: PAGE_LOAD_TIMEOUT_MS });
   // 起動（画像の読み込み待ち）は本物の時間で進むので、ゲームループが登録されるまで外から待つ
   for (let waited = 0; !(await page.evaluate(() => window.__dtTicks.length > 0)); waited += 100) {
     if (waited > 60000) throw new Error("ゲームループが始まらなかった");

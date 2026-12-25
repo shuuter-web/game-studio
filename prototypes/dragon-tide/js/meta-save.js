@@ -37,6 +37,11 @@ const RUN_SAVE_KEY    = "dragonTide_run";
 const PROFILE_VERSION = 1;
 const RUN_SAVE_VERSION = 3;   // v3.0.0: 8ステージ構成（v1 は読み捨てる＝未サービスイン）。v3.185.0（DT-610）: 世界図（v2 は読み捨てる）
 
+/** 端末の設定で「視差効果を減らす（動きを減らす）」が選ばれているか */
+function prefersReducedMotion() {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function defaultProfile() {
   return {
     version: PROFILE_VERSION,
@@ -53,7 +58,8 @@ function defaultProfile() {
     unlockedContinents: 1,
     // v0.99.1: 遊び方の好みで切り替える設定。**既定値はここが唯一の定義**。
     // 増やすときは OPTION_DEFS にも1行足す（画面はそれを見て作られる）。
-    options: { damageNumbers: true, dragonDamageNumbers: true },
+    // 揺れ・光は、端末の「視差効果を減らす」を入れている人には最初から切っておく
+    options: { damageNumbers: true, dragonDamageNumbers: true, screenShake: !prefersReducedMotion(), screenFlash: !prefersReducedMotion(), haptics: true },
     // v0.99.8: 時代ごとのクリア評価（★1〜5）の自己ベスト。key = 時代の添字。
     // v1.2.0: 大陸以外の列は "時代:列" を key にする（panelKey）。
     eraStars: {},

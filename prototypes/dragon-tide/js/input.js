@@ -139,6 +139,7 @@ function resetLeader() {
 // -----------------------------------------------------------------
 function hapticPulse(durationMs) {
   if (titleBgRun) return;   // v3.271.0（DT-642 5回目）: タイトルの裏のランでは震わせない（メニューを見ているだけの人の手の中で震える）
+  if (!optGet("haptics")) return;
   try { navigator.vibrate?.(durationMs); } catch (_) {}
 }
 

@@ -157,7 +157,7 @@ function refreshPauseLabels() {
   const nameEl = q(".ap-name");
   const pauseName = vh ? STRINGS.valhallaPauseName : STRINGS.autoplayPauseName;
   nameEl.textContent = gameState === "title" ? "" :
-    manual ? STRINGS.manualPauseName(s ? s.icon : "", s ? speciesName(s) : "", runStageNumber, RUN_STAGES) :
+    manual ? STRINGS.manualPauseName(s ? s.icon : "", s ? speciesName(s) : "", runStageNumber) :   // 1ランのステージの数は世界図の併合で変わるので、「/8」は付けない
     pauseName(s ? s.icon : "", s ? speciesName(s) : "");
   nameEl.style.color = s && gameState !== "title" ? s.color : "";
 }
@@ -750,7 +750,27 @@ const pauseBtnEl = document.getElementById("pause-btn");   // 文字は applyLan
 pauseBtnEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); pauseAutoplay(); });
 // キーボードでは Esc で止める・戻す（オプション・報告の窓を開いているときはそちらを優先して触らない）
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || reportPaused || optionsOverlayEl.classList.contains("visible")) return;
+  if (e.key !== "Escape" || reportPaused) return;
+  if (closeTopMenuByKey()) return;   // 図鑑・オプションなどを開いていれば、まずそれを閉じる
   if (autoplayPaused) resumeAutoplay();
   else if (isManualRunPause()) pauseAutoplay();
+});
+/** 全画面のメニュー（図鑑・オプション・竜晶・チャレンジ）が開いていれば、右上の ✕ を押したのと同じに閉じる。閉じたら true */
+function closeTopMenuByKey() {
+  if (valhallaMenuPage !== null) return false;   // ヴァルハラのメニューは同じ枠（オプション）を使うが、閉じ方が別
+  for (const overlay of [optionsOverlayEl, codexOverlayEl, treeOverlayEl, challengeOverlayEl]) {
+    if (!overlay.classList.contains("visible")) continue;
+    const close = overlay.querySelector(".tree-close");
+    if (close) close.click();
+    return true;
+  }
+  return false;
+}
+// アプリを切り替えた・画面を消したら、手でのプレイを自動で一時停止する。
+// 裏に回ってもゲームループは間引かれながら動き続けるので、電話に出ている間に指の無い群れが撃たれて減っていた。
+// 裏にいる間にスマホがタブを捨てることもあるので、そのときの盤面もここで書いておく（ふだんの自動セーブは4秒おき）
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden || !isManualRunPause() || reportPaused) return;
+  if (!autoplayPaused) snapshotRunSave();
+  pauseAutoplay();
 });

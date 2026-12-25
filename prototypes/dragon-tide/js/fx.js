@@ -604,11 +604,13 @@ function updateAppearEffects(dt) {
 let flashColor = "";
 
 function triggerFlash(color, duration) {
+  if (!optGet("screenFlash")) return;
   flashTimer = duration ?? 0.1;
   flashColor = color;
 }
 
 function triggerShake(amplitude, duration) {
+  if (!optGet("screenShake")) return;
   // 進行中のシェイクより強いときだけ上書き（弱い揺れで強い揺れを消さない）
   if (shakeTimer > 0 && amplitude < shakeAmplitude) return;
   shakeAmplitude = amplitude;

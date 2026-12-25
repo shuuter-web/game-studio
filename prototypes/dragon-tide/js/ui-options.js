@@ -22,6 +22,10 @@ const OPTION_DEFS = [
     nameKey: "optDragonDamageNumbersName",
     descKey: "optDragonDamageNumbersDesc",
   },
+  // 揺れ・光で酔う人、振動が要らない人のための切り替え。どれも見た目と手ざわりだけで、ゲームの進み方は変わらない
+  { key: "screenShake", nameKey: "optScreenShakeName", descKey: "optScreenShakeDesc" },
+  { key: "screenFlash", nameKey: "optScreenFlashName", descKey: "optScreenFlashDesc" },
+  { key: "haptics",     nameKey: "optHapticsName",     descKey: "optHapticsDesc", available: () => typeof navigator.vibrate === "function" },   // iPhone など振動できない端末には出さない
 ];
 
 /** 設定値を読む（プロファイルがまだ無い瞬間でも落ちないようにする）。 */
@@ -56,6 +60,7 @@ function renderOptions() {
     `<div class="tree-hint">${STRINGS.optionsHint}</div>` +
     `<div class="cx-list">`;
   for (const def of OPTION_DEFS) {
+    if (def.available && !def.available()) continue;
     const on = optGet(def.key);
     html +=
       `<div class="op-row" data-key="${def.key}">` +
