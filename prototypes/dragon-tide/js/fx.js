@@ -23,9 +23,26 @@ const explAge  = new Float32Array(EXPL_MAX), explLife = new Float32Array(EXPL_MA
 const explR0   = new Float32Array(EXPL_MAX), explR1   = new Float32Array(EXPL_MAX);
 const explKind = new Uint8Array(EXPL_MAX);   // 0=空き 1=炎 2=煙 3=土煙 4=敵の炎
 const explA    = new Float32Array(EXPL_MAX); // 最大の濃さ
+// 案帳 DT-811: 中心の白さを早く引かせる粒の印（爆竜の爆弾）。0=今までどおり 1=早く引く火の玉 2=早く引いたあと炎の縁と火の粉を残す中心
+const EXPL_CLEAR_NONE = 0, EXPL_CLEAR_BALL = 1, EXPL_CLEAR_CENTER = 2;
+const explClear = new Uint8Array(EXPL_MAX);
+const EXPL_CLEAR_HOLD   = 0.10;   // 最初の閃光をそのまま見せる秒数
+const EXPL_CLEAR_FADE   = 0.18;   // そのあと白い中心が透けきるまでの秒数
+const EXPL_FLASH_LIFE   = 0.5;    // 中心の炎が爆風の半径まで広がる秒数
+const EXPL_RIM_LIFE     = 0.75;   // 炎の縁と火の粉が残る秒数（出てからの合計）
+/** 白い中心の残り具合 1→0（印の無い爆発はいつも 1） */
+function explCoreKeep(k) {
+  if (explClear[k] === EXPL_CLEAR_NONE) return 1;
+  const f = Math.min(1, Math.max(0, (explAge[k] - EXPL_CLEAR_HOLD) / EXPL_CLEAR_FADE));
+  return 1 - f * f * (3 - 2 * f);
+}
+/** 広がりの進み具合 0〜1。縁を長く残す中心の粒も、広がる速さは今までの爆発と同じにする */
+function explGrowth(k) {
+  return Math.min(1, explAge[k] / (explClear[k] === EXPL_CLEAR_CENTER ? EXPL_FLASH_LIFE : explLife[k]));
+}
 let explCount = 0, explCursor = 0;
 
-function explPut(kind, x, y, vx, vy, life, r0, r1, a, delay) {
+function explPut(kind, x, y, vx, vy, life, r0, r1, a, delay, clear = EXPL_CLEAR_NONE) {
   // 空きを探す。満杯なら一番古い（カーソル位置）を上書き
   let k = explCursor;
   for (let n = 0; n < EXPL_MAX; n++) {
@@ -36,6 +53,7 @@ function explPut(kind, x, y, vx, vy, life, r0, r1, a, delay) {
   if (!explKind[k]) explCount++;
   explKind[k] = kind; explX[k] = x; explY[k] = y; explVx[k] = vx; explVy[k] = vy;
   explAge[k] = -(delay || 0); explLife[k] = life; explR0[k] = r0; explR1[k] = r1; explA[k] = a;
+  explClear[k] = clear;
 }
 
 /**
@@ -43,18 +61,21 @@ function explPut(kind, x, y, vx, vy, life, r0, r1, a, delay) {
  * **炎がはっきり見える範囲 ＝ r** になるように置く：中心の閃光が r まで膨らみ、
  * 火の玉は円の中に散らして縁まで埋める。煙はその外側へ少しはみ出して残る。
  * opts.fire: 炎の量 0〜1（既定 1）／ opts.dust: 煙を土煙にする（震波など地面の揺れ）
+ * opts.clearCore: 最初の閃光のあと白い中心だけ早く透けさせ、炎の縁と火の粉を残す（爆竜。DT-811）
  * opts.enemy: 敵の爆発（紫紅の炎＋縁の赤い輪。炎の量は控えめ）
  */
 function spawnExplosionFx(x, y, r, opts) {
   const enemy   = !!(opts && opts.enemy);
   const fireAmt = opts && opts.fire !== undefined ? opts.fire : (enemy ? 0.6 : 1);
   const dust    = !!(opts && opts.dust);
+  const clear   = !!(opts && opts.clearCore);
   const FK      = enemy ? 4 : 1;
   if (enemy) shockwaveFxList.push({ x, y, maxR: r, life: SHOCKWAVE_FX_DURATION, color: "#ff4060" });
   const busy    = explCount > EXPL_BUSY;
   const rr      = Math.max(10, r);
   // 中心の炎：0.5r → r。v3.9.2: 0.24秒の閃光 → 0.5秒かけて燃える（Shooter「フラッシュみたいに軽い」）
-  if (fireAmt > 0) explPut(FK, x, y, 0, -6, 0.5, rr * 0.55, rr, 0.8 * Math.max(0.6, fireAmt), 0);
+  if (fireAmt > 0) explPut(FK, x, y, 0, -6, clear ? EXPL_RIM_LIFE : EXPL_FLASH_LIFE, rr * 0.55, rr, 0.8 * Math.max(0.6, fireAmt), 0,
+                           clear ? EXPL_CLEAR_CENTER : EXPL_CLEAR_NONE);
   // 火の玉：円の中（中心から 0.3〜0.75r）に散らし、縁が r に届く大きさにする
   const nFire = Math.round((busy ? 3 : 7) * fireAmt);
   for (let n = 0; n < nFire; n++) {
@@ -62,7 +83,8 @@ function spawnExplosionFx(x, y, r, opts) {
     const d = rr * (0.3 + fxRandom() * 0.45);
     const pr = rr - d;   // 縁がちょうど r
     explPut(FK, x + Math.cos(a) * d, y + Math.sin(a) * d, Math.cos(a) * rr * 0.2, Math.sin(a) * rr * 0.2 - 10,
-            0.55 + fxRandom() * 0.25, pr * 0.75, pr * 1.05, 0.75, fxRandom() * 0.08);
+            0.55 + fxRandom() * 0.25, pr * 0.75, pr * 1.05, 0.75, fxRandom() * 0.08,
+            clear ? EXPL_CLEAR_BALL : EXPL_CLEAR_NONE);
   }
   // 煙：v3.9.2 で控えめに（Shooter「煙が鬱陶しい」）。少なく・薄く・短く、炎が消える頃に縁へ少し残る程度
   const nSmoke = busy || enemy ? 1 : 3;

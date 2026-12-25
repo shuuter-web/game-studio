@@ -509,7 +509,7 @@ function updateBombFuses(dt) {
     b.t -= dt;
     if (b.t > 0) continue;
     hitInRadius(b.x, b.y, radius, { blast: dmg * (b.ss ?? 1) }, attackTargets());
-    spawnExplosionFx(b.x, b.y, radius);   // v3.9.0
+    spawnExplosionFx(b.x, b.y, radius, { clearCore: true });   // v3.9.0。DT-811: 白い中心は早く引かせる
     bombList.splice(k, 1);
   }
 }

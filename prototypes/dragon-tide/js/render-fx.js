@@ -96,6 +96,7 @@ const EXPL_SOLID = 0.72;
 function getExplSprites() {
   if (!explSprites) explSprites = {
     fire:  makeSoftDot([[0, "rgba(255,240,190,0.95)"], [0.35, "rgba(255,180,70,0.85)"], [EXPL_SOLID, "rgba(240,100,25,0.6)"], [1, "rgba(180,30,0,0)"]]),
+    rim:   makeSoftDot([[0, "rgba(255,140,40,0)"], [0.48, "rgba(255,130,40,0.04)"], [EXPL_SOLID, "rgba(255,140,45,0.75)"], [0.82, "rgba(230,80,20,0.4)"], [1, "rgba(180,30,0,0)"]]),   // DT-811: 炎の縁
     smoke: makeSoftDot([[0, "rgba(70,64,60,0.8)"], [EXPL_SOLID, "rgba(60,56,54,0.55)"], [1, "rgba(50,48,46,0)"]]),
     dust:  makeSoftDot([[0, "rgba(150,128,96,0.8)"], [EXPL_SOLID, "rgba(130,112,84,0.55)"], [1, "rgba(120,100,76,0)"]]),
     // v3.9.2: 燃え残りの赤黒い炎。炎の後半に通常合成で重ね、「光って消える」ではなく「燃えて燻る」にする
@@ -108,6 +109,26 @@ function getExplSprites() {
   return explSprites;
 }
 
+// 案帳 DT-811: 爆竜の爆弾は、白い中心が引いたあとに爆風の縁の炎の輪と、外へ流れる火の粉だけを残す（中の地形と敵が見えるように）
+const EXPL_CLEAR_EMBER_A = 0.12;   // 燃え残り（赤黒い炎）の濃さ。ふつうの爆発は 0.55
+const EXPL_RIM_A         = 0.7;    // 炎の縁の濃さ
+const EXPL_SPARKS        = 7;      // 1つの爆発に残る火の粉の数
+const EXPL_SPARK_R       = 5;      // 火の粉の半径（px。光のにじみまで）
+/** 炎の縁と火の粉（加算合成の中で呼ぶ）。火の粉の並びは粒の番号と場所から決め、乱数は使わない */
+function drawExplosionRim(spr, k, rad, alpha, t) {
+  const x = explX[k], y = explY[k];
+  ctx.globalAlpha = Math.min(1, alpha * EXPL_RIM_A);
+  ctx.drawImage(spr.rim, x - rad, y - rad, rad * 2, rad * 2);
+  ctx.globalAlpha = Math.min(1, alpha * 1.3);
+  const solid = rad * EXPL_SOLID;
+  for (let n = 0; n < EXPL_SPARKS; n++) {
+    const a = k * 1.7 + n * (Math.PI * 2 / EXPL_SPARKS) + Math.sin(k + n * 2.3) * 0.5;
+    const d = solid * (0.55 + 0.25 * Math.sin(k * 0.7 + n * 4.1) + 0.3 * t);
+    const r = EXPL_SPARK_R * (1.1 - 0.5 * t);
+    ctx.drawImage(spr.fire, x + Math.cos(a) * d - r, y + Math.sin(a) * d - r, r * 2, r * 2);
+  }
+}
+
 /** 煙を先に（通常合成）、炎を後に（加算合成）描く。 */
 function drawExplosionFx() {
   if (explCount === 0) return;
@@ -118,19 +139,24 @@ function drawExplosionFx() {
     for (let k = 0; k < EXPL_MAX; k++) {
       const kind = explKind[k];
       if (!kind || explAge[k] < 0) continue;
-      const t = explAge[k] / explLife[k];
-      const rad = (explR0[k] + (explR1[k] - explR0[k]) * (1 - (1 - t) * (1 - t))) / EXPL_SOLID;
+      const t = explAge[k] / explLife[k], g1 = explGrowth(k);
+      const rad = (explR0[k] + (explR1[k] - explR0[k]) * (1 - (1 - g1) * (1 - g1))) / EXPL_SOLID;
       if (kind === 1 || kind === 4) {
         if (pass === 0) {
           // 燃え残り（通常合成）：後半に赤黒く残ってから消える
           const ea = t < 0.25 ? 0 : Math.sin(Math.PI * (t - 0.25) / 0.75);
           if (ea <= 0) continue;
-          ctx.globalAlpha = explA[k] * 0.55 * ea;
+          // DT-811: 白い中心を引かせる爆発は、燃え残りも薄くして地形を見せる
+          ctx.globalAlpha = explA[k] * (explClear[k] ? EXPL_CLEAR_EMBER_A : 0.55) * ea;
           ctx.drawImage(kind === 1 ? spr.ember : spr.eember, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
         } else {
           // 光る炎（加算）：明るさを保ってから落ちる（1−t³）。明るい色ほど早く引く
-          ctx.globalAlpha = explA[k] * (1 - t * t * t) * (1 - t * 0.5);
-          ctx.drawImage(kind === 1 ? spr.fire : spr.efire, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
+          const keep = explCoreKeep(k), fade = explA[k] * (1 - t * t * t);
+          if (keep > 0) {
+            ctx.globalAlpha = fade * (1 - t * 0.5) * keep;
+            ctx.drawImage(kind === 1 ? spr.fire : spr.efire, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
+          }
+          if (explClear[k] === EXPL_CLEAR_CENTER && keep < 1) drawExplosionRim(spr, k, rad, fade * (1 - keep), t);
         }
         continue;
       }
