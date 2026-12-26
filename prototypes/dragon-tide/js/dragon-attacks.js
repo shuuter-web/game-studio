@@ -406,7 +406,8 @@ function updateScatterAttacks(dt) {
     const count = effScatterCount();
     const half = (count - 1) / 2;
     for (let k = 0; k < count; k++) {
-      spawnDragonProjectile(px[i], py[i], 0, base + (k - half) * SCATTER_SPREAD, targetIdx, SCATTER_DAMAGE);
+      const slot = spawnDragonProjectile(px[i], py[i], 0, base + (k - half) * SCATTER_SPREAD, targetIdx, SCATTER_DAMAGE);
+      if (slot >= 0) noteShotMouth(dprojMouthX, dprojMouthY, slot, i);   // 案帳 DT-843: 見た目だけ口から出す
     }
     applyFireKick(i, base);
   }
@@ -683,6 +684,7 @@ function updateBoulderAttacks(dt) {
     bldActive[k] = 1; bldCount++;
     bldX[k] = px[i]; bldY[k] = py[i];
     bldVx[k] = Math.cos(a) * BOULDER_SPEED; bldVy[k] = Math.sin(a) * BOULDER_SPEED;
+    noteShotMouth(bldMouthX, bldMouthY, k, i);   // 案帳 DT-843: 見た目だけ口から出す
     bldTravel[k] = 0; bldDmg[k] = dmg * soulHitScale;   // DT-673: 魂の弾は撃った時に弱める
     applyFireKick(i, a);
   }
@@ -810,6 +812,7 @@ function updateFireballAttacks(dt) {
     fbActive[k] = 1; fbCount++;
     fbX[k] = px[i]; fbY[k] = py[i];
     fbVx[k] = Math.cos(a) * FIREBALL_SPEED; fbVy[k] = Math.sin(a) * FIREBALL_SPEED;
+    noteShotMouth(fbMouthX, fbMouthY, k, i);   // 案帳 DT-843: 見た目だけ口から出す
     fbTravel[k] = 0; fbDmg[k] = dmg * soulHitScale;   // DT-673: 魂の弾は撃った時に弱める
     fbBlast[k] = FIREBALL_BLAST_R * form.blast; fbSize[k] = FIREBALL_RADIUS * form.size; fbImpact[k] = form.impact;
     applyFireKick(i, a);
@@ -1497,7 +1500,8 @@ function updateMistAttacks(dt) {
     const a = Math.atan2(t.wy - py[i], t.wx - px[i]);
     const mouth = MIST_MOUTH_OFFSET * boidBodyScale(i);
     const sx = px[i] + Math.cos(a) * mouth, sy = py[i] + Math.sin(a) * mouth;
-    mistClouds.push({ x: sx, y: sy, sx, sy, tx: t.wx, ty: t.wy, age: 0, life, tick: 0, dmg: dmg * soulHitScale, r: radius, seed: fxRandom() });   // DT-673: 魂の霧は弱い
+    const lips = boidMouthOffset(i);   // 案帳 DT-843: 曲げた首の口の場所（流れて着くまでの見た目だけ）
+    mistClouds.push({ x: sx, y: sy, sx, sy, mouthX: px[i] + lips.x - sx, mouthY: py[i] + lips.y - sy, tx: t.wx, ty: t.wy, age: 0, life, tick: 0, dmg: dmg * soulHitScale, r: radius, seed: fxRandom() });   // DT-673: 魂の霧は弱い
   }
 }
 
@@ -1739,6 +1743,8 @@ function updateThunderAttacks(dt) {
       fromX = t.x; fromY = t.y; dmg *= THUNDER_FALLOFF;
       if (k < jumps) t = findThunderTarget(fromX, fromY, jumpR, targets, -1, Math.PI);
     }
+    const lips = boidMouthOffset(i);   // 案帳 DT-843: 雷の見た目は口から出す
+    segs[0][0] += lips.x; segs[0][1] += lips.y;
     chainFxList.push({ segs, life: CHAIN_FX_DURATION, pal: THUNDER_FX_PAL });
   }
 }

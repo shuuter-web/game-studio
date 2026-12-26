@@ -66,6 +66,7 @@ const BREATH_MUZZLE_CORE_COLOR  = "rgba(255, 236, 170, 0.95)";
 const _breathMuzzleBuf = [];
 
 function drawBreathAttacks(now) {
+  updateNeckBends();   // 案帳 DT-843: 口の場所は曲げた首に合わせる
   if (activeBreaths.length === 0 && breathPuffStreams.size === 0) return;
   if (captureHidden("breath")) return;   // 案帳 DT-772 手直し: 撮影用の非表示（竜傑自身のブレスも隠す）
   const hideFlockBreath = captureHidden("dragons");   // 隠した普通の竜のブレスだけが宙に浮いて見えないように
@@ -100,13 +101,11 @@ function drawBreathAttacks(now) {
     slot++;
     if (bIdx !== lastMuzzleIdx) {
       lastMuzzleIdx = bIdx; slot = 0;
-      const headAngle = Math.atan2(vy[bIdx], vx[bIdx]);
-      const MOUTH_OFFSET = 10;
       const bodyScale = boidBodyScale(bIdx);
       const muzzleR = BREATH_MUZZLE_R * look.muzzle[stage] * bodyScale * (1 + BREATH_MUZZLE_FLICKER * Math.sin(breathTime * BREATH_MUZZLE_SPEED + bIdx * 1.7));
-      const fwd = (MOUTH_OFFSET + BREATH_MUZZLE_R * BREATH_MUZZLE_CORE) * bodyScale;
-      muzzleX = px[bIdx] + Math.cos(headAngle) * fwd;
-      muzzleY = py[bIdx] + Math.sin(headAngle) * fwd;
+      const mouth = boidMouthOffset(bIdx);   // 上の 10 ＋ 芯の半径 3.5 ＝ NECK_BEND.mouth
+      muzzleX = px[bIdx] + mouth.x;
+      muzzleY = py[bIdx] + mouth.y;
       _breathMuzzleBuf.push(muzzleX, muzzleY, muzzleR);
     }
     const fromX = muzzleX;
@@ -535,14 +534,15 @@ function boidDrawAlpha(i) {
   if (boidDead[i]) return (boidFadeTimer[i] / FADE_DURATION) * 0.85;                                     // 従来の dead フェードアウト（ダウンモデル移行後はほぼ使われない）
   return 0.85;
 }
-/** 竜のいまのコマの絵。特殊個体は専用の絵、滞空している蛙竜は跳躍ポーズ、色違いのある段階は番号で決めた色の絵 */
-function boidFrameSprite(i, frameIdx, spSprites, spritesAir, variantSprites, sprites) {
-  return spSprites ? spSprites[frameIdx]
-       : (spritesAir && boidHopAir[i] > 0.15) ? spritesAir[frameIdx]
-       : variantSprites ? variantSprites[i % variantSprites.length][frameIdx] : sprites[frameIdx];
+/** 竜の絵の列（羽ばたきのコマの並び）。特殊個体は専用の絵、滞空している蛙竜は跳躍ポーズ、色違いのある段階は番号で決めた色の絵 */
+function boidFrameList(i, spSprites, spritesAir, variantSprites, sprites) {
+  return spSprites ? spSprites
+       : (spritesAir && boidHopAir[i] > 0.15) ? spritesAir
+       : variantSprites ? variantSprites[i % variantSprites.length] : sprites;
 }
 
 function drawBoids() {
+  updateNeckBends();   // 案帳 DT-843
   specialMarksDrawnWithBoids = false;   // 案帳 DT-703: 下の2周目の前に特殊個体の目印を描いたときだけ立つ（途中で戻る場面は render が描く）
   satellitesDrawnWithBoids = false;   // 案帳 DT-626: 下で竜ごとに蜂を描いたときだけ立てる（途中で戻る場面は drawSatellites がまとめて描く）
   if (wispActive()) { drawWisp(); return; }   // v3.36.0: 鬼火は竜の絵を描かず、灯で描く
@@ -713,8 +713,10 @@ function drawBoids() {
     const bodyScaleNow = boidBodyScale(i);
     const ownSet    = spKind !== SPECIAL_NONE || bodyScaleNow <= (sp().bodyScale || 1) ? flockSet
                     : bigFlockSet(bodyScaleNow);
-    const sprite    = isSoul ? soulSprites(ownSet.sprites)[frameIdx]
-                    : boidFrameSprite(i, frameIdx, spSprites, ownSet.spritesAir, ownSet.variantSprites, ownSet.sprites);
+    const frames    = isSoul ? soulSprites(ownSet.sprites)
+                    : boidFrameList(i, spSprites, ownSet.spritesAir, ownSet.variantSprites, ownSet.sprites);
+    const sprite    = frames[frameIdx];
+    const bentArt   = isSoul ? null : neckArtOf(i, frames, frameIdx);   // 案帳 DT-843: 首を曲げているときの [胴, 翼]
     // 尾は毎フレーム描くので、胴体を差し替えたら尾の色も合わせる
     const palette   = isSoul ? SOUL_PALETTE
       : spSprites
@@ -849,7 +851,9 @@ function drawBoids() {
       ctx.globalAlpha = alpha;
     }
     // スプライト中心が竜の重心に来るよう -halfLogical オフセット
-    ctx.drawImage(
+    if (bentArt) for (const part of bentArt) {
+      ctx.drawImage(part, part.neckX, part.neckY, part.neckW, part.neckH);
+    } else ctx.drawImage(
       sprite,
       0, 0, sprite.width, sprite.height,    // ソース（物理px。DT-620: 大きく描く竜は細かく焼いてあるので絵の大きさそのまま）
       -halfLogical, -halfLogical,             // デスト位置（論理px）
@@ -857,7 +861,8 @@ function drawBoids() {
     );
     if (hatchGlow > 0) {
       ctx.globalAlpha = Math.min(1, hatchGlow) * alpha / 0.85;   // 0.85 はふつうの竜の濃さ（いちばん強いとき絵の形がまるごと白になる）
-      ctx.drawImage(hatchGlowSprite(sprite), 0, 0, sprite.width, sprite.height,
+      if (bentArt) for (const part of bentArt) ctx.drawImage(hatchGlowSprite(part), part.neckX, part.neckY, part.neckW, part.neckH);
+      else ctx.drawImage(hatchGlowSprite(sprite), 0, 0, sprite.width, sprite.height,
         -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
       ctx.globalAlpha = alpha;
     }
@@ -869,7 +874,8 @@ function drawBoids() {
       if (layer) {
         ctx.globalAlpha = alpha * sparkle.gloss;
         ctx.globalCompositeOperation = "lighter";
-        ctx.drawImage(layer, 0, 0, spritePx, spritePx,
+        if (bentArt) drawBentSparkle(layer, spritePx, i);
+        else ctx.drawImage(layer, 0, 0, spritePx, spritePx,
           -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
       }
     }

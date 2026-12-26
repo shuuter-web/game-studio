@@ -19,10 +19,13 @@ function drawDragonProjectiles() {
   ctx.save();
   for (let i = 0; i < MAX_DPROJ; i++) {
     if (!dprojActive[i]) continue;
+    // 案帳 DT-843: 撃った竜の口から出て、飛ぶうちに本当の弾道へ重なる（見た目だけ）
+    const fade = shotMouthFade(Math.hypot(dprojX[i] - dprojStartX[i], dprojY[i] - dprojStartY[i]));
+    const shotX = dprojX[i] + dprojMouthX[i] * fade, shotY = dprojY[i] + dprojMouthY[i] * fade;
 
     // ビューポートカリング
-    const sx = (dprojX[i] - cam.x) * cam.scale + viewW * 0.5;
-    const sy = (dprojY[i] - cam.y) * cam.scale + viewH * 0.5;
+    const sx = (shotX - cam.x) * cam.scale + viewW * 0.5;
+    const sy = (shotY - cam.y) * cam.scale + viewH * 0.5;
     if (sx < -40 || sx > viewW + 40 || sy < -40 || sy > viewH + 40) continue;
 
     const speed = Math.sqrt(dprojVx[i] * dprojVx[i] + dprojVy[i] * dprojVy[i]) || 1;
@@ -37,8 +40,8 @@ function drawDragonProjectiles() {
         const facing = Math.atan2(ny, nx);
         ctx.fillStyle = look.halo[flockSpecies] || look.halo.ice;
         ctx.beginPath();
-        ctx.arc(dprojX[i], dprojY[i], look.haloR[stage], facing - Math.PI / 2, facing + Math.PI / 2);
-        ctx.lineTo(dprojX[i] - nx * haloLen, dprojY[i] - ny * haloLen);
+        ctx.arc(shotX, shotY, look.haloR[stage], facing - Math.PI / 2, facing + Math.PI / 2);
+        ctx.lineTo(shotX - nx * haloLen, shotY - ny * haloLen);
         ctx.closePath();
         ctx.fill();
         ctx.lineCap = "round";
@@ -46,9 +49,9 @@ function drawDragonProjectiles() {
           ctx.strokeStyle = "rgba(235,250,255,0.9)";
           ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(dprojX[i] - (nx + ny * 0.7) * barb, dprojY[i] - (ny - nx * 0.7) * barb);
-          ctx.lineTo(dprojX[i] + nx * 3, dprojY[i] + ny * 3);
-          ctx.lineTo(dprojX[i] - (nx - ny * 0.7) * barb, dprojY[i] - (ny + nx * 0.7) * barb);
+          ctx.moveTo(shotX - (nx + ny * 0.7) * barb, shotY - (ny - nx * 0.7) * barb);
+          ctx.lineTo(shotX + nx * 3, shotY + ny * 3);
+          ctx.lineTo(shotX - (nx - ny * 0.7) * barb, shotY - (ny + nx * 0.7) * barb);
           ctx.stroke();
         }
       }
@@ -56,12 +59,12 @@ function drawDragonProjectiles() {
       ctx.lineWidth   = look.width[stage];
       ctx.lineCap     = "round";
       ctx.beginPath();
-      ctx.moveTo(dprojX[i] - nx * len, dprojY[i] - ny * len);
-      ctx.lineTo(dprojX[i], dprojY[i]);
+      ctx.moveTo(shotX - nx * len, shotY - ny * len);
+      ctx.lineTo(shotX, shotY);
       ctx.stroke();
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(dprojX[i], dprojY[i], look.tip[stage], 0, Math.PI * 2);
+      ctx.arc(shotX, shotY, look.tip[stage], 0, Math.PI * 2);
       ctx.fill();
     } else {
       // ミサイル: 影紫の弾頭＋速度に応じて伸びる排気トレイル
@@ -70,15 +73,15 @@ function drawDragonProjectiles() {
         const r = orb.auraR[stage], tail = trailLen * 1.25;
         ctx.fillStyle = "rgba(120,50,220,0.38)";
         ctx.beginPath();
-        ctx.arc(dprojX[i], dprojY[i], r, Math.atan2(ny, nx) - Math.PI / 2, Math.atan2(ny, nx) + Math.PI / 2);
-        ctx.lineTo(dprojX[i] - nx * tail, dprojY[i] - ny * tail);
+        ctx.arc(shotX, shotY, r, Math.atan2(ny, nx) - Math.PI / 2, Math.atan2(ny, nx) + Math.PI / 2);
+        ctx.lineTo(shotX - nx * tail, shotY - ny * tail);
         ctx.closePath();
         ctx.fill();
         if (orb.ringR[stage] > 0) {
           ctx.strokeStyle = "rgba(226,190,255,0.8)";
           ctx.lineWidth   = 1.2;
           ctx.beginPath();
-          ctx.arc(dprojX[i], dprojY[i], orb.ringR[stage], 0, Math.PI * 2);
+          ctx.arc(shotX, shotY, orb.ringR[stage], 0, Math.PI * 2);
           ctx.stroke();
         }
       }
@@ -86,16 +89,16 @@ function drawDragonProjectiles() {
       ctx.lineWidth   = 2.8 * orbK;
       ctx.lineCap     = "round";
       ctx.beginPath();
-      ctx.moveTo(dprojX[i] - nx * trailLen, dprojY[i] - ny * trailLen);
-      ctx.lineTo(dprojX[i], dprojY[i]);
+      ctx.moveTo(shotX - nx * trailLen, shotY - ny * trailLen);
+      ctx.lineTo(shotX, shotY);
       ctx.stroke();
       ctx.fillStyle = "#c080ff";
       ctx.beginPath();
-      ctx.arc(dprojX[i], dprojY[i], 3.0 * orbK, 0, Math.PI * 2);
+      ctx.arc(shotX, shotY, 3.0 * orbK, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,0.85)";
       ctx.beginPath();
-      ctx.arc(dprojX[i], dprojY[i], 1.2 * orbK, 0, Math.PI * 2);
+      ctx.arc(shotX, shotY, 1.2 * orbK, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -295,7 +298,8 @@ function drawBoulders() {
   const trails = look.trails[stage], trailPaths = trails.map(() => new Path2D()), rim = new Path2D();
   for (let k = 0; k < BOULDER_MAX; k++) {
     if (!bldActive[k]) continue;
-    const x = bldX[k], y = bldY[k];
+    const fade = shotMouthFade(bldTravel[k]);   // 案帳 DT-843
+    const x = bldX[k] + bldMouthX[k] * fade, y = bldY[k] + bldMouthY[k] * fade;
     const sp = Math.hypot(bldVx[k], bldVy[k]) || 1;
     const ux = bldVx[k] / sp, uy = bldVy[k] / sp;
     dust1.moveTo(x - ux * 9 + 4.2, y - uy * 9 + 2); dust1.arc(x - ux * 9, y - uy * 9 + 2, 4.2, 0, TAU);
@@ -315,7 +319,8 @@ function drawBoulders() {
   const shine = new Path2D();
   for (let k = 0; k < BOULDER_MAX; k++) {
     if (!bldActive[k]) continue;
-    const x = bldX[k], y = bldY[k];
+    const fade = shotMouthFade(bldTravel[k]);
+    const x = bldX[k] + bldMouthX[k] * fade, y = bldY[k] + bldMouthY[k] * fade;
     const turn = ((k * 2.4 + bldTravel[k] * SHELL_ROLL_PER_PX) % TAU) / TAU;
     const frame = Math.floor(turn * SHELL_SPRITE_ANGLES) % SHELL_SPRITE_ANGLES;
     ctx.drawImage(sheet, frame * cell, 0, cell, cell, x - size / 2, y - size / 2, size, size);
@@ -384,7 +389,8 @@ function drawFireballs() {
   ctx.save();
   for (let k = 0; k < FIREBALL_MAX; k++) {
     if (!fbActive[k]) continue;
-    const x = fbX[k], y = fbY[k], r = fbSize[k];
+    const fade = shotMouthFade(fbTravel[k]);   // 案帳 DT-843
+    const x = fbX[k] + fbMouthX[k] * fade, y = fbY[k] + fbMouthY[k] * fade, r = fbSize[k];
     const len = r * FIREBALL_SPRITE_LEN;
     ctx.globalAlpha = 0.28; ctx.fillStyle = "#ff6a20";
     ctx.beginPath(); ctx.arc(x, y, r * look.haloR[stage], 0, Math.PI * 2); ctx.fill();
@@ -463,7 +469,8 @@ function drawFireballsPlain() {
   ctx.save();
   for (let k = 0; k < FIREBALL_MAX; k++) {
     if (!fbActive[k]) continue;
-    const x = fbX[k], y = fbY[k], r = fbSize[k];
+    const fade = shotMouthFade(fbTravel[k]);
+    const x = fbX[k] + fbMouthX[k] * fade, y = fbY[k] + fbMouthY[k] * fade, r = fbSize[k];
     const ux = fbVx[k] / FIREBALL_SPEED, uy = fbVy[k] / FIREBALL_SPEED;
     ctx.globalAlpha = 0.35; ctx.fillStyle = "#ff6a20";
     ctx.beginPath(); ctx.arc(x - ux * r * 1.6, y - uy * r * 1.6, r * 0.8, 0, Math.PI * 2); ctx.fill();
@@ -820,6 +827,8 @@ function drawMistClouds() {
   const look = BREATH_STAGE_LOOK.mist, stage = breathStage();   // 案帳 DT-844
   ctx.save();
   for (const c of mistClouds) {
+    const lips = Math.max(0, 1 - c.age / MIST_FLY_TIME);   // 案帳 DT-843: 口から流れ出て、着くころに本当の場所へ重なる
+    const cx = c.x + c.mouthX * lips, cy = c.y + c.mouthY * lips;
     let alpha, scale;
     if (c.age < MIST_FLY_TIME) {   // 流れている間は小さく薄い塊からふくらむ
       const k = c.age / MIST_FLY_TIME;
@@ -836,13 +845,13 @@ function drawMistClouds() {
       const a = c.seed * Math.PI * 2 + k * (Math.PI * 2 / MIST_PUFFS) + breathTime * (k % 2 ? 0.45 : -0.35);
       const dist = r * (0.22 + 0.3 * h1);
       const rr = r * (0.62 + 0.2 * h2);
-      ctx.drawImage(blob, c.x + Math.cos(a) * dist - rr, c.y + Math.sin(a) * dist - rr, rr * 2, rr * 2);
+      ctx.drawImage(blob, cx + Math.cos(a) * dist - rr, cy + Math.sin(a) * dist - rr, rr * 2, rr * 2);
     }
     if (stage > 0) {   // 霧の中で脈打つ紫の光
       const glowR = r * look.glowR[stage] * (1 + 0.12 * Math.sin(breathTime * 4 + c.seed * 9));
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = alpha * look.glowA[stage];
-      ctx.drawImage(breathMistGlow(), c.x - glowR, c.y - glowR, glowR * 2, glowR * 2);
+      ctx.drawImage(breathMistGlow(), cx - glowR, cy - glowR, glowR * 2, glowR * 2);
       ctx.globalCompositeOperation = "source-over";
     }
   }

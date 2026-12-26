@@ -159,6 +159,7 @@ const DEMO_LETS = [
 /** 入れ物ごと差し替えられない const のもの（中身を入れ替える）。竜種の攻撃と演出が書き込む配列・Map・まとめの値 */
 function demoContainers() {
   return [
+    neckAngle, neckSpeed, neckGoal, neckClock, dprojMouthX, dprojMouthY, fbMouthX, fbMouthY, bldMouthX, bldMouthY,   // 案帳 DT-843
     activeBreaths, breathPuffStreams, motherBreathFx, bombList, tongueFxList, slamFxList, slamWaveFxList, shellHitFx, fireHitFx,
     cannonShells, cannonBullets, cannonBlasts, cannonMuzzles, rayBolts, homingLasers, homingLaserGhosts,
     mistClouds, boneSoldiers, boneSoldierFx, psiHitFxList, twinPairs, twinLeft, twinRight, twinHitFlash, chainBalls, wispHaunts, wispLampRadii,

@@ -195,7 +195,8 @@ function updateBulletAttacks(dt) {
     boidFireTimer[i] = interval;
     const target = aimTargetPos(tg);
     const angle  = Math.atan2(target.wy - py[i], target.wx - px[i]);
-    spawnDragonProjectile(px[i], py[i], 0, angle, tg.sIdx);
+    const slot = spawnDragonProjectile(px[i], py[i], 0, angle, tg.sIdx);
+    if (slot >= 0) noteShotMouth(dprojMouthX, dprojMouthY, slot, i);   // 案帳 DT-843: 見た目だけ口から出す
     applyFireKick(i, angle);   // v0.33: 竜種プロファイルの反動・硬直
   }
 }
@@ -221,6 +222,7 @@ function updateMissileAttacks(dt) {
     // 発射方向は現在の進行方向（そこからゆらいで加速する軌道が気持ちよさの本体）
     const angle = Math.atan2(vy[i], vx[i]);
     const slot = spawnDragonProjectile(px[i], py[i], 1, angle, tg.sIdx);
+    if (slot >= 0) noteShotMouth(dprojMouthX, dprojMouthY, slot, i);   // 案帳 DT-843
     if (slot >= 0 && tg.mover) dprojTargetMover[slot] = tg.mover;
     applyFireKick(i, angle);   // v0.33: 竜種プロファイルの反動・硬直
   }

@@ -29,24 +29,27 @@ const EVO_TINT_GEM_LOOKS = new Set(["fire_sparkle", "ice_sparkle", "fire_jewel",
 // ---- 分岐の色を乗せたスプライト（竜種・特殊個体の共通）----
 // 色ごとに1回だけ作り、ランの間は持っておく（LRU の spriteCache とは別にして追い出されないように）。
 const tintedSpriteCache = new Map();
+/** 絵1枚に分岐の色を重ねる */
+function tintSprite(src, tint, gemLook) {
+  const c = document.createElement("canvas");
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext("2d");
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = "source-atop";
+  g.globalAlpha = EVO_TINT_GEM_LOOKS.has(gemLook) ? EVO_TINT_ALPHA_GEM : EVO_TINT_ALPHA;
+  g.fillStyle = tint;
+  g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
 function tintedSprites(baseKey, frames, tint) {
   if (!frames || !tint) return frames;
   const key = baseKey + "|" + tint;
   let out = tintedSpriteCache.get(key);
   // v3.188.0（DT-609）: 宝石の竜は進化で元の絵が変わるので、元の列が違えば作り直す
   if (out && out.sourceFrames === frames) return out;
-  out = frames.map(src => {
-    const c = document.createElement("canvas");
-    c.width = src.width; c.height = src.height;
-    const g = c.getContext("2d");
-    g.drawImage(src, 0, 0);
-    g.globalCompositeOperation = "source-atop";
-    g.globalAlpha = EVO_TINT_GEM_LOOKS.has(frames.gemLook) ? EVO_TINT_ALPHA_GEM : EVO_TINT_ALPHA;
-    g.fillStyle = tint;
-    g.fillRect(0, 0, c.width, c.height);
-    return c;
-  });
+  out = frames.map(src => tintSprite(src, tint, frames.gemLook));
   out.sourceFrames = frames;
+  out.tint = tint;   // 案帳 DT-843: 首を曲げた絵にも同じ色を重ねるため（neckLayer）
   tintedSpriteCache.set(key, out);
   return out;
 }
@@ -3024,8 +3027,9 @@ function getFadedDragonWing(partsKey, wingImg, anchorX) {
  * @param {string} partsKey  DRAGON_PART_SPRITES のキー
  * @param {number} flapFactor  翼スパン軸の縮小係数（常に正、0.13〜1.0）
  * @param {CanvasRenderingContext2D} c
+ * @param {{neckShape: object|null, neckBend: number, bounds: object}|null} layer  案帳 DT-843: 首を曲げる竜の1枚だけ描く（neckShape があれば首を曲げた胴、null なら翼）。bounds に絵の載った範囲を書く。null は全部
  */
-function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
+function drawPartSeparatedDragon(partsKey, flapFactor, c, variant, layer = null) {
   const spec    = DRAGON_PART_SPRITES[partsKey];
   const imgs    = dragonPartImages[partsKey];
   // v0.47.1: 跳躍ポーズ（後脚を伸ばした胴体）。持っていない竜種は通常の胴体のまま。
@@ -3066,7 +3070,14 @@ function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
   // 竜のシルエットが読めなくなる（ユーザー指摘の「翼の位置がよくない」の一因）。
 
   // v3.184.0（DT-609）: DRAGON_WING_OVER のときは胴を先に描き、付け根をぼかした翼を上に重ねる（上の定数の説明）
-  if (DRAGON_WING_OVER) drawImageMip(c, bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
+  if (layer && layer.neckShape) {
+    const { canvas, bounds } = bentNeckBody(bodyImg, bodyPivot, 1 / kyBody, layer.neckShape, layer.neckBend);
+    const left = -bodyPivotX - NECK_BEND.sideMargin * kxBody, top = -bodyPivotY - NECK_BEND.topMargin * kyBody;
+    drawImageMip(c, canvas, left, top, canvas.width * kxBody, canvas.height * kyBody);
+    growLayerBounds(layer.bounds, c, left + bounds.x0 * kxBody, top + bounds.y0 * kyBody, (bounds.x1 - bounds.x0) * kxBody, (bounds.y1 - bounds.y0) * kyBody);
+    return;
+  }
+  if (DRAGON_WING_OVER && !layer) drawImageMip(c, bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
   const wingArt = hasWing && DRAGON_WING_OVER ? getFadedDragonWing(partsKey, wingImg, spec.wingAnchor.x) : wingImg;
   // ---- 左翼: 肩に付け根(root)を合わせ、翼のスパン軸（画像ローカルX）にのみflapFactorを適用 ----
   if (hasWing) {
@@ -3074,6 +3085,7 @@ function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
   c.translate(leftShoulder.localY, -leftShoulder.localX);
   c.scale(flapFactor, 1);
   drawImageMip(c, wingArt, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
+  if (layer) growLayerBounds(layer.bounds, c, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
   c.restore();
 
   // ---- 右翼: 左翼と左右対称の同一画像を水平反転して使う ----
@@ -3083,11 +3095,12 @@ function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
   const rightWingScale = spec.wingScaleRight ?? 1;
   c.scale(-flapFactor * rightWingScale, rightWingScale);
   drawImageMip(c, wingArt, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
+  if (layer) growLayerBounds(layer.bounds, c, -wingRootX, -wingRootY, wingDrawW, wingDrawH);
   c.restore();
   }
 
   // ---- 胴体（固定サイズ・flapFactorのscaleを適用しない）: 翼の上に重ねる（DRAGON_WING_OVER のときは先に描いた） ----
-  if (!DRAGON_WING_OVER) drawImageMip(c, bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
+  if (!DRAGON_WING_OVER && !layer) drawImageMip(c, bodyImg, -bodyPivotX, -bodyPivotY, bodyDrawW, bodyDrawH);
 }
 
 /**
@@ -3101,7 +3114,7 @@ function drawPartSeparatedDragon(partsKey, flapFactor, c, variant) {
  * @param {number} spritePx  canvas物理解像度（= 論理サイズ × DPR）
  * @returns {HTMLCanvasElement}
  */
-function renderDragonFrame(element, wingAngle, spritePx, variant) {
+function renderDragonFrame(element, wingAngle, spritePx, variant, layer = null) {
 
   // v0.35.2: 描画方式は**属性ごとに**決める（従来はグローバルな dragonImagesLoaded で
   // 全属性まとめて判定していたため、1枚欠けると全竜種がベクターに落ちていた）。
@@ -3115,6 +3128,7 @@ function renderDragonFrame(element, wingAngle, spritePx, variant) {
   const usesParts = !!(partImgs && partImgs.body &&
                        (!DRAGON_PART_SPRITES[partsKey].wing || partImgs.wing));
   const wholeImg  = dragonImages[element];
+  if (layer && !usesParts) return null;   // 案帳 DT-843: 胴と翼が別の絵の竜だけが首を曲げられる
   if (!usesParts && !wholeImg) {
     return renderDragonFrameVector(element, wingAngle, spritePx);
   }
@@ -3144,7 +3158,7 @@ function renderDragonFrame(element, wingAngle, spritePx, variant) {
 
   if (usesParts) {
     // 分離方式: 胴体固定 + 翼のみ羽ばたき（胴体まで伸縮する「蝶々開閉」を防ぐため）
-    drawPartSeparatedDragon(partsKey, flapFactor, c, variant);
+    drawPartSeparatedDragon(partsKey, flapFactor, c, variant, layer);
   } else {
     // 一体画像方式（旧）: 全身画像に flapFactor の scale をまとめて適用する。
     // **胴体まで横に伸縮する**ので、分離方式へ移行できた竜種は上の分岐に載せる。
@@ -3393,17 +3407,18 @@ function drawWing(c, bx, _by, wingTipY, palette) {
 }
 
 /** 1属性ぶんの羽ばたき全コマをプリレンダして返す。 */
+/** 羽ばたきのコマ f の翼の角度。羽ばたきの位相 0〜2π を FLAP_FRAMES 分割（0=水平（最大展開）→ π*0.65 = 約37度折りたたみ） */
+function dragonWingAngle(f) {
+  return (Math.sin((f / DRAGON_FLAP_FRAMES) * Math.PI * 2) * 0.5 + 0.5) * (Math.PI * 0.65);
+}
 function buildElementSprites(element, variant, res = 1) {
   const spriteDpr = Math.min(window.devicePixelRatio || 1, 2);
   const spritePx  = Math.ceil(DRAGON_SPRITE_LOGICAL * spriteDpr * res);   // v3.195.0（DT-620）: 大きく描く竜は細かく焼く
   const frames    = [];
   for (let f = 0; f < DRAGON_FLAP_FRAMES; f++) {
-    // 羽ばたきの位相: 0〜2π を FLAP_FRAMES 分割
-    // wingAngle: 0=水平（最大展開）→ π*0.65 = 約37度折りたたみ
-    const phase     = (f / DRAGON_FLAP_FRAMES) * Math.PI * 2;
-    const wingAngle = (Math.sin(phase) * 0.5 + 0.5) * (Math.PI * 0.65);
-    frames.push(renderDragonFrame(element, wingAngle, spritePx, variant));
+    frames.push(renderDragonFrame(element, dragonWingAngle(f), spritePx, variant));
   }
+  frames.bake = { element, variant, spritePx };   // 案帳 DT-843: 首を曲げた絵を同じ大きさで後から焼くため（neckLayer）
   return frames;
 }
 
