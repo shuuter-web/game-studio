@@ -1,5 +1,5 @@
 // -----------------------------------------------------------------
-// Dragon Tide をヘッドレスで決定的に回すための共通部分（dt-headless.mjs / dt-bench.mjs）
+// Dragon Tide をヘッドレスで決定的に回すための共通部分（dt-headless.mjs / dt-bench.mjs など）
 //
 // 時計（performance.now / Date.now）とタイマー（setTimeout / setInterval / requestAnimationFrame）を
 // 差し替えて、window.__dtStep(ms) で 1 歩ずつ進める。実機の速さや背景タブの間引きに左右されない。
@@ -96,6 +96,7 @@ async function openGameInBrowser(browser, { file, seed, noRender, viewport }) {
     };
     try { localStorage.clear(); } catch (e) { /* 無くてよい */ }
   });
+  await page.addInitScript(installStroke, STROKE_TOLERANCE_PX);
 
   const url = pathToFileURL(file).href + `?seed=${encodeURIComponent(seed)}`;
   await page.goto(url, { timeout: PAGE_LOAD_TIMEOUT_MS });
@@ -107,6 +108,76 @@ async function openGameInBrowser(browser, { file, seed, noRender, viewport }) {
   // DT-638: 本物の描画は __dtRealRender に取っておく（描かずに回しながら、ときどき1枚だけ描いて重さを測るため）
   if (noRender) await page.evaluate(() => { window.__dtRealRender = window.render; window.__dtRealMinimap = window.drawMinimap; window.render = () => {}; window.drawMinimap = () => {}; });
   return { browser, page, errors };
+}
+
+// 引いた線の点と狙った点が、地図の上でこれ以上離れていたら計測を止める（線の点は Float32 で持つので、端数ぶんだけ許す）
+const STROKE_TOLERANCE_PX = 0.5;
+
+/**
+ * 案帳 DT-848: 計測の道具が、地図の座標で狙ったとおりに線を引くための関数をページに置く（dt-bench・dt-capital-bench が使う）。
+ *
+ *   __dtStroke(center, pts, { hold })  cam を center に置いて pts（地図の座標）の線を引く。hold が真なら指を置いたままにする
+ *   __dtStrokeHoldCheck()              指を置いている間、毎歩の後に呼ぶ。指が線の終わりから動いていたら止める
+ *   __dtStrokeRelease()                置いていた指を離す
+ *   __dtStrokeStats()                  { strokes: 引いた線の数, points: 照らし合わせた点の数, maxOffset: いちばん大きいずれ(px) }
+ *
+ * なぜ：ゲームは指の位置を「画面に最後に映したカメラ」（shownView）で地図に直す。ランの始めの寄り・群れが散ったときの引きの間は、
+ * これが cam と別になる。道具が cam を動かしてから worldToScreen で画面の点を作ると、読み戻しだけ動かす前のカメラになり、
+ * 線が 300〜700px 離れた所に引かれていた。オートプレイの線と同じく autoInputDrawing を立てて、作るのも読むのも cam にそろえる。
+ * それでもずれたら黙って違う数字を出さず、エラーで止める。
+ */
+function installStroke(tolerance) {
+  const stats = { strokes: 0, points: 0, maxOffset: 0 };
+  let finger = null;
+  const note = (offset, what) => {
+    stats.maxOffset = Math.max(stats.maxOffset, offset);
+    if (!(offset <= tolerance)) throw new Error(`線が狙いからずれた（${what}・${offset.toFixed(1)}px）`);
+  };
+  const withLogicCamera = (fn) => { autoInputDrawing = true; try { fn(); } finally { autoInputDrawing = false; } };
+  // ゲームが受け取った線（pathBuf）の点が、どれも狙った点のどれかと順番どおりに同じ場所にあるか。
+  // 近すぎる点はゲームが間引く（PATH_MIN_SEGMENT）ので、点の数は同じにならない。終わりの点は指の位置で見る
+  const check = (pts) => {
+    if (pathLen < 1 || pathLen >= PATH_MAX) throw new Error(`線の点の数が合わない（${pathLen}）`);
+    let next = 0;
+    for (let k = 0; k < pathLen; k++) {
+      const drawn = pathGet(k);
+      let best = Infinity, bestAt = next;
+      for (let j = next; j < (k === 0 ? 1 : pts.length); j++) {
+        const offset = Math.hypot(pts[j].x - drawn.x, pts[j].y - drawn.y);
+        if (offset < best) { best = offset; bestAt = j; }
+        if (offset <= tolerance) break;
+      }
+      note(best, `点 ${k}`);
+      next = bestAt + 1;
+    }
+    const end = pts[pts.length - 1];
+    note(Math.hypot(pointerWorldX - end.x, pointerWorldY - end.y), "指の位置");
+    stats.strokes++; stats.points += pathLen + 1;
+  };
+  window.__dtStroke = (center, pts, { hold = false } = {}) => {
+    cam.x = center.x; cam.y = center.y;
+    const now = performance.now();
+    withLogicCamera(() => {
+      inputEnd();
+      const start = worldToScreen(pts[0].x, pts[0].y);
+      beginDraw(start.x, start.y, now);
+      for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
+      check(pts);
+      if (!hold) inputEnd();
+    });
+    finger = null;
+    if (hold) {
+      finger = pts[pts.length - 1];
+      // 触れている間、ゲームは指の画面の位置を毎歩いまのカメラで読み直す。カメラは群れへ戻っていくので、
+      // そのままだと指が狙いから離れていく。読み直しを止めて、指の地図の位置（pointerWorldX/Y）を線の終わりに留める
+      touchRing.active = false;
+    }
+  };
+  window.__dtStrokeHoldCheck = () => {
+    if (finger && isDrawing) note(Math.hypot(pointerWorldX - finger.x, pointerWorldY - finger.y), "置いた指");
+  };
+  window.__dtStrokeRelease = () => { withLogicCamera(() => inputEnd()); finger = null; };
+  window.__dtStrokeStats = () => ({ ...stats });
 }
 
 /** n 歩をページの中でまとめて進める（DT-615）。stopExpr（式の文字列）が真になったらそこで止まり、進めた歩数を返す */

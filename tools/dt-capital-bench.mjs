@@ -47,6 +47,7 @@ const HOLD_S = 2.5;              // 指を置いている秒数（鯨竜の満�
 const HOLD_EVERY_S = 4;          // 次の線まで（dt-bench の hold と同じ）
 const HOLD_STANDOFF_PX = 80;     // 首都の縁からこれだけ手前に群れを置く
 const HOLD_AIM_PX = 90;          // そこから首都の方へ指を引く長さ
+const SLING_BENCH_EVERY_S = 1.2; // 蛙竜を跳ばし直す間隔（dt-bench と同じ）
 
 const { browser, page, errors } = await openGame({ file, seed: SEED });
 try {
@@ -82,24 +83,21 @@ try {
     return { maxHp, alive: countAliveBoids(), overflow: flockOverflow, era: currentStage, stage: runStageIndex };
   }, { ERA, SHAPE, SPECIES, FLOCK, OVERFLOW, SETUP, ARMED });
 
-  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX }) => {
+  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S }) => {
     const C = window.__cap;
+    // 線は地図の座標で狙ったとおりに引く（ずれたらエラーで止まる。dt-harness.mjs の __dtStroke・案帳 DT-848）
     const stroke = (pts) => {
-      cam.x = C.cx; cam.y = C.cy;
-      const now = performance.now();
-      inputEnd();
-      const s0 = worldToScreen(pts[0].x, pts[0].y);
-      beginDraw(s0.x, s0.y, now);
-      for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
-      if (PATTERN === "hold") { C.releaseT = HOLD_S; C.finger = pts[pts.length - 1]; } else inputEnd();
+      const scheme = mv().controlScheme, hold = PATTERN === "hold" && scheme !== "sling" && scheme !== "vector";
+      window.__dtStroke({ x: C.cx, y: C.cy }, pts, { hold });
+      C.releaseT = hold ? HOLD_S : 0;
+      // 線の形を使わない竜種（蛙竜＝跳ぶ・爆竜＝向きだけ）は、dt-bench と同じく首都の中心を狙わせる
+      if (scheme === "sling") { slingAimAtPoint(C.cx, C.cy); slingAiming = true; C.strokeT = SLING_BENCH_EVERY_S; }
+      if (scheme === "vector") { const c = calcFriendlyCentroid(); vectorAimAngle = Math.atan2(C.cy - c.y, C.cx - c.x); vectorAiming = true; }
     };
     const release = () => {
       if (!(C.releaseT > 0)) return;
-      // 指の世界の座標は毎歩カメラで読み直される。カメラは群れへ戻っていくので、狙った点の上に指を置き直す（でないと指が首都から離れていく）
-      const f = worldToScreen(C.finger.x, C.finger.y);
-      touchRing.x = f.x; touchRing.y = f.y;
       C.releaseT -= STEP_MS / 1000;
-      if (C.releaseT <= 0) { pointerWorldX = C.finger.x; pointerWorldY = C.finger.y; inputEnd(); }
+      if (C.releaseT <= 0) window.__dtStrokeRelease();
     };
     const drawNext = () => {
       const c = calcFriendlyCentroid();
@@ -132,6 +130,7 @@ try {
         if (C.strokeT <= 0) drawNext();
         release();
         window.__dtStep(STEP_MS);
+        window.__dtStrokeHoldCheck();
         C.t += STEP_MS / 1000;
         const b = settlements[C.bossIdx];
         if (b.fallen || b.hp <= 0) C.killedAt = C.t;
@@ -144,6 +143,7 @@ try {
       if (C.strokeT <= 0) drawNext();
       release();
       window.__dtStep(STEP_MS);
+      window.__dtStrokeHoldCheck();
       debugClearEnemies();
       projActive.fill(0);
       const b = settlements[C.bossIdx];
@@ -152,15 +152,16 @@ try {
       if (measuring && d > 0) C.dealt += d;
     }
     return { dealt: C.dealt, state: gameState };
-  }, { seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX });
+  }, { seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S });
 
+  const strokeStats = () => page.evaluate(() => { const v = window.__dtStrokeStats(); return { strokes: v.strokes, strokeMaxOffsetPx: +v.maxOffset.toFixed(3) }; });
   if (ARMED) {
     let res = null;
     for (let left = MEASURE_S; left > 0 && !(res && res.done); left -= 10) res = await run(Math.min(10, left), true);
     if (errors.length) throw new Error(errors.join("\n"));
     console.log(JSON.stringify({ ...setup, species: SPECIES, pattern: PATTERN, armed: true,
       secondsToKill: res.killedAt ? +res.killedAt.toFixed(1) : null, wiped: res.wiped, elapsed: +res.t.toFixed(1),
-      aliveAtEnd: res.alive, overflowAtEnd: res.overflow, bossHpLeft: res.bossHp }));
+      aliveAtEnd: res.alive, overflowAtEnd: res.overflow, bossHpLeft: res.bossHp, ...(await strokeStats()) }));
   } else {
   await run(WARMUP_S, false);
   let res = null;
@@ -168,7 +169,7 @@ try {
   if (errors.length) throw new Error(errors.join("\n"));
   const perSecond = res.dealt / MEASURE_S;
   console.log(JSON.stringify({ ...setup, species: SPECIES, pattern: PATTERN, perSecond: Math.round(perSecond),
-    secondsToKill: perSecond > 0 ? +(setup.maxHp / perSecond).toFixed(1) : null }));
+    secondsToKill: perSecond > 0 ? +(setup.maxHp / perSecond).toFixed(1) : null, ...(await strokeStats()) }));
   }
 } finally {
   await browser.close();

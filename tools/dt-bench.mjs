@@ -155,17 +155,16 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
       if (B.strokeT === undefined) { B.strokeT = 0; B.total = 0; B.capped = 0; B.special = 0; B.kills = 0; B.aliveSum = 0; B.steps = 0; }
       const stroke = (pts) => {
         for (const p of pts) { p.x = Math.max(0, Math.min(WORLD_W, p.x)); p.y = Math.max(0, Math.min(WORLD_H, p.y)); }
-        cam.x = B.cx; cam.y = B.cy;   // 画面座標で線を引くので、カメラを街に固定してから
-        const now = performance.now();
-        inputEnd();
-        const s0 = worldToScreen(pts[0].x, pts[0].y);
-        beginDraw(s0.x, s0.y, now);
-        for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
-        if (pattern === "hold") B.releaseT = HOLD_S;   // 離すのは HOLD_S 秒後（下の歩のループ）
-        else inputEnd();
+        // 線は地図の座標で狙ったとおりに引く（ずれたらエラーで止まる。dt-harness.mjs の __dtStroke・案帳 DT-848）
+        const scheme = mv().controlScheme, hold = pattern === "hold" && scheme !== "sling" && scheme !== "vector";
+        window.__dtStroke({ x: B.cx, y: B.cy }, pts, { hold });
+        B.releaseT = hold ? HOLD_S : 0;   // hold のとき、離すのは HOLD_S 秒後（下の歩のループ）
         // 案帳 DT-747: 引っ張って離して跳ぶ竜種（蛙竜）は線の形を使わず、引いた反対へ跳ぶ。どの線でも街の中心へ跳ぶように狙い、
         // 人が着地のたびに引き直す速さ（SLING_BENCH_EVERY_S）で跳び続ける（線の種類による差は出ない）
-        if (mv().controlScheme === "sling") { slingAimAtPoint(B.cx, B.cy); slingAiming = true; B.strokeT = SLING_BENCH_EVERY_S; }
+        if (scheme === "sling") { slingAimAtPoint(B.cx, B.cy); slingAiming = true; B.strokeT = SLING_BENCH_EVERY_S; }
+        // 案帳 DT-848: 矢印で操る竜種（爆竜）は、なぞっている最中だった次の歩で進路を決める。線を1歩の中で引き終えると進路が一度も
+        // 決まらず、街へ向かわずにうろついていた。オートプレイ（autoplay.js）と同じく、街の中心への向きを渡す
+        if (scheme === "vector") { const c = calcFriendlyCentroid(); vectorAimAngle = Math.atan2(B.cy - c.y, B.cx - c.x); vectorAiming = true; }
       };
       const drawNext = () => {
         const c = calcFriendlyCentroid();
@@ -195,8 +194,9 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
       for (let s = 0; s < steps; s++) {
         B.strokeT -= STEP_MS / 1000;
         if (B.strokeT <= 0) drawNext();
-        if (B.releaseT > 0) { B.releaseT -= STEP_MS / 1000; if (B.releaseT <= 0) { cam.x = B.cx; cam.y = B.cy; inputEnd(); } }
+        if (B.releaseT > 0) { B.releaseT -= STEP_MS / 1000; if (B.releaseT <= 0) window.__dtStrokeRelease(); }
         window.__dtStep(STEP_MS);
+        window.__dtStrokeHoldCheck();
         debugClearEnemies();
         projActive.fill(0);
         // raw … 入った傷そのまま。capped … 建物が本来のHPだったら減った分（壊した一撃の余りは捨てる）。
@@ -224,7 +224,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
         B.spAcc.clear();
         if (measuring) { B.total += dealt; B.capped += capped; B.special += special; B.kills += kills; B.aliveSum += countAliveBoids(); B.steps++; }
       }
-      return { total: B.total, capped: B.capped, special: B.special, kills: B.kills, alive: B.steps ? B.aliveSum / B.steps : 0, state: gameState };
+      return { total: B.total, capped: B.capped, special: B.special, kills: B.kills, alive: B.steps ? B.aliveSum / B.steps : 0, state: gameState, strokes: window.__dtStrokeStats().strokes, strokeMaxOffsetPx: window.__dtStrokeStats().maxOffset };
     }, { seconds, measuring, pattern, SLING_BENCH_EVERY_S, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S });
 
     await run(WARMUP_S, false);
@@ -234,7 +234,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
     if (errors.length) throw new Error(errors.join("\n"));
     if (res.state !== "playing") throw new Error(`測っている間に ${res.state} になった`);
         const metric = RAW ? res.total : res.capped;
-    return { ...setup, raw: res.total, capped: res.capped, specialPerSecond: res.special / MEASURE_S, kills: res.kills, alive: res.alive, perSecond: metric / MEASURE_S, perDragon: metric / MEASURE_S / res.alive };
+    return { ...setup, strokes: res.strokes, strokeMaxOffsetPx: res.strokeMaxOffsetPx, raw: res.total, capped: res.capped, specialPerSecond: res.special / MEASURE_S, kills: res.kills, alive: res.alive, perSecond: metric / MEASURE_S, perDragon: metric / MEASURE_S / res.alive };
   } finally {
     await browser.close();
   }
