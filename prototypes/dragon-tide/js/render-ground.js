@@ -1104,7 +1104,9 @@ const STREAM_END = {
   reach: 90,                  // 端からこれだけ離れたタイルまで描く（木と影のはみ出しを含む）
   jitter: 3,                  // 部品の位置のずれの最大（端ごとに少し違う形に見せる）
   shade: { from: -26, to: 2, width: 15, color: "8, 10, 14" },   // 端へ近づくほど水が暗くなる範囲（岸の縁まで覆う幅）
-  mouth: { along: 4, length: 15, halfWidth: 12, color: "#07090d" },
+  // 洞窟の口：[端から外への along, 半分の幅] を結んだ、奥へ広がる裂け目。奥と左右の縁は必ず岩の下に隠し、手前は水の上で透明から黒へ溶かす。
+  // 12/27 Shooter「穴の黒い部分が楕円図形であることが見えてしまっている」: 前は楕円を置いて岩で囲んでいたので、岩の無い手前と横に丸い縁が出ていた
+  mouth: { outline: [[-16, 5], [-4, 6.5], [6, 10], [16, 15], [26, 15]], fadeFrom: -16, fadeTo: 3, color: "7, 9, 13" },
   // 下の水が透けて端の形が見えないよう、下地を敷いてから岩山・林と近い濃さで重ねる（絵をそのまま濃く描くと、そこだけ明るく浮く）
   // 12/26 Shooter「洞窟の岩が進入禁止の岩と同じ見た目で紛らわしいので、茶色などに」: 通れる飾りなので、灰色の岩山と色で分ける
   rockUnder: { color: "#241a11", scale: 0.68, alpha: 0.86 },
@@ -1117,8 +1119,8 @@ const STREAM_END_KINDS = [
     { along: 2, side: 0, r: 19 }, { along: 20, side: -15, r: 17 }, { along: 22, side: 14, r: 19 }, { along: 4, side: 25, r: 13 },
   ] },
   { id: "cave", shade: 0.85, mouth: true, rocks: [   // 洞窟：黒い口を岩と木で囲む。口の手前は開けて、水が入っていくのを見せる
-    { along: 29, side: 0, r: 25 }, { along: 20, side: -21, r: 16 }, { along: 20, side: 21, r: 16 },
-    { along: 3, side: -21, r: 11 }, { along: 3, side: 21, r: 11 }, { along: -9, side: -18, r: 6 }, { along: -11, side: 17, r: 5 },
+    { along: 31, side: 0, r: 25 }, { along: 18, side: -21, r: 16 }, { along: 18, side: 21, r: 16 },
+    { along: 4, side: -17, r: 11 }, { along: 4, side: 17, r: 11 }, { along: -7, side: -14, r: 6.5 }, { along: -8, side: 13, r: 5.5 },
   ], trees: [
     { along: 54, side: -14, r: 19 }, { along: 50, side: 18, r: 17 }, { along: 34, side: -38, r: 18 },
     { along: 28, side: 38, r: 16 }, { along: 10, side: -39, r: 13 },
@@ -1226,9 +1228,14 @@ function drawStreamEndsOnLayer(bctx, bounds) {
     bctx.fillStyle = shade;
     bctx.fillRect(E.shade.from, -E.shade.width / 2, E.shade.to - E.shade.from, E.shade.width);
     if (plan.kind.mouth) {
-      bctx.fillStyle = E.mouth.color;
+      const M = E.mouth, dark = bctx.createLinearGradient(M.fadeFrom, 0, M.fadeTo, 0);
+      dark.addColorStop(0, `rgba(${M.color}, 0)`);
+      dark.addColorStop(1, `rgba(${M.color}, 1)`);
+      bctx.fillStyle = dark;
       bctx.beginPath();
-      bctx.ellipse(E.mouth.along, 0, E.mouth.length, E.mouth.halfWidth, 0, 0, Math.PI * 2);
+      for (const [along, half] of M.outline) bctx.lineTo(along, -half);
+      for (const [along, half] of [...M.outline].reverse()) bctx.lineTo(along, half);
+      bctx.closePath();
       bctx.fill();
     }
     bctx.restore();
