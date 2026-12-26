@@ -311,7 +311,7 @@ function addTerrainPartShadows(bctx, parts) {
 }
 
 function drawTerrainPartSprites(bctx, img, parts, alpha) {
-  const ratio = img.naturalHeight / img.naturalWidth;
+  const ratio = (img.naturalHeight || img.height) / (img.naturalWidth || img.width);   // 色を替えた写し（canvas）も受ける
   for (const p of parts) {
     const dw = p.r * TERRAIN_PARTS_DRAW.partSpriteScale, dh = dw * ratio;
     bctx.save();
@@ -1106,7 +1106,9 @@ const STREAM_END = {
   shade: { from: -26, to: 2, width: 15, color: "8, 10, 14" },   // 端へ近づくほど水が暗くなる範囲（岸の縁まで覆う幅）
   mouth: { along: 4, length: 15, halfWidth: 12, color: "#07090d" },
   // 下の水が透けて端の形が見えないよう、下地を敷いてから岩山・林と近い濃さで重ねる（絵をそのまま濃く描くと、そこだけ明るく浮く）
-  rockUnder: { color: "#14191c", scale: 0.68, alpha: 0.76 },
+  // 12/26 Shooter「洞窟の岩が進入禁止の岩と同じ見た目で紛らわしいので、茶色などに」: 通れる飾りなので、灰色の岩山と色で分ける
+  rockUnder: { color: "#241a11", scale: 0.68, alpha: 0.86 },
+  rockTint: { hue: "#80664e", lift: "rgba(84, 58, 36, 0.40)" },   // hue＝色みの差し替え、lift＝暗い絵でも茶色と読めるよう薄く重ねる色
   treeUnder: { color: "#1b301d", scale: 0.8 },
 };
 // 並び順に端へ割り当てる（始まりだけ地図ごとに変わる）。shade＝端の水の暗さ、mouth＝黒い口
@@ -1129,6 +1131,28 @@ const STREAM_END_KINDS = [
   ], trees: [{ along: 27, side: -6, r: 15 }] },
 ];
 const streamEndPlansCache = new WeakMap();
+let streamEndRockSprite = null;   // 茶色に替えた岩の絵（1回だけ作る）
+
+/** 小川の端の岩の絵：岩山と同じ絵の陰影のまま、色みだけ茶色にした写し */
+function streamEndRockImage() {
+  const img = terrainImages.rock;
+  if (!img || streamEndRockSprite) return streamEndRockSprite;
+  const cv = document.createElement("canvas");
+  cv.width = img.naturalWidth;
+  cv.height = img.naturalHeight;
+  const c = cv.getContext("2d");
+  c.drawImage(img, 0, 0);
+  c.globalCompositeOperation = "color";
+  c.fillStyle = STREAM_END.rockTint.hue;
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = "source-over";
+  c.fillStyle = STREAM_END.rockTint.lift;
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = "destination-in";   // 塗りを岩の形に切り抜く
+  c.drawImage(img, 0, 0);
+  streamEndRockSprite = cv;
+  return cv;
+}
 
 /** 小川の両端 [{x, y, angle}]（angle＝流れの線から外へ抜ける向き） */
 function streamEnds(line) {
@@ -1209,7 +1233,7 @@ function drawStreamEndsOnLayer(bctx, bounds) {
     }
     bctx.restore();
     drawStreamEndParts(bctx, terrainImages.forest, plan.trees, E.treeUnder, TERRAIN_SPRITE_ALPHA.forest + TERRAIN_PARTS_DRAW.forestAlphaAdd);
-    drawStreamEndParts(bctx, terrainImages.rock, plan.rocks, E.rockUnder, E.rockUnder.alpha);
+    drawStreamEndParts(bctx, streamEndRockImage(), plan.rocks, E.rockUnder, E.rockUnder.alpha);
     bctx.restore();
   }
 }

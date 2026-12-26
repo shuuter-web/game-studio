@@ -2084,6 +2084,31 @@ function codexDragonCanvas(species, form) {
   codexFitInto(cv, under);
   return cv;
 }
+// DT-846: 暗い色の覚醒の名前（角飛竜・炉竜の系統など）が図鑑の背景に沈むので、文字だけ明るくする
+// background＝.cx-row の見えている色、min＝背景との明るさの比（10px の細かい字なので、よく使われる目安の 4.5 より高め）
+const CODEX_NAME_CONTRAST = { background: "#0f1522", min: 5.5, step: 0.02 };
+/** 図鑑の背景の上で読める色。読める色はそのまま、暗い色は同じ色みのまま読めるまで明るくする */
+function codexReadableColor(color) {
+  const rgb = parseColorRGB(color);
+  if (!rgb) return color;
+  const linear = (v) => { const u = v / 255; return u <= 0.03928 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4; };
+  const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  const need = (luminance(parseColorRGB(CODEX_NAME_CONTRAST.background)) + 0.05) * CODEX_NAME_CONTRAST.min - 0.05;
+  if (luminance(rgb) >= need) return color;
+  const [r, g, b] = rgb.map((v) => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), chroma = max - min;
+  let light = (max + min) / 2, hue = 0;
+  const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * light - 1));
+  if (chroma > 0) hue = max === r ? ((g - b) / chroma + 6) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4;
+  const toRgb = (l) => [0, 8, 4].map((n) => {
+    const k = (n + hue * 2) % 12, a = saturation * Math.min(l, 1 - l);
+    return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255);
+  });
+  let out = rgb;
+  while (light < 1 && luminance(out) < need) { light = Math.min(1, light + CODEX_NAME_CONTRAST.step); out = toRgb(light); }
+  return `rgb(${out.join(", ")})`;
+}
+
 /** 図鑑の竜種の行の下に並べる進化の姿（分岐 A・B と、その先の型）。進化の無い竜種は "" */
 function codexDragonFormsHtml(species) {
   const spec = SPECIES_EVO_SPEC[species];
@@ -2091,9 +2116,9 @@ function codexDragonFormsHtml(species) {
   let html = `<div class="cx-forms">`;
   for (const o of ["A", "B"]) {
     if (!spec[o]) continue;
-    html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="1" data-opt="${o}"></div><div class="cx-form-name" style="color:${spec[o].tint}">${spec[o].name}</div></div>`;
+    html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="1" data-opt="${o}"></div><div class="cx-form-name" style="color:${codexReadableColor(spec[o].tint)}">${spec[o].name}</div></div>`;
     for (const t of tier2Options(species, o)) {
-      html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="2" data-opt="${t.id}"></div><div class="cx-form-name" style="color:${t.tint}">${t.typeName}</div></div>`;
+      html += `<div class="cx-form"><div class="cx-form-slot" data-species="${species}" data-tier="2" data-opt="${t.id}"></div><div class="cx-form-name" style="color:${codexReadableColor(t.tint)}">${t.typeName}</div></div>`;
     }
   }
   return html + `</div>`;
