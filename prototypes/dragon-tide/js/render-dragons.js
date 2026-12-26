@@ -66,7 +66,7 @@ const BREATH_MUZZLE_CORE_COLOR  = "rgba(255, 236, 170, 0.95)";
 const _breathMuzzleBuf = [];
 
 function drawBreathAttacks(now) {
-  if (activeBreaths.length === 0) return;
+  if (activeBreaths.length === 0 && breathPuffStreams.size === 0) return;
   if (captureHidden("breath")) return;   // 案帳 DT-772 手直し: 撮影用の非表示（竜傑自身のブレスも隠す）
   const hideFlockBreath = captureHidden("dragons");   // 隠した普通の竜のブレスだけが宙に浮いて見えないように
 
@@ -76,7 +76,9 @@ function drawBreathAttacks(now) {
   // 案帳 DT-844: 覚醒で強くなった炎息は太く、まわりに炎の筋が巻きつく。筋は全部まとめて最後に1回ずつ描く（数百本でも重くしないため）
   const look = BREATH_STAGE_LOOK.beam, stage = breathStage();
   const strands = look.strands[stage], strandPaths = strands.map(() => new Path2D());
-  let lastMuzzleIdx = -1, muzzleX = 0, muzzleY = 0;
+  let lastMuzzleIdx = -1, muzzleX = 0, muzzleY = 0, slot = 0;
+  const puffs = breathUsesPuffs();   // 案帳 DT-843: 火竜・炉竜は線ではなく、小さな火の塊の流れ
+  if (!puffs) clearBreathPuffs();
 
   for (let k = 0; k < activeBreaths.length; k++) {
     const breath = activeBreaths[k];
@@ -95,8 +97,9 @@ function drawBreathAttacks(now) {
     // 12.56 * 0.832 ≈ 10.4 → 10 に再計算。
     // DT-730: 鼻先から火の玉の芯の半径ぶん前へ出した所を玉の中心にし（玉が顔に重ならないように）、ブレスの線はそこから伸ばす。
     // 1匹が何本も（多重照射）照らすときも玉は1つ（activeBreaths は竜ごとに続けて積まれる）
+    slot++;
     if (bIdx !== lastMuzzleIdx) {
-      lastMuzzleIdx = bIdx;
+      lastMuzzleIdx = bIdx; slot = 0;
       const headAngle = Math.atan2(vy[bIdx], vx[bIdx]);
       const MOUTH_OFFSET = 10;
       const bodyScale = boidBodyScale(bIdx);
@@ -110,6 +113,7 @@ function drawBreathAttacks(now) {
     const fromY = muzzleY;
     const toX   = breath.targetWx;
     const toY   = breath.targetWy;
+    if (puffs) { noteBreathPuffStream(bIdx, slot, fromX, fromY, toX, toY, boidBodyScale(bIdx)); continue; }
 
     const dx = toX - fromX;
     const dy = toY - fromY;
@@ -181,6 +185,7 @@ function drawBreathAttacks(now) {
     ctx.fill();
   }
 
+  if (puffs) drawBreathPuffs();
   strands.forEach(([color, width], n) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(strandPaths[n]); });
 
   // DT-730: 口の前の火の玉（線の根元の上に加算で重ねる）。数百匹ぶんを外の玉・芯でそれぞれ1回にまとめて塗る（重さを増やさないため）

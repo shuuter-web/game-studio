@@ -720,6 +720,7 @@ function loadStageWorld(stageIdx) {
   for (let i = 0; i < MAX_DOWN_FX; i++)     downFxActive[i] = 0;
 
   activeBreaths.length = 0;
+  clearBreathPuffs();   // 案帳 DT-843
   motherBreathFx.length = 0;
   clearXpGems();
   clearDragonProjectiles();
@@ -859,6 +860,7 @@ function returnToTitle(opts = {}) {
   for (let i = 0; i < MAX_DOWN_FX; i++)       downFxActive[i] = 0;
 
   activeBreaths.length = 0;
+  clearBreathPuffs();   // 案帳 DT-843
   motherBreathFx.length = 0;
   clearXpGems();
   resetFires();                 // v0.10: タイトルへ戻る際も炎を消す

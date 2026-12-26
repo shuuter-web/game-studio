@@ -17,7 +17,7 @@ const BREATH_POWER_KEYS = ["dmg", "range", "rate", "count", "targets", "pierce",
 
 // 段階ごとの見た目。配列は [覚醒前, 1段階, 2段階]。覚醒前の値は今までの見た目そのもの
 const BREATH_STAGE_LOOK = {
-  // 炎息（火竜・UFO）：線と当たりの光が太くなり、まわりに炎の筋が巻きつく。筋は [色, 太さ, 振れ幅 px, 巻く向き]
+  // 炎息のレーザー（焔竜・UFO。火竜・炉竜は render-breath-puffs.js の火の塊）：線と当たりの光が太くなり、まわりに炎の筋が巻きつく。筋は [色, 太さ, 振れ幅 px, 巻く向き]
   beam: {
     glowW: [8, 10, 12], mainW: [3.4, 4.6, 5.8], coreW: [1.3, 2, 2.8], muzzle: [1, 1.15, 1.3], flare: [1, 1.12, 1.25],
     strands: [[], [["rgba(255,190,70,0.8)", 1.5, 5, 1]], [["rgba(255,190,70,0.85)", 1.8, 7, 1], ["rgba(255,110,30,0.85)", 1.8, 7, -1]]],
@@ -64,11 +64,13 @@ function breathStageOf(sid, br) {
   const type = br.t20 ? tier2Options(sid, br.t10).find((option) => option.id === br.t20) : null;
   return (strengthens(SPECIES_EVO_SPEC[sid][br.t10].eff) ? 1 : 0) + (type && strengthens(type.eff) ? 1 : 0);
 }
-/** 今の群れのブレスの見た目の段階。覚醒の見せ場では、光の輪が半分を過ぎるまで前の姿のブレスのまま描く */
-function breathStage() {
+/** 今の群れの見た目に使う分岐。覚醒の見せ場では、光の輪が半分を過ぎるまで前の姿のまま */
+function shownSpeciesBranch() {
   const beforeRing = evoShowSplitsLook() && evoShow.sid === flockSpecies && evoShowRingRadius() < evoShow.ringMaxR * 0.5;
-  return breathStageOf(flockSpecies, beforeRing ? evoShow.oldBranch : runSpeciesBranch[flockSpecies]);
+  return beforeRing ? evoShow.oldBranch : runSpeciesBranch[flockSpecies];
 }
+/** 今の群れのブレスの見た目の段階 */
+function breathStage() { return breathStageOf(flockSpecies, shownSpeciesBranch()); }
 
 let _breathGlowCanvas = null;
 /** 屍の霧の中で燃える紫の光（ぼかした円を1枚焼いておく） */

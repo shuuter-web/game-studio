@@ -1748,6 +1748,7 @@ function updateThunderAttacks(dt) {
  */
 function clearDragonAttackShots() {
   activeBreaths.length = 0;
+  clearBreathPuffs();   // 案帳 DT-843
   motherBreathFx.length = 0;
   clearDragonProjectiles();
   clearBoulders();
