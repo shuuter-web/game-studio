@@ -4,6 +4,7 @@
 //   node tools/dt-headless.mjs [--seed 12345] [--ticks 20000] [--species fire] [--every 500] [--advance-every 0] [--file prototypes/dragon-tide/index.html] [--render]
 //
 // DT-615: 既定では画面を描かずに、報告・警戒度を進める歩の間をまとめて進める（描くより8〜10倍速い）。
+// --species は未解放の竜種でもその竜種で回る（random ならオートプレイが解放済みから選ぶ）。報告の行に実際の竜種が出る（DT-841）。
 // --render で描きながら1歩ずつ回す（描画の中で状態が変わっていないかを確かめるときや --profile で描画も測るとき）。
 // 描いても描かなくても同じ引数なら同じ指紋になる（v3.192.0 で確かめた）。
 //
@@ -41,7 +42,18 @@ const withRender = args.includes("--render");
 
 const { browser, page, errors } = await openGame({ file, seed, noRender: !withRender });
 
-await page.evaluate((sp) => { startAutoplay(sp); }, species);
+// DT-841: 指定した竜種で直接ランを始める（dt-probe.mjs・dt-run-stats.mjs と同じ）。オートプレイの竜種選びは解放済みの竜種からしか選ばず、
+// 未解放の竜種を指定すると黙って別の竜種で回るため。random だけはオートプレイに選ばせる
+const speciesKnown = await page.evaluate((sp) => {
+  const known = SPECIES_CHOICES.some((choice) => choice.species === sp);
+  if (known || sp === AUTO_SPECIES_RANDOM) { startAutoplay(sp); if (known) beginRun(sp); return true; }
+  return false;
+}, species);
+if (!speciesKnown) {
+  console.error(`知らない竜種です: ${species}（SPECIES_CHOICES の species か random を渡す）`);
+  await browser.close();
+  process.exit(1);
+}
 
 const fingerprint = () => page.evaluate(() => {
   // 文字列に畳んで FNV-1a。小数は丸めてから（浮動小数の表示の揺れを避けるため 3 桁）
@@ -54,7 +66,7 @@ const fingerprint = () => page.evaluate(() => {
   for (const s of settlements) { if (!s.fallen) alive++; feed(s.fallen ? 1 : 0); feed(r(s.hp || 0)); }
   feed(movers.length);
   for (const m of movers) { feed(r(m.x || 0)); feed(r(m.y || 0)); feed(r(m.hp || 0)); }
-  return { hash: (h >>> 0).toString(16).padStart(8, "0"), state: gameState, stage: runStageIndex, level: playerLevel, dragons: N, aliveBuildings: alive, movers: movers.length };
+  return { hash: (h >>> 0).toString(16).padStart(8, "0"), species: flockSpecies, state: gameState, stage: runStageIndex, level: playerLevel, dragons: N, aliveBuildings: alive, movers: movers.length };
 });
 
 if (stageArg) {
@@ -87,7 +99,7 @@ for (let t = 1; t <= totalTicks; t++) {
   if (t % reportEvery === 0) {
     const fp = await fingerprint();
     const probed = probeExpr ? `  probe=${JSON.stringify(await page.evaluate((expr) => (0, eval)(expr), probeExpr))}` : "";
-    console.log(`tick ${String(t).padStart(6)}  ${fp.hash}  ${fp.state} stage=${fp.stage} lv=${fp.level} dragons=${fp.dragons} buildings=${fp.aliveBuildings} movers=${fp.movers}${probed}`);
+    console.log(`tick ${String(t).padStart(6)}  ${fp.hash}  ${fp.species} ${fp.state} stage=${fp.stage} lv=${fp.level} dragons=${fp.dragons} buildings=${fp.aliveBuildings} movers=${fp.movers}${probed}`);
   }
   if (errors.length) break;
 }
