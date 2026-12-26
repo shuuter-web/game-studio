@@ -134,6 +134,7 @@ function tick() {
     updateSerpents(wdt);          // v3.102.0: 大蛇の動き・輪で締める・噛みつき
     updateSwordCapital(wdt);      // v3.122.0（案帳 DT-535）: 斬りの跡・剣の道の国の首都の剣鬼（v3.126.0）
     updateFallFx(wdt);            // v3.36.0: 陥落の演出
+    updateBoneToll(wdt);          // 案帳 DT-821: 屍竜の画面の外の戦果と魂（見た目だけ）
     updateWorldTree(wdt);         // v3.19.0: 巨大樹（大樹海の首都）の灯と心臓の魔法
     maybeShowLevelUp();           // v0.6: レベルアップが積まれていれば3択を出す（非モーダル）
   } else if (gameState === "title") {
@@ -155,6 +156,7 @@ function tick() {
     updateDownEffects(dt);
     updateFires(dt);
     updateFallFx(dt);
+    updateBoneToll(dt);           // 案帳 DT-821
     updateWorldTextFx(dt);
     updateChainFx(dt);            // 案帳 DT-744: 雷の線・斬閃は見た目だけ。止めると宙に残るので、見せ場の間も消えていかせる
     updateClawFx(dt);

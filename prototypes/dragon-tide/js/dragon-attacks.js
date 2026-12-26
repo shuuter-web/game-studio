@@ -1460,6 +1460,7 @@ const mistClouds = [];        // { x, y, sx, sy, tx, ty, age, life, tick, dmg, r
 const boneSoldiers = [];      // { x, y, home, target, targetObj, age, life, hits, hitT, dmg, walk, swing, seed }
 const boneSoldierFx = [];     // 崩れた骨の兵 { x, y, t, seed }
 let boneSoldierHitActive = false;   // 骨の兵が叩いている間だけ立てる（その一撃で落ちた建物からは骨の兵を起こさない）
+let mistHitActive = false;          // 霧が蝕んでいる間だけ立てる（案帳 DT-821: 落ちた建物が霧の戦果かを見分ける。見た目だけ）
 let boneGeneration = 0;             // 片付けるたびに進める（叩いた一撃でステージが変わったら、その場で手を止めるため）
 const _soldierDefenseSet = new Set();
 const _soldierBuf = [];
@@ -1468,6 +1469,7 @@ function clearBoneMist() {
   mistClouds.length = 0;
   boneSoldiers.length = 0;
   boneSoldierFx.length = 0;
+  clearBoneToll();   // 案帳 DT-821: 前の場面の件数・魂を残さない
   boneGeneration++;
 }
 
@@ -1519,7 +1521,9 @@ function updateMistClouds(dt) {
     c.tick -= dt;
     if (c.tick > 0) continue;
     c.tick += MIST_TICK;
+    mistHitActive = true;
     hitInRadius(c.x, c.y, c.r, { shot: c.dmg }, targets);
+    mistHitActive = false;
     if (gen !== boneGeneration) return;   // この一撃で首都が落ちてステージが片付いた
   }
   mistClouds.length = w;

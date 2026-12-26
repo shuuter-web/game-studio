@@ -152,6 +152,7 @@ function render(now) {
   if (!captureHidden("breath")) drawBombs();               // v0.37.1: 爆竜の投下済み爆弾（竜より下＝地面にある）
   if (!captureHidden("explosions")) drawAccelDust();   // DT-823: 黒毛和牛の土埃（爆発と竜の下）
   if (!captureHidden("explosions")) drawExplosionFx();         // v3.9.0: 爆発の炎と煙（建物の上・竜の下）
+  if (!captureHidden("particles")) drawBoneSouls();   // 案帳 DT-821: 骨の兵が落とした建物から昇る紫の魂（霧と爆発の上・竜の下）
   if (!captureHidden("breath")) drawChargeFx();            // v0.87: 突進（尾・穂先の弧・速度線）。竜より下に敷く
   if (!captureHidden("breath")) drawSlamFx();   // 案帳 DT-812: 蛙竜の着地の叩きつけ（地面なので竜の下）
   drawSpecialUnder();        // v0.85: 光剣の光条（竜の下）。弔い火の残像は DT-703 から drawBoids が通常の竜の上に描く
@@ -227,6 +228,7 @@ function render(now) {
   if (!autoplayHidesUi() && !captureHidden("trail")) drawTouchRing();
   drawDrawHint(now);         // 初めてのランだけ：線をなぞる見本（ui-draw-hint.js）
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
+  drawBoneToll();            // 案帳 DT-821: 屍竜の画面の外の戦果（髑髏の印と件数）
   drawCapitalPointer();      // 案帳 DT-827: 首都戦で画面の外にある首都の向き（ui-boss-hud.js）
   drawNotices();             // 案帳 DT-788: 首都の名前・猛攻・増援・覚醒の見出し（重なったら優先の高い1つだけ大きく。ui-notices.js）
   drawCapitalFallBanner();   // 案帳 DT-713: 「首都陥落」の見出し（閃光の下）

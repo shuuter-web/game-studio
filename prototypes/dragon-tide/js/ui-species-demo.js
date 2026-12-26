@@ -136,6 +136,7 @@ const DEMO_LETS = [
   [() => explCount, v => { explCount = v; }, () => 0], [() => explCursor, v => { explCursor = v; }, () => 0],
   [() => shellHitFxLastT, v => { shellHitFxLastT = v; }, () => 0], [() => fireHitFxLastT, v => { fireHitFxLastT = v; }, () => 0],
   [() => homingLaserClock, v => { homingLaserClock = v; }, () => 0], [() => boneSoldierHitActive, v => { boneSoldierHitActive = v; }, () => false],
+  [() => mistHitActive, v => { mistHitActive = v; }, () => false],
   [() => impactShatterCtx, v => { impactShatterCtx = v; }, () => null], [() => chainSmashCtx, v => { chainSmashCtx = v; }, () => null],
   [() => slingAiming, v => { slingAiming = v; }, () => false], [() => slingAimAngle, v => { slingAimAngle = v; }, () => 0],
   [() => slingAimPower, v => { slingAimPower = v; }, () => 0], [() => slingFlightT, v => { slingFlightT = v; }, () => 0],

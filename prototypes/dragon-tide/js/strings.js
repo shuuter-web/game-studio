@@ -321,6 +321,7 @@ const STRINGS = {
   listSep: "・",      // 並べた名前の区切り（英語は ", "）
   fxRebuilt: (n) => `再建 ${n}棟`,
   fxFallen: "陥落",
+  boneTollCount: (n) => `×${n}`,   // 案帳 DT-821: 屍竜の髑髏の印に添える件数
   capitalFallBanner: "首都陥落",   // 案帳 DT-713: 首都が落ちたときの見出し
   evoShowKicker: (from) => `覚醒　${from} →`,   // 案帳 DT-723: 竜の覚醒の見出しの上の小さい行（下に新しい名前を大きく）
   fxJoined: (name) => `${name} 加入`,
@@ -1227,6 +1228,7 @@ const STRINGS_EN = {
   listSep: ", ",
   fxRebuilt: (n) => `${n} rebuilt`,
   fxFallen: "Fallen",
+  boneTollCount: (n) => `×${n}`,
   capitalFallBanner: "CAPITAL FALLEN",
   evoShowKicker: (from) => `AWAKENED  ${from} →`,
   fxJoined: (name) => `${name} joined`,

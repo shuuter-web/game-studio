@@ -409,6 +409,7 @@ function settlementFall(settlementIndex) {
       }
     }
   }
+  boneTollOnBuildingFall(settlement, townJustSurrendered ? townStats.get(settlement._townIndex) : null);   // 案帳 DT-821: 屍竜の画面の外の戦果（見た目だけ）
 
   hapticPulse(80);
 
