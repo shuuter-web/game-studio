@@ -945,7 +945,7 @@ function flailParams() {
 // =====================================================================
 // 線を引いている間（指を止めて押さえている間も）息をため、離すと、1体ずつが口から水流を放つ。
 // ためた時間で小・中・満タンの3段。満タンのまま持っていられる。水流の中の建物・敵は全員が傷を受け、動く敵は水流の向きへ押し流される。
-// 向きは「群れの真ん中から指を離した所」へ全員そろえる＝並んだ水流がつながって、広い1つの流れになる。
+// 向きは1体ずつ、離した瞬間の自分の体の正面（手動もオートも同じ）。指の向きへ全員をそろえるのは手直しでやめた（12/26 Shooter「全員が同じ向きに放つのもなくていい」）。
 // 線を引いていない間はたまらず撃たない。水流が出ている間に触ると線はすぐ引けるが、次のチャージは水流が終わってから始まる。
 // 半オート・オート・ヴァルハラは線を一瞬で引き終えるので、飛んでいる間ずっとため、満タンで正面の水流の届く所に相手が入ったら放つ。
 // 絵は render-whale-water.js（図鑑の竜種選択の実演も同じ関数で描く）。
@@ -956,7 +956,6 @@ const WHALE_JET_TIERS = [   // at＝要るチャージの秒数、width・len＝
 ];
 const WHALE_CHARGE_FULL   = WHALE_JET_TIERS[WHALE_JET_TIERS.length - 1].at;
 const WHALE_HOLD_MIN      = 0.3;    // これより短く触っただけなら放たない（向きを直すだけの短い線で暴発しない。チャージが速くなっても変えない）
-const WHALE_AIM_MIN_DIST  = 60;     // 群れの真ん中から離した所までがこれより近いと、向きが決められないのでそれぞれの体の正面へ
 const WHALE_MOUTH_OFFSET  = 11;     // 体の中心から口まで（px・体格倍率1のとき）
 const WHALE_JET_SPEED     = 1500;   // 水の先が伸びる速さ・出終わった水の尾が離れていく速さ（px/秒）
 const WHALE_JET_ROOT      = 0.26;   // 口もとの幅（いちばん太い所に対する割合）
@@ -1046,11 +1045,8 @@ function whaleJetShape(tier, hero) {
   const T = WHALE_JET_TIERS[tier], range = effWeaponRangeMult("jet"), frac = hero ? WHALE_HERO_JET_FRAC : 1;
   return { len: T.len * range, width: T.width * range * frac, dps: T.dps * effWeaponDmgMult("jet") * frac, dur: T.dur, push: T.push };
 }
-/** 全員が水流を放つ。aim＝指を離した所（null ならそれぞれの体の正面へ） */
-function whaleFire(tier, aim) {
-  const c = calcFriendlyCentroid();
-  const common = aim && dist2(aim.x, aim.y, c.x, c.y) >= WHALE_AIM_MIN_DIST * WHALE_AIM_MIN_DIST
-    ? Math.atan2(aim.y - c.y, aim.x - c.x) : null;
+/** 全員が、それぞれの体の正面へ水流を放つ */
+function whaleFire(tier) {
   const vortexOn = tier === WHALE_JET_TIERS.length - 1 && upCount("whale_vortex") > 0;
   const fresh = [];
   whale.volley++;
@@ -1058,7 +1054,7 @@ function whaleFire(tier, aim) {
     if (!boidCanAttack(i)) continue;   // 迷わぬ魂の魂も放つ（当たりは弱い）。煙の中・押されている竜は放てない
     if (boidSpecial[i] === SPECIAL_HEAVY) continue;   // 止まらぬ鉄塊は遠隔攻撃を持たない
     const hero = boidSpecial[i] !== SPECIAL_NONE;
-    const jet = { i, x: px[i], y: py[i], ang: common ?? Math.atan2(vy[i], vx[i]), t: 0, tier, hero,
+    const jet = { i, x: px[i], y: py[i], ang: Math.atan2(vy[i], vx[i]), t: 0, tier, hero,
                   volley: whale.volley, seed: fxRandom() * 1000, crowd: 0, vortex: vortexOn && !hero && !boidDowned[i], ...whaleJetShape(tier, hero) };
     whaleJetMouth(jet);
     fresh.push(jet);
@@ -1105,14 +1101,14 @@ function updateWhaleJet(dt) {
   const auto = autoDrawsLines();
   if (released && held >= WHALE_HOLD_MIN) {
     const tier = whaleTier(whale.charge);
-    if (tier >= 0) { whaleFire(tier, { x: pointerWorldX, y: pointerWorldY }); return; }
+    if (tier >= 0) { whaleFire(tier); return; }
   }
   if (!isDrawing && !auto) { whale.charge = 0; whale.tierAt = -1; return; }
   const before = whaleTier(whale.charge);
   whale.charge = Math.min(WHALE_CHARGE_FULL, whale.charge + dt / effFireIntervalMult("jet"));
   if (whale.tierAt >= 0) whale.tierAt += dt;
   if (whaleTier(whale.charge) > before) { whale.tierAt = 0; if (whaleTier(whale.charge) === WHALE_JET_TIERS.length - 1) hapticPulse(20); }
-  if (auto && !isDrawing && whale.charge >= WHALE_CHARGE_FULL && whaleAutoReady(dt)) whaleFire(WHALE_JET_TIERS.length - 1, null);
+  if (auto && !isDrawing && whale.charge >= WHALE_CHARGE_FULL && whaleAutoReady(dt)) whaleFire(WHALE_JET_TIERS.length - 1);
 }
 const _whaleHits = new Map();   // 相手 → { sIdx, dmg, push, dx, dy }（1回の刻みで入れる分）
 /** 水流を進め、WHALE_JET_TICK ごとに中の相手へ傷と押しを入れる */

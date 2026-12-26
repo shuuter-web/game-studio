@@ -674,7 +674,7 @@ function drawBoids() {
 
     if (onBall && !boidDowned[i] && rollDepth[i] < 0) alpha *= ROLL_BACK_ALPHA;   // v3.30.0: 玉の裏側は薄く
 
-    const wx    = px[i] + whaleTremble(i, 0), wy = py[i] + whaleTremble(i, 1);   // 案帳 DT-838: 満タンの鯨竜は軽く震える
+    const wx    = px[i], wy = py[i];
     const angle = whaleFaceAngle(i, Math.atan2(vy[i], vx[i]));   // 案帳 DT-838: 水流を放つ鯨竜は、放つ向きへ体を向ける
     // 体格（止まらぬ鉄塊の巨体など）。当たり判定と共通の boidBodyScale
     const unitScale = boidBodyScale(i) * (onBall ? ROLL_DRAGON_DRAW_SCALE * (0.8 + 0.2 * rollDepth[i]) : 1)   // v3.29.0: 玉の上の竜は小さく（裏側ほど小さく）

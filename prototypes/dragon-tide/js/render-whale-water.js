@@ -25,7 +25,6 @@ const WHALE_SOUL_JET_ALPHA = 0.5;
 const WHALE_RING_R         = 40;     // 体のまわりの輪の半径（px・体格倍率 2.2 のとき）
 const WHALE_ORB_R_MIN      = 4;      // 口の前の水の玉の半径（ため始め → 満タン）
 const WHALE_ORB_R_MAX      = 12.5;
-const WHALE_TREMBLE        = 0.9;    // 満タンの震えの幅（px）
 const WHALE_FACE_IN        = 0.12;   // 放つ向きへ体を向けるまで・戻すまで（秒）
 const WHALE_FACE_OUT       = 0.4;
 const WHALE_TILE           = 256;    // 流れの模様1枚の大きさ（ワールド px）
@@ -42,13 +41,6 @@ function whaleFaceAngle(i, angle) {
     return angle + wrapAngle(jet.ang - angle) * hold;
   }
   return angle;
-}
-/** 満タンの鯨竜の震え（axis 0＝横・1＝縦）。放っている間は反動の細かい揺れ */
-function whaleTremble(i, axis) {
-  if (flockWeapon !== "jet" || boidSpecial[i] !== SPECIAL_NONE) return 0;
-  const full = whale.charge >= WHALE_CHARGE_FULL;
-  if (!full && whale.jets.length === 0) return 0;
-  return Math.sin(whale.clock * (axis ? 71 : 83) + i * 2.1 + axis) * WHALE_TREMBLE * (full ? 1 : 0.6);
 }
 
 // ---- 焼いておく絵 ----
@@ -354,24 +346,23 @@ function drawWhaleVolley(jets, alpha) {
     for (const j of jets) traceWhaleJet(g, j, inset * Math.min(1, j.width / 110), wave, layer);
     g.fill();
   });
-  // ③流れの筋（塗った所の上だけに乗せる）。向きがそろっていれば全員で1枚の模様になり、隣の水流と筋がつながる
+  // ③流れの筋（塗った所の上だけに乗せる）。向きは1体ずつ違うので、筋も1本ずつその向きへ流す
   g.globalCompositeOperation = "source-atop";
   const pattern = g.createPattern(whaleFlowTile(), "repeat");
-  const aligned = jets.every(j => j.ang === jets[0].ang);
-  for (const group of aligned ? [jets] : jets.map(j => [j])) {
+  for (const j of jets) {
     g.beginPath();
-    for (const j of group) traceWhaleJet(g, j, 1.5, 7);
-    fillWhaleFlow(g, pattern, group[0].ang, 1.5, WHALE_FLOW_SPEED * 0.72, 0.62 * (1 - gone));
-    fillWhaleFlow(g, pattern, group[0].ang, 0.86, WHALE_FLOW_SPEED * 1.2, 0.85 * (1 - gone * 0.6));
+    traceWhaleJet(g, j, 1.5, 7);
+    fillWhaleFlow(g, pattern, j.ang, 1.5, WHALE_FLOW_SPEED * 0.72, 0.62 * (1 - gone));
+    fillWhaleFlow(g, pattern, j.ang, 0.86, WHALE_FLOW_SPEED * 1.2, 0.85 * (1 - gone * 0.6));
   }
   if (gone > 0) {   // 消えるとき：流れの筋に沿って水がちぎれ、すき間から地面が見えてくる（形のまま薄くすると、置いた板が消えるように見える）
     const holes = g.createPattern(whaleHoleTile(), "repeat");
     g.globalCompositeOperation = "destination-out";
-    for (const group of aligned ? [jets] : jets.map(j => [j])) {
+    for (const j of jets) {
       g.beginPath();
-      for (const j of group) traceWhaleJet(g, j, -8, 7);
-      fillWhaleFlow(g, holes, group[0].ang, 2, WHALE_FLOW_SPEED * 0.75, Math.min(1, gone * 3));
-      fillWhaleFlow(g, holes, group[0].ang, 1.3, WHALE_FLOW_SPEED * 0.55, Math.max(0, Math.min(1, gone * 3 - 0.8)));
+      traceWhaleJet(g, j, -8, 7);
+      fillWhaleFlow(g, holes, j.ang, 2, WHALE_FLOW_SPEED * 0.75, Math.min(1, gone * 3));
+      fillWhaleFlow(g, holes, j.ang, 1.3, WHALE_FLOW_SPEED * 0.55, Math.max(0, Math.min(1, gone * 3 - 0.8)));
     }
   }
   // ④口もとの光と、先で砕ける泡
@@ -515,7 +506,7 @@ function drawWhaleCharge() {
   const arcs = (from, to, grow) => {
     ctx.beginPath();
     for (const i of rings) {
-      const r = ringR(i) + grow, x = px[i] + whaleTremble(i, 0), y = py[i] + whaleTremble(i, 1);
+      const r = ringR(i) + grow, x = px[i], y = py[i];
       ctx.moveTo(x + Math.cos(from) * r, y + Math.sin(from) * r); ctx.arc(x, y, r, from, to);
     }
   };
@@ -551,7 +542,7 @@ function drawWhaleCharge() {
   const place = (k) => {
     const i = bodies[k], a = Math.atan2(vy[i], vx[i]), r = size * bodies[k + 1] * boidBodyScale(i) / (boidSpecial[i] === SPECIAL_NONE ? 2.2 : 1);
     const off = WHALE_MOUTH_OFFSET * boidBodyScale(i) + r * 0.85 + 2;
-    return { r, x: px[i] + Math.cos(a) * off + whaleTremble(i, 0), y: py[i] + Math.sin(a) * off + whaleTremble(i, 1), i };
+    return { r, x: px[i] + Math.cos(a) * off, y: py[i] + Math.sin(a) * off, i };
   };
   ctx.globalAlpha = 0.85 * appear; ctx.fillStyle = "#e2f9ff"; ctx.beginPath();
   for (let k = 0; k < bodies.length; k += 3) {

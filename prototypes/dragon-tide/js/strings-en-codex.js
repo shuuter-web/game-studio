@@ -12,13 +12,13 @@
 // 日本語の文を直すと鍵が合わなくなり、その一節だけ日本語のまま出る（落ちない）。抜けは CODEX_EN_MISSING で分かる。
 
 const CODEX_EN = {
-  "数体だけの巨体。線を引いている間に息をため、指を離すと、全員が正面へ幅の広い水流を放つ。長くためるほど太く、長く、強い。とても遅くて重い": "Only a few giants. They build up breath while you hold a line, and all fire a wide water jet straight ahead when you let go. The longer the charge, the wider, longer and stronger the jet. Very slow and heavy",
+  "数体だけの巨体。線を引いている間に息をため、指を離すと、1体ずつが自分の正面へ幅の広い水流を放つ。長くためるほど太く、長く、強い。とても遅くて重い": "Only a few giants. They build up breath while you hold a line, and each fires a wide water jet the way it is facing when you let go. The longer the charge, the wider, longer and stronger the jet. Very slow and heavy",
   "大水流（満タンのとき・#体の秒間）": "Great Jet (fully charged, per second for # dragon)",
   "線を引いている間にため、指を離すと#体ずつが放つ": "Charges while you hold a line; each dragon fires when you let go",
   "小（#秒から）幅#px・長さ#px・#秒間・秒間#": "Small (from #s): width #px, length #px, lasts #s, # per second",
   "中（#秒から）幅#px・長さ#px・#秒間・秒間#": "Medium (from #s): width #px, length #px, lasts #s, # per second",
   "満タン（#秒から）幅#px・長さ#px・#秒間・秒間#": "Full (from #s): width #px, length #px, lasts #s, # per second",
-  "向きは群れの真ん中から指を離した所へ（#pxより近ければそれぞれの体の正面へ）": "Aims from the middle of the flock to where you let go (closer than #px, each dragon fires straight ahead)",
+  "向きは1体ずつ、それぞれの体の正面へ": "Each dragon fires the way it is facing",
   "#秒より短く触ったときは出ない": "Touches shorter than #s don't fire",
   "水流の中の動く敵は流れの向きへ押し流す": "Moving enemies in the jet are swept along with it",
   "竜傑の水流は幅と威力が#倍": "Heroes' jets have #× width and damage",

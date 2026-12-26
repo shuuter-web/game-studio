@@ -1742,7 +1742,7 @@ function codexDragonMainAttackRaw(def) {
       return { power: { label: label + "（満タンのとき・1体の秒間）", shot: top.dps, impact: top.push, perSec: true },
                stat: `線を引いている間にため、指を離すと1体ずつが放つ ／ ` +
                      WHALE_JET_TIERS.map((T, k) => `${names[k]}（${codexNum(T.at)}秒から）幅${T.width}px・長さ${T.len}px・${T.dur}秒間・秒間${T.dps}`).join(" ／ ") +
-                     ` ／ 向きは群れの真ん中から指を離した所へ（${WHALE_AIM_MIN_DIST}pxより近ければそれぞれの体の正面へ） ／ ${WHALE_HOLD_MIN}秒より短く触ったときは出ない ／ ` +
+                     ` ／ 向きは1体ずつ、それぞれの体の正面へ ／ ${WHALE_HOLD_MIN}秒より短く触ったときは出ない ／ ` +
                      `水流の中の動く敵は流れの向きへ押し流す ／ 竜傑の水流は幅と威力が${codexNum(WHALE_HERO_JET_FRAC)}倍 ／ ` +
                      `HP ×${def.hpMult}・重さ ×${def.mass}・体 ×${def.bodyScale}・1体を竜${def.dragonWorth}匹分と数える（卵の数は1/${def.dragonWorth}）` };
     }

@@ -568,8 +568,8 @@ function spawnBoidAtEgg(wx, wy) {
   py[idx]                   = wy;
   vx[idx]                   = finalVx;
   vy[idx]                   = finalVy;
-  // 案帳 DT-838: 鯨竜は1体が重い（180）ので、30 で孵ると拾った意味が無い。満タンで孵す（ほかの竜種の同じ問題は DT-840）
-  boidHp[idx]               = sp().bodyCap ? effBoidMaxHp() : BOID_MAX_HP * overflowHpMult() * starBoostMult();   // v3.68.0: ★の強化倍率   // v3.67.0: 上限超えの竜の HP 倍率ぶん（満タンで生まれる）
+  // 案帳 DT-840: 竜種の倍率・強化・覚醒・上限超えの竜の分まで入れた、今の満タンで孵す（前はどの竜種も 30 から始まり、HPの多い竜種ほど傷ついて孵っていた）
+  boidHp[idx]               = effBoidMaxHp();
   boidDead[idx]             = 0;
   boidFadeTimer[idx]        = 0;
   boidHitStopTimer[idx]     = 0;

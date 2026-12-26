@@ -594,7 +594,7 @@ const SPECIES_DEFS = {
     harpoonPullers: 2,             // 竜狩りの騎士1人では引きずれない
     camStartScale: 0.9,            // 始まりのカメラの倍率（体が大きく間隔も広いので、ふつうの竜の 1.15 より引く）
     flockMilestones: [10, 15, 20, 25],
-    desc: "数体だけの巨体。線を引いている間に息をため、指を離すと、全員が正面へ幅の広い水流を放つ。長くためるほど太く、長く、強い。とても遅くて重い",
+    desc: "数体だけの巨体。線を引いている間に息をため、指を離すと、1体ずつが自分の正面へ幅の広い水流を放つ。長くためるほど太く、長く、強い。とても遅くて重い",
     move: { maxSpeed: 90, accel: 130, turnRate: 1.2, pathEndMode: "stop",
             separationRadius: 90, crowdSpread: false },   // もとから間を空けているので、群れの数による広がりは掛けない（亀竜と同じ）
   },

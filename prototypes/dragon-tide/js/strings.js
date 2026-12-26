@@ -1396,7 +1396,7 @@ const SPECIES_DESC_EN = {
     twin:     "The flock splits into two rows on either side of your line and burns between them with lightning arcs. Nothing outside the rows is hit.",
     wisp:     "Doesn't fly: lays lanterns along your line and inches forward. Burns around the lanterns; spent lanterns leave blue fire on nearby buildings.",
     flail:    "The whole flock drags an iron ball on a chain. Turn sharply to swing it wide; the faster, the harder it smashes.",
-    whale:    "Only a few giants. Hold your line to build up breath, then let go: every whale fires a wide water jet straight ahead. The longer the charge, the wider, longer and stronger the jet. Very slow and heavy.",
+    whale:    "Only a few giants. Hold your line to build up breath, then let go: each whale fires a wide water jet the way it is facing. The longer the charge, the wider, longer and stronger the jet. Very slow and heavy.",
     wyvern:   "Spits fireballs ahead and shoves foes with its body. Standard handling.",
     cannon:   "Tap without drawing to plant a flag: the whole flock lobs shells at it for 3 seconds (every 8 seconds). Weak normal shots. Standard handling.",
     rifle:    "Tap without drawing to plant a flag: the whole flock halts and fires shells straight at it in turn. Shells burst on the first foe or wall in their path. Machine-guns otherwise. Standard handling.",
