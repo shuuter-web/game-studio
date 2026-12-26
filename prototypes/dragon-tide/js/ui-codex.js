@@ -1822,6 +1822,32 @@ function codexTargetsLabel(targets) {
   return parts.join(" ／ ");
 }
 
+/**
+ * 案帳 DT-845: 竜種の「突進（最大溜め）」の行。突進する手段の無い竜種に出すと突進できると読めてしまうので、
+ * isChargeUnlocked と同じデータ（noCharge・charge・覚醒の分岐の charge）から出すかどうかを決める。
+ * ram は覚醒前の体当たりの威力
+ */
+function codexChargePowers(species, def, ram) {
+  if (def.noCharge) return [];
+  const charge = Object.assign({}, CHARGE_PROFILE_DEFAULT, def.charge || {});
+  if (def.charge) {
+    const ramImpact = def.attack === "hornram" ? WAGYU_RAM_IMPACT : 0;   // DT-746: 角撃の押す力も乗る
+    return [{ label: "突進（最大溜め）", direct: ram * charge.damageMult, impact: charge.knockback + ramImpact }];
+  }
+  const branches = SPECIES_EVO_SPEC[species] || {};
+  return ["A", "B"].filter((slot) => branches[slot]?.stacks.charge > 0).map((slot) => {
+    const name = branches[slot].name;
+    // 飛竜は突進を得る覚醒で体当たりの威力と押す力も変わるので、覚醒した後の値で出す
+    const form = species === "wyvern" ? WYVERN_RAM_FORMS[slot] || WYVERN_RAM_FORMS.base : null;
+    return {
+      // 覚醒の名前は今の言語で入っていて CODEX_EN の鍵にできないので、文もここで日英に分ける
+      label: bilingual(`突進（最大溜め・${name}に覚醒したとき）`, `Charge (fully built up, once awakened as ${name})`),
+      direct: ram * charge.damageMult * (form ? form.dmg : 1),
+      impact: charge.knockback + (form ? WYVERN_RAM_IMPACT * form.impact : 0),
+    };
+  });
+}
+
 /** 竜ページ。 */
 function codexDragonHtml() {
   let html =
@@ -1834,13 +1860,12 @@ function codexDragonHtml() {
     if (!def) continue;
     const main  = codexDragonMainAttack(def);
     const melee = ATTACK_DEFS[def.attack].kind === "melee";
-    const ch    = Object.assign({}, CHARGE_PROFILE_DEFAULT, def.charge || {});
     const ramK  = def.ramDmgMult !== undefined ? def.ramDmgMult : 1;   // v3.105.0（DT-174）: 砲撃竜は体当たりが弱い
     const ram   = (melee ? MELEE_COLLISION_DAMAGE : COLLISION_DAMAGE) * ramK;
     const powers = [];
     if (main.power) powers.push(main.power);
     if (!melee) powers.push({ label: "体当たり", direct: COLLISION_DAMAGE * ramK });
-    if (!def.noCharge) powers.push({ label: "突進（最大溜め）", direct: ram * ch.damageMult, impact: ch.knockback + (def.attack === "hornram" ? WAGYU_RAM_IMPACT : 0) });   // DT-746: 角撃の押す力も乗る
+    powers.push(...codexChargePowers(species, def, ram));
     html +=
       `<div class="cx-row" style="border-color:${def.color}66">` +
         `<div class="cx-dr-slot" data-species="${species}"></div>` +
