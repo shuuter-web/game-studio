@@ -598,6 +598,40 @@ const WISP_FLAME = {
   },
 };
 
+// 案帳 DT-820（12/26 Shooter「色は意味ありげすぎるので基本Bがいいです。後ろへ行くほど小さくなるのは最後尾の15%くらいだけでいいです」）:
+// 列の向きを灯の大きさで見せる。色は変えない。先頭がいちばん大きく、最後尾の15%だけ端へ向かって小さくなり、間の灯は同じ大きさ。
+const WISP_COLUMN = {
+  headK: 1.55,        // 先頭の灯の大きさの倍率（脈動の上限 1.3 より大きい＝ほかの灯が膨らんだ瞬間も先頭がいちばん大きい）
+  tailFrac: 0.15,     // 端へ向かって小さくする灯の割合（描いている灯の数に対して。少なくとも1つ）
+  tailEndK: 0.5,      // いちばん後ろの灯の大きさの倍率
+};
+/** 列の灯の大きさの倍率。front＝先頭から何番目か（0＝先頭）、lit＝描いている灯の数（ダウンした竜だけの灯は数えない） */
+function wispColumnSizeK(front, lit) {
+  if (lit < 2) return 1;   // 1つだけなら向きが無い
+  if (front === 0) return WISP_COLUMN.headK;
+  const tail = Math.max(1, Math.round(lit * WISP_COLUMN.tailFrac));
+  const intoTail = front - (lit - 1 - tail);   // 1＝細り始め、tail＝いちばん後ろ
+  return intoTail <= 0 ? 1 : 1 - (1 - WISP_COLUMN.tailEndK) * intoTail / tail;
+}
+const wispLampRadii = [];   // 灯ごとの描く大きさ（0＝描かない）。毎コマ使い回す
+/** 灯ごとの大きさを wispLampRadii に入れる。先頭・最後尾は、描いている灯（戦える竜がいる灯）だけで数える */
+function computeWispLampRadii() {
+  const lamps = wisp.lamps, total = lamps.length;
+  let lit = 0, most = 0;
+  for (let k = 0; k < total; k++) { const cnt = wisp.cnt[k] || 0; if (cnt > 0) { lit++; if (cnt > most) most = cnt; } }
+  wispLampRadii.length = total;
+  for (let k = total - 1, front = 0; k >= 0; k--) {
+    const cnt = wisp.cnt[k] || 0;
+    if (cnt <= 0) { wispLampRadii[k] = 0; continue; }
+    const sizeK = wispColumnSizeK(front, lit);
+    // 先頭は進むたびに新しい灯へ移るので、灯る途中の小さい姿と脈動を入れず、いつも決まった大きさで描く。
+    // 1つの灯に竜が何匹もいる大きな群れで先頭にダウンが出ても、列でいちばん大きいまま（most）
+    if (front === 0 && lit > 1) wispLampRadii[k] = WISP_LAMP_R * Math.sqrt(most) * sizeK;
+    else wispLampRadii[k] = WISP_LAMP_R * Math.sqrt(cnt) * sizeK * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * Math.min(1, (wisp.ph - lamps[k].born) / 0.15));
+    front++;
+  }
+}
+
 /** 灯と取り憑き火（竜の代わりに描く） */
 function drawWisp() {
   if (!wispActive() || !wisp) return;
@@ -622,14 +656,13 @@ function drawWisp() {
     drawWispFlame(ctx, s.wx, s.wy - 2, Math.PI / 2, hauntR, wisp.ph, h.sIdx);
   }
   const ls = wisp.lamps, Lc = ls.length;
+  computeWispLampRadii();   // 案帳 DT-820
   for (const layer of back.length ? ["back", "front"] : ["front"]) for (let k = 0; k < Lc; k++) {   // 後ろの炎は全部の灯の下に敷く
-    const cnt = wisp.cnt[k] || 0;
-    if (cnt <= 0) continue;
+    const R = wispLampRadii[k];
+    if (R <= 0) continue;
     const L = ls[k];
     const age = wisp.ph - L.born;
     const grow = Math.min(1, age / 0.15);   // 灯るときは輪が広がる
-    // 脈動（wispFlamePulse。丸い灯の 0.85〜1.0 より大きく揺らす）
-    const R = WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow);
     ctx.globalAlpha = 1;
     // 進む向き＝後ろの灯から前の灯へ（列は線の上を最後尾→先頭へ進む）。尾は来た道へたなびく
     const a = k > 0 ? ls[k - 1] : L, b = k > 0 ? L : (Lc > 1 ? ls[1] : null);
@@ -644,11 +677,7 @@ function drawWisp() {
   // コアは、すべての炎を足し合わせ終えてから上に置く（炎の途中で置くと、後の灯の光が足されて白く飛ぶため）
   for (const layer of ["base", "mark"]) {
     for (let k = 0; k < Lc; k++) {
-      const cnt = wisp.cnt[k] || 0;
-      if (cnt <= 0) continue;
-      const L = ls[k];
-      const grow = Math.min(1, (wisp.ph - L.born) / 0.15);
-      drawWispFlameCore(ctx, L.x, L.y, WISP_LAMP_R * Math.sqrt(cnt) * wispFlamePulse(wisp.ph, k) * (0.4 + 0.6 * grow), layer);
+      if (wispLampRadii[k] > 0) drawWispFlameCore(ctx, ls[k].x, ls[k].y, wispLampRadii[k], layer);
     }
   }
   ctx.restore();

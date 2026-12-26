@@ -31,7 +31,7 @@ const SHOT_JPEG_QUALITY = 85;   // 読むのは定義だけなのでシードは
 // 効果の数字からは一つに決まらない（HP と威力が両方上がるなど）ので、種類は手で選んだ表にし、
 // 選んだ種類の裏づけになる強化がカードの文に無ければ止める（need）。中身を変えたときに目安だけ古くなるのを防ぐため
 const PLAY_STYLES = {
-  sweep:  { name: "掃討型", color: "#7fd0ff", when: "一度に当たる相手が増える。敵の大群や、建物の密集した街を通る線に", need: /相手 \+|当たる数|衛星蜂 \+|撒く.* \+|レーザー \+|飛び移る回数|広さ|広がる|大きさ|範囲|向き|橋の幅|散らばり ×3|骨の兵 \+/ },
+  sweep:  { name: "掃討型", color: "#7fd0ff", when: "一度に当たる相手が増える。敵の大群や、建物の密集した街を通る線に", need: /相手 \+|当たる数|衛星蜂 \+|撒く.* \+|レーザー \+|飛び移る回数|燃え移る回数|広さ|広がる|大きさ|範囲|向き|橋の幅|散らばり ×3|骨の兵 \+/ },
   siege:  { name: "攻城型", color: "#ffb066", when: "城壁に効きが落ちない攻撃（爆発・押す力・鉄球）が重くなる。城壁や首都を正面から崩す線に", need: /威力|押す力|押し退ける/ },
   power:  { name: "火力型", color: "#ff8d80", when: "攻撃の威力がそのまま上がる。飛び方は変えずに、硬い相手を早く倒す", need: /威力/ },
   rapid:  { name: "連撃型", color: "#ffe066", when: "攻撃の回数が増える。相手のそばを回り続けて当て続ける線に", need: /間隔|待ち|勢い|時間 -|旗/ },
@@ -66,7 +66,7 @@ const PLAY_STYLE_OF = {
   mole:     ["siege", "rapid",  "siege", "sweep", "rapid", "siege"],
   magnet:   ["sweep", "rapid",  "power", "sweep", "rapid", "power"],
   twin:     ["sweep", "power",  "sweep", "power", "tough", "power"],
-  wisp:     ["swift", "sweep",  "sweep", "power", "power", "power"],
+  wisp:     ["swift", "sweep",  "sweep", "power", "sweep", "power"],   // 案帳 DT-839: 祟り火は威力ではなく燃え移りが増える
   flail:    ["siege", "sweep",  "siege", "tough", "rapid", "sweep"],
   whale:    ["power", "rapid",  "power", "tough", "sweep", "rapid"],   // 案帳 DT-838: 水流（ブレス＋衝撃）は城壁に効きが落ちるので攻城型から外した
   wyvern:   ["power", "charge", "rapid", "siege", "charge", "tough"],

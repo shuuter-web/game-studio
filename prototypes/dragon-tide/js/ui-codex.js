@@ -1987,7 +1987,7 @@ const CODEX_PORTRAIT_PX   = 144;   // 図鑑の絵の canvas（DPR2相当。CSS 
 const CODEX_DRAGON_BOX    = 132;   // 下絵の竜の大きさ（論理サイズ66 × 2）
 const CODEX_DRAGON_MAXK   = CODEX_PORTRAIT_PX / 104;   // 小さな竜（UFO など）を広げる上限＝前の 104px 枠で描いていたのと同じ割合
 const CODEX_FIT_MARGIN    = 0.94;  // 外枠を枠のこの割合に収める（縁にぴったり付けない）
-const CODEX_WISP_LAMPS    = [[8, -56, 1.1], [0, 0, 1], [-8, 56, 0.85]];   // 鬼火の灯の並び（下絵の px＝ゲームの2倍・鼻先が上。[x, y, 大きさの倍率]。間はゲームの灯の間 WISP_GAP 30px の2倍ほど）
+const CODEX_WISP_LAMPS    = [[8, -56], [0, 0], [-8, 56]];   // 鬼火の灯の並び（下絵の px＝ゲームの2倍・先頭が上。[x, y]。大きさはゲームと同じ wispColumnSizeK。間はゲームの灯の間 WISP_GAP 30px の2倍ほど）
 
 /**
  * 塗られた所の外枠 { x0, y0, x1, y1 }。file:// で開いたときは絵の画素を読めない（読むと落ちる）ので null を返し、呼ぶ側は竜の絵の四角（翼は四角の中に収まっている）を枠に入れる
@@ -2018,11 +2018,12 @@ function codexFitInto(cv, src) {
 
 /** 鬼火の図鑑の絵：ゲームと同じ人魂の炎（drawWispFlame）を3つ、鼻先の向き（上）へ並べる。竜の絵は使わない（ゲームでは竜を描かないため） */
 function codexPaintWisp(c, scale) {
+  const radius = (i) => WISP_LAMP_R * 2 * wispColumnSizeK(i, CODEX_WISP_LAMPS.length) * scale;
   c.save();
   c.globalCompositeOperation = "lighter";
-  CODEX_WISP_LAMPS.forEach(([x, y, k], i) => drawWispFlame(c, x, y, -Math.PI / 2, WISP_LAMP_R * 2 * k * scale, 0, i));
+  CODEX_WISP_LAMPS.forEach(([x, y], i) => drawWispFlame(c, x, y, -Math.PI / 2, radius(i), 0, i));
   c.restore();
-  for (const layer of ["base", "mark"]) CODEX_WISP_LAMPS.forEach(([x, y, k]) => drawWispFlameCore(c, x, y, WISP_LAMP_R * 2 * k * scale, layer));
+  for (const layer of ["base", "mark"]) CODEX_WISP_LAMPS.forEach(([x, y], i) => drawWispFlameCore(c, x, y, radius(i), layer));
 }
 
 function codexDragonCanvas(species, form) {

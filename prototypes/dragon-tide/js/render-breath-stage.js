@@ -13,7 +13,7 @@
 // 光線竜は、覚醒で光線弾そのものが太く長くなる・本数が増える（RAY_FORMS）ので、ここでは重ねない。
 
 /** ブレスそのものを強める効果（SPECIES_EVO_SPEC の eff のキー） */
-const BREATH_POWER_KEYS = ["dmg", "range", "rate", "count", "targets", "pierce", "aoe"];
+const BREATH_POWER_KEYS = ["dmg", "range", "rate", "count", "targets", "pierce", "aoe", "wisp_haunt_time"];   // 案帳 DT-839: 祟り火は威力ではなく火の残り方が強くなる
 
 // 段階ごとの見た目。配列は [覚醒前, 1段階, 2段階]。覚醒前の値は今までの見た目そのもの
 const BREATH_STAGE_LOOK = {

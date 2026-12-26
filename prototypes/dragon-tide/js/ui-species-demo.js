@@ -161,7 +161,7 @@ function demoContainers() {
   return [
     activeBreaths, motherBreathFx, bombList, tongueFxList, slamFxList, slamWaveFxList, shellHitFx, fireHitFx,
     cannonShells, cannonBullets, cannonBlasts, cannonMuzzles, rayBolts, homingLasers, homingLaserGhosts,
-    mistClouds, boneSoldiers, boneSoldierFx, psiHitFxList, twinPairs, twinLeft, twinRight, twinHitFlash, chainBalls, wispHaunts,
+    mistClouds, boneSoldiers, boneSoldierFx, psiHitFxList, twinPairs, twinLeft, twinRight, twinHitFlash, chainBalls, wispHaunts, wispLampRadii,
     chargeHitFx, chargeBoomFx, chargeSparkFx, clawFxList, chainFxList, accelDust, shockwaveFxList, fallFx, flungMovers, smokeClouds,
     spriteResForViewState,
     cam, leader, cannon, mole, whale, flailTrail, magCharge, magnetFlockV, flailAnchorV, flockMetrics, flockMetricsSmooth,

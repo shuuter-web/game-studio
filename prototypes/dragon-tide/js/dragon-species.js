@@ -1397,6 +1397,9 @@ let wisp = null;   // { lamps:[{x,y,born}]（0＝最後尾）, cnt:[動ける竜
 const wispHaunts = [];   // { sIdx, t, dps, spread }
 
 function wispActive() { return !!sp().wisp; }
+/** 取り憑き火が燃え続ける秒数・燃え移る回数（覚醒「祟り火」で伸びる。案帳 DT-839） */
+function wispHauntTime() { return WISP_HAUNT_TIME + upCount("wisp_haunt_time"); }
+function wispHauntSpread() { return WISP_SPREAD + upCount("wisp_haunt_spread"); }
 
 /** 灯の数＝倒れていない竜の数（ダウン中も含む。上限あり） */
 function wispLampTarget() {
@@ -1514,12 +1517,12 @@ function wispOnLampLeave(L, cnt) {
     const d = dist2(s.wx, s.wy, L.x, L.y);
     if (d < bd) { bd = d; best = sIdx; }
   }
-  if (best >= 0) wispHaunt(best, WISP_HAUNT_PER * cnt, WISP_SPREAD);
+  if (best >= 0) wispHaunt(best, WISP_HAUNT_PER * cnt, wispHauntSpread());
 }
 function wispHaunt(sIdx, dps, spread) {
   const h = wispHaunts.find((x) => x.sIdx === sIdx);
-  if (h) { h.t = WISP_HAUNT_TIME; h.dps = Math.max(h.dps, dps); h.spread = Math.max(h.spread, spread); return; }
-  wispHaunts.push({ sIdx, t: WISP_HAUNT_TIME, dps, spread });
+  if (h) { h.t = wispHauntTime(); h.dps = Math.max(h.dps, dps); h.spread = Math.max(h.spread, spread); return; }
+  wispHaunts.push({ sIdx, t: wispHauntTime(), dps, spread });
 }
 /** 取り憑かれた建物が壊れた（settlementFall から）。近くの建物1つへ燃え移る */
 function wispOnBuildingFall(st) {

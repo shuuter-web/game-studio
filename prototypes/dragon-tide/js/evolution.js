@@ -154,6 +154,8 @@ function evoEffectText(effects, sid) {
 // （カードの本文は表示するたびに作るので、定数を変えても文言がずれない）
 const EVO_SPECIAL_EFFECT_TEXT = {
   whale_vortex:      () => `満タンの大水流の先に渦が${WHALE_VORTEX_LIFE}秒残り、まわり${WHALE_VORTEX_R}pxの動く敵を引き寄せる`,   // 案帳 DT-838
+  wisp_haunt_time:   (n) => `取り憑き火が燃え続ける時間 ${WISP_HAUNT_TIME}秒→${WISP_HAUNT_TIME + n}秒`,   // 案帳 DT-839
+  wisp_haunt_spread: (n) => `取り憑いた建物が壊れたとき隣へ燃え移る回数 ${WISP_SPREAD}回→${WISP_SPREAD + n}回`,
   whale_vortex_wide: (n) => `渦の広さ +${Math.round(n * 100)}%`,
   mbreath_dmg:      (n) => `虹のブレスの威力 +${Math.round(30 * n)}%`,
   mbreath_rate:     (n) => `虹のブレスを吐く間隔 -${Math.round((1 - Math.pow(0.82, n)) * 100)}%（基本 ${MOTHER_BREATH_INTERVAL}秒ごと）`,
@@ -422,12 +424,13 @@ SPECIES_EVO_SPEC.bone = {
        next: [["骨の軍勢", { dmg: 0.10 }],
               ["鉄の骨", { hp: 0.30 }]] },
 };
+// 案帳 DT-839: 大鬼火の先は、業火＝火力（灯も取り憑き火も。動く敵・首都にも効く）、祟り火＝取り憑き火が長く残って次々に燃え移る（建物だけ。火力は上がらない）
 SPECIES_EVO_SPEC.wisp = {
   L: [["強い火", { dmg: 0.15 }], ["広い灯", { range: 0.15 }], ["早い明滅", { rate: 0.18 }], ["強い火・二", { dmg: 0.15 }]],
   A: { name: "狐火", tint: "#c0e8ff", scale: 1.0, eff: { rate: 0.20, range: 0.10 },
        next: [["嫁入り行列", { range: 0.15 }], ["野火", { dmg: 0.20 }]] },
   B: { name: "大鬼火", tint: "#70b0ff", scale: 1.15, eff: { range: 0.40, hp: 0.20 },
-       next: [["祟り火", { dmg: 0.20 }], ["業火", { dmg: 0.25 }]] },
+       next: [["祟り火", { wisp_haunt_time: 8, wisp_haunt_spread: 4 }], ["業火", { dmg: 0.25 }]] },
 };
 SPECIES_EVO_SPEC.twin = {
   L: [["強い雷", { dmg: 0.15 }], ["広い列", { range: 0.15 }], ["強い雷・二", { dmg: 0.15 }], ["広い列・二", { range: 0.15 }]],
@@ -647,7 +650,7 @@ const AWAKEN2_OWN_MULT   = 5;     // 覚醒2（型）の能力の倍率（旧ツ
 const AWAKEN1_COUNT_MULT = 2;     // 数で数える効果の倍率（覚醒1）。共通の分があったころは +1 されていたのと同じくらい
 const AWAKEN2_COUNT_MULT = 3;     // 数で数える効果の倍率（覚醒2）
 // 倍にしない効果（できる・できない）と、倍率の上限を決める効果
-const AWAKEN_FLAG_KEYS = { charge: 1, chgEase: 1, whale_vortex: 1, whale_vortex_wide: 1 };   // 案帳 DT-838: 渦は有る・無しと、決めた広さそのまま
+const AWAKEN_FLAG_KEYS = { charge: 1, chgEase: 1, whale_vortex: 1, whale_vortex_wide: 1, wisp_haunt_time: 1, wisp_haunt_spread: 1 };   // 案帳 DT-838: 渦は有る・無しと、決めた広さそのまま
 // 群れの速さは強めすぎると線をなぞりにくい。突進中の軽減は上限（CHARGE_GUARD_MAX）に当たるので以前と同じ2倍まで。
 // 攻撃の間隔は撃つ数が増えて重くなるので 2.5倍まで（2回の覚醒を重ねた手数が、共通の分があったころと同じくらいになる）
 const AWAKEN_KEY_MULT_MAX = { speed: 2, turn: 2, chgGuard: 2, rate: 2.5 };

@@ -251,6 +251,8 @@ function evoEffectTextEn(effects, sid) {
 }
 const EVO_SPECIAL_EFFECT_TEXT_EN = {
   whale_vortex:      () => `A fully charged Great Jet leaves a whirlpool at its tip for ${WHALE_VORTEX_LIFE}s, pulling in moving foes within ${WHALE_VORTEX_R}px`,
+  wisp_haunt_time:   (n) => `Haunting Flame burn time ${WISP_HAUNT_TIME}s → ${WISP_HAUNT_TIME + n}s`,
+  wisp_haunt_spread: (n) => `Times it spreads to a neighbor when a haunted building falls ${WISP_SPREAD} → ${WISP_SPREAD + n}`,
   whale_vortex_wide: (n) => `Whirlpool area +${Math.round(n * 100)}%`,
   mbreath_dmg:      (n) => `Rainbow breath damage +${Math.round(30 * n)}%`,
   mbreath_rate:     (n) => `Rainbow breath interval -${Math.round((1 - Math.pow(0.82, n)) * 100)}% (base: every ${MOTHER_BREATH_INTERVAL}s)`,
