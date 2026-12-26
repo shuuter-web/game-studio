@@ -582,7 +582,8 @@ const WISP_FLAME = {
   //   大きさは炎の脈動（0.7〜1.3）と一緒に揺れる
   core: { ringR: 0.5, dotR: 0.22, ringW: 1, baseR: 0.6, baseFade: 1.4, base: "rgb(165,210,255)", ring: "rgb(225,242,255)", dot: "#ffffff" },
   coreMinR: 1.2,                   // 小さな灯でもつぶれない芯の最小の半径（px）
-  spriteW: 6.2, spriteH: 4.2,      // 絵の幅・高さ（頭の半径の何倍か）
+  spriteW: 6.5, spriteH: 4.75,     // 絵の幅・高さ（頭の半径の何倍か）。にじみ（haloR）が端で切れると四角い縁が見えるので、
+                                   // 高さの半分と、頭の前（spriteW−headX）を haloR より大きくする（案帳 DT-847）
   headX: 4.1,                      // 頭の中心の x（頭の半径の何倍か。後ろに尾が伸びる）
   tailLen: 3.2, taper: 1.6,        // 尾の長さ（頭の半径の何倍か）と細り方（大きいほど頭のすぐ後ろで細る＝しずく形）
   sway: 0.32, swayWaves: 0.9,      // 尾の揺れの幅（頭の半径の何倍か）と、尾にのる波の数
