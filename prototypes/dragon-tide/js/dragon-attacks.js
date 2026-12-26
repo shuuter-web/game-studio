@@ -1183,7 +1183,27 @@ function rayForm() {
   return RAY_FORMS[br.t20] || RAY_FORMS[br.t10] || RAY_FORMS.base;
 }
 const rayBolts = [];          // { x, y, vx, vy, travel, maxTravel, dmg, len, width, hitB: [], hitM: [] }
-function clearRayBolts() { rayBolts.length = 0; }
+// 案帳 DT-822: 光線弾が当たった所に短く出す光点（見た目だけ。乱数も使わず、当たり・傷には関わらない。描くのは drawRayHitPoints）。
+// 群れが大きいと1秒に数百回当たるので、上限を超えた分は出さず、すぐ近くの当たりは今ある光点を光り直させて重くしない
+const RAY_HIT_POINT_TIME  = 0.12;  // 光点が出ている時間（秒）
+const RAY_HIT_POINT_MAX   = 60;    // 同時に出す光点の上限
+const RAY_HIT_POINT_MERGE = 10;    // この距離（px）より近い当たりは、今ある光点を光り直させる
+const rayHitPoints = [];      // { x, y, age, width }（width は当てた光線弾の太さの倍率）
+function clearRayBolts() { rayBolts.length = 0; rayHitPoints.length = 0; }
+function addRayHitPoint(x, y, width) {
+  if (!damageNumberOnScreen(x, y)) return;   // 画面の外の当たりで上限を使い切らない（数字と同じ見分け方）
+  for (const p of rayHitPoints) {
+    if (dist2(x, y, p.x, p.y) > RAY_HIT_POINT_MERGE * RAY_HIT_POINT_MERGE) continue;
+    p.age = 0; p.width = Math.max(p.width, width);
+    return;
+  }
+  if (rayHitPoints.length < RAY_HIT_POINT_MAX) rayHitPoints.push({ x, y, age: 0, width });
+}
+function updateRayHitPoints(dt) {
+  let w = 0;
+  for (const p of rayHitPoints) { p.age += dt; if (p.age < RAY_HIT_POINT_TIME) rayHitPoints[w++] = p; }
+  rayHitPoints.length = w;
+}
 function updateRayAttacks(dt) {
   const form  = rayForm();
   const inter = RAY_INTERVAL * form.interval * effFireIntervalMult("ray");
@@ -1209,6 +1229,7 @@ function updateRayAttacks(dt) {
 }
 /** 飛んでいる光線弾。触れた相手に当てて、そのまま貫いて飛ぶ */
 function updateRayBolts(dt) {
+  updateRayHitPoints(dt);   // 最後の光線弾が消えた後も光点を消しきるため、早い戻りより前
   if (rayBolts.length === 0) return;
   const targets = attackTargets(ATTACK_DEFS.raybolt);
   const hitMovers = targetHittable(targets, "mover");
@@ -1229,6 +1250,7 @@ function updateRayBolts(dt) {
       b.hitB.push(sIdx);
       hitBuilding(sIdx, { shot: b.dmg }, b.x, b.y);
       spawnHitParticles(b.x, b.y);
+      addRayHitPoint(b.x, b.y, b.width);
     }
     if (hitMovers) for (const m of moversNear(b.x, b.y, 0)) {
       if (!m.alive || b.hitM.includes(m)) continue;
@@ -1237,6 +1259,7 @@ function updateRayBolts(dt) {
       b.hitM.push(m);
       hitMover(m, { shot: b.dmg }, b.x, b.y);
       spawnHitParticles(b.x, b.y);
+      addRayHitPoint(b.x, b.y, b.width);
     }
   }
   rayBolts.length = Math.min(w, rayBolts.length);   // DT-779: 途中で空にされたら伸ばし戻さない

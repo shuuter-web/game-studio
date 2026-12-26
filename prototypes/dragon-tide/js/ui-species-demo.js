@@ -161,7 +161,7 @@ function demoContainers() {
   return [
     neckAngle, neckSpeed, neckGoal, neckClock, dprojMouthX, dprojMouthY, fbMouthX, fbMouthY, bldMouthX, bldMouthY,   // 案帳 DT-843
     activeBreaths, breathPuffStreams, motherBreathFx, bombList, tongueFxList, slamFxList, slamWaveFxList, shellHitFx, fireHitFx,
-    cannonShells, cannonBullets, cannonBlasts, cannonMuzzles, rayBolts, homingLasers, homingLaserGhosts,
+    cannonShells, cannonBullets, cannonBlasts, cannonMuzzles, rayBolts, rayHitPoints, homingLasers, homingLaserGhosts,
     mistClouds, boneSoldiers, boneSoldierFx, psiHitFxList, twinPairs, twinLeft, twinRight, twinHitFlash, chainBalls, wispHaunts, wispLampRadii,
     chargeHitFx, chargeBoomFx, chargeSparkFx, clawFxList, chainFxList, accelDust, shockwaveFxList, fallFx, flungMovers, smokeClouds,
     spriteResForViewState,
@@ -469,7 +469,7 @@ function demoDraw(dpr) {
   drawMovers();   // 敵はいないので、落下叩きつけの輪だけ
   if (N > 0) drawBoids();
   drawCannonShellsAir(); drawChargeHitFx(); drawClawFx(); drawPsiHitFx();
-  drawSatellites(); drawChainFx(); drawTongueFx(); drawParticles();
+  drawSatellites(); drawChainFx(); drawTongueFx(); drawParticles(); drawRayHitPoints();
   if (slingAiming) drawSlingAim();
   demoDrawFinger();
   ctx.restore();

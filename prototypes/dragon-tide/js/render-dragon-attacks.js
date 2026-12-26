@@ -722,6 +722,26 @@ function drawRayBolts() {
   ctx.restore();
 }
 
+// 案帳 DT-822: 光線弾が当たった所の光点（白い芯＋水色の縁）
+const RAY_HIT_POINT_R     = 5;     // 光点の半径（px・光線弾の太さの倍率1のとき。太い光線弾では、芯に埋もれないよう倍率の平方根で大きくする）
+const RAY_HIT_POINT_RIM   = 2.4;   // 縁の太さ（px）
+const RAY_HIT_POINT_END   = 0.4;   // 消える直前の大きさ（出た瞬間を1として。1つずつ薄くすると別々に描くことになるので、縮めて消す）
+
+/** 光線弾の光点。全部を1つの道筋にまとめて、縁と芯を1回ずつ塗る（ぼかし・加算は使わない） */
+function drawRayHitPoints() {
+  if (rayHitPoints.length === 0) return;
+  ctx.save();
+  ctx.beginPath();
+  for (const p of rayHitPoints) {
+    const r = RAY_HIT_POINT_R * Math.sqrt(p.width) * (1 - (1 - RAY_HIT_POINT_END) * p.age / RAY_HIT_POINT_TIME);
+    ctx.moveTo(p.x + r, p.y);
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  }
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.strokeStyle = RAY_COLOR; ctx.lineWidth = RAY_HIT_POINT_RIM; ctx.stroke();
+  ctx.restore();
+}
+
 const LASER_TRAIL_BANDS  = 6;      // 尾を古さで何段に分けて描くか（段ごとにまとめて描いて軽くする）
 // 色と太さは LASER_STYLE（dragon-attacks.js）から取る。
 // v3.254.0（DT-651 手直し）「真っ白に見える」：外の光を加算で濃く重ねると線どうしが重なって白に飛ぶため、線の本体はふつうの重ね方にした。

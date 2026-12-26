@@ -202,6 +202,7 @@ function render(now) {
   if (!captureHidden("breath")) drawTongueFx();            // v0.37.1: 蛙竜の舌（竜の上に描く）
   if (!captureHidden("enemyShots")) drawProjectiles();
   if (!captureHidden("particles")) drawParticles();
+  if (!captureHidden("breath")) drawRayHitPoints();   // 案帳 DT-822: 光線弾が当たった所の光点（同じ所に出る火の粉・爆発の炎に隠れないように、その上）
   drawPostFx();            // v3.277.0（案帳 DT-674）: 画面の仕上げ（光るもののにじみ・色の味付け・周辺減光）。文字・引いた線・数字はこの上に描いて沈めない
   drawTownFrontMarkers();  // v0.80: 街の向きの仮表示（デバッグメニューで消せる）
   drawAppearEffects();  // 変更2: 竜出現リングエフェクト（ワールド座標系）。案帳 DT-825 で文字の下・予告の下へ
