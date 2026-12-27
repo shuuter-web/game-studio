@@ -67,6 +67,17 @@ function settleRunRecords(complete, runTimeMs) {
   runRecordMarks = marks;
   runRecordIsFirst = !before;
 }
+/** 竜を選ぶ画面に出す、その竜種の自己最高の1行。まだ記録が無ければ "" */
+function speciesRecordLine(sid) {
+  const record = profile.speciesRecords && profile.speciesRecords[sid];
+  if (!record || !record.best) return "";
+  const { nations, clearMs, flock } = record.best;
+  const parts = [];
+  if (clearMs) parts.push(STRINGS.pickRecordClear(formatRunTime(clearMs)));
+  else if (nations) parts.push(STRINGS.pickRecordNations(nations));
+  if (flock) parts.push(STRINGS.pickRecordFlock(flock.toLocaleString()));
+  return parts.length ? STRINGS.pickRecord(parts.join(STRINGS.sepSlash)) : "";
+}
 /** 結果の表の値の右に付ける印 */
 function recordMarkHtml(key) {
   const text = runRecordMarks && runRecordMarks[key];

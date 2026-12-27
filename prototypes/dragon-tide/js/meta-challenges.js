@@ -58,12 +58,13 @@ function resetStageFeats() {
 function noteCapitalFallFeats() {
   capitalFallFeats = { number: runStageNumber, stars: clearStars(), inCrisis: flockCrisis.phase === "crisis", byHand: stageByHand };
 }
-/** 全クリアした竜種の数。この版より前の全クリアは、ヴァルハラに残っている群れから数える */
-function clearedSpeciesCount() {
+/** 全クリアした竜種の id の集まり。この版より前の全クリアは、ヴァルハラに残っている群れから数える */
+function clearedSpeciesSet() {
   const cleared = new Set(Object.keys(profile.speciesRecords || {}).filter(sid => profile.speciesRecords[sid].clears > 0));
   if (profile.clears > 0) for (const flock of loadValhalla()) if (flock.result === "clear") cleared.add(flock.species);
-  return cleared.size;
+  return cleared;
 }
+function clearedSpeciesCount() { return clearedSpeciesSet().size; }
 
 function challengeDone(id) { return !!(profile.challenges[id] && profile.challenges[id].done); }
 function challengeCompletion() {

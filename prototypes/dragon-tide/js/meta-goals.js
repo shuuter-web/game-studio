@@ -110,5 +110,23 @@ function nextChallengeGoal() {
   const { ch } = best;
   return { kind: "challenge", title: ch.name, text: ch.desc, progress: ch.cur ? `${ch.cur()}/${ch.goal}` : "" };
 }
+/**
+ * 一時停止の窓に出す「このランで狙えるもの」[{ icon, name, text }]：近い竜種の条件と、まだ達成していないチャレンジのうち、
+ * 途中のしくじりで狙えなくなるもの（全滅・警戒度・任せたステージ）が、いまもまだ狙えるか。狙えなくなったものは出さない
+ */
+function goalsWithinRun() {
+  const goals = [];
+  const species = nextSpeciesGoal(true);
+  if (species) goals.push({ icon: "🔒", name: species.title, text: species.progress || species.text });
+  const stars = clearStars();
+  const stillOpen = {
+    nowipe:    runWipes === 0,
+    swift:     stageByHand && stars >= SWIFT_STARS && runHistory.every(h => h.byHand && h.stars >= SWIFT_STARS),
+    nightraid: stageByHand && stars === CLEAR_STARS_MAX && runStageNumber >= NIGHTRAID_STAGE,
+    brink:     stageByHand,
+  };
+  for (const ch of CHALLENGE_DEFS) if (stillOpen[ch.id] && !challengeDone(ch.id)) goals.push({ icon: "🏅", name: ch.name, text: STRINGS.goalWithinRun[ch.id] });
+  return goals;
+}
 /** ランの結果に出す目標（ジェム・竜種・チャレンジを1つずつ） */
 function nextRunGoals() { return [nextGemGoal(), nextSpeciesGoal(true), nextChallengeGoal()].filter(Boolean); }

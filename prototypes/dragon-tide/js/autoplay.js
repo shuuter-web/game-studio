@@ -143,7 +143,7 @@ function refreshPauseLabels() {
   const manual = isManualRunPause();
   const q = (sel) => autoplayPauseEl.querySelector(sel);
   q(".ap-title").textContent = STRINGS.autoplayPauseTitle;
-  q(".ap-note").textContent = valhalla.shared ? STRINGS.valhallaSharedNote : vh ? STRINGS.valhallaPauseNote : manual ? STRINGS.manualPauseNote : STRINGS.autoplayNote;
+  q(".ap-note").textContent = valhalla.shared ? STRINGS.valhallaSharedNote : vh ? STRINGS.valhallaPauseNote : manual ? (pauseSaved ? STRINGS.manualPauseNote : STRINGS.manualPauseNoteFailed) : STRINGS.autoplayNote;
   q(".ap-resume").textContent = vh ? STRINGS.valhallaResume : manual ? STRINGS.manualResume : STRINGS.autoplayResume;
   q(".ap-options").textContent = STRINGS.openOptions;
   q(".ap-stop").textContent = valhalla.shared ? STRINGS.valhallaSharedPlay : STRINGS.autoplayStop;
@@ -170,7 +170,10 @@ function pauseFlockRows() {
   if (gameState !== "playing") return [];
   const add = (cls, ...children) => { const el = document.createElement("div"); el.className = cls; el.append(...children); return el; };
   const text = (tag, value, color) => { const el = document.createElement(tag); el.textContent = value; if (color) el.style.color = color; return el; };
-  const rows = [add("af-head", STRINGS.pauseFlockHead)];
+  const goals = goalsVisible() ? goalsWithinRun() : [];
+  const rows = goals.length ? [add("af-head", STRINGS.pauseGoalsHead)] : [];
+  for (const goal of goals) rows.push(add("af-row af-goal", text("span", `${goal.icon} ${goal.name}`), text("span", goal.text)));
+  rows.push(add("af-head", STRINGS.pauseFlockHead));
   rows.push(add("af-row", text("span", currentFormName(), flockEvoVisual()?.tint || sp().color), text("span", STRINGS.statFlockValue(countFlockNow()))));
   const heroCounts = new Map();
   for (const kind of [...runSpecials, ...stageSpecials]) heroCounts.set(kind, (heroCounts.get(kind) || 0) + 1);
@@ -265,6 +268,7 @@ function quitManualRunToTitle() {
   returnToTitle();
 }
 
+let pauseSaved = true;   // 案帳 DT-800: 一時停止したときの保存が、本当に書けたか
 let autoplayPausedAt = 0;   // v3.281.0（DT-640 手直し）: 止めた時刻（止めていた間をステージの時間に数えないため）
 function pauseAutoplay() {
   // v3.271.0（DT-642 5回目）: 自分で操作しているヴァルハラも、右の「☰ メニュー」から同じ窓で止める
@@ -273,6 +277,7 @@ function pauseAutoplay() {
   if (autoplayPaused || !(autoplayActive || (valhalla.active && gameState !== "title") || manual)) return;
   autoplayPaused = true;
   autoplayPausedAt = performance.now();
+  if (manual) pauseSaved = snapshotRunSave();   // 止めたときに保存しておき、書けたかどうかを窓に出す
   if (manual) inputEnd();   // 引いている途中の線を、止めている間に伸ばしたままにしない
   document.body.classList.toggle("manual-pause", manual);
   refreshPauseLabels();

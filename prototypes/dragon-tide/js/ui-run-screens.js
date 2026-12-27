@@ -222,6 +222,7 @@ function hideStageBannerUnlessWipe() {
 /** 案帳 DT-835: 解放済みの竜のカードに付ける「未出撃」「記録なし」の札（出撃した竜には付けない） */
 function speciesSortieTagHtml(sid) {
   const state = speciesSortieState(sid);
+  if (clearedSpeciesSet().has(sid)) return ` <span class="sortie-tag cleared">${STRINGS.sortieCleared}</span>`;   // 全クリアした竜種。チャレンジ「三色の竜」で次にどれを選ぶかの手がかりにもなる
   if (state === "played") return "";
   return ` <span class="sortie-tag ${state}">${state === "unplayed" ? STRINGS.sortieUnplayed : STRINGS.sortieUnknown}</span>`;
 }
@@ -250,6 +251,7 @@ function pickSpecies(id) {
   const name = panel.querySelector(".sd-pick-name");
   name.textContent = isRandom ? `🎲 ${STRINGS.randomDragon}` : `${def.icon} ${speciesName(def)}`;
   name.style.color = isRandom ? "" : def.color;
+  panel.querySelector(".sd-pick-record").textContent = isRandom || speciesSelectForAutoplay ? "" : speciesRecordLine(id);
   setSpeciesDemo(panel.querySelector("canvas"), isRandom ? unlockedSpeciesChoices() : id);
 }
 function unlockedSpeciesChoices() { return SPECIES_CHOICES.map(ch => ch.species).filter(isSpeciesUnlocked); }
@@ -270,7 +272,7 @@ function ensureSpeciesDemoPanel() {
   if (!panel) {
     panel = document.createElement("div");
     panel.id = "species-demo";
-    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button><span class="sd-pick-save"></span></div>`;
+    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button><span class="sd-pick-record"></span><span class="sd-pick-save"></span></div>`;
     freshTap(panel.querySelector(".sd-pick-go"), (e) => { e.preventDefault(); launchPickedSpecies(); });
     levelupOverlayEl.insertBefore(panel, cardListEl);
   }

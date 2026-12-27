@@ -478,8 +478,9 @@ function maybeAutoSaveRun(nowMs) {
   snapshotRunSave();
 }
 
+/** 途中のランを保存する。書けたら true */
 function snapshotRunSave() {
-  saveRunSave({
+  const saved = saveRunSave({
     // v0.56: 保存するのは「警戒度」と「ランの時代」。旧セーブとの互換のため
     // キー名は stage / startEra のまま（読み込み側でクランプする）。
     stage:         powerTier,
@@ -532,6 +533,7 @@ function snapshotRunSave() {
     heroEggsTaken, heroEggChoicesDone, heroEggChoicesOwed,   // 案帳 DT-758: 竜傑の卵
   });
   runSaveLastMs = performance.now();
+  return saved;
 }
 
 // 閉じる・裏に回る瞬間は間隔を待たずに書く（ここを逃すと直前の破壊が消える）

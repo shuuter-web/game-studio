@@ -222,11 +222,13 @@ function applyFallenBits(packed) {
   return applied;
 }
 
+/** 書けたら true（保存しない場面・容量切れなどは false） */
 function saveRunSave(data) {
-  if (autoplayActive || inValhalla()) return;   // v3.120.0: オートプレイで「つづきから」のセーブを上書きしない（v3.236.0: 自分で操作するヴァルハラも）
+  if (autoplayActive || inValhalla()) return false;   // v3.120.0: オートプレイで「つづきから」のセーブを上書きしない（v3.236.0: 自分で操作するヴァルハラも）
   try {
     localStorage.setItem(RUN_SAVE_KEY, JSON.stringify(Object.assign({ version: RUN_SAVE_VERSION }, data)));
-  } catch (_) {}
+    return true;
+  } catch (_) { return false; }
 }
 
 function clearRunSave() {
