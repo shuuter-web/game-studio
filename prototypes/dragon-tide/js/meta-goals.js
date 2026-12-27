@@ -137,7 +137,7 @@ function goalsWithinRun() {
   const stillOpen = {
     nowipe:    runWipes === 0,
     swift:     stageByHand && stars >= SWIFT_STARS && runHistory.every(h => h.byHand && h.stars >= SWIFT_STARS),
-    nightraid: stageByHand && stars === CLEAR_STARS_MAX && runStageNumber >= NIGHTRAID_STAGE,
+    nightraid: stageByHand && stars >= NIGHTRAID_STARS && runStageNumber >= NIGHTRAID_STAGE,
     brink:     stageByHand,
   };
   for (const ch of CHALLENGE_DEFS) if (stillOpen[ch.id] && !challengeDone(ch.id)) goals.push({ icon: "🏅", name: ch.name, text: STRINGS.goalWithinRun[ch.id] });
