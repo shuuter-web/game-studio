@@ -1268,8 +1268,7 @@ function buildDragonCageTown(result, townIndex, meta, stageIndex, config, keepLo
   const inWorld = (x, y, m) => x > m && x < WORLD_W - m && y > m && y < WORLD_H - m;
 
   // 八角形の城壁（辺が上下左右を向く。入口は無い＝壊せば入れる）
-  const wcfg = WALL_STAGE_CONFIG[stageIndex] ?? WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1];
-  const wallHp = Math.round((wcfg && wcfg.hp ? wcfg.hp : 52) * 0.7);   // いまの町の城壁と同じ硬さ
+  const wallHp = Math.round(eraWallHp(stageIndex) * TOWN_WALL_SPEC.advanced.hp);   // その時代の強い街の町壁と同じ硬さ
   const R = DRAGON_CAGE_WALL_RADIUS;
   const corners = [];
   for (let k = 0; k < 8; k++) {
@@ -3023,6 +3022,14 @@ const WALL_STAGE_CONFIG = [
   { gates: 1, hp: 500, doubleRing: true },
   { gates: 1, hp: 580, doubleRing: true },
 ];
+// 案帳 DT-854: 最初の時代は首都の城壁の輪を張らないので上の表は null。町の壁（石の街・竜檻）だけは建つので、その硬さは2番目の時代と同じにする。
+// 前は値が無いと最後の時代の 580 を使っていて、最初の時代だけ壁が極端に硬かった
+const FIRST_ERA_WALL_HP = 240;
+/** その時代の城壁1枚の硬さ（町の壁はこれに TOWN_WALL_SPEC の hp を掛ける） */
+function eraWallHp(stageIndex) {
+  const config = WALL_STAGE_CONFIG[clampEra(stageIndex)];
+  return config ? config.hp : FIRST_ERA_WALL_HP;
+}
 
 const SPIN_TURRET_PER_FORTRESS_TOWN = 1;
 // 案帳 DT-499: 強い町は撃つ建物の数で見せるので、格上の街に置く確率と大陸の上限を上げた（旧 0.35 / 4）

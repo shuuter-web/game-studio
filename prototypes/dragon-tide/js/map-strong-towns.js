@@ -10,7 +10,7 @@
 // 前は城壁を強さと関係なく町の約4割にくじで付けていたので、「城壁がある＝強い街」と読めなかった。
 //   share … その格の町のうち城壁を付ける割合
 //   span  … 町の外形のうち城壁で囲む割合（表の向きが真ん中）
-//   hp    … 首都の城壁（WALL_STAGE_CONFIG の hp）に対する1枚の硬さ
+//   hp    … その時代の城壁（eraWallHp）に対する1枚の硬さ
 // 強い街は必ず城壁を持つ。城壁の総数が増えすぎないよう、格上の街は囲む長さを短めに、素の街は数も長さも抑える
 const TOWN_WALL_SPEC = {
   fortress: { share: 1,   span: [0.35, 0.5], hp: 0.7 },
@@ -18,7 +18,6 @@ const TOWN_WALL_SPEC = {
   plain:    { share: 0.2, span: [0.2, 0.3],  hp: 0.28 },
 };
 const TOWN_WALL_FIRST_ERA = 2;      // この時代（0始まり）から町に城壁が付く
-const TOWN_WALL_FALLBACK_HP = 52;   // 城壁の表に値の無い段の1枚の硬さ（前からの値）
 
 // 守りの構え（見た目だけ・当たりなし）。距離は城壁の線から外へ（px）
 const STRONG_TOWN_LOOK = {
@@ -47,14 +46,13 @@ function generateTownWalls(townMetas, stageIndex) {
   if (stageIndex < TOWN_WALL_FIRST_ERA || townMetas.length === 0) return [];
   if (worldShape === SHAPE_BOMB) return [];   // v3.149.0（DT-333）: 爆弾玉の国の町の壁は generateBombTownWalls（警戒度で張り直さない）
   if (worldShape === SHAPE_BEACH) return [];  // v3.169.0（案帳 DT-293）: 町は歩き回るので壁は付けない（大きいヤドカリは殻の縁に城壁を背負う）
-  const wcfg = WALL_STAGE_CONFIG[stageIndex] ?? WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1];
   const result = [];
   for (const grade of ["fortress", "advanced", "plain"]) {
     const spec = TOWN_WALL_SPEC[grade];
     const pool = townMetas.filter(m => townMetaGrade(m) === grade);
     const count = Math.round(pool.length * spec.share);
     if (count < pool.length) for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    const hp = Math.round((wcfg && wcfg.hp ? wcfg.hp : TOWN_WALL_FALLBACK_HP) * spec.hp);
+    const hp = Math.round(eraWallHp(stageIndex) * spec.hp);
     for (const meta of pool.slice(0, count)) {
       const walls = [];
       placeWallArcAlong(townWallPerimeter(meta), hp, walls, meta.cx, meta.cy, meta.frontAngle, randRange(spec.span[0], spec.span[1]));

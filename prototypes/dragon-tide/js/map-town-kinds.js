@@ -70,9 +70,10 @@ const STONE_TOWN_WALL_SPAN       = 0.7;   // 町壁で囲む輪郭の割合（�
 const STONE_TOWN_WALL_CHECK_PAD  = 60;    // 重なりうるほかの壁を探す、町の外形からの距離
 const STONE_TOWN_SMALL_FRAC      = 0.5;   // 素の街の「小さい版」で石造りにする建物の割合（町の真ん中から近い順）。町壁は付けない
 // 案帳 DT-739 手直し（12/20 Shooter「石の街の見た目はいい感じなのですが、あんまりかたくないので、Hpも少し高めに。ブレスと爪牙の耐性は0.2に」）:
-// 石造りの建物と石の街の町壁は、ふつうの城壁（WALL_DAMAGE_RESIST ×0.3）より硬い ×0.2。HP も石造りのぶん上乗せする
+// 石造りの建物は、ふつうの城壁（WALL_DAMAGE_RESIST ×0.3）より硬い ×0.2。HP も石造りのぶん上乗せする。
+// 案帳 DT-854: 石の街の町壁は、ふつうの町壁と同じ硬さ（その時代の値）に戻した
 const STONE_DAMAGE_RESIST        = { direct: 0.2, shot: 0.2 };
-const STONE_TOWN_HP_MULT         = 1.5;   // 石造りの建物・石の街の町壁の HP の倍率（settlementPowerBoost・applyStoneTown）
+const STONE_TOWN_HP_MULT         = 1.5;   // 石造りの建物の HP の倍率（settlementPowerBoost）
 
 // ---- 盾の街（大盾隊）----
 const SHIELD_TOWN_SQUAD          = { advanced: 5, fortress: 7 };   // 大盾隊の頭数（町の格で）
@@ -356,14 +357,15 @@ function applyStoneTown(ctx, town) {
   for (const b of picked) b._stone = true;
   if (town.grade === "plain") return true;
 
-  // 町壁：ふつうの町壁（generateTownWalls）は、石の街の硬くて長い町壁に置き換える。
+  // 町壁：ふつうの町壁（generateTownWalls）は、石の街の長い町壁に置き換える。
   // 案帳 DT-853 で強い街には必ず町壁が付くようになったので、前のように「もう付いていれば足さない」だと石の街の町壁が無くなる
   for (let i = result.length - 1; i >= 0; i--) if (result[i]._wallTownIndex === town.index) result.splice(i, 1);
   // ほかの壁（隣の町・首都・長城など）と重なる1枚は置かない
   const reach = (meta.maxExtent ?? meta.townR ?? 200) + STONE_TOWN_WALL_CHECK_PAD;
   const otherWalls = result.filter(b => b._isWall && !b._cageWall && dist2(b.wx, b.wy, meta.cx, meta.cy) < reach * reach);
-  const wcfg = WALL_STAGE_CONFIG[ctx.stageIndex] ?? WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1];
-  const hp = Math.round((wcfg && wcfg.hp ? wcfg.hp : 52) * 0.7 * STONE_TOWN_HP_MULT);   // ふつうの町壁（×0.7）を石造りのぶん硬く（DT-739 手直し）
+  // 案帳 DT-854（12/27 Shooter「一旦固くするのはやめて時代ごとの硬さに直して下さい」）: 町壁はその時代の強い街の町壁と同じ硬さ。
+  // DT-739 手直しの上乗せ（HP ×1.5・ブレスと爪牙 ×0.2）は石造りの建物だけに残す
+  const hp = Math.round(eraWallHp(ctx.stageIndex) * TOWN_WALL_SPEC[town.grade].hp);
   const walls = [];
   placeWallArcAlong(townWallPerimeter(meta), hp, walls, meta.cx, meta.cy, meta.frontAngle, STONE_TOWN_WALL_SPAN);
   for (const w of walls) {

@@ -701,7 +701,7 @@ const CODEX_EN = {
   "灰色の四角い石造りの建物と、表から長めに囲む町壁。": "Square gray stone buildings, with a town wall reaching far around from the front.",
   "石造りは城壁より硬い壁": "Stonework is tougher than a wall",
   "：ブレス・爪牙の傷 ×#・HP ×#": ": breath and claw damage ×#, HP ×#",
-  "衝撃・爆発はふつう。素の街は真ん中の半分だけ石造り（町壁なし）": "Impact and blast work as usual. In plain towns only the middle half is stone (and there is no town wall)",
+  "衝撃・爆発はふつう。町壁の硬さはふつうの町壁と同じ。素の街は真ん中の半分だけ石造り（町壁なし）": "Impact and blast work as usual. The town wall is as tough as any other town wall. In plain towns only the middle half is stone (and there is no town wall)",
   "盾の街": "Shield Town",
   "格上の街の#%・要塞都市の#%ほど": "About #% of superior towns, #% of fortress cities",
   "町の正面に大盾隊が横一列の盾の列で並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。盾の正面に当たった竜は押し返される（突進中は押されない）。横・後ろへ回り込めば焼ける": "A Great Shield Squad lines up across the front. Shield fronts block breath and deflect impact; claws cut through shield and all, and blasts work as usual. Dragons that hit the front are pushed back (not while charging). Go around to the sides or rear to burn them",
