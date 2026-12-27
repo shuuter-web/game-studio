@@ -459,6 +459,48 @@ SPECIES_EVO_SPEC.wagyu = {
               ["猛進", { chgEase: 1, chgDmg: 0.35 }]] },
 };
 
+// 案帳 DT-795: 竜の覚醒の選択肢に付ける「遊び方の目安」の札（レベルアップの画面。名前は STRINGS.awakenPlayStyles）。
+// 効果の数字からは一つに決まらない（HP と威力が両方上がるなど）ので、竜種ごとに手で選んだ表にする。
+// 覚醒の中身を変えたら見直し、tools/dt-awaken-preview.mjs を流す（札の裏づけになる強化が文に無ければ止まる）
+const AWAKEN_PLAY_STYLE_COLORS = {
+  sweep: "#7fd0ff", siege: "#ffb066", power: "#ff8d80", rapid: "#ffe066", range: "#c9b0ff", charge: "#ff9ad0", swift: "#8ff0d0", tough: "#a8e08a",
+};
+// 並びは AWAKEN_PLAY_STYLE_OPTS（覚醒1の2つ → それぞれの先の覚醒2）
+const AWAKEN_PLAY_STYLE_OPTS = ["A", "B", "A1", "A2", "B1", "B2"];
+const AWAKEN_PLAY_STYLE_OF = {
+  fire:     ["sweep", "charge", "power", "sweep", "charge", "charge"],
+  ice:      ["sweep", "charge", "power", "sweep", "power", "charge"],
+  shadow:   ["sweep", "rapid",  "sweep", "power", "rapid", "power"],
+  crimson:  ["charge", "swift", "charge", "power", "charge", "charge"],
+  falcon:   ["swift", "charge", "power", "rapid", "charge", "charge"],
+  swallow:  ["sweep", "range",  "power", "sweep", "power", "rapid"],
+  hornet:   ["sweep", "power",  "sweep", "power", "power", "swift"],
+  gargoyle: ["sweep", "swift",  "power", "sweep", "charge", "rapid"],
+  ufo:      ["sweep", "swift",  "range", "power", "sweep", "power"],
+  comet:    ["sweep", "range",  "power", "sweep", "range", "power"],
+  bomber:   ["sweep", "rapid",  "siege", "sweep", "swift", "rapid"],
+  wayward:  ["sweep", "rapid",  "sweep", "power", "range", "rapid"],
+  frog:     ["tough", "rapid",  "power", "range", "power", "rapid"],
+  shark:    ["charge", "swift", "power", "charge", "charge", "power"],
+  tortoise: ["tough", "rapid",  "tough", "power", "rapid", "power"],
+  thunder:  ["sweep", "rapid",  "sweep", "power", "rapid", "range"],
+  ball:     ["tough", "swift",  "tough", "power", "swift", "power"],
+  mole:     ["siege", "rapid",  "siege", "sweep", "rapid", "siege"],
+  magnet:   ["sweep", "rapid",  "power", "sweep", "rapid", "power"],
+  twin:     ["sweep", "power",  "sweep", "power", "tough", "power"],
+  wisp:     ["swift", "sweep",  "sweep", "power", "sweep", "power"],   // 案帳 DT-839: 祟り火は威力ではなく燃え移りが増える
+  flail:    ["siege", "sweep",  "siege", "tough", "rapid", "sweep"],
+  whale:    ["power", "rapid",  "power", "tough", "sweep", "rapid"],   // 案帳 DT-838: 水流（ブレス＋衝撃）は城壁に効きが落ちるので攻城型から外した
+  wyvern:   ["power", "charge", "rapid", "siege", "charge", "tough"],
+  cannon:   ["siege", "rapid",  "siege", "sweep", "rapid", "range"],
+  rifle:    ["siege", "rapid",  "siege", "sweep", "rapid", "range"],
+  ray:      ["range", "sweep",  "power", "range", "sweep", "tough"],
+  bone:     ["power", "tough",  "power", "sweep", "sweep", "tough"],
+  wagyu:    ["siege", "swift",  "siege", "tough", "swift", "charge"],
+};
+/** 覚醒の選択肢（opt＝"A"〜"B2"）の遊び方の目安の種類。表に無ければ undefined */
+function awakenPlayStyle(sid, opt) { return AWAKEN_PLAY_STYLE_OF[sid]?.[AWAKEN_PLAY_STYLE_OPTS.indexOf(opt)]; }
+
 // 案帳 DT-773 手直し2（12/22 Shooter「分岐の方針の説明が混ざっている。シンプルに強化内容を数値込みで」）:
 // 形そのものが変わる竜種（飛竜・砲撃竜・射撃竜・光線竜・屍竜・黒毛和牛）は、前は note に「ブレス系（次に連射か単発を選ぶ）」のような
 // 方針の言葉を手で書いていた。形の表（WYVERN_FIRE_FORMS など）から、変わる値だけを数字で書く（表を直せば文も変わる）。
@@ -946,10 +988,10 @@ function lvText(L, max = EVO_LV_MAX) { return L >= max ? "Lv Max" : `Lv${L}`; }
     if (!def) continue;
     for (const br of ["A", "B"]) {
       const b = SPECIES_EVO_SPEC[sid][br];
-      defineEvoCard(`evo.br.${sid}.${br}`, { sid, tier: 10, opt: br, icon: "\u{1F409}", rarity: "star", tag: "branch", color: b.tint,
+      defineEvoCard(`evo.br.${sid}.${br}`, { sid, tier: 10, opt: br, playStyle: awakenPlayStyle(sid, br), icon: "\u{1F409}", rarity: "star", tag: "branch", color: b.tint,
         label: () => evoStepLabel(speciesName(def), b.name), desc: () => evoBranchText(sid, br, b.eff) });   // 案帳 DT-773: 「姿が変わる」は書かない（覚醒は必ず姿が変わる）
       for (const o of tier2Options(sid, br)) {
-        defineEvoCard(`evo.br.${sid}.${o.id}`, { sid, tier: 20, opt: o.id, parent: br, icon: "\u{1F409}", rarity: "star", tag: "branch",
+        defineEvoCard(`evo.br.${sid}.${o.id}`, { sid, tier: 20, opt: o.id, parent: br, playStyle: awakenPlayStyle(sid, o.id), icon: "\u{1F409}", rarity: "star", tag: "branch",
           color: o.tint, label: () => evoStepLabel(b.name, o.name), desc: () => evoBranchText(sid, o.id, o.eff) });
       }
     }

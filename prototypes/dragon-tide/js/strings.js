@@ -371,6 +371,8 @@ const STRINGS = {
                  : def.tag === "branch" ? (def.tier === 20 ? "★ 竜の覚醒2" : def.tier === 10 ? "★ 竜の覚醒1" : "★ 竜傑の進化")
                  : def.tag === "special" ? "竜傑の進化"   // v3.15.3: 名前はカードの見出しにあるので重ねない（Shooter指示）
                  : "竜の覚醒",
+  // 案帳 DT-795: 竜の覚醒の選択肢の「遊び方の目安」の札（種類の割り当ては evolution.js の AWAKEN_PLAY_STYLE_OF）
+  awakenPlayStyles: { sweep: "掃討型", siege: "攻城型", power: "火力型", rapid: "連撃型", range: "遠撃型", charge: "突撃型", swift: "機動型", tough: "耐久型" },
   evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${GEM_ICON}`,
   // 竜種の解放の条件（特殊個体の組み合わせ）。竜種選択の鍵と図鑑の解放の一覧に出す
   lockedSpeciesPair: (needText) => `${needText} を連れて地域を滅ぼす`,
@@ -1268,6 +1270,7 @@ const STRINGS_EN = {
                  : def.tag === "branch" ? (def.tier === 20 ? "★ Dragon awakening 2" : def.tier === 10 ? "★ Dragon awakening 1" : "★ Hero evolution")
                  : def.tag === "special" ? "Hero evolution"
                  : "Dragon awakening",
+  awakenPlayStyles: { sweep: "Sweep", siege: "Siege", power: "Power", rapid: "Rapid", range: "Range", charge: "Charge", swift: "Swift", tough: "Tough" },
   evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${GEM_ICON}`,
   lockedSpeciesPair: (needText) => `Destroy a region with ${needText} in your flock`,
   unlockCondAnyRegion: (stars) => stars > 0 ? `destroy a region of difficulty ★${stars} or higher` : "destroy a region",

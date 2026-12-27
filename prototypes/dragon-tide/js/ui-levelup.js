@@ -283,9 +283,11 @@ function renderLevelUpCards(picks, opts = {}) {
       // 札の文字は色の明るさで黒／白を選ぶ（針蜂・冥炎竜など暗い色でも読めるように）
       btn.style.setProperty("--evo-ink", hexLuminance(def.color || "#ffb060") > 0.5 ? "#1a1008" : "#ffffff");
       const pips = def.lv ? `<span class="evo-pips">${Math.min(def.lv, def.lvCount)}/${def.lvCount}</span>` : "";
+      const playStyle = def.playStyle
+        ? `<span class="play-style" style="--ps-color:${AWAKEN_PLAY_STYLE_COLORS[def.playStyle]}">${STRINGS.awakenPlayStyles[def.playStyle]}</span>` : "";   // 案帳 DT-795
       btn.innerHTML =
         `<span class="card-icon">${def.icon}</span>` +
-        `<span><div class="evo-tag">${STRINGS.evoTag(def)}</div>` +
+        `<span><div class="evo-tag">${STRINGS.evoTag(def)}</div>${playStyle}` +
         `<div class="card-name">${text.name}${pips}</div>` +
         `<div class="card-desc">${text.desc}</div></span>`;
       bindCardRelease(btn, () => opts.onPick ? opts.onPick(def, btn) : chooseCard(def));   // 進化カードは封印できない（v3.50.0: 押して離したときに選ぶ。v3.53.0: 選ぶだけにして「これにする」で決める）
