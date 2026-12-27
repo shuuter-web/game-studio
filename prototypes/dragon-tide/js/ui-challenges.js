@@ -23,6 +23,8 @@ function showToast(html) {
       challengeToastEl.classList.toggle("small", mode === "small");
     } });
 }
+/** 出ている・待っている達成や解放の札を全部しまう */
+function closeToasts() { for (const key of notices.map(n => n.key).filter(k => k.startsWith("toast-"))) closeNotice(key); }
 function showUnlockToast(text) { showToast(text); }
 function showChallengeToast(ch) { showToast(STRINGS.challengeDone(ch.name, ch.reward)); }
 

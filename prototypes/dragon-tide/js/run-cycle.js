@@ -905,6 +905,7 @@ function returnToTitle(opts = {}) {
   beginTier(0);   // v0.56: タイトル背景も段階0として確定（HUDと群れ上限の係数を揃える）
   updateHUDEggs();
 
+  if (!buildTitleWorld) closeToasts();   // 前のランの結果に出た札（群れをヴァルハラに残した など）を、次のランの画面に重ねない
   if (keepValhalla || !buildTitleWorld) return;   // 「もう一度」ではタイトルを出さず、裏のランも始めない
   if (titleBgRun) profile = loadProfile();   // v3.271.0: タイトルの裏のランの世界と世界の間。ランで入った竜晶などをタイトルのボタンに出さない
   refreshTitleBest();
