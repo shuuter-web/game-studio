@@ -98,7 +98,9 @@ function nextGemGoal() {
   const species = speciesChoicesByUnlockEase().map(ch => ch.species).filter(isSpeciesReady)
     .map(sid => ({ name: lockedSpeciesName(sid), cost: speciesUnlockCost(sid) }));
   const others = TREE_DEFS.filter(node => treeNodeState(node.id) === "available").map(node => ({ name: node.name, cost: node.cost }));
-  if (!isValhallaUnlocked()) others.unshift({ name: STRINGS.shopValhallaName, cost: VALHALLA_UNLOCK_COST });
+  // ヴァルハラは眺める所で、次のランは変わらない。最初の竜種の解放と同じ値段なので、初めての人のジェムを先に使わせないよう、
+  // 1回全クリアするか、ほかに買うものが無くなるまではすすめない（「ジェムを使う」の画面ではいつでも解放できる）
+  if (!isValhallaUnlocked() && (profile.clears > 0 || !others.length)) others.unshift({ name: STRINGS.shopValhallaName, cost: VALHALLA_UNLOCK_COST });
   const cheapest = (list) => list.reduce((a, b) => !a || b.cost < a.cost ? b : a, null);
   const affordable = (list) => list.filter(x => x.cost <= profile.crystals);
   const now = cheapest(affordable(species)) || (species.length === 0 ? cheapest(affordable(others)) : null);
