@@ -840,6 +840,8 @@ function setupStageForResume(tier, fallenPacked) {
 function returnToTitle(opts = {}) {
   // v3.271.0（DT-642 5回目）: keepValhalla＝ヴァルハラのリスタート。世界をタイトルの状態へ戻すだけで、ヴァルハラは出ずタイトルも出さない（すぐ次のランを始める）
   const keepValhalla = opts.keepValhalla === true;
+  // nextRun＝「もう一度」。すぐに beginRun が世界を作り直すので、見えないまま捨てるタイトルの背景の世界は作らない（待ち時間の約6割がこれだった）
+  const buildTitleWorld = opts.nextRun !== true;
   crashLogNoteTitleReturn();   // 案帳 DT-672: わざと戻したときは、どこから戻したかを残す（急に戻った原因の見分け）
   if (valhalla.active && !autoplayActive && !keepValhalla) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
   if (!keepValhalla) closeValhallaMenu();   // v3.271.0
@@ -885,15 +887,17 @@ function returnToTitle(opts = {}) {
   clearXpGems();
   resetFires();                 // v0.10: タイトルへ戻る際も炎を消す
 
-  applyWorldShape(SHAPE_CONTINENT);   // v1.2.0: タイトル背景はいつも大陸
-  settlements = generateStageLayout(0);
-  recomputeTownRoles();   // v0.78: 役割を持つ建物（鐘楼・兵舎）の索引を作る
-  rebuildBuildingGrid();
-  minimapBaseDirty = true;
-  minimapBaseLastBuilt = -Infinity;   // タイトルへ戻すときも即座に焼き直す
-  rebuildGroundLayer();   // v0.11.3: 地面をSTAGE1分に焼き直す
-  rebuildBuildingLayer();
-  cacheBossIndex();
+  if (buildTitleWorld) {
+    applyWorldShape(SHAPE_CONTINENT);   // v1.2.0: タイトル背景はいつも大陸
+    settlements = generateStageLayout(0);
+    recomputeTownRoles();   // v0.78: 役割を持つ建物（鐘楼・兵舎）の索引を作る
+    rebuildBuildingGrid();
+    minimapBaseDirty = true;
+    minimapBaseLastBuilt = -Infinity;   // タイトルへ戻すときも即座に焼き直す
+    rebuildGroundLayer();   // v0.11.3: 地面をSTAGE1分に焼き直す
+    rebuildBuildingLayer();
+    cacheBossIndex();
+  }
 
   resetBoidsForStageStart();
   resetLeader();
@@ -901,7 +905,7 @@ function returnToTitle(opts = {}) {
   beginTier(0);   // v0.56: タイトル背景も段階0として確定（HUDと群れ上限の係数を揃える）
   updateHUDEggs();
 
-  if (keepValhalla) return;
+  if (keepValhalla || !buildTitleWorld) return;   // 「もう一度」ではタイトルを出さず、裏のランも始めない
   if (titleBgRun) profile = loadProfile();   // v3.271.0: タイトルの裏のランの世界と世界の間。ランで入った竜晶などをタイトルのボタンに出さない
   refreshTitleBest();
   refreshTitleMenu();
@@ -938,7 +942,7 @@ uiTap(pickDragonBtn, () => {
 uiTap(runAgainBtn, () => {
   if (gameState !== "all-clear" || !runAgainSpecies) return;
   const species = runAgainSpecies;   // returnToTitle が群れの竜種を戻すので、先に控える
-  returnToTitle();
+  returnToTitle({ nextRun: true });
   leaveTitleBgRun();                 // タイトルの裏のランが始まっていたら止めてから（onTitleStart と同じ）
   beginRun(species);
 });
