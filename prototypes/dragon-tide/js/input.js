@@ -325,7 +325,7 @@ let lastTouchTs = -Infinity;
 window.addEventListener("touchstart", () => { lastTouchTs = performance.now(); }, { capture: true, passive: true });
 window.addEventListener("touchend",   () => { lastTouchTs = performance.now(); }, { capture: true, passive: true });
 // v3.352.0（案帳 DT-724・PC のマウス操作）: 押したまま HUD・ボタンの上を通っても線が切れないよう、動きと離したのは window で受ける
-// （それまでは canvas の mouseleave で線を終えていたので、右下のボタンや左上の枠の上をなぞると線が途切れ、その上で離すと線が残り続けた）。
+// （それまでは canvas の mouseleave で線を終えていたので、隅のボタンや左上の枠の上をなぞると線が途切れ、その上で離すと線が残り続けた）。
 // 窓の外へ出たとき・窓から外れたときだけ終える。右クリックは線を引かず、メニューも出さない
 let mouseDrawing = false;   // canvas の上で左ボタンを押して、まだ離していない
 function mouseEndDraw() {

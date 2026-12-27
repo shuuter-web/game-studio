@@ -431,7 +431,7 @@ function valhallaRestart(entry = valhalla.entry) {
   returnToTitle({ keepValhalla: true });
   startValhallaRun(entry, { manual });
 }
-// v3.236.0: 自分で操作しているときの右のボタン。v3.271.0（DT-642 5回目）: 「⚔ 出る」から「☰ メニュー」に（眺めているときの一時停止の窓と同じものを出す）
+// v3.236.0: 自分で操作しているときの左下のボタン。v3.271.0（DT-642 5回目）: 「⚔ 出る」から「☰ メニュー」に（眺めているときの一時停止の窓と同じものを出す）
 const valhallaExitEl = document.getElementById("valhalla-exit");
 valhallaExitEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); if (valhalla.active && !autoplayActive) pauseAutoplay(); });
 

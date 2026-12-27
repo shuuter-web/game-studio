@@ -15,12 +15,13 @@ const DRAW_HINT_CYCLE_S    = 2.8;    // 見本1回の長さ（秒）
 const DRAW_HINT_DRAW_PART  = 0.62;   // そのうち線を引いている割合（残りは引き終えた線が消える間）
 const DRAW_HINT_STEPS      = 36;     // 線を描く区切りの数
 const DRAW_HINT_FADE_S     = 0.35;   // 出始めの濃さが上がりきるまで（秒）
-// 見本を描く場所。x は画面の幅に対する割合、y は画面の下からの px。開始の文の下で、右下のボタンにかからない所
-const DRAW_HINT_AREA      = { left: 0.10, right: 0.62, lineUp: 98, wave: 22, textUp: 58 };
-const DRAW_HINT_AREA_WIDE = { left: 0.04, right: 0.26, lineUp: 98, wave: 22, textUp: 58 };   // 横長の画面は開始の文が下まで来るので、その左
+// 見本を描く場所。x は画面の幅に対する割合、y は画面の下からの px。開始の文の下で、左下のボタンにかからない所（案帳 DT-856 でボタンが左下へ移ったので右寄り）
+const DRAW_HINT_AREA      = { left: 0.38, right: 0.90, lineUp: 98, wave: 22, textUp: 58 };
+const DRAW_HINT_AREA_WIDE = { left: 0.74, right: 0.96, lineUp: 98, wave: 22, textUp: 58 };   // 横長の画面は開始の文が下まで来るので、その右
 const DRAW_HINT_SMALL_PX  = 480;     // 画面の短いほうがこれより小さい横長・360 より狭い縦長では、文字を小さくする
 const DRAW_HINT_LINE_COLOR = "140, 200, 255";   // 自分で引いた線（drawTrail）と同じ色
 
+const DRAW_HINT_TEXT_EDGE = 8;       // 文と画面の右の端のすき間（px）
 const DRAW_HINT_KEYS_DOWN = 22;      // キーの案内を文の何 px 下に出すか
 const hasMousePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;   // マウスのある端末にだけ、キーの案内を添える
 
@@ -77,7 +78,8 @@ function drawDrawHint(now) {
   ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
   ctx.shadowBlur = 6;
   ctx.fillStyle = "#e8f4ff";
-  const textX = viewW * (area.left + area.right) / 2;
+  // 右寄りに出すので、長い英語の文が画面の右の端で切れないように内側へ寄せる
+  const textX = Math.min(viewW * (area.left + area.right) / 2, viewW - DRAW_HINT_TEXT_EDGE - ctx.measureText(STRINGS.drawHint).width / 2);
   ctx.fillText(STRINGS.drawHint, textX, viewH - area.textUp);
   if (hasMousePointer || padInUse) { ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif"; ctx.fillText(padInUse ? STRINGS.drawHintPad : STRINGS.drawHintKeys, textX, viewH - area.textUp + DRAW_HINT_KEYS_DOWN); }
   ctx.restore();

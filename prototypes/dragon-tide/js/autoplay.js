@@ -771,7 +771,7 @@ function autoplayStroke() {
 const reportBtnEl = document.getElementById("report-btn");
 const reportPanelEl = document.getElementById("report-panel");
 
-// v3.281.0（案帳 DT-640 手直し）: 手でのプレイの右の「⏸ 一時停止」（ヴァルハラの「☰ メニュー」と同じ場所・同じ作り）
+// v3.281.0（案帳 DT-640 手直し）: 手でのプレイの左下の「⏸ 一時停止」（ヴァルハラの「☰ メニュー」と同じ場所・同じ作り）
 const pauseBtnEl = document.getElementById("pause-btn");   // 文字は applyLanguage が入れる（言語を読んだ後に入れるため）
 pauseBtnEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); pauseAutoplay(); });
 // キーボードでは Esc で止める・戻す（オプション・報告の窓を開いているときはそちらを優先して触らない）
