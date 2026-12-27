@@ -234,6 +234,15 @@ function speciesSortieSummaryEl() {
   el.className = "sortie-summary card-span-2";
   el.innerHTML = `<div>${STRINGS.sortieCount(states.filter(s => s === "played").length, states.length)}</div>` +
     (unknown > 0 ? `<div class="sortie-note">${STRINGS.sortieUnknownNote(unknown)}</div>` : "");
+  // 並びは解放しても変えない（場所を覚えられるように・DT-644）ので、いま解放できる竜は一覧の頭で知らせて、押したらそのカードまで送る
+  const ready = speciesChoicesByUnlockEase().map(ch => ch.species).filter(sid => isSpeciesReady(sid) && speciesUnlockCost(sid) <= profile.crystals);
+  if (ready.length) {
+    const jump = document.createElement("button");
+    jump.className = "sortie-ready";
+    jump.textContent = STRINGS.sortieReady(ready.map(lockedSpeciesName).join(STRINGS.listSep));
+    freshTap(jump, (e) => { e.preventDefault(); cardListEl.querySelector(`[data-ready="${ready[0]}"]`).scrollIntoView({ block: "center", behavior: "smooth" }); });
+    el.appendChild(jump);
+  }
   return el;
 }
 
@@ -310,11 +319,12 @@ function showSpeciesSelect(forAutoplay = false) {
       if (isSpeciesReady(ch.species)) {
         const short = cost - profile.crystals;
         btn.className = "upgrade-card species-locked species-ready" + (short > 0 ? " species-short" : "");
+        btn.dataset.ready = ch.species;
         btn.innerHTML =
           `<span class="card-icon">🔓</span>` +
           `<span><div class="card-name">${hidden ? "？？？" : speciesName(s)}</div>` +
           `<div class="card-desc">${short > 0 ? STRINGS.unlockShortLine(short) : STRINGS.unlockReadyLine(cost)}</div></span>`;
-        if (short <= 0) freshTap(btn, (e) => { e.preventDefault(); if (spendToUnlockSpecies(ch.species)) { showUnlockToast(STRINGS.speciesUnlockedNow(speciesName(s))); showSpeciesSelect(speciesSelectForAutoplay); } });
+        if (short <= 0) freshTap(btn, (e) => { e.preventDefault(); if (spendToUnlockSpecies(ch.species)) { showUnlockToast(STRINGS.speciesUnlockedNow(speciesName(s))); speciesPicked = ch.species; showSpeciesSelect(speciesSelectForAutoplay); } });
         cardListEl.appendChild(btn);
         continue;
       }

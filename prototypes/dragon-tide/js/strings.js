@@ -431,6 +431,7 @@ const STRINGS = {
   // 案帳 DT-835
   sortieUnplayed: "未出撃",
   sortieCleared: "完走",
+  sortieReady: (names) => `🔓 いま解放できる：${names}`,
   sortieUnknown: "記録なし",
   sortieCount: (played, unlocked) => `出撃した竜種 <b>${played}</b>／${unlocked}（解放済み）`,
   sortieUnknownNote: (n) => `「記録なし」${n}種は、前の版で出撃したかどうか分からない竜`,
@@ -982,6 +983,7 @@ const STRINGS_EN = {
   randomDragonLocked: "Available once 2 or more dragons are unlocked",
   sortieUnplayed: "Not played",
   sortieCleared: "Cleared",
+  sortieReady: (names) => `🔓 Can be unlocked now: ${names}`,
   sortieUnknown: "No record",
   sortieCount: (played, unlocked) => `Dragons played: <b>${played}</b> / ${unlocked} unlocked`,
   sortieUnknownNote: (n) => `"No record" (${n}): may have been played in an earlier version`,
