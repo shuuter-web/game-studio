@@ -497,7 +497,7 @@ function snapshotRunSave() {
     runKills,
     runCrystals,
     goalLog:       runGoalLogForSave(),
-    runTownsFallen, runBestStageMs,
+    runTownsFallen, runBestStageMs, stageByHand,
     runMaxFlock,
     runTotalXp,
     elapsedMs:     performance.now() - runStartTime,
@@ -645,6 +645,7 @@ function resumeRun() {
 
   // 保存ステージを組み立てて再開
   setupStageForResume(powerTier, save.fallen);   // v0.56: 引数は警戒度
+  stageByHand = save.stageByHand !== false;   // 案帳 DT-832: ステージの途中で任せた印は、再開しても消さない
   // v3.43.0: 強化カードと、警戒度に数える陥落を戻す
   clearStageCards();
   restoreRunSaveCards(save, legacyArtifactCards);

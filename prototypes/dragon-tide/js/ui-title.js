@@ -43,6 +43,17 @@ function appendTitleBubble(key, text) {
 // タイトルのメニュー内容を状況に合わせて組み直す。
 // 初回ラン：ヒント「TAP TO START」＋背景タップで即開始。
 // 2回目以降：メニューボタン（つづきから／はじめる）。背景タップは無効。
+/** 「つづきから」の下に出す、中断した群れの様子（案帳 DT-800）。古いセーブに無い項目は省く */
+function runSaveFlockLine(save) {
+  const species = SPECIES_DEFS[save.flockSpecies];
+  const parts = [];
+  if (species) parts.push(speciesName(species));
+  if (Array.isArray(save.runWorldOrder) && save.runWorldOrder.length) parts.push(STRINGS.continueNations(save.runWorldOrder.length));
+  if (Array.isArray(save.runSpecials) && save.runSpecials.length) parts.push(STRINGS.continueHeroes(save.runSpecials.length));
+  if (save.runLives > 0) parts.push(STRINGS.hudLives(save.runLives | 0));
+  if (save.elapsedMs > 0) parts.push(STRINGS.continueMinutes(Math.max(1, Math.round(save.elapsedMs / 60000))));
+  return parts.join(STRINGS.sepSlash);
+}
 function refreshTitleMenu() {
   // v3.271.0（DT-642 5回目）: タイトルの上の画面（竜晶・チャレンジ・図鑑・オプション・竜選び）を閉じてタイトルに戻ったら、裏のランをまた回す。
   // 閉じる処理はタイトルを出す前にここを呼ぶものもあるので、その処理が終わってから確かめる（開いている画面があれば始めない）
@@ -94,6 +105,10 @@ function refreshTitleMenu() {
     note.className = "title-note";
     note.textContent = atWorldMap ? STRINGS.continueNoteWorldMap(stageNumber) : STRINGS.continueNote;
     titleMenuEl.appendChild(note);
+    const flockLine = document.createElement("div");
+    flockLine.className = "title-note title-run-flock";
+    flockLine.textContent = runSaveFlockLine(save);
+    titleMenuEl.appendChild(flockLine);
   }
   // 案帳 DT-631（11/29 Shooter「最初に出ているメニューを絞ります。はじめる、竜昌強化、チャレンジ、図鑑、オプション のみ」
   // 「オートプレイは通常プレイとヴァルハラがあり役割がないのでカット」）: 眺めるオートプレイはタイトルから外した（デバッグのパネルの

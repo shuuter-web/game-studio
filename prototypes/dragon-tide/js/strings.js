@@ -727,6 +727,9 @@ const STRINGS = {
   heroFallen: "英雄を討ち取った",
   // v3.33.0（案帳 DT-076）: 再開ボタンの下に一言。v3.39.0: 「戻らないもの」の説明はやめ、何が起きるかだけを短く書く（Shooter判定）。
   // v3.39.3: 「そのまま残ります」はセーブするときの言い方だった（Shooter判定）。v3.39.4: 建物の一文も外して一言だけに（Shooter指示）
+  continueNations: (n) => `${n}か国を滅ぼした`,
+  continueHeroes: (n) => `竜傑${n}体`,
+  continueMinutes: (n) => `${n}分`,
   continueNote: "中断したステージから再開します",
   launchDropsSave: (stageNum) => `出撃すると、途中のラン（STAGE ${stageNum}）は消えます`,
   continueNoteWorldMap: (stageNum) => stageNum ? `STAGE ${stageNum} で攻める国を選ぶところから再開します` : "次に攻める国を選ぶところから再開します",
@@ -988,6 +991,9 @@ const STRINGS_EN = {
   openOptions: "Options",
   continueRun: (stageNum) => stageNum ? `Continue　STAGE ${stageNum}` : "Continue",
   continueRunWorldMap: "Continue　World map",
+  continueNations: (n) => `${n} nation${n === 1 ? "" : "s"} destroyed`,
+  continueHeroes: (n) => `${n} hero${n === 1 ? "" : "es"}`,
+  continueMinutes: (n) => `${n} min`,
   continueNote: "Resume from the stage you left",
   launchDropsSave: (stageNum) => `Launching discards your run in progress (STAGE ${stageNum})`,
   continueNoteWorldMap: (stageNum) => stageNum ? `Resume by choosing the nation for STAGE ${stageNum}` : "Resume by choosing the next nation to attack",
