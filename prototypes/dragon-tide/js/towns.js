@@ -14,6 +14,7 @@ const CAPITAL_BREAK_EGGS      = 6;    // 1回にこぼれる卵
 const CAPITAL_BREAK_EGG_GAP   = 24;   // 首都の縁から卵までの間（px）
 const CAPITAL_BREAK_EGG_SPREAD = 60;  // そこからさらに散らばる幅（px）
 const CAPITAL_BREAK_SHAKE     = 6;
+const CAPITAL_BREAK_HAPTIC_MS = 60;
 const CAPITAL_BREAK_COLOR     = "#ffe2a0";
 /** 首都の体力が通り過ぎた節目の数 */
 function capitalBreaksPassed(capital) { return CAPITAL_BREAK_RATIOS.filter(ratio => capital.hp <= capital.maxHp * ratio).length; }
@@ -30,6 +31,8 @@ function breakCapitalByDamage(capital) {
   }
   spawnExplosionFx(capital.wx, capital.wy, capital.radius * 0.7, { fire: 1 });
   triggerShake(CAPITAL_BREAK_SHAKE, 0.25);
+  sfxTownFall(false);
+  hapticPulse(CAPITAL_BREAK_HAPTIC_MS);
   pushWorldText(capital.wx, capital.wy - capital.radius, STRINGS.capitalBreak, CAPITAL_BREAK_COLOR, true);
 }
 
