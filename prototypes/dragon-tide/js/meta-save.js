@@ -129,6 +129,10 @@ function loadProfile() {
     if (!p.heroPrefTiers || typeof p.heroPrefTiers !== "object") p.heroPrefTiers = {};   // 案帳 DT-763 手直し
     if (!p.diceFaceUnlocks || typeof p.diceFaceUnlocks !== "object") p.diceFaceUnlocks = {};
     if (!Array.isArray(p.diceStacks)) p.diceStacks = [];
+    // 案帳 DT-798: 竜種ごとの記録。best・last の欠けたもの（書き換えたバックアップなど）は、結果や竜選びで落ちるので捨てる
+    const isRecordPart = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    p.speciesRecords = isRecordPart(p.speciesRecords)
+      ? Object.fromEntries(Object.entries(p.speciesRecords).filter(([, r]) => isRecordPart(r) && isRecordPart(r.best) && isRecordPart(r.last))) : {};
   }
   migratePanelUnlocks(p);   // v1.2.0
   p.version = PROFILE_VERSION;
