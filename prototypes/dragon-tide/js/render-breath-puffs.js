@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の描画：火竜・炉竜の炎息を、口元から吹き付ける小さな火の塊の流れとして描く（案帳 DT-843）
+// Dragon Tide の描画：炎を、口元から吹き付ける小さな火の塊の流れとして描く（案帳 DT-843。今は使う竜種なし＝新しい竜種のために置いてある）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -9,9 +9,11 @@
 // Shooter（12/26）「敵の火炎放射器の炎みたいなひとかたまりの炎ではなくて、鬼火が伸びていくみたいに小さな塊が吹き付けられる感じに」。
 // 当たり・威力は照射のまま（updateBeamAttacks）。塊は見た目だけで、触れても何も起きない。
 // 塊は1つずつ覚えず、「何番目に吹き出した塊か」と時刻から位置を計算する。散り方も番号から決めるので、乱数はどれも使わない。
-// 同時に焼く相手が増える覚醒（焔竜）を選ぶとレーザー（drawBreathAttacks の線）になる。UFO はいつもレーザー。
+// v3.461.0〜v3.467.0 は火竜・炉竜に使っていた。12/27 Shooter「弾速をゆっくりにしないとごちゃつきすぎて分かりづらいので、火竜とは別の竜種にして、
+// 火竜は元のレーザーに戻して」で、火竜は drawBreathAttacks の線に戻した。塊の絵（paintBreathPuff）は、新しい竜種の見本（design-preview.html#dt843）でも使っている。
 
 const BREATH_PUFF = {
+  species: [],             // この描き方を使う竜種の id。新しい竜種が決まったらここに足す（空＝誰も使わない）
   flightTime: 0.35,        // 口から BREATH_RANGE の先まで流れる秒数（近い相手には同じ速さで早く着く）
   perRange: [7, 9, 9],   // BREATH_RANGE の長さに並ぶ塊の数 [覚醒前, 1段階, 2段階]（1段階＝炉竜の「熱の角」）
   sizeK: [1, 1.35, 1.35],  // 塊の大きさの倍率（同じ並び）
@@ -35,13 +37,8 @@ const BREATH_PUFF = {
   ],
 };
 
-/** 今の炎息を火の塊で描くか。覚醒の見せ場では、光の輪が半分を過ぎるまで前の姿のまま */
-function breathUsesPuffs() {
-  if (flockSpecies !== "fire") return false;
-  const branch = shownSpeciesBranch();
-  const evolved = branch && branch.t10 ? SPECIES_EVO_SPEC.fire[branch.t10] : null;
-  return !(evolved && evolved.effExact && evolved.effExact.targets > 0);
-}
+/** 今の群れの炎息を火の塊で描くか（false＝レーザー） */
+function breathUsesPuffs() { return BREATH_PUFF.species.includes(flockSpecies); }
 
 /** 塊の番号と竜の番号から決まる 0〜1 の値（乱数の代わり。salt で別の列になる） */
 function breathPuffHash(serial, boid, salt) {

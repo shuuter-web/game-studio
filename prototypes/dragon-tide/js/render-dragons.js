@@ -78,7 +78,7 @@ function drawBreathAttacks(now) {
   const look = BREATH_STAGE_LOOK.beam, stage = breathStage();
   const strands = look.strands[stage], strandPaths = strands.map(() => new Path2D());
   let lastMuzzleIdx = -1, muzzleX = 0, muzzleY = 0, slot = 0;
-  const puffs = breathUsesPuffs();   // 案帳 DT-843: 火竜・炉竜は線ではなく、小さな火の塊の流れ
+  const puffs = breathUsesPuffs();   // 案帳 DT-843: 線ではなく小さな火の塊の流れで描く竜種か（火竜はレーザーに戻した。今は当てはまる竜種なし）
   if (!puffs) clearBreathPuffs();
 
   for (let k = 0; k < activeBreaths.length; k++) {
