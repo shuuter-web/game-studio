@@ -800,7 +800,7 @@ const CHAIN_WALL_PIECES      = 3;
 const CHAIN_WALL_COLOR       = "#8a8070";
 const TARGETS_WALL_ONLY      = { building: TARGET_NONE, mover: TARGET_NONE, wall: TARGET_AIM };
 
-const chainBalls = new Map();    // 鉄鎖の竜の番号 → { x, y, vx, vy, tick }
+const chainBalls = new Map();    // 鉄鎖の竜の番号 → { x, y, vx, vy, tick, stop, trail }
 
 function chainLength() { return CHAIN_LENGTH * (1 + 0.2 * upCount("sp_chain_len")); }
 function chainBallRadius() { return CHAIN_BALL_R * (1 + CHAIN_BALL_GROW * upCount("sp_chain_ball")); }
@@ -856,7 +856,7 @@ function stepChainBall(b, ax, ay, avx, avy, L, R, dmgMult, dt) {
   if (hits > 0) {
     b.stop = smash ? CHAIN_SMASH_HITSTOP : CHAIN_HITSTOP;
     b.vx *= CHAIN_HIT_SLOW; b.vy *= CHAIN_HIT_SLOW;
-    if (smash) { spawnCollisionParticles(b.x, b.y); spawnCollisionParticles(b.x, b.y); triggerShake(0.5, 0.05); }
+    if (smash) triggerShake(0.5, 0.05);   // 火花は spawnFlailHit（DT-817 で橙色の丸い粒から替えた）
   }
 }
 /** 鉄球の当たり：通り道（x0,y0→x1,y1）と鎖の側の伸び（x1,y1→ix,iy）から、鉄球の半径＋相手の大きさ以内の相手に当てる */
@@ -919,8 +919,11 @@ function updateFlungMovers(dt) {
 
 function updateChainDragon(i, dt) {
   let b = chainBalls.get(i);
-  if (!b) { b = { x: px[i] - vx[i] * 0.3, y: py[i] - vy[i] * 0.3, vx: 0, vy: 0, tick: 0, stop: 0 }; chainBalls.set(i, b); }
+  if (!b) { b = { x: px[i] - vx[i] * 0.3, y: py[i] - vy[i] * 0.3, vx: 0, vy: 0, tick: 0, stop: 0, trail: makeFlailTrail() }; chainBalls.set(i, b); }
+  const wasStopped = b.stop > 0, hitVx = b.vx, hitVy = b.vy;
   stepChainBall(b, px[i], py[i], vx[i], vy[i], chainLength(), chainBallRadius(), 1 + 0.25 * upCount("sp_chain_dmg"), dt);
+  if (!wasStopped && b.stop > 0) spawnFlailHit(b, hitVx, hitVy, chainBallRadius(), false);   // DT-817
+  updateFlailTrail(b.trail, b, px[i], py[i], dt);
 }
 
 // v3.40.0: 竜種「鉄鎖竜」（案帳 DT-054）。鎖の付け根は群れの重心。群れが大きいほど鉄球が大きく、鎖が長く、重い
@@ -1265,34 +1268,35 @@ const FLAIL_TRAIL_TIME    = 0.5;    // いちばん長いときに残す秒数
 const FLAIL_TRAIL_MAX_R   = 4;      // 軌跡の長さの上限（鉄球の半径の何倍か。覚醒後の棘・宝石の飾りに被さらない長さ）
 const FLAIL_TRAIL_EASE    = 9;      // 濃さが速さに追いつく速さ（1/秒。鎖が張った瞬間にちらつかないように）
 const FLAIL_SPARK_SPEED   = 200;    // これより速く当たると火花が散る
-const FLAIL_SPARK_COUNT   = 9;      // 火花の数（スマッシュの速さで2倍）
-const FLAIL_SPARK_FAN     = 1.2;    // 火花が広がる角度の半分（rad。鉄球の進む向きが中心）
-const flailTrail = { k: 0, t: 0, pts: [] };   // k＝勢い 0〜1、pts＝通った位置 { x, y, t }（新しい順は後ろ）
-function resetFlailTrail() { flailTrail.k = 0; flailTrail.t = 0; flailTrail.pts.length = 0; }
-function updateFlailTrail(b, dt) {
+const FLAIL_HIT_LIFE      = 0.42;   // 火花が消えるまでの秒数
+const FLAIL_HIT_MAX       = 16;     // 同時に残す火花の数の上限（鉄球が多くても重くならないように）
+const FLAIL_SIDE_MIN      = 0.3;    // 鉄球がこれ以上横へ振られているときだけ、弧の外側がどちらかを決め直す（まっすぐ引きずる間に左右がちらつかないように）
+/** 鉄球1つの残像の元。k＝勢い 0〜1、pts＝通った位置 { x, y, t }（新しい順は後ろ）、side＝弧の外側が進む向きの左なら 1・右なら -1 */
+function makeFlailTrail() { return { k: 0, t: 0, side: 1, pts: [] }; }
+const flailTrail = makeFlailTrail();   // 鉄鎖竜の鉄球（竜傑「鉄鎖」の鉄球は chainBalls の trail）
+const flailHitFx = [];                 // 命中の火花 { x, y, a, R, gold, seed, t }（描き方は render-flail-ball.js）
+function resetFlailTrail() { Object.assign(flailTrail, makeFlailTrail()); flailHitFx.length = 0; }
+/** 残像を1歩進める（ax, ay＝鎖の付け根） */
+function updateFlailTrail(trail, b, ax, ay, dt) {
   const speed = Math.hypot(b.vx, b.vy);
   const want = Math.min(1, Math.max(0, (speed - CHAIN_MIN_SPEED) / (FLAIL_TRAIL_FAST - CHAIN_MIN_SPEED)));
-  flailTrail.k += (want - flailTrail.k) * Math.min(1, FLAIL_TRAIL_EASE * dt);
-  flailTrail.t += dt;
-  const pts = flailTrail.pts;
-  pts.push({ x: b.x, y: b.y, t: flailTrail.t });
-  while (pts.length && flailTrail.t - pts[0].t > FLAIL_TRAIL_TIME) pts.shift();
+  trail.k += (want - trail.k) * Math.min(1, FLAIL_TRAIL_EASE * dt);
+  trail.t += dt;
+  const outward = (b.vy * (b.x - ax) - b.vx * (b.y - ay)) / ((speed * Math.hypot(b.x - ax, b.y - ay)) || 1);
+  if (Math.abs(outward) > FLAIL_SIDE_MIN) trail.side = outward > 0 ? 1 : -1;
+  const pts = trail.pts;
+  pts.push({ x: b.x, y: b.y, t: trail.t });
+  while (pts.length && trail.t - pts[0].t > FLAIL_TRAIL_TIME) pts.shift();
 }
-/** 速く当たったときの火花。鉄球の前の縁から、進む向きへ扇に散らす（出現の火花と同じ金色の粒） */
-function spawnFlailSparks(b, vx, vy, R) {
-  const speed = Math.hypot(vx, vy);
-  if (speed < FLAIL_SPARK_SPEED) return;
-  const heading = Math.atan2(vy, vx);
-  const count = Math.round(FLAIL_SPARK_COUNT * Math.min(2, speed / FLAIL_SPARK_SPEED * (speed >= CHAIN_SMASH_SPEED ? 1.4 : 1)));
-  for (let i = 0, made = 0; i < MAX_PARTICLES && made < count; i++) {
-    if (partActive[i]) continue;
-    const a = heading + (fxRandom() - 0.5) * 2 * FLAIL_SPARK_FAN, v = speed * (1.2 + fxRandom() * 1.6);
-    partActive[i] = 1; partType[i] = 1;
-    partX[i] = b.x + Math.cos(a) * R; partY[i] = b.y + Math.sin(a) * R;
-    partVx[i] = Math.cos(a) * v; partVy[i] = Math.sin(a) * v;
-    partLife[i] = 0.3 + fxRandom() * 0.25;
-    made++;
-  }
+/** 速く当たったときの火花。鉄球の前の縁から、進む向きへ扇に散る。gold＝覚醒2の金の欠片を混ぜる */
+function spawnFlailHit(b, vx, vy, R, gold) {
+  if (Math.hypot(vx, vy) < FLAIL_SPARK_SPEED) return;
+  if (flailHitFx.length >= FLAIL_HIT_MAX) flailHitFx.shift();
+  flailHitFx.push({ x: b.x, y: b.y, a: Math.atan2(vy, vx), R, gold, seed: Math.floor(fxRandom() * 1000), t: 0 });
+}
+function updateFlailHitFx(dt) {
+  for (const hit of flailHitFx) hit.t += dt;
+  while (flailHitFx.length && flailHitFx[0].t >= FLAIL_HIT_LIFE) flailHitFx.shift();   // 寿命は同じなので、古い順に消える
 }
 function updateFlailSpecies(dt) {
   if (dt <= 0) return;
@@ -1314,8 +1318,8 @@ function updateFlailSpecies(dt) {
   // v3.196.1（DT-615 の計測で見つけた落ち）: 鉄球を動かしている途中（当たった先の処理）で鉄球が片付けられる（resetSpeciesMechanics）ことがあり、
   // そのあと鉄球を読むと落ちていた（影竜→鉄鎖竜に突然変異したラン・シード1）
   if (!flailBall) return;
-  if (!wasStopped && flailBall.stop > 0) spawnFlailSparks(flailBall, hitVx, hitVy, P.R);   // DT-817
-  updateFlailTrail(flailBall, dt);
+  if (!wasStopped && flailBall.stop > 0) spawnFlailHit(flailBall, hitVx, hitVy, P.R, flailBallTier() === 2);   // DT-817
+  updateFlailTrail(flailTrail, flailBall, c.x, c.y, dt);
   if (swingBoost > 1 && saved > CHAIN_SWING_MIN * CHAIN_SWING_MIN) {
     const sp0 = Math.sqrt(flailBall.vx * flailBall.vx + flailBall.vy * flailBall.vy) || 1;
     const extra = Math.min(CHAIN_SWING_ACCEL * (swingBoost - 1) * dt, Math.max(0, CHAIN_SWING_MAX - sp0));

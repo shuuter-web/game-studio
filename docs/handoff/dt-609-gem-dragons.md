@@ -202,6 +202,9 @@ v3.216.0 で **隼竜・燕竜・蜂竜** を足して8竜種、v3.235.0 で **�
   `js/render-sprites.js`（DT-671 で移した。元は js/dragon-sprites.js） の `drawGemSparkleFacets`（竜の `renderGemSparkleLayer` から光る面を描く所を切り出したもの）を、回らない絵用の `gemSparkleImageLayer` からも呼ぶ。
   面の区切り（`gemSparkleFacets`）・切り抜き（`gemGlintBodyMask`）・向きと位置（`gemSparkleHeading`。向きは群れの重心から鉄球への向き）・濃さ（`gloss`）・作り置き（2°刻み）も竜と同じ。
   面と切り抜きは棘の無い玉の絵で決める（金の棘は光らせない）。面の大きさは玉の絵で14画素（`FLAIL_BALL_FACET_PX`）。
+- **12/27**（案帳 DT-817）鉄球を竜の絵と同じ線の太さ・塗り・小さめの棘で描き直した。上の 11/29・12/1 の絵（`dragon_flail_ball_sparkle.png`・`_jewel.png`）と `flail_ball_set`・`drawOneChainBall` は消した。
+  絵は `tools/gen_flail_ball.py`（向きごとの24枚の表。`dragon_flail_ball_0〜2.png`、竜傑「鉄鎖」用の `dragon_chain_ball.png`）、描き方は `js/render-flail-ball.js`。
+  きらめきの仕組みは 12/1 のまま、宝石の面だけの形 `dragon_flail_ball_glow.png` に重ね、玉と一緒に回す（帯と棘は光らせない）。
 - 11/27 に DT-609 が長くなったので、**残りの竜種（UFO・彗星竜・爆竜・惑竜・塊竜・土竜・磁竜・双子竜・鬼火・鉄鎖竜・鯨竜・砲撃竜・光線竜・屍竜）は案帳 DT-650 に分けた**。
 - 画像生成は使える（11/26 にクレジットが足された）。専用の絵が無い竜種（`DRAGON_PARTS_ALIAS` にある塊竜・土竜・磁竜・双子竜・鬼火・鉄鎖竜・鯨竜・砲撃竜・光線竜）は、宝石にする前に「4. 作り方」の手順で専用の絵（本デザイン）を作る。
 - **11/28 v3.260.0**（DT-653・DT-654 手直し）「彗星竜の2進化の飾りが物足りないので尻尾の飾りは全部の段に。6箇所」→ 尾の飾りの付け方に `chain` を足し、瑠璃の流れ星を尻尾に6つ（根元 0.55 倍〜先 1.15 倍）。

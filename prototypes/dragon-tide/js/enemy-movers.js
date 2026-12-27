@@ -1608,6 +1608,7 @@ function updateMovers(dt) {
   updateEnemyGroups(dt);   // v2.3.0: 複数パーツのグループ敵（編成など）
   updateMoverDeaths(dt);   // v2.6.0: 大きい敵の最期（崩れ→倒れ込み→残骸）
   updateFlungMovers(dt);   // v3.44.1: 鉄球で吹き飛ばした敵
+  updateFlailHitFx(dt);    // DT-817: 鉄球の命中の火花
   updateGiantRocks(dt);    // v3.141.0（案帳 DT-315）: 岩の巨人が投げた岩（飛ぶ・落ちる・道をふさぐ）
 
   // 衝撃波FXの寿命更新

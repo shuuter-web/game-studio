@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """鉄鎖竜の鉄球の絵を作る（案帳 DT-817）。
 
-    python3 tools/gen_flail_ball.py <出力フォルダ>
+    python3 tools/gen_flail_ball.py [出力フォルダ]     # 省くとゲームの assets/ に書く。続けて python3 tools/gen_dt_webp.py
 
 竜の絵（肩当て・鱗・尾の先の金の棘鉄球）と同じ描き方にそろえるため、立体から1画素ずつ塗る：
 面ごとに平らな数段の色、紺がかった黒の細い線、丸い円錐の小さな棘。
 線の太さは「竜の絵の線がゲームの画面で見える太さ」に合わせる（竜の絵は高さ320画素を27論理pxで描くので、線は約0.3論理px）。
 
-出力（段階 0＝覚醒前・1＝覚醒1・2＝覚醒2）
-  flail_ball_<段階>.webp      大きい1枚
-  flail_ball_<段階>_turn.webp 鎖の向きごとの絵を並べた表（TURNS 通り。光はいつも左上から）
+出力（どれも、鎖の向きごとの絵を並べた表。TURNS 通り。光はいつも左上から）
+  dragon_flail_ball_<段階>.png  鉄鎖竜の鉄球（段階 0＝覚醒前・1＝覚醒1・2＝覚醒2）
+  dragon_chain_ball.png         竜傑「鉄鎖」の小さい鉄球（覚醒前と同じ形。小さく描くぶん、線を太らせて竜の絵と同じ太さに見せる）
+  dragon_flail_ball_glow.png    覚醒後の宝石の面だけの形（向き 0 の1枚）。竜の胴と同じきらめきを、帯と棘を避けて重ねるため
 見た目だけ。当たりの半径 R は、玉の地肌（BODY）と棘の先（1.13）のあいだになる。
 """
 import os
@@ -18,12 +19,13 @@ import numpy as np
 from PIL import Image
 
 BALL_R_LOGICAL = 25.4        # 竜12体のときの鉄球の半径（論理px）。線の太さを決める基準
-OUTLINE = 0.34 / BALL_R_LOGICAL     # 外まわりの線（半径比）
-INNER = 0.27 / BALL_R_LOGICAL       # 中の線
+CHAIN_BALL_R_LOGICAL = 15    # 竜傑「鉄鎖」の鉄球の半径（論理px。ゲームの CHAIN_BALL_R）
+OUTLINE_LOGICAL, INNER_LOGICAL = 0.34, 0.27     # 外まわりの線・中の線（論理px）
 BODY = 0.92                  # 玉の地肌の半径（当たりの半径 R に対する割合）
 SPAN = 1.25                  # 絵の半分の幅（R に対する割合）
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "prototypes", "dragon-tide", "assets")
 TURNS, COLUMNS = 24, 6       # 向きの数と、表の列の数
-TURN_CELL, BIG_CELL = 160, 480      # 1枚の一辺（画素）
+TURN_CELL, CHAIN_CELL = 192, 112     # 1枚の一辺（画素）。鉄鎖竜の鉄球・竜傑の鉄球
 SCALE_ROW, SCALE_WIDTH, SCALE_TIP = 0.125, 0.19, 0.95      # 小札の列の間隔・幅（ラジアン）と、先が次の列にかぶさる長さ（列の間隔比）
 SUPER = 4                    # 縁をなめらかにするための倍率
 LIGHT = np.array([-0.46, -0.62, 0.64])
@@ -104,7 +106,10 @@ def dilate(mask, width_px):
     return out
 
 
-def render(tier, turn, cell):
+def render(tier, turn, cell, ball_r=BALL_R_LOGICAL, gem_only=False):
+    coarse = min(1.5, BALL_R_LOGICAL / ball_r)     # 小さい玉は小札を大きめにして、線で黒くつぶれないようにする
+    scale_row, scale_width = SCALE_ROW * coarse, SCALE_WIDTH * coarse
+    outline_w, inner_w = OUTLINE_LOGICAL / ball_r, INNER_LOGICAL / ball_r      # 半径比
     n = cell * SUPER
     px = n / (2 * SPAN)      # R＝1 あたりの画素
     line = (np.arange(n) + 0.5) / px - SPAN
@@ -130,23 +135,23 @@ def render(tier, turn, cell):
         front = np.cross(pole, side)
         lat = np.arccos(np.clip(P @ pole, -1, 1))
         lon = np.arctan2(P @ front, P @ side)
-        row = np.floor(lat / SCALE_ROW).astype(int)
+        row = np.floor(lat / scale_row).astype(int)
 
         def cell_of(r):
             """列 r の中で、何枚目か・板の真ん中からの横の位置（-0.5〜0.5）"""
-            around = np.maximum(5, np.round(2 * np.pi * np.sin(np.clip((r + 0.5) * SCALE_ROW, 0.05, np.pi - 0.05)) / SCALE_WIDTH))
+            around = np.maximum(5, np.round(2 * np.pi * np.sin(np.clip((r + 0.5) * scale_row, 0.05, np.pi - 0.05)) / scale_width))
             u = lon / (2 * np.pi) * around + 0.5 * (r % 2)
             k = np.floor(u + 0.5)
             return k % around, u - k, around
         above = cell_of(row - 1)
-        into = lat / SCALE_ROW - row          # この列の頭からの深さ
+        into = lat / scale_row - row          # この列の頭からの深さ
         covered = (row > 0) & (into < SCALE_TIP * (1 - np.abs(2 * above[1]) ** 1.5))   # 1つ上の列の板の先がかぶさる所
         own = cell_of(row)
         r = np.where(covered, row - 1, row)
         k, u, around = (np.where(covered, x, y) for x, y in zip(above, own))
         plate = ((r * 97 + k) + 1000).astype(int)
         chance = np.modf(np.abs(np.sin(plate * 12.9898) * 43758.5453))[0]      # 板ごとの明るさのばらつき
-        mid_lat, mid_lon = (r + 0.8) * SCALE_ROW, (k - 0.5 * (r % 2)) / around * 2 * np.pi
+        mid_lat, mid_lon = (r + 0.8) * scale_row, (k - 0.5 * (r % 2)) / around * 2 * np.pi
         ring = np.cos(mid_lon)[..., None] * side + np.sin(mid_lon)[..., None] * front
         center = np.cos(mid_lat)[..., None] * pole + np.sin(mid_lat)[..., None] * ring
         across = np.cross(np.broadcast_to(pole, center.shape), ring)
@@ -158,8 +163,8 @@ def render(tier, turn, cell):
         v = steps(v, 9, 0.2)
         v = np.where((facet > 0.9) & (base > 0.45) & (chance > 0.3), 0.92, v)   # 光を受けた面の白い照り
         body = ramp(STEEL, np.clip(v, 0.09, 0.95))
-        seam = edges(plate, INNER * 0.95 * px)
-        lip = edges(plate, INNER * 3.4 * px) & (base > -0.1)      # 板のふちの細い照り
+        seam = edges(plate, inner_w * 0.95 * px)
+        lip = edges(plate, inner_w * 3.4 * px) & (base > -0.1)      # 板のふちの細い照り
         body[lip] = body[lip] * 0.72 + STEEL[5] * 0.28 * np.clip(0.3 + 0.8 * base[lip], 0.1, 1)[:, None]
         body[seam] = INK * 0.85 + STEEL[1] * 0.15
     else:
@@ -194,10 +199,10 @@ def render(tier, turn, cell):
         hue = key * np.pi * 2                 # 光る面だけ、ほんのり虹色を帯びる（竜の胴のきらめきと同じ考え方）
         tint = np.stack([np.cos(hue), np.cos(hue - 2.1), np.cos(hue + 2.1)], -1)
         body = body + tint * (4 + 11 * shine[..., None])
-        fine = edges(near * 1000 + np.where(table, 0, second + 1), INNER * 0.55 * px)
+        fine = edges(near * 1000 + np.where(table, 0, second + 1), inner_w * 0.55 * px)
         glow = np.clip(0.35 + 0.65 * base, 0.12, 1)[..., None]
         body[fine] = (body * 0.6 + GEM[6] * 0.4 * glow)[fine]
-        body[gap < INNER * 0.5] = (body * 0.35 + GEM[1] * 0.65)[gap < INNER * 0.5]
+        body[gap < inner_w * 0.5] = (body * 0.35 + GEM[1] * 0.65)[gap < inner_w * 0.5]
     color[inside] = body[inside]
     depth[inside] = (P[..., 2] * BODY)[inside]
     ident[inside] = 1
@@ -225,7 +230,7 @@ def render(tier, turn, cell):
             if q[2] < 0.12:
                 continue
             dist = np.arccos(np.clip(P @ q, -1, 1))
-            stud, ring = inside & (dist < 0.027), inside & (dist < 0.027 + INNER)
+            stud, ring = inside & (dist < 0.027), inside & (dist < 0.027 + inner_w)
             color[ring] = INK if tier < 2 else GOLD[0]
             color[stud] = ramp(metal, np.full(stud.sum(), np.clip(0.52 + 0.4 * (q @ LIGHT), 0.2, 0.97)))
 
@@ -272,9 +277,9 @@ def render(tier, turn, cell):
 
     # ---- 線：外まわりは少し太く、中は細く ----
     solid = ident > 0
-    ink = edges(ident, INNER * px) & solid
+    ink = edges(ident, inner_w * px) & solid
     color[ink] = (INK if tier < 2 else INK * 0.45 + GOLD[0] * 0.55)
-    outer = dilate(solid, 2 * OUTLINE * px) & ~solid
+    outer = dilate(solid, 2 * outline_w * px) & ~solid
     color[outer] = INK
     alpha = (solid | outer).astype(float)
 
@@ -286,22 +291,30 @@ def render(tier, turn, cell):
             beam |= np.clip(1 - dy / arm, 0, 1) ** 2 * 0.011 > dx
             color[beam & solid] = 255
 
+    if gem_only:          # 宝石の面だけを残す（帯・棘・線は抜く）
+        alpha = ((ident == 1) & ~ink).astype(float)
+        color[:] = 255
     small = lambda m: m.reshape(cell, SUPER, cell, SUPER, -1).mean((1, 3))
     al = small(alpha)
     rgb = small(np.clip(color, 0, 255) * alpha[..., None]) / np.maximum(al, 1e-6)
     return Image.fromarray(np.concatenate([rgb, al * 255], -1).round().astype(np.uint8), "RGBA")
 
 
+def turn_sheet(path, tier, cell, ball_r):
+    sheet = Image.new("RGBA", (cell * COLUMNS, cell * (TURNS // COLUMNS)))
+    for i in range(TURNS):
+        sheet.paste(render(tier, i / TURNS * 2 * np.pi, cell, ball_r), (i % COLUMNS * cell, i // COLUMNS * cell))
+    sheet.save(path, optimize=True)
+    print(os.path.basename(path), sheet.size)
+
+
 def main(folder):
     os.makedirs(folder, exist_ok=True)
     for tier in range(3):
-        render(tier, 0.0, BIG_CELL).save(f"{folder}/flail_ball_{tier}.webp", quality=90, method=6)
-        sheet = Image.new("RGBA", (TURN_CELL * COLUMNS, TURN_CELL * (TURNS // COLUMNS)))
-        for i in range(TURNS):
-            sheet.paste(render(tier, i / TURNS * 2 * np.pi, TURN_CELL), (i % COLUMNS * TURN_CELL, i // COLUMNS * TURN_CELL))
-        sheet.save(f"{folder}/flail_ball_{tier}_turn.webp", quality=88, method=6)
-        print("段階", tier, "できました")
+        turn_sheet(f"{folder}/dragon_flail_ball_{tier}.png", tier, TURN_CELL, BALL_R_LOGICAL)
+    turn_sheet(f"{folder}/dragon_chain_ball.png", 0, CHAIN_CELL, CHAIN_BALL_R_LOGICAL)
+    render(1, 0.0, TURN_CELL, gem_only=True).save(f"{folder}/dragon_flail_ball_glow.png", optimize=True)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1] if len(sys.argv) > 1 else ASSETS)

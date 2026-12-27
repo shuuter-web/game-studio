@@ -236,6 +236,7 @@ async function boot() {
   // dragonImagesLoaded=false が設定され、renderDragonFrame が自動でベクター描画に切り替わる。
   await preloadDragonImages();
   loadAwakenedDragonImages();   // 覚醒した後の絵は待たずに裏で読む
+  loadFlailBallImages();        // DT-817: 鉄球の絵も同じ
   // v0.12: ボス城塞をリング層に分解（画像ロード完了後に一度だけ。失敗時は一枚絵のまま）
   buildBossRingLayers();
   // 竜スプライトを起動時に一度だけプリレンダする（DPR確定後・画像ロード完了後に呼ぶこと）

@@ -165,7 +165,7 @@ function demoContainers() {
     mistClouds, boneSoldiers, boneSoldierFx, psiHitFxList, twinPairs, twinLeft, twinRight, twinHitFlash, chainBalls, wispHaunts, wispLampRadii,
     chargeHitFx, chargeBoomFx, chargeSparkFx, clawFxList, chainFxList, accelDust, shockwaveFxList, fallFx, flungMovers, smokeClouds,
     spriteResForViewState,
-    cam, leader, cannon, mole, whale, flailTrail, magCharge, magnetFlockV, flailAnchorV, flockMetrics, flockMetricsSmooth,
+    cam, leader, cannon, mole, whale, flailTrail, flailHitFx, magCharge, magnetFlockV, flailAnchorV, flockMetrics, flockMetricsSmooth,
     dprojX, dprojY, dprojVx, dprojVy, dprojStartX, dprojStartY, dprojAge, dprojActive, dprojKind, dprojDamage, dprojSoulScale,
     dprojHits, dprojLastHit, dprojTarget, dprojTargetMover,
     bldX, bldY, bldVx, bldVy, bldTravel, bldDmg, bldActive,
@@ -413,7 +413,7 @@ function demoStep(dt) {
   updateCharge(dt);
   updateWeaponAttacks(dt);
   if (!sp().rollBall && !sp().wisp) updateCollisionAttacks(dt);
-  updateFreeShards(dt); updateShatterDebris(dt);
+  updateFreeShards(dt); updateShatterDebris(dt); updateFlailHitFx(dt);
   updateExplosionFx(dt); updateAccelDust(dt); updateParticles(dt); updateClawFx(dt); updateChainFx(dt); updateFallFx(dt);
   for (const f of shockwaveFxList.splice(0)) { f.life -= dt; if (f.life > 0) shockwaveFxList.push(f); }
   if (d.tap) { d.tap.t += dt; if (d.tap.t > 0.5) d.tap = null; }

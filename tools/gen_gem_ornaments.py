@@ -1498,63 +1498,7 @@ def flail_wing(src):
     return None
 
 
-# 11/29（DT-661 手直し・Shooter「攻撃に使う鉄球も本体と同じ感じで飾って下さい。1進化でキラキラ、2進化でトゲトゲが付く感じで」）:
-# 鉄鎖竜の攻撃の鉄球の絵。進化前はゲームが描く丸い鉄球のまま。1回目の進化＝本体と同じスチールグレーのスピネルの全身カットの玉（白い縁の面）、
-# 2回目の進化＝その玉に肩当てと同じ金の棘。
-# 12/1（DT-661 手直し「竜と同じキラキラの仕組みがいい」）: 照りの星を描き込んだ3コマをやめて1枚にした。きらめきはゲームが竜の胴と同じ仕組み
-# （js/render-sprites.js の gemSparkleImageLayer）で重ねる
-FLAIL_BALL_CELL = 192                 # 絵の大きさ（画素）
-FLAIL_BALL_R = 60                     # 玉の半径（画素）。ゲームは鉄球の半径をこれに合わせて描く
-FLAIL_BALL_SPIKES = 10                # 2回目の進化の金の棘の数
-SPINEL_FACET = dict(light=(236, 242, 252), base=(150, 160, 178), dark=(54, 60, 76))
-
-
-def spinel_ball(canvas, cx, cy, r):
-    """全身カットのスチールグレーのスピネルの玉（上から見たブリリアントカット：真ん中の八角の面・星の面・外の面）"""
-    pal = SPINEL_FACET
-    light = (-0.6, -0.8)
-    oct_ = [(cx + math.sin(math.radians(22.5 + 45 * i)) * r * 0.42, cy - math.cos(math.radians(22.5 + 45 * i)) * r * 0.42) for i in range(8)]
-    star = [(cx + math.sin(math.radians(45 * i)) * r * 0.74, cy - math.cos(math.radians(45 * i)) * r * 0.74) for i in range(8)]
-    gird = [(cx + math.sin(math.radians(11.25 + 22.5 * i)) * r, cy - math.cos(math.radians(11.25 + 22.5 * i)) * r) for i in range(16)]
-    canvas.shape([ellipse_poly(cx, cy, r, r, 48)], dict(pal, line=(20, 22, 30)), axis=(0.5, 0.8), outline=4.5)
-    facets = []
-    for i in range(8):
-        facets.append([oct_[i - 1], oct_[i], star[i]])                       # 星の面
-        facets.append([oct_[i], star[i], gird[2 * i], gird[2 * i - 1]])      # 外の面（凧の形）
-        facets.append([star[i], gird[2 * i], gird[(2 * i + 1) % 16]])
-        facets.append([oct_[i], star[i], gird[(2 * i + 1) % 16], star[(i + 1) % 8]])
-    facets.append(oct_)
-    for k, f in enumerate(facets):
-        mx = sum(x for x, _ in f) / len(f) - cx
-        my = sum(y for _, y in f) / len(f) - cy
-        d = math.hypot(mx, my) / r
-        lit = 0.5 + 0.45 * ((mx * light[0] + my * light[1]) / (r * 0.7) if d > 0.05 else 0.3) + 0.18 * math.sin(k * 2.3)
-        lit = max(0.0, min(1.0, lit))
-        col = tuple(int(pal["dark"][c] + (pal["light"][c] - pal["dark"][c]) * lit) for c in range(3))
-        canvas.shape([f], dict(light=col, base=col, dark=tuple(int(v * 0.86) for v in col), line=(250, 252, 255)), axis=(0.5, 1.0), outline=1.2)
-
-
-def flail_ball_image(spiked):
-    c = FLAIL_BALL_CELL
-    canvas = Canvas(c, c)
-    r = FLAIL_BALL_R
-    cx, cy = c / 2, c / 2
-    if spiked:
-        for k in range(FLAIL_BALL_SPIKES):
-            a = math.radians(18 + k * 360 / FLAIL_BALL_SPIKES)
-            long_ = k % 2 == 0
-            canvas.shape([spike(cx + math.sin(a) * r * 0.8, cy - math.cos(a) * r * 0.8, r * (0.72 if long_ else 0.52), 22 if long_ else 18, a, base_w=28)],
-                         GOLD, axis=(math.sin(a), -math.cos(a)), outline=3.5)
-    spinel_ball(canvas, cx, cy, r)
-    return canvas.finish()
-
-
-def flail_ball_set():
-    for name, spiked in (("sparkle", False), ("jewel", True)):
-        img = flail_ball_image(spiked)
-        img.save(os.path.join(ASSETS, f"dragon_flail_ball_{name}.png"), optimize=True)
-        print(f"  flail_ball_{name}: {img.width}x{img.height}（玉の半径 {FLAIL_BALL_R}）")
-
+# 鉄鎖竜の攻撃の鉄球の絵は tools/gen_flail_ball.py（DT-817 で描き直した）
 
 # 鯨竜（ロンドン・ブルー・トパーズ）：v3.261.0 は潮吹き穴から後ろ半分へ散る真珠層のしぶき7本・尾の先の真珠層の鯨の尾びれ。
 # DT-662 手直し（11/29 Shooter「2進化の追加パーツが地味です。色も形も。こいつは、顔の前に前向きに飾りがついていても大丈夫なデザイン」）:
@@ -2288,8 +2232,6 @@ def main():
             tip, (ax, ay) = frog_tailtip()
             tip.save(os.path.join(ASSETS, "dragon_frog_tailtip.png"), optimize=True)
             print(f"  frog_tailtip: w: {tip.width}, h: {tip.height}, anchor: {{ x: {ax}, y: {ay} }}")
-        if element == "flail":   # DT-661 手直し: 攻撃の鉄球の絵（1回目・2回目の進化）
-            flail_ball_set()
         # v3.233.0（DT-609 手直し）: 尾の飾りを動く尻尾の先に付ける形（胴の絵 *_jewelt と、尻尾の先の絵 *_tailtip）
         if element in TAIL_TIP:
             pad_t, tip_fn = TAIL_TIP[element]
