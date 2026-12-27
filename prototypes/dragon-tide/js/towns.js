@@ -7,34 +7,6 @@
 // -----------------------------------------------------------------
 
 const EGG_DROP_COUNT   = 1;    // 陥落時に落とす卵の個数
-// 首都の体力がここを切るたびに、城が崩れて卵がこぼれる。ステージの後半（首都攻め）は建物が減って段もカードも前半の半分以下になり、
-// 長い間なにも起きなかったので、攻めが進んだ手ごたえと、減った群れを立て直す手がかりを置く（全体レビュー 2026-12-28）
-const CAPITAL_BREAK_RATIOS    = [0.75, 0.5, 0.25];
-const CAPITAL_BREAK_EGGS      = 6;    // 1回にこぼれる卵
-const CAPITAL_BREAK_EGG_GAP   = 24;   // 首都の縁から卵までの間（px）
-const CAPITAL_BREAK_EGG_SPREAD = 60;  // そこからさらに散らばる幅（px）
-const CAPITAL_BREAK_SHAKE     = 6;
-const CAPITAL_BREAK_HAPTIC_MS = 60;
-const CAPITAL_BREAK_COLOR     = "#ffe2a0";
-/** 首都の体力が通り過ぎた節目の数 */
-function capitalBreaksPassed(capital) { return CAPITAL_BREAK_RATIOS.filter(ratio => capital.hp <= capital.maxHp * ratio).length; }
-/** 首都に傷が入ったとき（combat.js の damageBuilding）。節目をまとめて越えたら、その回数ぶんこぼれる */
-function breakCapitalByDamage(capital) {
-  const passed = capitalBreaksPassed(capital), done = capital._breaksDone || 0;
-  if (passed <= done) return;
-  capital._breaksDone = passed;
-  const eggCount = speciesEggCount(CAPITAL_BREAK_EGGS) * (passed - done);
-  for (let k = 0; k < eggCount; k++) {
-    const angle = (k / eggCount) * Math.PI * 2 + random() * 0.5;
-    const r = capital.radius + CAPITAL_BREAK_EGG_GAP + random() * CAPITAL_BREAK_EGG_SPREAD;
-    spawnEgg(capital.wx + Math.cos(angle) * r, capital.wy + Math.sin(angle) * r);
-  }
-  spawnExplosionFx(capital.wx, capital.wy, capital.radius * 0.7, { fire: 1 });
-  triggerShake(CAPITAL_BREAK_SHAKE, 0.25);
-  sfxTownFall(false);
-  hapticPulse(CAPITAL_BREAK_HAPTIC_MS);
-  pushWorldText(capital.wx, capital.wy - capital.radius, STRINGS.capitalBreak, CAPITAL_BREAK_COLOR, true);
-}
 
 // v0.80: 町の meta 一覧（「街の向き」表示が毎フレーム使う。
 // settlements を毎フレーム走査すると数千棟になるので索引を持つ）。

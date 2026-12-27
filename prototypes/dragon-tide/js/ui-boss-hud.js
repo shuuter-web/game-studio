@@ -55,23 +55,6 @@ const bossBarName  = document.getElementById("bb-name");
 const bossBarPct   = document.getElementById("bb-pct");
 const bossBarFill  = document.getElementById("bb-fill");
 const bossBarTrail = document.getElementById("bb-trail");
-let bossBarEggMarks = null;   // 体力バーの卵の印（次に卵がこぼれる所。通り過ぎたら消す）
-let bossBarEggsDone = -1;     // もうこぼれた節目の数。変わったときだけ DOM に書く
-
-/** 首都の体力の節目（towns.js の CAPITAL_BREAK_RATIOS）に卵の印を置き、まだこぼれていない所だけ見せる */
-function updateBossEggMarks(boss) {
-  if (!bossBarEggMarks) bossBarEggMarks = CAPITAL_BREAK_RATIOS.map((ratio) => {
-    const mark = document.createElement("i");
-    mark.className = "bb-egg";
-    mark.style.left = ratio * 100 + "%";
-    bossBarFill.parentElement.appendChild(mark);
-    return mark;
-  });
-  const done = inValhalla() ? CAPITAL_BREAK_RATIOS.length : boss._breaksDone || 0;
-  if (done === bossBarEggsDone) return;
-  bossBarEggsDone = done;
-  bossBarEggMarks.forEach((mark, k) => { mark.hidden = k < done; });
-}
 
 /** いまのステージの首都（無い・ステージの外なら null） */
 function bossHudTarget() {
@@ -136,7 +119,6 @@ function updateBossHud(dt) {
   if (bossBarFar && bossBarHurtT <= 0) { setBossBarShown(false); return; }
   setBossBarShown(true);
   bossBarEl.classList.toggle(BOSS_BAR_MARK_CLASS, !!bossFrenzyKind(boss) && !boss._frenzy);   // 1/3 の印は猛攻に入るまで（入ったら役目を終える）
-  updateBossEggMarks(boss);
   const title = bossHudTitle();
   if (title !== bossBarNameShown) { bossBarNameShown = title; bossBarName.textContent = title; }
   const ratio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));

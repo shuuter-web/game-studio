@@ -1263,7 +1263,6 @@ function codexBuildingHtml() {
         codexPowerHtml(codexCapitalPowers(), "enemy") +
         `<div class="cx-stat">射程 ${BOSS_ATTACK_RADIUS} ／ 衝撃波 半径${BOSS_NOVA_RADIUS}</div>` +
         codexEnemyDpsHtml(codexCapitalFireRates()) +
-        `<div class="cx-stat">体力が${CAPITAL_BREAK_RATIOS.map(ratio => ratio * 100 + "%").join("・")}を切るたびに、卵が${CAPITAL_BREAK_EGGS}個こぼれる（体力の帯の丸い印）</div>` +
         codexRegionCapitalsHtml() +
       `</div>` +
     `</div></div>`;
