@@ -110,6 +110,12 @@ function nextChallengeGoal() {
   const { ch } = best;
   return { kind: "challenge", title: ch.name, text: ch.desc, progress: ch.cur ? `${ch.cur()}/${ch.goal}` : "" };
 }
+/** いま遊んだ竜種 sid の次に試すもの：まだ出撃していない → まだ全クリアしていない → 一覧で先の竜種。ほかに解放していなければ sid のまま */
+function otherSpeciesToTry(sid) {
+  const others = speciesChoicesByUnlockEase().map(ch => ch.species).filter(id => id !== sid && isSpeciesUnlocked(id));
+  const cleared = clearedSpeciesSet();
+  return others.find(id => speciesSortieState(id) === "unplayed") || others.find(id => !cleared.has(id)) || others[0] || sid;
+}
 /**
  * 一時停止の窓に出す「このランで狙えるもの」[{ icon, name, text }]：近い竜種の条件と、まだ達成していないチャレンジのうち、
  * 途中のしくじりで狙えなくなるもの（全滅・警戒度・任せたステージ）が、いまもまだ狙えるか。狙えなくなったものは出さない

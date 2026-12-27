@@ -14,7 +14,17 @@ function refreshTitleBest() {
   const best = loadBestRecord();
   titleBestEl.textContent = best.timeMs > 0
     ? STRINGS.bestLine(formatRunTime(best.timeMs), best.kills)
-    : STRINGS.noRecord;
+    : titleProgressLine();
+}
+/** まだ完走していない人に出す記録：いちばん多く国を滅ぼしたラン。無ければ撃破数、それも無ければ「記録なし」 */
+function titleProgressLine() {
+  let top = null;
+  for (const [sid, record] of Object.entries(profile.speciesRecords || {})) {
+    const nations = SPECIES_DEFS[sid] && record.best ? record.best.nations || 0 : 0;
+    if (nations > 0 && (!top || nations > top.nations)) top = { sid, nations };
+  }
+  if (top) return STRINGS.bestNationsLine(top.nations, speciesName(SPECIES_DEFS[top.sid]));
+  return profile.best.kills > 0 ? STRINGS.bestKillsLine(profile.best.kills.toLocaleString()) : STRINGS.noRecord;
 }
 
 const titleHintEl = document.getElementById("title-hint");

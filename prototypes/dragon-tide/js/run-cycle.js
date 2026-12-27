@@ -373,6 +373,12 @@ function finishWipe() {
 }
 
 /** 命脈が尽きた。そこまでの竜晶と解放は残る。 */
+/** 力尽きた画面に出す、その国の首都の残り体力。首都にまだ傷を付けていなければ ""（あと少しだったかが分かるように） */
+function defeatCapitalHtml() {
+  const boss = settlements.find(s => s.isBoss);
+  if (!boss || boss.fallen || !(boss.hp < boss.maxHp)) return "";
+  return `<div class="defeat-capital">${STRINGS.defeatCapitalLeft(runNationName(), Math.max(1, Math.ceil(boss.hp / boss.maxHp * 100)))}</div>`;
+}
 function triggerRunDefeat() {
   recordValhallaFlock(false);   // v3.229.0（DT-642 2回目）: 全滅した群れもヴァルハラに残す（11/26 Shooter）
   gameState = "all-clear";   // リザルト画面の状態（R キー・ボタンでタイトルへ）
@@ -391,7 +397,7 @@ function triggerRunDefeat() {
   stageEpitaphEl.textContent = "";
   document.body.classList.add("run-defeat");
   resultStatsEl.innerHTML = `<div class="defeat-body">` +
-    `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
+    `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}${defeatCapitalHtml()}</div>` +
     resultStoryHtml(runDefeatStoryLines()) +   // v3.41.0
     `<div class="defeat-cols"><div class="defeat-record">${recordCaptionHtml()}${runRecordTableHtml(false, runTimeMs)}</div>` +
     `${defeatWoundsHtml()}${runGoalsHtml()}</div></div>`;   // 案帳 DT-831・DT-801
@@ -925,6 +931,7 @@ function offerRunAgain() {
 const pickDragonBtn = document.getElementById("pick-dragon-btn");
 uiTap(pickDragonBtn, () => {
   if (gameState !== "all-clear" || !runAgainSpecies) return;
+  speciesPicked = otherSpeciesToTry(runAgainSpecies);   // 「別の竜で」と押したのに、いま遊んだ竜が選ばれて開かないように
   returnToTitle();
   showSpeciesSelect();
 });

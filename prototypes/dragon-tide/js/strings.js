@@ -39,6 +39,8 @@ const GEM_ICON = '<svg class="gem-icon" viewBox="0 0 32 32" aria-hidden="true" s
 const STRINGS = {
   bestLine: (timeStr, kills) => `BEST: ${timeStr} / 撃破 ${kills}`,
   noRecord: "— 記録なし —",
+  bestNationsLine: (n, name) => `BEST: ${n}か国を滅ぼした（${name}）`,
+  bestKillsLine: (kills) => `BEST: 撃破 ${kills}`,
   resultTitle: "ALL CIVILIZATIONS CONQUERED",
   // v3.221.0（案帳 DT-642）: 完走の締めとクレジット
   endingSkip: "スキップ ▶▶",
@@ -322,6 +324,7 @@ const STRINGS = {
     "最後の文明は{dragon}を退け、{egg}の力で空まで手に入れた。",
   ],
   storyDefeatSpecies: (speciesName) => `${speciesName}の群れは散った。だが{dragon}の怒りは、次の目覚めを待っている。`,
+  defeatCapitalLeft: (nation, pct) => `${nation}の首都 残り <b>${pct}%</b>`,
   defeatReached: (n, total, eraName) => total ? `STAGE ${n}/${total}（${eraName}）で力尽きた` : `STAGE ${n}（${eraName}）で力尽きた`,
   hudLives: (lives) => `命脈${lives}`,
   // DT-501: 警戒度アップの帯と HUD
@@ -1036,6 +1039,8 @@ const STRINGS_EN = {
   // ---- v3.279.0（案帳 DT-633 2回目）: 竜の解放の条件・HUD・レベルアップ・ステージの始めと結果・店・ラッシュ・物語の一文・地域の名前 ----
   bestLine: (timeStr, kills) => `BEST: ${timeStr} / ${kills} kills`,
   noRecord: "— No record —",
+  bestNationsLine: (n, name) => `BEST: ${n} ${n === 1 ? "nation" : "nations"} (${name})`,
+  bestKillsLine: (kills) => `BEST: ${kills} kills`,
   endingSkip: "Skip ▶▶",
   endingTapHint: "Tap to continue",
   endingLastFall: "The last capital has fallen",
@@ -1267,6 +1272,7 @@ const STRINGS_EN = {
     "The last civilization drove off {dragon} and, with the power of the {egg}, claimed even the sky.",
   ],
   storyDefeatSpecies: (speciesName) => `The ${speciesName} flock was scattered. But the wrath of {dragon} awaits its next awakening.`,
+  defeatCapitalLeft: (nation, pct) => `Capital of ${nation}: <b>${pct}%</b> left`,
   defeatReached: (n, total, eraName) => total ? `Fell at STAGE ${n}/${total} (${eraName})` : `Fell at STAGE ${n} (${eraName})`,
   hudLives: (lives) => `Lifeline ${lives}`,
   alertWord: "Alert",
@@ -1505,6 +1511,7 @@ function refreshLanguageLeftovers() {
     updateHUDStage();
     updateTierGauge();
     updateHUDWeapon();
+    updateHUDLevel();  // 上の帯の「強化 ×1.20」
     updateHUDEggs();   // 案帳 DT-857: 「竜傑の卵」の数え
     markHUDBuildingsDirty();
   }

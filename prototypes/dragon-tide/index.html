@@ -1863,11 +1863,14 @@
   .rf-goals .run-goals { margin: 0; padding: 0; border: none; background: none; font-size: 12px; }
   .fo-card .fo-goal { align-self: flex-start; margin-top: 3px; padding: 1px 7px; border: 1px solid rgba(255,208,96,0.6); border-radius: 4px; font-size: 10px; line-height: 1.5; color: #ffd060; }
   .title-goal b { color: #ffd98a; }
+  .defeat-capital { font-size: 13px; line-height: 1.5; color: #ffd0a0; }
+  .defeat-capital b { color: #ffe060; }
   /* 案帳 DT-831: 敗北の画面の「最後の10秒に受けた傷」。戦場の絵に重なっても読めるよう、この欄だけ暗い面を敷く */
   .defeat-wounds { margin-top: 10px; padding: 8px 12px; border: 1px solid rgba(255,176,160,0.35); border-radius: 8px; background: rgba(10,6,8,0.72); line-height: 1.6; }
   .defeat-wounds .dw-title { font-size: 13px; color: #ffb0a0; }
   .defeat-wounds .dw-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-  body.run-defeat :is(#hud-left, #minimap-container) { visibility: hidden; }   /* 結果の文字が左上の群れの枠と地図に重なる */
+  body.run-defeat #result-stats .result-rank { text-align: center; }
+  body.run-defeat :is(#hud-left, #minimap-container, #xp-bar) { visibility: hidden; }   /* 結果の文字が左上の群れの枠と地図に重なる */
   /* 背の低い画面では、欄が増えた分だけ詰めて、見出しとボタンを画面の中に収める */
   @media (max-height: 700px) {
     body.run-defeat #overlay { gap: 10px; }
@@ -1886,7 +1889,7 @@
   @media (max-height: 520px) {
     .defeat-cols .run-goals { font-size: 12px; }
     body.run-defeat #retry-btn { padding: 8px 32px; }
-    body.run-defeat #result-stats .result-rank { text-align: center; }
+
     body.run-defeat #result-stats .result-story { max-width: min(84vw, 620px); }
   }
   /* ===============================================================
