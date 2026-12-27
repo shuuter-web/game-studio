@@ -106,7 +106,7 @@ function speciesUnlockDone(sid, c) {
   const p = SPECIES_UNLOCK_PLAN[sid];
   if (p.complete) return c.runComplete && flockSpecies === p.complete;
   if (!(c.stars > 0) || c.stars < SPECIES_UNLOCK_TIERS[p.tier].stars) return false;
-  if (p.nations) return runWorldOrder.length >= p.nations;
+  if (p.nations) return (c.nations ?? runWorldOrder.length) >= p.nations;   // c.nations＝これから滅ぼす国を数に入れて試すとき（meta-goals.js）
   if (p.region !== undefined) return c.shape === p.region;
   if (p.specials) return runSpecials.length >= p.specials;
   const cx = SPECIES_PAIR_UNLOCKS.find(x => x.to === sid);
@@ -125,11 +125,6 @@ function ensureUnlocks() {
 /** v3.237.0（DT-644）: 条件を満たして、竜晶を払えば解放できる竜種か */
 function isSpeciesReady(id) {
   return !isSpeciesUnlocked(id) && !!(profile && profile.unlocks && profile.unlocks.speciesReady && profile.unlocks.speciesReady[id]);
-}
-/** いまの竜晶で解放できるもの（強化ツリーの項目か竜種）があるか */
-function canSpendCrystals() {
-  return TREE_DEFS.some((node) => treeNodeState(node.id) === "available" && profile.crystals >= node.cost) ||
-    Object.keys(SPECIES_UNLOCK_PLAN).some((id) => isSpeciesReady(id) && profile.crystals >= speciesUnlockCost(id));
 }
 /** 竜を選ぶ画面・「竜晶を使う」の画面（案帳 DT-631）で竜晶を払って解放する。足りなければ何もしない */
 function spendToUnlockSpecies(id) {
@@ -222,7 +217,7 @@ function evaluateUnlocks(ctx = {}) {
     if (isUnlockedByDef(def) || !def.done(c)) continue;
     // v3.237.0（DT-644）: 竜種は解放せず「解放できる」にする（竜を選ぶ画面で竜晶を払う）
     if (def.kind === "species" && SPECIES_UNLOCK_PLAN[def.id]) {
-      if (!u.speciesReady[def.id]) { u.speciesReady[def.id] = true; ready.push(unlockLabel(def)); }
+      if (!u.speciesReady[def.id]) { u.speciesReady[def.id] = true; runNewReady.push(def.id); ready.push(unlockLabel(def)); }
       continue;
     }
     const bucket = def.kind === "species" ? u.species : def.kind === "special" ? u.specials : u.regions;
@@ -233,8 +228,8 @@ function evaluateUnlocks(ctx = {}) {
   saveProfile();
   const msgs = [];
   if (opened.length) msgs.push(STRINGS.unlockedToast(opened.join(STRINGS.listSep)));
-  if (ready.length) msgs.push(STRINGS.unlockReadyToast(ready.join(STRINGS.listSep)));
-  showUnlockToast(msgs.join(STRINGS.sepSlash));
+  if (ready.length && !c.runEnd) msgs.push(STRINGS.unlockReadyToast(ready.join(STRINGS.listSep)));
+  if (msgs.length) showUnlockToast(msgs.join(STRINGS.sepSlash));   // ランの終わり（runEnd）に満たした竜種の条件は、結果の画面に載せる
 }
 
 const worldMapOverlayEl = document.getElementById("world-map-overlay");

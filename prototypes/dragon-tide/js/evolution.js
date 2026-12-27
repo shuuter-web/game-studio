@@ -944,18 +944,20 @@ function evoStack(id) {
 
 /** 加入中の特殊個体が needs（key→頭数）を満たすか。 */
 function specialsSatisfy(needs) {
-  for (const key in needs) {
-    const kind = SPECIAL_KIND_BY_KEY[key];
-    let have = 0;
-    for (const k of runSpecials) {
-      if (k === kind) have++;
-      // v3.10.0: 合成個体は材料2体ぶんに数える（合成しても竜種の解放の道が閉じないように）
-      const parts = FUSION_PARTS[SPECIAL_DEFS[k]?.key];
-      if (parts && parts[key]) have += parts[key];
-    }
-    if (have < needs[key]) return false;
-  }
+  for (const key in needs) if (countSpecialsFor(key) < needs[key]) return false;
   return true;
+}
+/** 解放の条件に数える、連れている竜傑 key の頭数 */
+function countSpecialsFor(key) {
+  const kind = SPECIAL_KIND_BY_KEY[key];
+  let have = 0;
+  for (const k of runSpecials) {
+    if (k === kind) have++;
+    // v3.10.0: 合成個体は材料2体ぶんに数える（合成しても竜種の解放の道が閉じないように）
+    const parts = FUSION_PARTS[SPECIAL_DEFS[k]?.key];
+    if (parts && parts[key]) have += parts[key];
+  }
+  return have;
 }
 
 // ---- カード（名前・本文は状態から作る）----

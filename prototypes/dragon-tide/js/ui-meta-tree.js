@@ -10,7 +10,6 @@ const TREE_CATEGORIES = [
   { id: "choice", label: "選択", icon: "\u{1F3B4}" },
   { id: "hero",   label: "竜傑", icon: "\u{1F409}" },   // 案帳 DT-763
   { id: "dice",   label: STRINGS.diceName, icon: "\u{1F3B2}" },   // 案帳 DT-763
-  { id: "map",    label: "地図", icon: "\u{1F5FA}" },
   { id: "nest",   label: "巣",   icon: "\u{1FAB9}" },
 ];
 
@@ -22,7 +21,6 @@ const TREE_ICONS = {
   v3_hero_pref: "\u{1F49C}",
   v3_dice_swap: "\u{1F504}",
   v3_dice_stack1: "\u2795", v3_dice_stack2: "\u2795",
-  v3_widemap: "\u{1F5FA}",
   v3_egg1: "\u{1F95A}", v3_egg2: "\u{1F423}",
 };
 function treeNodeIcon(id) { return TREE_ICONS[id] || "\u25C6"; }

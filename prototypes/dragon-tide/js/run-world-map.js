@@ -1552,6 +1552,8 @@ function renderMap() {
 
   // 街並み・首都・地名
   // 地名は攻められる国にだけ書く（選べない国の名前は地図に出さない。11/22 手直し）
+  unlockMarkIds = nationsWithOwnUnlock(world.regions.filter((region) => choosable.has(region.id))
+    .map((region) => ({ id: region.id, era: region.era, shape: worldRegionShape(region.region) })));
   const labelSpots = placeMapLabels(world.regions.filter((region) => choosable.has(region.id)));
   world.regions.forEach((region) => {
     svg += `<g pointer-events="none">${cityMarks(region, choosable.has(region.id))}`;
@@ -1560,7 +1562,7 @@ function renderMap() {
     const light = region.region === "asteroids";
     svg += appearOpen(region.id);
     svg += `<text x="${lx.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="${LOOK.labelSize}" font-weight="800" letter-spacing="1"
-      fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${worldStrings().mapLabels[region.region]}<tspan fill="${light ? "#ffb0a0" : "#b8321f"}" letter-spacing="0"> ★${region.era}</tspan></text>`;
+      fill="${light ? "#f4eed8" : INK}" stroke="${light ? "#3b3554" : PARCHMENT}" stroke-width="2.6" paint-order="stroke">${worldStrings().mapLabels[region.region]}<tspan fill="${light ? "#ffb0a0" : "#b8321f"}" letter-spacing="0"> ★${region.era}</tspan>${unlockMark(region) ? `<tspan stroke="none" font-size="${LOOK.labelSize * 0.9}" letter-spacing="0">${unlockMark(region)}</tspan>` : ""}</text>`;
     // v3.347.0（案帳 DT-727）: 選べる国どうしの難しさを地図だけで見比べられるよう、地名の横に★の数を出す（下に出すと首都の印に重なるため横）
     svg += `</g></g>`;
   });
@@ -1579,6 +1581,9 @@ function estimateLabelWidth(text) {
   for (const ch of text) width += (ch.charCodeAt(0) > 0xff ? LOOK.labelSize : LOOK.labelSize * LOOK.labelNarrowRatio) + LOOK.labelLetterSpacing;
   return width;
 }
+/** ここを滅ぼさないと満たせない竜種の解放の条件がある国の印（地名の横） */
+let unlockMarkIds = new Set();
+function unlockMark(region) { return unlockMarkIds.has(region.id) ? " 🔓" : ""; }
 function placeMapLabels(regions) {
   const size = LOOK.labelSize;
   const boxOf = (x, baseline, width) => ({ left: x - width / 2, right: x + width / 2, top: baseline - size * 0.9, bottom: baseline + size * 0.25 });
@@ -1594,7 +1599,7 @@ function placeMapLabels(regions) {
     const [cx, cy] = region.cells.length > 1 ? regionCenter(region) : CELL_CENTERS[region.capitalCell];
     const capitalY = CELL_CENTERS[region.capitalCell][1];
     const baseY = region.cells.length > 1 && Math.abs(cy - capitalY) > 20 ? cy : capitalY - 13;
-    const width = estimateLabelWidth(`${worldStrings().mapLabels[region.region]} ★${region.era}`);
+    const width = estimateLabelWidth(`${worldStrings().mapLabels[region.region]} ★${region.era}${unlockMark(region)}`);
     const step = size + LOOK.labelGap;
     let best = null;
     LOOK.labelNudges.forEach(([dxSteps, dySteps], order) => {
@@ -1692,8 +1697,9 @@ function renderCard() {
   const paragraphs = flavorOf(region).map((p) => `<p>${p}</p>`).join("");
   const canAttack = choosableIds().has(region.id);
   cardElement.innerHTML = `<h2>${regionName(region.region)}</h2>
-    <div class="era">${worldStrings().eraNames[region.era]}</div>
+    <div class="era">${worldStrings().eraNames[region.era]}${canAttack ? nationBestHtml(region.era, worldRegionShape(region.region)) : ""}</div>
     ${starsOf(region.era)}
+    ${canAttack ? nationUnlockHtml(region.era, worldRegionShape(region.region)) : ""}
     <div class="flavor">${paragraphs}</div>
     <button class="attack" id="attackButton"${canAttack ? "" : " disabled"}>${canAttack ? worldUiText("attack") : worldUiText("notChoosable")}</button>`;
   if (!canAttack) return;
@@ -1845,7 +1851,7 @@ function rollRegionChoices(stageIdx, previousShape) {
     const j = Math.floor(nextRegionRandom() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, REGION_CHOICE_COUNT + permaBuff.regionExtra);   // v3.3.0: 広い地図
+  return pool.slice(0, REGION_CHOICE_COUNT);
 }
 
 /** v3.185.0（DT-610）: ランのシードと滅ぼした順から世界図を作り直す */

@@ -134,7 +134,7 @@ const worldTextFx = [];        // ワールドに浮かぶ文字 {x, y, life, te
 // v3.28.0: 町の陥落の表示は、場所が画面の外なら画面の端に寄せて出す（カメラが動けば一緒に動き、
 // 場所が画面に入ったら本来の位置へ滑っていく）。Shooter指示「画面外だと陥落が目に入らない」
 const WORLD_TEXT_PIN_MARGIN_X   = 70;    // 画面の左右の端からの余白（px）。v3.39.0: 56→70（陥落の文字を大きくしたので矢印が端に掛からないように）
-const WORLD_TEXT_PIN_MARGIN_TOP = 130;   // 上はHUDとミニマップの下まで
+const WORLD_TEXT_PIN_MARGIN_TOP = 192;   // 上はHUDとミニマップ・首都の体力の帯の下まで（文字は出ている間に 26px 上がるので、その分も空ける）
 const WORLD_TEXT_PIN_MARGIN_BOTTOM = 70;
 const WORLD_TEXT_PIN_EASE       = 9;     // 表示位置が目標へ寄る速さ（1/秒）
 const WORLD_TEXT_PIN_DURATION   = 3.4;   // 陥落の表示は少し長く出す（画面の外から本来の場所へ戻る様子が見えるように）
@@ -146,7 +146,11 @@ function pushWorldText(x, y, text, color, pinOnScreen = false) {
 function worldTextPinTarget(fx) {
   const v = shownView();   // 案帳 DT-826: 群れが散って引いている間も、映っている場所に合わせる
   const p = { x: (fx.x - v.x) * v.scale + viewW * 0.5, y: (fx.y - v.y) * v.scale + viewH * 0.5 };
-  const x = Math.max(WORLD_TEXT_PIN_MARGIN_X, Math.min(viewW - WORLD_TEXT_PIN_MARGIN_X, p.x));
+  // 真ん中揃えで描くので、長い文は半分の幅まで内側に寄せる（余白だけだと、文の端が画面の外で切れる）。字の幅は多めに見積もる
+  let widthInChars = 0;
+  for (const ch of fx.text || "") widthInChars += ch.charCodeAt(0) > 0xff ? 1.15 : 0.6;
+  const marginX = Math.min(viewW * 0.5, Math.max(WORLD_TEXT_PIN_MARGIN_X, widthInChars * WORLD_TEXT_FONT_PX * 0.5 + 8));
+  const x = Math.max(marginX, Math.min(viewW - marginX, p.x));
   const y = Math.max(WORLD_TEXT_PIN_MARGIN_TOP, Math.min(viewH - WORLD_TEXT_PIN_MARGIN_BOTTOM, p.y));
   return { x, y, clamped: x !== p.x || y !== p.y };
 }

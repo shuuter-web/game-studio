@@ -84,6 +84,8 @@ function defaultProfile() {
     // 案帳 DT-835: 竜種ごとの出撃の記録 { played: {id: true}, unknown: {id: true} }。null は「まだ作っていない」の印で、
     // speciesSorties() が作る（ここを空の記録にすると、記録の無い古いセーブの竜を全部「未出撃」と言い切ってしまう）
     speciesSorties: null,
+    // 案帳 DT-798: 竜種ごとの自己最高と前回のラン（meta-records.js）
+    speciesRecords: {},
   };
 }
 
@@ -127,6 +129,10 @@ function loadProfile() {
     if (!p.heroPrefTiers || typeof p.heroPrefTiers !== "object") p.heroPrefTiers = {};   // 案帳 DT-763 手直し
     if (!p.diceFaceUnlocks || typeof p.diceFaceUnlocks !== "object") p.diceFaceUnlocks = {};
     if (!Array.isArray(p.diceStacks)) p.diceStacks = [];
+    // 案帳 DT-798: 竜種ごとの記録。best・last の欠けたもの（書き換えたバックアップなど）は、結果や竜選びで落ちるので捨てる
+    const isRecordPart = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    p.speciesRecords = isRecordPart(p.speciesRecords)
+      ? Object.fromEntries(Object.entries(p.speciesRecords).filter(([, r]) => isRecordPart(r) && isRecordPart(r.best) && isRecordPart(r.last))) : {};
   }
   migratePanelUnlocks(p);   // v1.2.0
   p.version = PROFILE_VERSION;
@@ -220,11 +226,13 @@ function applyFallenBits(packed) {
   return applied;
 }
 
+/** 書けたら true（保存しない場面・容量切れなどは false） */
 function saveRunSave(data) {
-  if (autoplayActive || inValhalla()) return;   // v3.120.0: オートプレイで「つづきから」のセーブを上書きしない（v3.236.0: 自分で操作するヴァルハラも）
+  if (autoplayActive || inValhalla()) return false;   // v3.120.0: オートプレイで「つづきから」のセーブを上書きしない（v3.236.0: 自分で操作するヴァルハラも）
   try {
     localStorage.setItem(RUN_SAVE_KEY, JSON.stringify(Object.assign({ version: RUN_SAVE_VERSION }, data)));
-  } catch (_) {}
+    return true;
+  } catch (_) { return false; }
 }
 
 function clearRunSave() {
@@ -237,8 +245,9 @@ function loadBestRecord() {
   return { timeMs: profile.best.timeMs || 0, kills: profile.best.kills || 0 };
 }
 
+/** timeMs＝完走した時間（力尽きたランでは 0。撃破数だけを残す） */
 function saveBestRecord(timeMs, kills) {
-  if (!profile.best.timeMs || timeMs < profile.best.timeMs) profile.best.timeMs = Math.round(timeMs);
+  if (timeMs > 0 && (!profile.best.timeMs || timeMs < profile.best.timeMs)) profile.best.timeMs = Math.round(timeMs);
   if (kills > profile.best.kills) profile.best.kills = kills;
   saveProfile();
 }

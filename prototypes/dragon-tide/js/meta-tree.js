@@ -41,8 +41,7 @@ const TREE_DEFS = [
   { id: "v3_dice_swap",   cat: "dice", name: "出目の入れ替え", hub: true, desc: `${STRINGS.diceName}の6面を、どれでも好きな効き目に入れ替える（同じ効き目は1か所まで）。叡智・疾風・守り・引き寄せ・落雷・飛び火の面もここで解放する。ここで選ぶ`, cost: 0, prereq: [], effect: { type: "diceSwapHub", value: 1 } },
   { id: "v3_dice_stack1", cat: "dice", name: "重ね目",   desc: `${STRINGS.diceName}の面の1つに、もう1つ効き目を重ねる（例：卵の面に落雷も。同じ効き目はダイスぜんぶで1か所まで）。買った後、ここで選ぶ`, cost: 200, prereq: ["v3_dice_swap"], effect: { type: "diceStacks", value: 1 } },
   { id: "v3_dice_stack2", cat: "dice", name: "重ね目・二", desc: "効き目を重ねられる面がもう1つ増える",                                                                cost: 400, prereq: ["v3_dice_stack1"], effect: { type: "diceStacks", value: 1 } },
-  // ── 地図（地域の選択）──
-  { id: "v3_widemap", cat: "map", name: "広い地図", desc: "地域の選択肢が 3 → 4 つ", cost: 200, prereq: [], effect: { type: "regionExtra", value: 1 } },
+  // 「広い地図」（v3_widemap・地域の選択肢 3 → 4）は外した：地域の3択は世界図（DT-610）に置き換わり、買っても何も変わらなかった。前に買った id は効かずに残るだけ
   // ── 巣（数値寄り。実機で残すか判断する）──
   { id: "v3_egg1",  cat: "nest", name: "卵の温もり",   desc: "ステージ開始時の竜 +2", cost: 100, prereq: [],          effect: { type: "startFlock",   value: 2 } },
   { id: "v3_egg2",  cat: "nest", name: "卵の温もり・二", desc: "ステージ開始時の竜 +2", cost: 220, prereq: ["v3_egg1"], effect: { type: "startFlock",   value: 2 } },
@@ -63,7 +62,7 @@ function treeNodeState(id) {
 const TREE_HUB_IDS = new Set(TREE_DEFS.filter(n => n.hub).map(n => n.id));
 
 // 足し算で重ねる効果（ほかは掛け算）。案帳 DT-763 で回数・段の効果を足した
-const ADDITIVE_PERMA_BUFFS = new Set(["startFlock", "flockCap", "specialSlots", "chargeEase", "chargeGuard", "chargeStart", "regionExtra",
+const ADDITIVE_PERMA_BUFFS = new Set(["startFlock", "flockCap", "specialSlots", "chargeEase", "chargeGuard", "chargeStart",
   "royalRerolls", "heroRerolls", "heroPrefHub", "diceSwapHub", "diceStacks"]);
 
 // enabled かつ unlocked なノードの効果を集計して permaBuff を作り直す。

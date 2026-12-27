@@ -38,6 +38,8 @@ let game = null;
 async function open(viewport) {
   if (!game) game = await openGame({ file: gameFile, seed: "4242", noRender: true, viewport });
   else {
+    // でたらめ操作がオプションの「全画面」を入れたままだと、窓の大きさを変えられずに止まる
+    await game.page.evaluate(() => document.fullscreenElement && document.exitFullscreen()).catch(() => null);
     await game.page.setViewportSize(viewport);
     await game.page.reload({ timeout: 120000 });
     await game.page.waitForFunction(() => window.__dtTicks.length > 0, null, { timeout: 60000, polling: "raf" }).catch(() => null);

@@ -172,6 +172,11 @@ const CHALLENGE_TEXT_EN = {
   evo10:    ["Seeker of Evolution", "Record 10 evolutions in the evolution codex"],
   map20:    ["Trailblazer", "Fill 20 squares of the conquest chart"],
   clears5:  ["Veteran Mother Dragon", "Clear the whole game 5 times in total"],
+  nightraid: ["Caught Sleeping", "From STAGE 2 on, fell a capital at alert 3 or lower (manual only)"],
+  brink:     ["Back to the Wall", "Fall near ruin (gray screen) while attacking a capital, then destroy it without being wiped out (manual only)"],
+  species3:  ["Three Colors of Dragon", "Clear the whole game with 3 different dragons"],
+  nowipe:    ["Unbroken Bloodline", "Clear the whole game without a single wipeout"],
+  swift:     ["Lightning Conquest", "Clear the whole game in a run where at least 2 nations fell at alert 3 or lower (manual only)"],
 };
 
 const TREE_TEXT_EN = {
@@ -185,7 +190,6 @@ const TREE_TEXT_EN = {
   v3_dice_swap:   ["Swap Faces", "Swap any of the six faces of the Conquest Dice for the effects you like (each effect once). New faces are unlocked here too"],
   v3_dice_stack1: ["Stacked Face", "Add a second effect to one face of the Conquest Dice (each effect once across the die). Choose it here after buying"],
   v3_dice_stack2: ["Stacked Face II", "One more face can hold a second effect"],
-  v3_widemap:     ["Wide Map", "Region choices 3 → 4"],
   v3_egg1:        ["Warmth of Eggs", "Dragons at stage start +2"],
   v3_egg2:        ["Warmth of Eggs II", "Dragons at stage start +2"],
 };

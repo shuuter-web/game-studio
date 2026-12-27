@@ -32,7 +32,7 @@ function valhallaFlockSummaryHtml(f) {
   const date = (f.savedAt || "").slice(0, 10);
   const specials = (f.build && f.build.runSpecials || []).filter(k => SPECIAL_DEFS[k]).map(k => SPECIAL_DEFS[k].name);
   return `<div class="op-name" style="color:${s.color}">${s.icon} ${speciesName(s)}</div>` +
-    `<div class="op-desc">${STRINGS.valhallaRow(f.result === "clear" ? STRINGS.valhallaClear : STRINGS.valhallaDefeat, f.nations | 0, f.level | 0, f.flockCount | 0, date)}</div>` +
+    `<div class="op-desc">${STRINGS.valhallaRow(f.result === "clear" ? STRINGS.valhallaClear : STRINGS.valhallaDefeat, valhallaNationsShown(f), f.level | 0, f.flockCount | 0, date)}</div>` +
     (specials.length ? `<div class="op-desc">${STRINGS.valhallaSpecials([...new Set(specials)].join("・"))}</div>` : "");
 }
 function renderValhallaMenu() {

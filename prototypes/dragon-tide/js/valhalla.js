@@ -444,6 +444,8 @@ function loadValhalla() {
 function saveValhalla(flocks) {
   try { localStorage.setItem(VALHALLA_KEY, JSON.stringify({ version: VALHALLA_VERSION, flocks: flocks.slice(0, VALHALLA_MAX) })); } catch (_) {}
 }
+/** 画面に出す「滅ぼした国の数」。残っている完走の記録はどれも1つ多いので、出すときに引く（挑む時代と共有コードは変えない） */
+function valhallaNationsShown(flock) { return Math.max(0, (flock.nations | 0) - (flock.result === "clear" ? 1 : 0)); }
 /** ランの終わり（完走・全滅）に、いまの群れを残す。眺めているラン（オートプレイ・ヴァルハラ）は残さない */
 function recordValhallaFlock(cleared) {
   if (autoplayActive || valhalla.active) return;
@@ -454,7 +456,7 @@ function recordValhallaFlock(cleared) {
     savedAt,
     result: cleared ? "clear" : "defeat",
     species: flockSpecies,
-    nations: cleared ? runWorldOrder.length + 1 : runWorldOrder.length,   // 落とした国の数（完走は最後の国も数える）
+    nations: cleared ? runWorldOrder.length + 1 : runWorldOrder.length,   // 挑む時代の目安。完走は実際に滅ぼした数より1つ多い（最後の国は足し終わっている）。画面に出す数は valhallaNationsShown
     level: playerLevel,
     flockCount: Math.max(N, countFlockNow()),
     maxFlock: runMaxFlock,

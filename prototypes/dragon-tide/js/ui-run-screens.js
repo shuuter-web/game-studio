@@ -220,8 +220,9 @@ function hideStageBannerUnlessWipe() {
 }
 
 /** 案帳 DT-835: 解放済みの竜のカードに付ける「未出撃」「記録なし」の札（出撃した竜には付けない） */
-function speciesSortieTagHtml(sid) {
+function speciesSortieTagHtml(sid, clearedSpecies) {
   const state = speciesSortieState(sid);
+  if (clearedSpecies.has(sid)) return ` <span class="sortie-tag cleared">${STRINGS.sortieCleared}</span>`;   // 全クリアした竜種。チャレンジ「三色の竜」で次にどれを選ぶかの手がかりにもなる
   if (state === "played") return "";
   return ` <span class="sortie-tag ${state}">${state === "unplayed" ? STRINGS.sortieUnplayed : STRINGS.sortieUnknown}</span>`;
 }
@@ -233,6 +234,15 @@ function speciesSortieSummaryEl() {
   el.className = "sortie-summary card-span-2";
   el.innerHTML = `<div>${STRINGS.sortieCount(states.filter(s => s === "played").length, states.length)}</div>` +
     (unknown > 0 ? `<div class="sortie-note">${STRINGS.sortieUnknownNote(unknown)}</div>` : "");
+  // 並びは解放しても変えない（場所を覚えられるように・DT-644）ので、いま解放できる竜は一覧の頭で知らせて、押したらそのカードまで送る
+  const ready = speciesChoicesByUnlockEase().map(ch => ch.species).filter(sid => isSpeciesReady(sid) && speciesUnlockCost(sid) <= profile.crystals);
+  if (ready.length) {
+    const jump = document.createElement("button");
+    jump.className = "sortie-ready";
+    jump.textContent = STRINGS.sortieReady(ready.map(lockedSpeciesName).join(STRINGS.listSep));
+    freshTap(jump, (e) => { e.preventDefault(); cardListEl.querySelector(`[data-ready="${ready[0]}"]`).scrollIntoView({ block: "center", behavior: "smooth" }); });
+    el.appendChild(jump);
+  }
   return el;
 }
 
@@ -250,6 +260,7 @@ function pickSpecies(id) {
   const name = panel.querySelector(".sd-pick-name");
   name.textContent = isRandom ? `🎲 ${STRINGS.randomDragon}` : `${def.icon} ${speciesName(def)}`;
   name.style.color = isRandom ? "" : def.color;
+  panel.querySelector(".sd-pick-record").textContent = isRandom || speciesSelectForAutoplay ? "" : speciesRecordLine(id);
   setSpeciesDemo(panel.querySelector("canvas"), isRandom ? unlockedSpeciesChoices() : id);
 }
 function unlockedSpeciesChoices() { return SPECIES_CHOICES.map(ch => ch.species).filter(isSpeciesUnlocked); }
@@ -270,7 +281,7 @@ function ensureSpeciesDemoPanel() {
   if (!panel) {
     panel = document.createElement("div");
     panel.id = "species-demo";
-    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button><span class="sd-pick-save"></span></div>`;
+    panel.innerHTML = `<canvas></canvas><div class="sd-pick-row"><span class="sd-pick-name"></span><button class="sd-pick-go"></button><span class="sd-pick-record"></span><span class="sd-pick-save"></span></div>`;
     freshTap(panel.querySelector(".sd-pick-go"), (e) => { e.preventDefault(); launchPickedSpecies(); });
     levelupOverlayEl.insertBefore(panel, cardListEl);
   }
@@ -294,6 +305,7 @@ function showSpeciesSelect(forAutoplay = false) {
   cardListEl.innerHTML = "";
   // 案帳 DT-835: 出撃した竜種の数と、まだ出撃していない竜の印。オートプレイの竜選びでは、選んでも出撃に数えないので出さない
   if (!forAutoplay) cardListEl.appendChild(speciesSortieSummaryEl());
+  const clearedSpecies = clearedSpeciesSet();   // 保存した群れを読むので、カードごとに作らない
   for (const ch of speciesChoicesByUnlockEase()) {
     const s    = SPECIES_DEFS[ch.species];
     const btn  = document.createElement("button");
@@ -307,11 +319,12 @@ function showSpeciesSelect(forAutoplay = false) {
       if (isSpeciesReady(ch.species)) {
         const short = cost - profile.crystals;
         btn.className = "upgrade-card species-locked species-ready" + (short > 0 ? " species-short" : "");
+        btn.dataset.ready = ch.species;
         btn.innerHTML =
           `<span class="card-icon">🔓</span>` +
           `<span><div class="card-name">${hidden ? "？？？" : speciesName(s)}</div>` +
           `<div class="card-desc">${short > 0 ? STRINGS.unlockShortLine(short) : STRINGS.unlockReadyLine(cost)}</div></span>`;
-        if (short <= 0) freshTap(btn, (e) => { e.preventDefault(); if (spendToUnlockSpecies(ch.species)) { showUnlockToast(STRINGS.speciesUnlockedNow(speciesName(s))); showSpeciesSelect(speciesSelectForAutoplay); } });
+        if (short <= 0) freshTap(btn, (e) => { e.preventDefault(); if (spendToUnlockSpecies(ch.species)) { showUnlockToast(STRINGS.speciesUnlockedNow(speciesName(s))); speciesPicked = ch.species; showSpeciesSelect(speciesSelectForAutoplay); } });
         cardListEl.appendChild(btn);
         continue;
       }
@@ -328,7 +341,7 @@ function showSpeciesSelect(forAutoplay = false) {
     btn.innerHTML =
       `<span class="card-icon">${s.icon}</span>` +
       // 12/12 案帳 DT-738（Shooter「竜のアイコンもふたつになってる」）: 竜の印は左の card-icon だけに出し、名前の頭には重ねない
-      `<span><div class="card-name" style="color:${s.color}">${speciesName(s)}${forAutoplay ? "" : speciesSortieTagHtml(ch.species)}</div>` +
+      `<span><div class="card-name" style="color:${s.color}">${speciesName(s)}${forAutoplay ? "" : speciesSortieTagHtml(ch.species, clearedSpecies)}</div>` +
       `<div class="card-desc">${speciesDesc(ch.species)}</div></span>` +
       // 案帳 DT-738: 得意な攻撃カテゴリ（主・2つ目）のアイコンをカードの右端に出す（DT-717 で文字で出していたもの）
       `<span class="card-cats">${categoryIconsHtml(ch.species, CATEGORY_ICON_PX.pick)}</span>`;
@@ -464,17 +477,22 @@ function finaleRoyalPowersHtml() {
  * 縮めた分だけ枠の中の幅は広がる（見た目の幅は変えない）
  */
 function fitRunFinale() {
-  const frame = resultStatsEl.querySelector(".rf-frame");
-  if (!frame || !document.body.classList.contains("run-finale")) return;
+  const frame = resultStatsEl.querySelector(".rf-frame, .defeat-body");
+  if (!frame || !(document.body.classList.contains("run-finale") || document.body.classList.contains("run-defeat"))) return;
   const area = overlayEl.getBoundingClientRect();
   for (let scale = 1; ; scale -= FINALE_FIT_STEP) {
     frame.style.zoom = scale.toFixed(2);
-    const top = resultStatsEl.getBoundingClientRect().top, bottom = retryBtn.parentElement.getBoundingClientRect().bottom;   // 小さい画面では「もう一度」が2段目に来る
+    const top = (overlayTitle.textContent ? overlayTitle : resultStatsEl).getBoundingClientRect().top, bottom = retryBtn.parentElement.getBoundingClientRect().bottom;   // 小さい画面では「もう一度」が2段目に来る
     if ((top >= area.top && bottom <= area.bottom) || scale - FINALE_FIT_STEP < FINALE_FIT_MIN) return;
   }
 }
 window.addEventListener("resize", () => fitRunFinale());
 
+/** 枠のいちばん下の「次の目標」。横画面では枠の幅いっぱいに出す */
+function finaleGoalsHtml() {
+  const goals = runGoalsHtml();
+  return goals ? `<section class="rf-goals">${goals}</section>` : "";
+}
 function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   void storyLines;
   document.body.classList.add("run-finale");
@@ -483,25 +501,17 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   overlayTitle.textContent = "";
   const points = WORLD_MAP.world ? WORLD_MAP.endingRoute().points : [];
   const specials = finaleSpecialCounts();
-  const rows = [
-    [STRINGS.statTime, formatRunTime(runTimeMs)],
-    [STRINGS.statKills, runKills.toLocaleString()],
-    [STRINGS.statFlock, STRINGS.statFlockValue(runMaxFlock.toLocaleString())],
-    [STRINGS.statLevel, `Lv.${playerLevel}`],
-    [STRINGS.statXp, Math.floor(runTotalXp).toLocaleString()],
-    [STRINGS.statWipes, STRINGS.statWipesStage(runWipes)],
-  ];
-  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statRunGemsShort, `+${runCrystals} ${GEM_ICON}`]);   // 残らない場面では出さない
   resultStatsEl.innerHTML =
     `<div class="finale-credit">${STRINGS.endingCredits.map(c => `<div>${endingEscape(c.name)}</div>`).join("")}</div>` +
     `<div class="rs-frame rf-frame">` +
       `<div class="rf-record"><div class="result-stars">${starsText(stars)}</div>` +
         `<div class="result-rank">${clearRankName(stars)}${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
-        `<div class="rf-table">${rows.map(([label, value]) => `<div class="rs-row"><span>${label}</span><span class="rs-v">${value}</span></div>`).join("")}</div></div>` +
+        `${recordCaptionHtml()}${runRecordTableHtml(true, runTimeMs)}</div>` +
       finaleSectionHtml("route", STRINGS.endingRouteTitle, finaleRouteHtml(points)) +
       // 竜傑がいなくても、竜種の名前は見出しで出す
       `<section class="rf-flock"><h3>${STRINGS.finaleFlock(currentFormName(), runSpecials.length)}</h3>${finaleSpecialsHtml(specials)}</section>` +
       finaleSectionHtml("royal", STRINGS.finaleRoyalPowers, finaleRoyalPowersHtml()) +
+      finaleGoalsHtml() +
     `</div>`;
   if (points.length) fillFinaleRouteMap(resultStatsEl.querySelector(".rf-map"), points);
   for (const el of resultStatsEl.querySelectorAll(".rf-portrait")) el.prepend(codexSpecialCanvas(Number(el.dataset.kind)));   // 図鑑と同じ絵
@@ -523,13 +533,6 @@ function alertLevelBannerHtml(tier) {
   return `<div class="tu-level">${STRINGS.alertWord}<b class="tu-from">${from}</b>→<b class="tu-to">${to}</b>` +
          `<span class="tu-max">${to >= TIERS_PER_RUN ? STRINGS.tierUpMax : "/" + TIERS_PER_RUN}</span></div>` +
          `<div class="tu-pips">${pips}</div>`;
-}
-
-/** ランの結果に出す、このランで得たジェムと、それで解放できるものがあるか。オートプレイとヴァルハラではジェムが残らないので出さない */
-function runCrystalsHtml() {
-  if (autoplayActive || inValhalla()) return "";
-  return `<br>${STRINGS.statRunGems}: <span class="stat-value">+${runCrystals} ${GEM_ICON}</span>` +
-    (canSpendCrystals() ? `<div class="result-spend">${STRINGS.runGemsSpend}</div>` : "");
 }
 
 /** 案帳 DT-831: 敗北の画面に出す「最後の10秒に受けた傷」の上位（相手の名前と、全体に対する割合）。記録が無ければ欄ごと出さない */

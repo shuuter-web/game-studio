@@ -14,7 +14,17 @@ function refreshTitleBest() {
   const best = loadBestRecord();
   titleBestEl.textContent = best.timeMs > 0
     ? STRINGS.bestLine(formatRunTime(best.timeMs), best.kills)
-    : STRINGS.noRecord;
+    : titleProgressLine();
+}
+/** まだ完走していない人に出す記録：いちばん多く国を滅ぼしたラン。無ければ撃破数、それも無ければ「記録なし」 */
+function titleProgressLine() {
+  let top = null;
+  for (const [sid, record] of Object.entries(profile.speciesRecords || {})) {
+    const nations = SPECIES_DEFS[sid] && record.best ? record.best.nations || 0 : 0;
+    if (nations > 0 && (!top || nations > top.nations)) top = { sid, nations };
+  }
+  if (top) return STRINGS.bestNationsLine(top.nations, speciesName(SPECIES_DEFS[top.sid]));
+  return profile.best.kills > 0 ? STRINGS.bestKillsLine(profile.best.kills.toLocaleString()) : STRINGS.noRecord;
 }
 
 const titleHintEl = document.getElementById("title-hint");
@@ -43,6 +53,17 @@ function appendTitleBubble(key, text) {
 // タイトルのメニュー内容を状況に合わせて組み直す。
 // 初回ラン：ヒント「TAP TO START」＋背景タップで即開始。
 // 2回目以降：メニューボタン（つづきから／はじめる）。背景タップは無効。
+/** 「つづきから」の下に出す、中断した群れの様子（案帳 DT-800）。古いセーブに無い項目は省く */
+function runSaveFlockLine(save) {
+  const species = SPECIES_DEFS[save.flockSpecies];
+  const parts = [];
+  if (species) parts.push(speciesName(species));
+  if (Array.isArray(save.runWorldOrder) && save.runWorldOrder.length) parts.push(STRINGS.continueNations(save.runWorldOrder.length));
+  if (Array.isArray(save.runSpecials) && save.runSpecials.length) parts.push(STRINGS.continueHeroes(save.runSpecials.length));
+  if (save.runLives > 0) parts.push(STRINGS.hudLives(save.runLives | 0));
+  if (save.elapsedMs > 0) parts.push(STRINGS.continueMinutes(Math.max(1, Math.round(save.elapsedMs / 60000))));
+  return parts.join(STRINGS.sepSlash);
+}
 function refreshTitleMenu() {
   // v3.271.0（DT-642 5回目）: タイトルの上の画面（竜晶・チャレンジ・図鑑・オプション・竜選び）を閉じてタイトルに戻ったら、裏のランをまた回す。
   // 閉じる処理はタイトルを出す前にここを呼ぶものもあるので、その処理が終わってから確かめる（開いている画面があれば始めない）
@@ -94,6 +115,10 @@ function refreshTitleMenu() {
     note.className = "title-note";
     note.textContent = atWorldMap ? STRINGS.continueNoteWorldMap(stageNumber) : STRINGS.continueNote;
     titleMenuEl.appendChild(note);
+    const flockLine = document.createElement("div");
+    flockLine.className = "title-note title-run-flock";
+    flockLine.textContent = runSaveFlockLine(save);
+    titleMenuEl.appendChild(flockLine);
   }
   // 案帳 DT-631（11/29 Shooter「最初に出ているメニューを絞ります。はじめる、竜昌強化、チャレンジ、図鑑、オプション のみ」
   // 「オートプレイは通常プレイとヴァルハラがあり役割がないのでカット」）: 眺めるオートプレイはタイトルから外した（デバッグのパネルの
@@ -104,6 +129,14 @@ function refreshTitleMenu() {
   uiTap(startBtn, (e) => { markTitleBubbleSeen("start"); onTitleStart(); });
   titleMenuEl.appendChild(startBtn);
   appendTitleBubble("start", STRINGS.titleBubbleStart);
+  // 吹き出し（案内）を読み終えた人には、代わりに次のランで狙うものを1行で出す
+  const goalLine = titleBubbleSeen("start") ? titleGoalHtml() : "";
+  if (goalLine) {
+    const goalEl = document.createElement("div");
+    goalEl.className = "title-note title-goal";
+    goalEl.innerHTML = goalLine;
+    titleMenuEl.appendChild(goalEl);
+  }
 
   // v3.229.0（案帳 DT-642 2回目）: ヴァルハラ（ランを終えた群れを眺める）。DT-631: 竜晶を使う画面で解放したら出す（群れがまだ無くても入れる）
   // v3.271.0（DT-642 5回目）: 入ると裏のランの上にヴァルハラのメニュー

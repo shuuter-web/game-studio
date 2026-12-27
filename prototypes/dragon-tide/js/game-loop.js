@@ -115,6 +115,7 @@ function tick() {
     updateDeathTimers(wdt);
     checkFlockWipe(wdt);          // v3.0.0: 全員ダウンでスタート地点へ戻す（命脈が減る）
     updateFlockCrisis(dt, wdt);   // 案帳 DT-781: 壊滅寸前と再集結の見せ方（見た目だけ。全滅の判定の後に見る）
+    noteSiegeCrisis();   // チャレンジ「背水の首都落とし」
     updateParticles(wdt);
     updateAppearEffects(wdt);     // 変更2: 竜出現エフェクト更新
     updateDownEffects(wdt);       // 変更2(追加): 竜やられエフェクト更新
@@ -182,6 +183,7 @@ function tick() {
 
   if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
   if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+  if (assistMode !== ASSIST_MANUAL && gameState === "playing") stageByHand = false;   // 案帳 DT-832
   if ((autoplayActive || assistMode !== ASSIST_MANUAL) && !reportPaused) updateAutoplay(dt);   // v3.120.0（DT-538）: 実時間で動かす（レベルアップで時間が止まっていても選べるように）
 
   flushHUDBuildings();   // 案帳 DT-735: このフレームに落ちた・生えた建物の分を、上の帯の残り数に1回だけ反映する

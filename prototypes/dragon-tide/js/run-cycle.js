@@ -172,6 +172,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
  */
 function onCapitalFallen(capital) {
   if (gameState !== "playing") return;   // 見せ場の途中に二度呼ばれても、画面を二重に出さない
+  noteCapitalFallFeats();   // 案帳 DT-832
   cancelTierRush(true);   // v3.16.0
   // v3.176.0（DT-075）の陥落の和音は、DT-713 から見せ場の最後の大爆発で鳴らす
   // v3.185.0（DT-610）: 攻めていた国を滅ぼす。世界のすべての国が滅びたらラン完了（ステージの数ではなく）
@@ -188,9 +189,10 @@ function triggerStageCleared() {
   gameState = "stage-clear";
   const stageTimeMs = performance.now() - stageStartTime;
   const stars = clearStars();
-  runHistory.push({ shape: runShape, stars });   // v3.12.0: ランの道のり
+  runHistory.push({ shape: runShape, stars, byHand: capitalFallFeats.byHand });   // v3.12.0: ランの道のり
   const starsBest = recordPanelStars(runEra, runShape, stars);
   lastStageTimeMs = stageTimeMs;
+  noteStageTimeForRecord(stageTimeMs);
   const clearGems = awardCrystals(crystalsForStageClear(runStageIndex));
   updateXpHud();
   evaluateChallenges();
@@ -300,6 +302,7 @@ function checkFlockWipe(dt) {
 
 function triggerWipe() {
   cancelTierRush(true);   // v3.16.0: 全滅したらラッシュは終わり
+  siegeCrisisSurvived = false;
   stageWipes++; runWipes++;   // 案帳 DT-802
   if (!valhalla.active) runLives--;   // v3.229.0（DT-642 2回目）: ヴァルハラは命脈が減らない
   setBackValhallaBossRamp();   // v3.290.0（DT-642 8回目）: ボスラッシュの強さの段を少し戻す
@@ -371,12 +374,20 @@ function finishWipe() {
 }
 
 /** 命脈が尽きた。そこまでの竜晶と解放は残る。 */
+/** 力尽きた画面に出す、その国の首都の残り体力。首都にまだ傷を付けていなければ ""（あと少しだったかが分かるように） */
+function defeatCapitalHtml() {
+  const boss = settlements.find(s => s.isBoss);
+  if (!boss || boss.fallen || !(boss.hp < boss.maxHp)) return "";
+  return `<div class="defeat-capital">${STRINGS.defeatCapitalLeft(runNationName(), Math.max(1, Math.ceil(boss.hp / boss.maxHp * 100)))}</div>`;
+}
 function triggerRunDefeat() {
   recordValhallaFlock(false);   // v3.229.0（DT-642 2回目）: 全滅した群れもヴァルハラに残す（11/26 Shooter）
   gameState = "all-clear";   // リザルト画面の状態（R キー・ボタンでタイトルへ）
   const runTimeMs = performance.now() - runStartTime;
-  evaluateChallenges();
-  evaluateUnlocks();   // v3.3.0: 累計系（要塞の破壊数など）
+  settleRunRecords(false, runTimeMs);   // 案帳 DT-798
+  saveBestRecord(0, runKills);
+  evaluateChallenges({ runEnd: true });
+  evaluateUnlocks({ runEnd: true });   // v3.3.0: 累計系（要塞の破壊数など）
   saveProfile();
   clearRunSave();
   dismissLevelUpCards();
@@ -386,18 +397,15 @@ function triggerRunDefeat() {
   stageOverlayEl.classList.remove("visible");   // 開始の見出しが残っていたら下げる（結果の文字に重なるため）
   stageEpitaphEl.textContent = "";
   document.body.classList.add("run-defeat");
-  resultStatsEl.innerHTML =
-    `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
+  resultStatsEl.innerHTML = `<div class="defeat-body">` +
+    `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}${defeatCapitalHtml()}</div>` +
     resultStoryHtml(runDefeatStoryLines()) +   // v3.41.0
-    `<div class="defeat-cols"><div>` +
-    `${STRINGS.statPlayTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
-    `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
-    `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
-    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span>${runCrystalsHtml()}</div>` +
-    defeatWoundsHtml() + `</div>`;   // 案帳 DT-831
+    `<div class="defeat-cols"><div class="defeat-record">${recordCaptionHtml()}${runRecordTableHtml(false, runTimeMs)}</div>` +
+    `${defeatWoundsHtml()}${runGoalsHtml()}</div></div>`;   // 案帳 DT-831・DT-801
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
   offerRunAgain();
+  fitRunFinale();
   setTimeout(() => overlayTitle.classList.add("show"), 300);
   setTimeout(() => retryBtn.classList.add("visible"), 1500);
   hapticPulse(300);
@@ -437,6 +445,8 @@ function beginRun(speciesId) {
   runStartTime  = performance.now();
   runKills      = 0;
   runCrystals   = 0;
+  resetRunGoalLog();
+  runTownsFallen = 0; runBestStageMs = 0;   // 案帳 DT-798
   runMaxFlock   = 0;
   runTotalXp    = 0;
   lastStageTimeMs = Infinity;
@@ -475,8 +485,20 @@ function maybeAutoSaveRun(nowMs) {
   snapshotRunSave();
 }
 
+/** 首都の残り体力の割合。警戒度で首都の最大が変わっても合うように、割合で残す。首都が無い・落ちた後は null */
+function capitalHpRatioForSave() {
+  const boss = settlements.find(s => s.isBoss);
+  return boss && !boss.fallen && boss.hp > 0 && boss.maxHp > 0 ? boss.hp / boss.maxHp : null;
+}
+/** 途中セーブの首都の体力を戻す。項目の無い古いセーブは満タンのまま */
+function restoreCapitalHp(ratio) {
+  const boss = settlements.find(s => s.isBoss);
+  if (boss && ratio > 0 && ratio < 1) boss.hp = boss.maxHp * ratio;
+}
+
+/** 途中のランを保存する。書けたら true */
 function snapshotRunSave() {
-  saveRunSave({
+  const saved = saveRunSave({
     // v0.56: 保存するのは「警戒度」と「ランの時代」。旧セーブとの互換のため
     // キー名は stage / startEra のまま（読み込み側でクランプする）。
     stage:         powerTier,
@@ -485,6 +507,7 @@ function snapshotRunSave() {
     isFirstRun:    currentRunIsFirst,
     worldSeed:     runWorldSeed,   // v1.0.0: 同じ大陸を組み直すため
     fallen:        encodeFallenBits(),   // v1.0.0: 壊した建物
+    capitalHpRatio: capitalHpRatioForSave(),   // 削った首都の体力。無いと、中断するたびに首都が満タンに戻る
     playerLevel,
     playerXp,
     pendingCards,
@@ -493,6 +516,8 @@ function snapshotRunSave() {
     upgradeCounts: Object.assign({}, upgradeCounts),
     runKills,
     runCrystals,
+    goalLog:       runGoalLogForSave(),
+    runTownsFallen, runBestStageMs, stageByHand, siegeCrisisSurvived,
     runMaxFlock,
     runTotalXp,
     elapsedMs:     performance.now() - runStartTime,
@@ -505,7 +530,7 @@ function snapshotRunSave() {
     // v3.185.0（DT-610）: 世界図。シードと滅ぼした順から作り直す
     runStageNumber, runWorldOrder: runWorldOrder.slice(), runWorldTarget, worldMapPending,
     stageClearArtifactPending,   // DT-742 手直し: ステージクリアのアーティファクトをまだ選んでいない
-    runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars })),   // v3.12.0
+    runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars, byHand: h.byHand })),   // v3.12.0
     stageElapsedMs: performance.now() - stageStartTime,
     lastStageTimeMs: Number.isFinite(lastStageTimeMs) ? lastStageTimeMs : null,
     runRoyalRerollsLeft, runHeroRerollsLeft,   // 案帳 DT-763
@@ -527,6 +552,7 @@ function snapshotRunSave() {
     heroEggsTaken, heroEggChoicesDone, heroEggChoicesOwed,   // 案帳 DT-758: 竜傑の卵
   });
   runSaveLastMs = performance.now();
+  return saved;
 }
 
 // 閉じる・裏に回る瞬間は間隔を待たずに書く（ここを逃すと直前の破壊が消える）
@@ -580,6 +606,8 @@ function resumeRun() {
   // ラン統計の復元（経過時間を継続させる）
   runKills     = save.runKills || 0;
   runCrystals  = save.runCrystals || 0;
+  restoreRunGoalLog(save.goalLog);
+  runTownsFallen = save.runTownsFallen | 0; runBestStageMs = save.runBestStageMs | 0;
   runMaxFlock  = save.runMaxFlock || 0;
   runTotalXp   = save.runTotalXp || 0;
   runStartTime = performance.now() - (save.elapsedMs || 0);
@@ -608,7 +636,7 @@ function resumeRun() {
   worldMapPending = !!save.worldMapPending;
   rebuildRunWorld();
   runHistory = Array.isArray(save.runHistory)
-    ? save.runHistory.map(h => ({ shape: clampShape((h && h.shape) | 0), stars: Math.max(0, Math.min(CLEAR_STARS_MAX, (h && h.stars) | 0)) }))
+    ? save.runHistory.map(h => ({ shape: clampShape((h && h.shape) | 0), stars: Math.max(0, Math.min(CLEAR_STARS_MAX, (h && h.stars) | 0)), byHand: !!(h && h.byHand) }))
     : [];
   // 案帳 DT-763: 前の版の途中セーブの runRerollsLeft・runBanishesLeft・runBanished は読み捨てる（迷いの爪・拒む牙はやめた）
   runRoyalRerollsLeft = Math.min(permaBuff.royalRerolls, save.runRoyalRerollsLeft | 0);
@@ -638,6 +666,9 @@ function resumeRun() {
 
   // 保存ステージを組み立てて再開
   setupStageForResume(powerTier, save.fallen);   // v0.56: 引数は警戒度
+  restoreCapitalHp(save.capitalHpRatio);
+  siegeCrisisSurvived = save.siegeCrisisSurvived === true;
+  stageByHand = save.stageByHand !== false;   // 案帳 DT-832: ステージの途中で任せた印は、再開しても消さない
   // v3.43.0: 強化カードと、警戒度に数える陥落を戻す
   clearStageCards();
   restoreRunSaveCards(save, legacyArtifactCards);
@@ -689,16 +720,18 @@ function triggerRunComplete() {
   saveBestRecord(runTimeMs, runKills);
   profile.clears++;          // v0.19: 全クリア回数（チャレンジ/コンプ用の累計）
   lastStageTimeMs = performance.now() - stageStartTime;
+  noteStageTimeForRecord(lastStageTimeMs);
+  runHistory.push({ shape: runShape, stars, byHand: capitalFallFeats.byHand });   // v3.221.0（DT-642）: 締めの道のりに最後のステージの★も出す（記録の★の平均にも入れる）
+  settleRunRecords(true, runTimeMs);   // 案帳 DT-798
   // v3.0.0: パネルの上下左右を開く仕組みは廃止（地域は条件で解放する）。
   // 最終ステージぶん＋完走ボーナスの竜晶（awardCrystals が saveProfile 済み）
   awardCrystals(crystalsForStageClear(runStageIndex) + CRYSTAL_ALLCLEAR_BONUS);
-  evaluateChallenges();               // v0.25: 全クリア・累計系チャレンジを判定
-  evaluateUnlocks({ clearedIdx: RUN_STAGES - 1, runComplete: true, stars: runStageIndex + 1, shape: runShape });   // v3.3.0
+  evaluateChallenges({ runEnd: true, runComplete: true });   // v0.25: 全クリア・累計系チャレンジを判定
+  evaluateUnlocks({ clearedIdx: RUN_STAGES - 1, runComplete: true, runEnd: true, stars: runStageIndex + 1, shape: runShape });   // v3.3.0
   saveProfile();
   clearRunSave();            // 全クリア＝再開データは不要
   stageOverlayEl.classList.remove("visible");   // v3.14.0: 開始の見出しが残っていたら下げる
   stageEpitaphEl.textContent = "";
-  runHistory.push({ shape: runShape, stars });   // v3.221.0（DT-642）: 締めの道のりに最後のステージの★も出す
   // v3.221.0（案帳 DT-642・11/26 Shooter「完走の締めは作る。初回だけではなく毎回長く、スキップは最初からできてよい」
   // 「クレジットは…Thank you for playing みたいなものを。締めの後に流す形で」）: 締め → クレジット → いつものリザルト
   const storyLines = runClearStoryLines();
@@ -711,6 +744,7 @@ let stageArtifactsGiven = 0;   // このステージで、決まった時のア�
 // advanceToNextStage（次ステージへ）と setupStageForResume（続きから）で共用。
 function loadStageWorld(stageIdx) {
   flungMovers.length = 0;    // v3.44.1
+  resetStageFeats();         // 案帳 DT-832
   resetSpeciesMechanics();   // v3.29.0: 塊竜の玉・土竜の地中を前のステージから持ち越さない
   for (let i = 0; i < MAX_PROJECTILES; i++) projActive[i] = 0;
   for (let i = 0; i < MAX_PARTICLES; i++)   partActive[i] = 0;
@@ -821,6 +855,8 @@ function setupStageForResume(tier, fallenPacked) {
 function returnToTitle(opts = {}) {
   // v3.271.0（DT-642 5回目）: keepValhalla＝ヴァルハラのリスタート。世界をタイトルの状態へ戻すだけで、ヴァルハラは出ずタイトルも出さない（すぐ次のランを始める）
   const keepValhalla = opts.keepValhalla === true;
+  // nextRun＝「もう一度」。すぐに beginRun が世界を作り直すので、見えないまま捨てるタイトルの背景の世界は作らない（待ち時間の約6割がこれだった）
+  const buildTitleWorld = opts.nextRun !== true;
   crashLogNoteTitleReturn();   // 案帳 DT-672: わざと戻したときは、どこから戻したかを残す（急に戻った原因の見分け）
   if (valhalla.active && !autoplayActive && !keepValhalla) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
   if (!keepValhalla) closeValhallaMenu();   // v3.271.0
@@ -848,6 +884,7 @@ function returnToTitle(opts = {}) {
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
   runAgainBtn.classList.remove("offered");
+  pickDragonBtn.classList.remove("offered");
   resultStatsEl.classList.remove("visible");
   stageOverlayEl.classList.remove("visible");
   levelupOverlayEl.classList.remove("visible");
@@ -865,15 +902,17 @@ function returnToTitle(opts = {}) {
   clearXpGems();
   resetFires();                 // v0.10: タイトルへ戻る際も炎を消す
 
-  applyWorldShape(SHAPE_CONTINENT);   // v1.2.0: タイトル背景はいつも大陸
-  settlements = generateStageLayout(0);
-  recomputeTownRoles();   // v0.78: 役割を持つ建物（鐘楼・兵舎）の索引を作る
-  rebuildBuildingGrid();
-  minimapBaseDirty = true;
-  minimapBaseLastBuilt = -Infinity;   // タイトルへ戻すときも即座に焼き直す
-  rebuildGroundLayer();   // v0.11.3: 地面をSTAGE1分に焼き直す
-  rebuildBuildingLayer();
-  cacheBossIndex();
+  if (buildTitleWorld) {
+    applyWorldShape(SHAPE_CONTINENT);   // v1.2.0: タイトル背景はいつも大陸
+    settlements = generateStageLayout(0);
+    recomputeTownRoles();   // v0.78: 役割を持つ建物（鐘楼・兵舎）の索引を作る
+    rebuildBuildingGrid();
+    minimapBaseDirty = true;
+    minimapBaseLastBuilt = -Infinity;   // タイトルへ戻すときも即座に焼き直す
+    rebuildGroundLayer();   // v0.11.3: 地面をSTAGE1分に焼き直す
+    rebuildBuildingLayer();
+    cacheBossIndex();
+  }
 
   resetBoidsForStageStart();
   resetLeader();
@@ -881,7 +920,8 @@ function returnToTitle(opts = {}) {
   beginTier(0);   // v0.56: タイトル背景も段階0として確定（HUDと群れ上限の係数を揃える）
   updateHUDEggs();
 
-  if (keepValhalla) return;
+  if (!buildTitleWorld) closeToasts();   // 前のランの結果に出た札（群れをヴァルハラに残した など）を、次のランの画面に重ねない
+  if (keepValhalla || !buildTitleWorld) return;   // 「もう一度」ではタイトルを出さず、裏のランも始めない
   if (titleBgRun) profile = loadProfile();   // v3.271.0: タイトルの裏のランの世界と世界の間。ランで入った竜晶などをタイトルのボタンに出さない
   refreshTitleBest();
   refreshTitleMenu();
@@ -904,14 +944,25 @@ function offerRunAgain() {
   runAgainSpecies = offered ? flockSpecies : "";
   if (offered) runAgainBtn.textContent = STRINGS.runAgain(`${SPECIES_DEFS[flockSpecies].icon} ${speciesName(SPECIES_DEFS[flockSpecies])}`);
   runAgainBtn.classList.toggle("offered", offered);
+  pickDragonBtn.textContent = STRINGS.runPickDragon;
+  pickDragonBtn.classList.toggle("offered", offered);
 }
-uiTap(runAgainBtn, () => {
+// 別の竜で始める：タイトルを通らずに竜選びを開く（条件を満たした竜種の解放もそこでできる）
+const pickDragonBtn = document.getElementById("pick-dragon-btn");
+uiTap(pickDragonBtn, () => {
+  if (gameState !== "all-clear" || !runAgainSpecies) return;
+  speciesPicked = otherSpeciesToTry(runAgainSpecies);   // 「別の竜で」と押したのに、いま遊んだ竜が選ばれて開かないように
+  returnToTitle();
+  showSpeciesSelect();
+});
+uiTap(runAgainBtn, startSameDragonAgain);
+function startSameDragonAgain() {
   if (gameState !== "all-clear" || !runAgainSpecies) return;
   const species = runAgainSpecies;   // returnToTitle が群れの竜種を戻すので、先に控える
-  returnToTitle();
+  returnToTitle({ nextRun: true });
   leaveTitleBgRun();                 // タイトルの裏のランが始まっていたら止めてから（onTitleStart と同じ）
   beginRun(species);
-});
+}
 
 // タイトル背景タップ：初回ランのみ即開始（2回目以降はメニューボタンで操作）。
 titleOverlayEl.addEventListener("pointerdown", (e) => {
@@ -930,6 +981,8 @@ document.addEventListener("keydown", (e) => {
     // 図鑑やオプションを開いている間に押すと、その裏で出撃が始まっていた。ボタンに合わせて押したときは、そのボタンの仕事だけにする
     if (topOpenMenu() || (e.target instanceof Element && e.target.closest("button, input, select, textarea"))) return;
     if (gameState === "title" && !speciesSelecting && !regionPicking) onTitleStart();
+    // 結果の画面の Enter は「もう一度」。戦っている間の押しすぎで始まらないよう、ボタンが出そろうまでと押しっぱなしは数えず、戦いで使う Space も除く
+    else if (e.key === "Enter" && !e.repeat && !endingShowing && retryBtn.classList.contains("visible")) startSameDragonAgain();
   }
 });
 
