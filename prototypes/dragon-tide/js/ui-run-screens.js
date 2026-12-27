@@ -488,21 +488,12 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   overlayTitle.textContent = "";
   const points = WORLD_MAP.world ? WORLD_MAP.endingRoute().points : [];
   const specials = finaleSpecialCounts();
-  const rows = [
-    [STRINGS.statTime, formatRunTime(runTimeMs)],
-    [STRINGS.statKills, runKills.toLocaleString()],
-    [STRINGS.statFlock, STRINGS.statFlockValue(runMaxFlock.toLocaleString())],
-    [STRINGS.statLevel, `Lv.${playerLevel}`],
-    [STRINGS.statXp, Math.floor(runTotalXp).toLocaleString()],
-    [STRINGS.statWipes, STRINGS.statWipesStage(runWipes)],
-  ];
-  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statRunGemsShort, `+${runCrystals} ${GEM_ICON}`]);   // 残らない場面では出さない
   resultStatsEl.innerHTML =
     `<div class="finale-credit">${STRINGS.endingCredits.map(c => `<div>${endingEscape(c.name)}</div>`).join("")}</div>` +
     `<div class="rs-frame rf-frame">` +
       `<div class="rf-record"><div class="result-stars">${starsText(stars)}</div>` +
         `<div class="result-rank">${clearRankName(stars)}${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
-        `<div class="rf-table">${rows.map(([label, value]) => `<div class="rs-row"><span>${label}</span><span class="rs-v">${value}</span></div>`).join("")}</div></div>` +
+        `${recordCaptionHtml()}${runRecordTableHtml(true, runTimeMs)}</div>` +
       finaleSectionHtml("route", STRINGS.endingRouteTitle, finaleRouteHtml(points)) +
       // 竜傑がいなくても、竜種の名前は見出しで出す
       `<section class="rf-flock"><h3>${STRINGS.finaleFlock(currentFormName(), runSpecials.length)}</h3>${finaleSpecialsHtml(specials)}</section>` +
@@ -529,12 +520,6 @@ function alertLevelBannerHtml(tier) {
   return `<div class="tu-level">${STRINGS.alertWord}<b class="tu-from">${from}</b>→<b class="tu-to">${to}</b>` +
          `<span class="tu-max">${to >= TIERS_PER_RUN ? STRINGS.tierUpMax : "/" + TIERS_PER_RUN}</span></div>` +
          `<div class="tu-pips">${pips}</div>`;
-}
-
-/** ランの結果に出す、このランで得たジェム（使い道は runGoalsHtml の「次の目標」に出す）。オートプレイとヴァルハラではジェムが残らないので出さない */
-function runCrystalsHtml() {
-  if (autoplayActive || inValhalla()) return "";
-  return `<br>${STRINGS.statRunGems}: <span class="stat-value">+${runCrystals} ${GEM_ICON}</span>`;
 }
 
 /** 案帳 DT-831: 敗北の画面に出す「最後の10秒に受けた傷」の上位（相手の名前と、全体に対する割合）。記録が無ければ欄ごと出さない */

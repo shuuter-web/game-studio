@@ -191,6 +191,7 @@ function triggerStageCleared() {
   runHistory.push({ shape: runShape, stars });   // v3.12.0: ランの道のり
   const starsBest = recordPanelStars(runEra, runShape, stars);
   lastStageTimeMs = stageTimeMs;
+  noteStageTimeForRecord(stageTimeMs);
   const clearGems = awardCrystals(crystalsForStageClear(runStageIndex));
   updateXpHud();
   evaluateChallenges();
@@ -375,6 +376,8 @@ function triggerRunDefeat() {
   recordValhallaFlock(false);   // v3.229.0（DT-642 2回目）: 全滅した群れもヴァルハラに残す（11/26 Shooter）
   gameState = "all-clear";   // リザルト画面の状態（R キー・ボタンでタイトルへ）
   const runTimeMs = performance.now() - runStartTime;
+  settleRunRecords(false, runTimeMs);   // 案帳 DT-798
+  saveBestRecord(0, runKills);
   evaluateChallenges({ runEnd: true });
   evaluateUnlocks({ runEnd: true });   // v3.3.0: 累計系（要塞の破壊数など）
   saveProfile();
@@ -389,11 +392,7 @@ function triggerRunDefeat() {
   resultStatsEl.innerHTML = `<div class="defeat-body">` +
     `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
     resultStoryHtml(runDefeatStoryLines()) +   // v3.41.0
-    `<div class="defeat-cols"><div>` +
-    `${STRINGS.statPlayTime}: <span class="stat-value">${formatRunTime(runTimeMs)}</span><br>` +
-    `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
-    `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
-    `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span>${runCrystalsHtml()}</div>` +
+    `<div class="defeat-cols"><div class="defeat-record">${recordCaptionHtml()}${runRecordTableHtml(false, runTimeMs)}</div>` +
     `${defeatWoundsHtml()}${runGoalsHtml()}</div></div>`;   // 案帳 DT-831・DT-801
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
@@ -439,6 +438,7 @@ function beginRun(speciesId) {
   runKills      = 0;
   runCrystals   = 0;
   resetRunGoalLog();
+  runTownsFallen = 0; runBestStageMs = 0;   // 案帳 DT-798
   runMaxFlock   = 0;
   runTotalXp    = 0;
   lastStageTimeMs = Infinity;
@@ -496,6 +496,7 @@ function snapshotRunSave() {
     runKills,
     runCrystals,
     goalLog:       runGoalLogForSave(),
+    runTownsFallen, runBestStageMs,
     runMaxFlock,
     runTotalXp,
     elapsedMs:     performance.now() - runStartTime,
@@ -584,6 +585,7 @@ function resumeRun() {
   runKills     = save.runKills || 0;
   runCrystals  = save.runCrystals || 0;
   restoreRunGoalLog(save.goalLog);
+  runTownsFallen = save.runTownsFallen | 0; runBestStageMs = save.runBestStageMs | 0;
   runMaxFlock  = save.runMaxFlock || 0;
   runTotalXp   = save.runTotalXp || 0;
   runStartTime = performance.now() - (save.elapsedMs || 0);
@@ -693,6 +695,9 @@ function triggerRunComplete() {
   saveBestRecord(runTimeMs, runKills);
   profile.clears++;          // v0.19: 全クリア回数（チャレンジ/コンプ用の累計）
   lastStageTimeMs = performance.now() - stageStartTime;
+  noteStageTimeForRecord(lastStageTimeMs);
+  runHistory.push({ shape: runShape, stars });   // v3.221.0（DT-642）: 締めの道のりに最後のステージの★も出す（記録の★の平均にも入れる）
+  settleRunRecords(true, runTimeMs);   // 案帳 DT-798
   // v3.0.0: パネルの上下左右を開く仕組みは廃止（地域は条件で解放する）。
   // 最終ステージぶん＋完走ボーナスの竜晶（awardCrystals が saveProfile 済み）
   awardCrystals(crystalsForStageClear(runStageIndex) + CRYSTAL_ALLCLEAR_BONUS);
@@ -702,7 +707,6 @@ function triggerRunComplete() {
   clearRunSave();            // 全クリア＝再開データは不要
   stageOverlayEl.classList.remove("visible");   // v3.14.0: 開始の見出しが残っていたら下げる
   stageEpitaphEl.textContent = "";
-  runHistory.push({ shape: runShape, stars });   // v3.221.0（DT-642）: 締めの道のりに最後のステージの★も出す
   // v3.221.0（案帳 DT-642・11/26 Shooter「完走の締めは作る。初回だけではなく毎回長く、スキップは最初からできてよい」
   // 「クレジットは…Thank you for playing みたいなものを。締めの後に流す形で」）: 締め → クレジット → いつものリザルト
   const storyLines = runClearStoryLines();

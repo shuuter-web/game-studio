@@ -1522,6 +1522,7 @@
   .rf-specials.many .rf-special > span { max-width: 4.8em; margin: 0 auto; white-space: normal; word-break: auto-phrase; }
   @media (max-width: 350px) { .rf-special > span { max-width: 4.8em; margin: 0 auto; white-space: normal; word-break: auto-phrase; } }
   html[lang="en"] .rf-special > span { white-space: normal; font-size: 9px; letter-spacing: -0.02em; }   /* 英語の名前は語で折り返せる。1行だと隣の名前に重なる */
+  @media (max-height: 600px) { .rf-specials:not(.many):has(> :nth-child(6)):not(:has(> :nth-child(7))) .rf-special { width: 16.66%; } }   /* 6種のときだけ、低い画面では1段に並べる */
   .rf-portrait { position: relative; width: 38px; height: 38px; margin: 0 auto 1px; }
   .rf-portrait .cx-shot.cx-portrait { display: block; box-sizing: border-box; width: 100%; height: 100%; border: 1px solid #c9a24a; border-radius: 50%; background: #0c0c10; }
   .rf-portrait b { position: absolute; right: -9px; bottom: -1px; font-size: 11.5px; color: #ffe060; text-shadow: 0 0 3px #000, 0 0 3px #000; }
@@ -1833,6 +1834,13 @@
   }
   #result-stats .result-story p { margin: 0 0 6px; }
   #result-stats .stat-value { color: #ffe060; font-weight: bold; }
+  /* 竜種ごとの記録（meta-records.js）。印は値の下に小さく出す（2列の表では横に並べる幅が無い） */
+  .rec-caption { margin: 0 0 3px; font-size: 11px; line-height: 1.4; color: #cdbf9f; text-align: center; }
+  .rs-row .rec-mark { display: block; margin: -2px 0 0; font-size: 10px; line-height: 1.2; color: #9fd8ff; }
+  .rs-row .rec-mark.best { color: #8cf0a0; font-weight: bold; }
+  @media (max-height: 600px) { body.run-finale .rec-caption { display: none; } }
+  @media (max-height: 520px) and (orientation: landscape) { .rf-frame .rs-row .rec-mark { display: inline; margin: 0 0 0 5px; } }
+  .defeat-record { padding: 8px 12px; border: 1px solid rgba(201,162,74,0.45); border-radius: 8px; background: rgba(10,8,6,0.72); font-family: -apple-system, BlinkMacSystemFont, sans-serif; line-height: 1.5; color: #e8dcd0; }
   /* 次の目標（ui-goals.js）：ランの結果・竜傑の三択・世界図の国のカード・タイトル */
   .run-goals { margin-top: 10px; padding: 8px 12px; border: 1px solid rgba(255,208,96,0.45); border-radius: 8px; background: rgba(10,8,6,0.78);
     font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; line-height: 1.5; text-align: left; color: #e8dcd0; }
@@ -1860,7 +1868,8 @@
   @media (orientation: landscape) and (max-height: 800px) {
     .defeat-cols { display: flex; justify-content: center; align-items: center; gap: 16px; }
     .defeat-cols > * { flex: 0 1 auto; margin-top: 0; }
-    .defeat-cols .defeat-wounds { flex: none; min-width: 170px; }
+    .defeat-cols .defeat-wounds { flex: none; min-width: 160px; }
+    .defeat-cols .defeat-record { flex: none; width: 270px; box-sizing: border-box; }
     .defeat-cols .run-goals { min-width: 200px; }
     body.run-defeat #result-stats { max-width: calc(100vw - 20px); }
   }
@@ -2190,6 +2199,7 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 <script src="js/meta-tree.js?v=v3.473.1"></script>
 <script src="js/meta-challenges.js?v=v3.473.1"></script>
 <script src="js/meta-unlocks.js?v=v3.473.1"></script>
+<script src="js/meta-records.js?v=v3.473.1"></script>
 <script src="js/meta-goals.js?v=v3.473.1"></script>
 <script src="js/audio.js?v=v3.473.1"></script>
 <script src="js/run-world-map.js?v=v3.473.1"></script>

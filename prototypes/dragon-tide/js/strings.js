@@ -57,7 +57,6 @@ const STRINGS = {
   statFlock: "最大群れ数",
   statFlockNow: "群れの数",   // v3.281.0（DT-640 手直し）: ステージクリアの画面はその時の群れ（HUD と同じ数）なので「最大」と書かない
   statPlayTime: "プレイ時間",   // v3.281.0: 力尽きた画面は「クリア」していないので
-  statLevel: "最終レベル",
   clearRankByTier: (t) => `警戒度${t}で撃破`,
   hudLevel: (lv) => `Lv.${lv}`,   // v3.67.0: 数字はゲージの上（hudXpGauge）へ移した
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,   // v3.67.0（DT-497）
@@ -133,7 +132,6 @@ const STRINGS = {
   shopInfoLater: (name) => `まだ選べない（先に「${name}」へ覚醒する）`,
   shopInfoUnknown: "まだ見ていない姿。ここまで覚醒すると分かる",
   shopTagJoin: "加入", shopTagSwap: "入れ替え", shopTagEvo: "進化", shopTagFuse: "合成",
-  statXp: "総XP",
   toTitle: "タイトルへ",
   backupExportName: "記録を書き出す",
   backupExportDesc: "竜晶・解放・強化・途中のラン・ヴァルハラを、1つのファイルに保存する",
@@ -174,8 +172,18 @@ const STRINGS = {
   statFinalSpecies: "最終的な竜種",
   statFlockValue: (n) => `${n}匹`,
   statClearGems: "クリアのジェム",
-  statRunGems: "このランで得たジェム",
-  statRunGemsShort: "得たジェム",   // 完走の枠は1項目の幅が狭い
+  statRunGemsShort: "得たジェム",   // 結果の枠は1項目の幅が狭い
+  // 案帳 DT-798: 竜種ごとの記録（meta-records.js）
+  statNations: "滅ぼした国",
+  statNationsValue: (n) => `${n}か国`,
+  statStarsAverage: "★の平均",
+  statFastestStage: "最速ステージ",
+  statTowns: "陥落させた町",
+  recordBest: "自己最高",
+  recordTie: "自己最高タイ",
+  recordVsLast: (diff) => `前回より ${diff}`,
+  recordFirst: (name) => `${name}の記録は、このランから`,
+  recordCompare: (name) => `${name}の自己最高・前回のランと比べて`,
   // 次の目標（meta-goals.js・ui-goals.js）
   goalsHead: "次の目標",
   goalNewReady: (names) => `🔓 解放の条件を満たした：${names}`,
@@ -1023,7 +1031,6 @@ const STRINGS_EN = {
   statFlock: "Largest flock",
   statFlockNow: "Flock size",
   statPlayTime: "Play time",
-  statLevel: "Final level",
   clearRankByTier: (t) => `Cleared at alert ${t}`,
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,
   hudXpEvolved: (lv) => `Lv.${lv}　✨Fully awakened this stage`,
@@ -1089,7 +1096,6 @@ const STRINGS_EN = {
   shopInfoLater: (name) => `Not yet available (awaken into "${name}" first)`,
   shopInfoUnknown: "A form you haven't seen. Awaken this far to find out",
   shopTagJoin: "Join", shopTagSwap: "Swap", shopTagEvo: "Evolve", shopTagFuse: "Fuse",
-  statXp: "Total XP",
   toTitle: "To title",
   backupExportName: "Export save data",
   backupExportDesc: "Save crystals, unlocks, upgrades, your run in progress and Valhalla to one file",
@@ -1118,8 +1124,17 @@ const STRINGS_EN = {
   statFinalSpecies: "Final dragon",
   statFlockValue: (n) => `${n}`,
   statClearGems: "Clear gems",
-  statRunGems: "Gems earned this run",
   statRunGemsShort: "Gems",
+  statNations: "Nations",
+  statNationsValue: (n) => `${n}`,
+  statStarsAverage: "Average ★",
+  statFastestStage: "Fastest stage",
+  statTowns: "Towns felled",
+  recordBest: "Best",
+  recordTie: "Ties best",
+  recordVsLast: (diff) => `${diff} vs last`,
+  recordFirst: (name) => `${name} records start with this run`,
+  recordCompare: (name) => `Compared with your best and last ${name} runs`,
   goalsHead: "Next goals",
   goalNewReady: (names) => `🔓 Unlock conditions met: ${names}`,
   goalNewChallenge: (names) => `🏅 Challenges complete: ${names}`,

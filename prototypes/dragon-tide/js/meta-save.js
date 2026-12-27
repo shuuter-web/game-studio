@@ -84,6 +84,8 @@ function defaultProfile() {
     // 案帳 DT-835: 竜種ごとの出撃の記録 { played: {id: true}, unknown: {id: true} }。null は「まだ作っていない」の印で、
     // speciesSorties() が作る（ここを空の記録にすると、記録の無い古いセーブの竜を全部「未出撃」と言い切ってしまう）
     speciesSorties: null,
+    // 案帳 DT-798: 竜種ごとの自己最高と前回のラン（meta-records.js）
+    speciesRecords: {},
   };
 }
 
@@ -237,8 +239,9 @@ function loadBestRecord() {
   return { timeMs: profile.best.timeMs || 0, kills: profile.best.kills || 0 };
 }
 
+/** timeMs＝完走した時間（力尽きたランでは 0。撃破数だけを残す） */
 function saveBestRecord(timeMs, kills) {
-  if (!profile.best.timeMs || timeMs < profile.best.timeMs) profile.best.timeMs = Math.round(timeMs);
+  if (timeMs > 0 && (!profile.best.timeMs || timeMs < profile.best.timeMs)) profile.best.timeMs = Math.round(timeMs);
   if (kills > profile.best.kills) profile.best.kills = kills;
   saveProfile();
 }
