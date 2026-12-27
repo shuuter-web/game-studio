@@ -1213,23 +1213,7 @@ function placeWallArcAlong(points, hp, out, centerX, centerY, centerAngle, spanF
   }
 }
 
-// v0.29: STAGE3以降、一部の町にも部分的な城壁を付ける（rect町は長方形の壁）。
-function generateTownWalls(townMetas, stageIndex) {
-  if (stageIndex < 2 || townMetas.length === 0) return [];   // STAGE3(index2)以降
-  if (worldShape === SHAPE_BOMB) return [];   // v3.149.0（DT-333）: 爆弾玉の国の町の壁は generateBombTownWalls（警戒度で張り直さない）
-  if (worldShape === SHAPE_BEACH) return [];  // v3.169.0（案帳 DT-293）: 町は歩き回るので壁は付けない（大きいヤドカリは殻の縁に城壁を背負う）
-  const wcfg = WALL_STAGE_CONFIG[stageIndex] ?? WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1];
-  const hp = Math.round((wcfg && wcfg.hp ? wcfg.hp : 52) * 0.7);   // 町壁はボス城壁より弱め
-  const result = [];
-  const idxs = townMetas.map((_, i) => i);
-  for (let i = idxs.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [idxs[i], idxs[j]] = [idxs[j], idxs[i]]; }
-  const walledCount = Math.max(1, Math.round(townMetas.length * 0.4));   // 一部の町だけ
-  for (let w = 0; w < walledCount && w < idxs.length; w++) {
-    const meta = townMetas[idxs[w]];
-    placeWallArcAlong(townWallPerimeter(meta), hp, result, meta.cx, meta.cy, meta.frontAngle);
-  }
-  return result;
-}
+// 町の城壁を配る generateTownWalls は map-strong-towns.js（案帳 DT-853）
 
 /** 町壁を並べる輪郭（rect町は長方形の outline、ほかは外接円を36点で）。案帳 DT-739: 石の街の町壁と共用 */
 function townWallPerimeter(meta) {
@@ -1555,7 +1539,7 @@ function generateStageLayout(stageIndex) {
       for (const b of townBuildings) b._fixedTier = maxPowerTier();
     }
     const tmeta = townBuildings.find(b => b._townMeta);   // v0.29: 部分壁のため町メタを収集
-    if (tmeta) townMetas.push(tmeta._townMeta);
+    if (tmeta) { townMetas.push(tmeta._townMeta); tmeta._townMeta._index = t; }   // DT-853: 下地から町の番号を引く
     // 案帳 DT-499: 格上の街は町の縁を暗い赤の破線で囲む（要塞都市は従来の城郭リム）
     if (tmeta && offset > 0 && !isFortress) tmeta._townMeta._advanced = true;
     for (const b of townBuildings) result.push(b);
@@ -1992,6 +1976,7 @@ function generateStageLayout(stageIndex) {
   mapFingerprintMark("壁", result);   // 案帳 DT-602: 城壁・線路の退けの後
   // v3.175.0（案帳 DT-089）竜檻 → 案帳 DT-739: 町の種類（竜檻・石の街・盾の街）を1つの表で配る
   assignTownKinds(result, boss, stageIndex, config, keepLoose);
+  clearStrongTownMoatGround(result, townMetas);   // 案帳 DT-853: 強い街の堀と杭の下の埋め草を退ける
 
   // v3.68.0（案帳 DT-490）: 道のある地図では、開始地点まわりを田園にする（集落の間を縫う野道・空き地を埋める畑・林）。
   // 家・町・城壁・線路の退けが全部済んでから敷く（野道も畑も家をよけるため）。岩山・湖・森はこのあと畑をよけて置く
@@ -3027,7 +3012,7 @@ const WALL_SEG_RADIUS    = 26;
 // v0.58: **HPを6倍**にした（Shooter指示「全体的に壁はもっと硬くていい」）。
 // 旧値では40体の群れが1セグメントを **0.27〜0.97秒**で割っていて、
 // 城壁が「門を探すか壊すか」の判断を一切生んでいなかった。
-// 町壁は generateTownWalls がこの値の0.7倍を使う＝同時に厚くなる。
+// 町壁は TOWN_WALL_SPEC（map-strong-towns.js）がこの値に掛ける割合を持つ＝同時に厚くなる。
 const WALL_STAGE_CONFIG = [
   null,
   { gates: 3, hp: 240, doubleRing: false },

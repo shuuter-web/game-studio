@@ -187,6 +187,16 @@ const WALL_ART = (() => {
     (b) => { b.band(-8, 8, ALLOY); b.row(-7, 7, 24, "#44444e", 0.12, 1.4); b.band(-3, 3, "#17171c"); b.line(0, "rgba(255,190,50,0.4)", 6); b.line(0, "#ffe9a0", 2); b.line(-6.6, GOLD, 1.3); b.line(6.6, GOLD, 1.3); b.outline(-8, 8); },
   ];
 
+  // 案帳 DT-853（12/27 Shooter「素の街の城壁は見た目が違い耐久度も低いものに」）: 素の街の低い壁。
+  // 塔も胸壁も無い、細くて地味な囲い。石器〜近世＝丸太を寝かせた木の柵、産業・電気＝低い板塀、大戦から＝有刺鉄線の柵
+  const FENCE_WOOD = "#8a6a42", FENCE_BOARD = "#7a6a58", FENCE_WIRE = "#a4a8ac";
+  const PLAIN_HALF = 4;          // 低い壁の半分の厚み（ふつうの城壁は 6〜9）
+  const fenceLogs = (b) => { b.band(-3, 3, "#3a2a18"); for (const o of [-1.7, 1.7]) b.line(o, o < 0 ? shade(FENCE_WOOD, -0.15) : shade(FENCE_WOOD, 0.12), 2.2); fencePosts(b, 16, FENCE_WOOD); };
+  const fenceBoards = (b) => { b.band(-2.6, 2.6, "#2c2620"); b.row(-1.9, 1.9, 8, FENCE_BOARD, 0.24, 1); fencePosts(b, 24, FENCE_BOARD); };
+  const fenceWire = (b) => { b.band(-3.4, 3.4, "rgba(30,28,22,0.45)"); for (const o of [-2, 2]) b.line(o, FENCE_WIRE, 0.9); const n = b.count(6); for (let i = 0; i < n; i++) b.tick((i + 0.5) / n, -3, 3, FENCE_WIRE, 0.8); fencePosts(b, 16, "#6c5a44"); };
+  function fencePosts(b, step, col) { const n = b.count(step); for (let i = 0; i < n; i++) b.dot((i + 0.5) / n, 0, 3.4, shade(col, 0.1), LINE, 1.1); }
+  const PLAIN_BODY = [fenceLogs, fenceLogs, fenceLogs, fenceLogs, fenceBoards, fenceBoards, fenceWire, fenceWire];
+
   // 城壁は撃たないので、砲身や銃は描かない（前哨堡・時代兵器と見間違えないように）
   /** 塔・角・門の柱。kind: "tower"（等間隔の塔）・"corner"（角）・"end"（門の脇や壁の端） */
   function cap(c, era, j, kind) {
@@ -245,12 +255,12 @@ const WALL_ART = (() => {
     } else if (pass === 1) {
       const e0 = a.prev && a.prev.w.fallen, e1 = a.next && a.next.w.fallen;
       if (e0 || e1) clipBroken(c, b, e0, e1);
-      WALL_BODY[era](b);
+      (w._plainWall ? PLAIN_BODY : WALL_BODY)[era](b);
       if (w._bombWall) {   // 爆弾玉の国の固い壁：同じ形を黒い鉄で覆い、鉄の帯を巻く
         const o0 = -8, o1 = 8;
         b.band(o0, o1, "rgba(14,16,24,0.62)"); for (const u of [0.17, 0.5, 0.83]) { b.cell(u - 0.045, u + 0.045, o0, o1, "#7c8492", LINE); b.dot(u, o1 - 3, 1.1, "#e2e8f2"); b.dot(u, o0 + 3, 1.1, "#e2e8f2"); }
       }
-    } else if (!down) {
+    } else if (!down && !w._plainWall) {   // 低い壁には塔・柱を立てない
       const start = !a.prev, end = !a.next;
       if (start) cap(c, era, a.j0, "end");
       if (end) cap(c, era, a.j1, "end");
@@ -267,7 +277,7 @@ const WALL_ART = (() => {
     c.save();
     c.globalAlpha = 0.34; c.fillStyle = "#000"; c.translate(4, 5.5);
     c.beginPath();
-    for (const w of walls) if (!w.fallen) brush(c, joints.get(w)).addBand(-9, 9, 0.2);
+    for (const w of walls) if (!w.fallen) brush(c, joints.get(w)).addBand(w._plainWall ? -PLAIN_HALF : -9, w._plainWall ? PLAIN_HALF : 9, 0.2);
     c.fill();
     c.restore();
   }

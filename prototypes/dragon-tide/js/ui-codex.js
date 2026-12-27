@@ -1290,9 +1290,13 @@ function codexBuildingHtml() {
 
 // v2.13.0: 図鑑の「障害物」の節（壊せる障害物＝攻撃の対象の分類では城壁）
 const CODEX_OBSTACLES = [
-  { icon: "🧱", name: "城壁", where: "II 以降（首都の周り／一部の町）",
+  { icon: "🧱", name: "城壁", where: "II 以降（首都の周り）・III 以降（格上の街・要塞都市）",
     desc: "竜が通り抜けられない壁。門から入るか壊す",
-    stat: () => `1枚のHP ${WALL_STAGE_CONFIG[1].hp}〜${WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1].hp}（町壁はこの0.7倍）` },
+    stat: () => `1枚のHP ${WALL_STAGE_CONFIG[1].hp}〜${WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1].hp}（町壁はこの${TOWN_WALL_SPEC.fortress.hp}倍）` },
+  // 案帳 DT-853: 素の街の壁は見た目も硬さも別（render-walls.js の PLAIN_BODY）
+  { icon: "🪵", name: "素の街の低い壁", where: "III 以降（素の街の一部）",
+    desc: "塔の無い細い柵。竜は通り抜けられないが、城壁よりずっと脆い",
+    stat: () => `素の街の約${Math.round(TOWN_WALL_SPEC.plain.share * 100)}%・1枚のHPは首都の城壁の${TOWN_WALL_SPEC.plain.hp}倍` },
   { icon: "\u{1F6E1}\uFE0F", name: "長城", where: "防衛線のステージ（全文明）",
     desc: "横一線に並んで本土を塞ぐ壁。切れ目の門を抜けるか、破って突破口を開く",
     stat: () => `1枚のHPは首都の城壁の${FRONTLINE_WALL_HP_MULT}倍` },
@@ -1506,7 +1510,7 @@ function codexMiscHtml() {
           `段階が上がっても建て直さない（削った傷が残る）</li>` +
         `<li><b>強い町のふつうの民家</b>：格上の街・要塞都市でも、普通の町の民家と同じ強さ。` +
           `上の強さが乗るのは撃つ建物（前哨堡・衝撃砲台など）と役割の建物だけ。` +
-          `強い町は前哨堡が多く（${RAMPART_PER_TOWN}→${RAMPART_PER_ADVANCED_TOWN}→${RAMPART_PER_FORTRESS_TOWN}基）、町の縁が赤い（格上＝破線・要塞＝実線）</li>` +
+          `強い町は前哨堡が多く（${RAMPART_PER_TOWN}→${RAMPART_PER_ADVANCED_TOWN}→${RAMPART_PER_FORTRESS_TOWN}基）、町の縁が赤い（格上＝破線・要塞＝実線）。城壁・堀・杭・かがり火も強い町の印</li>` +
         `<li><b>首都</b>：別格のさらに ×${CAPITAL_POWER_MULT} の硬さ。HPはさらに ×${CAPITAL_ASSUMED_SWARM_HP_MULT}（${CAPITAL_ASSUMED_SWARM.dragons}体ほどに育った群れで、撃たれなければ約${CAPITAL_TARGET_SECONDS}秒・実プレイで${CAPITAL_TARGET_PLAY_SECONDS[0]}〜${CAPITAL_TARGET_PLAY_SECONDS[1]}秒ほどかかる硬さ）。ラン中ずっと変わらない</li>` +
       `</ul>` +
     `</div>` +

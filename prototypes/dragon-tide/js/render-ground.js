@@ -401,6 +401,7 @@ function paintGroundTile(bctx, bounds) {
 
   // 道路ラインを先に描く（建物の下に来る）
   drawRoadsOnLayer(bctx, bounds);
+  drawStrongTownDefensesOnLayer(bctx, bounds);   // 案帳 DT-853: 強い街の堀・杭・木の柵
   drawMetroRoadsOnLayer(bctx, bounds);   // v3.22.0: 大都会の碁盤の目の道路
 
   drawStreamEndsOnLayer(bctx, bounds);   // DT-775: 小川の両端の木・岩・洞窟（町の外の畑が上に掛からないよう、町の下地より後）
@@ -1605,16 +1606,20 @@ function drawTownRimOnLayer(bctx, meta, rimPath) {
   bctx.restore();
 }
 
-/** 大都会の街の外形（矩形）を、境の道路の幅だけ内側に縮めた矩形のパス */
-function metroTownRimPath(bctx, meta, inset) {
+/** 大都会の街の外形（矩形）を、境の道路の幅だけ内側に縮めた矩形の四隅 */
+function metroTownRimCorners(meta, inset) {
   const o = meta.outline, B = METRO_BLOCK;
   const x0 = o[0].x, y0 = o[0].y, x1 = o[2].x, y1 = o[2].y;
   const ix0 = x0 + metroRoadW(Math.round(x0 / B)) / 2 + inset;
   const ix1 = x1 - metroRoadW(Math.round(x1 / B)) / 2 - inset;
   const iy0 = y0 + metroRoadW(Math.round(y0 / B)) / 2 + inset;
   const iy1 = y1 - metroRoadW(Math.round(y1 / B)) / 2 - inset;
+  return [{ x: ix0, y: iy0 }, { x: ix1, y: iy0 }, { x: ix1, y: iy1 }, { x: ix0, y: iy1 }];
+}
+function metroTownRimPath(bctx, meta, inset) {
+  const [a, , c] = metroTownRimCorners(meta, inset);
   bctx.beginPath();
-  bctx.rect(ix0, iy0, ix1 - ix0, iy1 - iy0);
+  bctx.rect(a.x, a.y, c.x - a.x, c.y - a.y);
 }
 
 function drawTownRoadsOnLayer(bctx, meta) {

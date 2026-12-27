@@ -67,7 +67,7 @@ const TOWN_GRADES = ["plain", "advanced", "fortress"];
 // ---- 石の街 ----
 // 灰色の四角い石造りの建物と町壁。石造りの建物は城壁と同じく「壁」として数える（combat.js の WALL_DAMAGE_RESIST：ブレス・爪牙 ×0.3）
 const STONE_TOWN_WALL_SPAN       = 0.7;   // 町壁で囲む輪郭の割合（ふつうの町壁は 0.35〜0.5。石の街は町の表から長めに囲む）
-const STONE_TOWN_WALL_CHECK_PAD  = 60;    // この町にもう町壁があるかを探す、町の外形からの距離
+const STONE_TOWN_WALL_CHECK_PAD  = 60;    // 重なりうるほかの壁を探す、町の外形からの距離
 const STONE_TOWN_SMALL_FRAC      = 0.5;   // 素の街の「小さい版」で石造りにする建物の割合（町の真ん中から近い順）。町壁は付けない
 // 案帳 DT-739 手直し（12/20 Shooter「石の街の見た目はいい感じなのですが、あんまりかたくないので、Hpも少し高めに。ブレスと爪牙の耐性は0.2に」）:
 // 石造りの建物と石の街の町壁は、ふつうの城壁（WALL_DAMAGE_RESIST ×0.3）より硬い ×0.2。HP も石造りのぶん上乗せする
@@ -356,15 +356,18 @@ function applyStoneTown(ctx, town) {
   for (const b of picked) b._stone = true;
   if (town.grade === "plain") return true;
 
-  // 町壁：もう町壁（generateTownWalls）が付いている町には足さない
+  // 町壁：ふつうの町壁（generateTownWalls）は、石の街の硬くて長い町壁に置き換える。
+  // 案帳 DT-853 で強い街には必ず町壁が付くようになったので、前のように「もう付いていれば足さない」だと石の街の町壁が無くなる
+  for (let i = result.length - 1; i >= 0; i--) if (result[i]._wallTownIndex === town.index) result.splice(i, 1);
+  // ほかの壁（隣の町・首都・長城など）と重なる1枚は置かない
   const reach = (meta.maxExtent ?? meta.townR ?? 200) + STONE_TOWN_WALL_CHECK_PAD;
-  if (result.some(b => b._isWall && !b._cageWall && dist2(b.wx, b.wy, meta.cx, meta.cy) < reach * reach)) return true;
+  const otherWalls = result.filter(b => b._isWall && !b._cageWall && dist2(b.wx, b.wy, meta.cx, meta.cy) < reach * reach);
   const wcfg = WALL_STAGE_CONFIG[ctx.stageIndex] ?? WALL_STAGE_CONFIG[WALL_STAGE_CONFIG.length - 1];
   const hp = Math.round((wcfg && wcfg.hp ? wcfg.hp : 52) * 0.7 * STONE_TOWN_HP_MULT);   // ふつうの町壁（×0.7）を石造りのぶん硬く（DT-739 手直し）
   const walls = [];
   placeWallArcAlong(townWallPerimeter(meta), hp, walls, meta.cx, meta.cy, meta.frontAngle, STONE_TOWN_WALL_SPAN);
   for (const w of walls) {
-    if (!stoneTownWallFits(w, ctx.boss)) continue;
+    if (!stoneTownWallFits(w, ctx.boss) || otherWalls.some(o => dist2(o.wx, o.wy, w.wx, w.wy) < WALL_SEG_SPACING * WALL_SEG_SPACING)) continue;
     // 壁の下の建物（町の外縁の埋め草など）はどける。町の下地をぶら下げている棟・首都は残す
     for (let i = result.length - 1; i >= 0; i--) {
       const b = result[i];

@@ -65,6 +65,7 @@ function render(now) {
   drawBeachCrabs();    // v3.169.0（案帳 DT-293）: ヤドカリと背の家・城ヤドカリの体（城の絵は次の drawBossCitadel）
   drawBossCitadel();   // v0.7: ボス城塞スプライト（静的レイヤーのボス円の上に重ねる）
   drawRampartFansAndGuns();   // 案帳 DT-499: 台座の上で回る前哨堡の砲（地面の射界の扇は DT-499 手直しで撤去）
+  if (!forestActive && !captureHidden("fire")) drawStrongTownLights();   // 案帳 DT-853: 強い街の縁のかがり火（大樹海では樹冠の上で描く）
   drawPostFxTiltShift();      // v3.284.0（案帳 DT-674 案C）: ジオラマのぼかし（上下の帯）。地面と建物をぼかす。動く敵は下の敵の層で同じ帯をぼかす（v3.286.0）。HPバー・竜・弾はぼかさない
   if (!forestActive) drawFlockCrisisGround();   // 案帳 DT-781: 壊滅寸前は背景の彩度を落とす・再集結の光の輪（敵・弾・卵・竜はこの上にいつもの色で描く）
 
@@ -123,6 +124,7 @@ function render(now) {
   drawFallFx();              // v3.36.0: 陥落の輪・煙・逃げる住民・光の粒（竜の下）
   drawCapitalFallFx();       // 案帳 DT-713: 首都陥落の衝撃の輪（竜の下）
   if (forestActive && !captureHidden("fire")) drawEmbers();   // v3.19.2: 燃える樹冠の火の粉・煙が葉に隠れないよう樹冠の上で描く
+  if (forestActive && !captureHidden("fire")) drawStrongTownLights();   // 案帳 DT-853
   drawWorldTree();           // v3.19.0: 巨大樹の樹冠・灯・心臓
   drawMotherBreathFx();      // v0.24.1: 母竜ブレスの残像（フェードアウト）
   drawBreathAttacks(now);    // 撮影用の非表示（breath・dragons）は中で見る
