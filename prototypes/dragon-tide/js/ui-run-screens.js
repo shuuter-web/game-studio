@@ -464,17 +464,22 @@ function finaleRoyalPowersHtml() {
  * 縮めた分だけ枠の中の幅は広がる（見た目の幅は変えない）
  */
 function fitRunFinale() {
-  const frame = resultStatsEl.querySelector(".rf-frame");
-  if (!frame || !document.body.classList.contains("run-finale")) return;
+  const frame = resultStatsEl.querySelector(".rf-frame, .defeat-body");
+  if (!frame || !(document.body.classList.contains("run-finale") || document.body.classList.contains("run-defeat"))) return;
   const area = overlayEl.getBoundingClientRect();
   for (let scale = 1; ; scale -= FINALE_FIT_STEP) {
     frame.style.zoom = scale.toFixed(2);
-    const top = resultStatsEl.getBoundingClientRect().top, bottom = retryBtn.parentElement.getBoundingClientRect().bottom;   // 小さい画面では「もう一度」が2段目に来る
+    const top = (overlayTitle.textContent ? overlayTitle : resultStatsEl).getBoundingClientRect().top, bottom = retryBtn.parentElement.getBoundingClientRect().bottom;   // 小さい画面では「もう一度」が2段目に来る
     if ((top >= area.top && bottom <= area.bottom) || scale - FINALE_FIT_STEP < FINALE_FIT_MIN) return;
   }
 }
 window.addEventListener("resize", () => fitRunFinale());
 
+/** 枠のいちばん下の「次の目標」。横画面では枠の幅いっぱいに出す */
+function finaleGoalsHtml() {
+  const goals = runGoalsHtml();
+  return goals ? `<section class="rf-goals">${goals}</section>` : "";
+}
 function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
   void storyLines;
   document.body.classList.add("run-finale");
@@ -502,6 +507,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
       // 竜傑がいなくても、竜種の名前は見出しで出す
       `<section class="rf-flock"><h3>${STRINGS.finaleFlock(currentFormName(), runSpecials.length)}</h3>${finaleSpecialsHtml(specials)}</section>` +
       finaleSectionHtml("royal", STRINGS.finaleRoyalPowers, finaleRoyalPowersHtml()) +
+      finaleGoalsHtml() +
     `</div>`;
   if (points.length) fillFinaleRouteMap(resultStatsEl.querySelector(".rf-map"), points);
   for (const el of resultStatsEl.querySelectorAll(".rf-portrait")) el.prepend(codexSpecialCanvas(Number(el.dataset.kind)));   // 図鑑と同じ絵
@@ -525,11 +531,10 @@ function alertLevelBannerHtml(tier) {
          `<div class="tu-pips">${pips}</div>`;
 }
 
-/** ランの結果に出す、このランで得たジェムと、それで解放できるものがあるか。オートプレイとヴァルハラではジェムが残らないので出さない */
+/** ランの結果に出す、このランで得たジェム（使い道は runGoalsHtml の「次の目標」に出す）。オートプレイとヴァルハラではジェムが残らないので出さない */
 function runCrystalsHtml() {
   if (autoplayActive || inValhalla()) return "";
-  return `<br>${STRINGS.statRunGems}: <span class="stat-value">+${runCrystals} ${GEM_ICON}</span>` +
-    (canSpendCrystals() ? `<div class="result-spend">${STRINGS.runGemsSpend}</div>` : "");
+  return `<br>${STRINGS.statRunGems}: <span class="stat-value">+${runCrystals} ${GEM_ICON}</span>`;
 }
 
 /** 案帳 DT-831: 敗北の画面に出す「最後の10秒に受けた傷」の上位（相手の名前と、全体に対する割合）。記録が無ければ欄ごと出さない */

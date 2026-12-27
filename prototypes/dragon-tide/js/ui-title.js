@@ -104,6 +104,14 @@ function refreshTitleMenu() {
   uiTap(startBtn, (e) => { markTitleBubbleSeen("start"); onTitleStart(); });
   titleMenuEl.appendChild(startBtn);
   appendTitleBubble("start", STRINGS.titleBubbleStart);
+  // 吹き出し（案内）を読み終えた人には、代わりに次のランで狙うものを1行で出す
+  const goalLine = titleBubbleSeen("start") ? titleGoalHtml() : "";
+  if (goalLine) {
+    const goalEl = document.createElement("div");
+    goalEl.className = "title-note title-goal";
+    goalEl.innerHTML = goalLine;
+    titleMenuEl.appendChild(goalEl);
+  }
 
   // v3.229.0（案帳 DT-642 2回目）: ヴァルハラ（ランを終えた群れを眺める）。DT-631: 竜晶を使う画面で解放したら出す（群れがまだ無くても入れる）
   // v3.271.0（DT-642 5回目）: 入ると裏のランの上にヴァルハラのメニュー

@@ -375,8 +375,8 @@ function triggerRunDefeat() {
   recordValhallaFlock(false);   // v3.229.0（DT-642 2回目）: 全滅した群れもヴァルハラに残す（11/26 Shooter）
   gameState = "all-clear";   // リザルト画面の状態（R キー・ボタンでタイトルへ）
   const runTimeMs = performance.now() - runStartTime;
-  evaluateChallenges();
-  evaluateUnlocks();   // v3.3.0: 累計系（要塞の破壊数など）
+  evaluateChallenges({ runEnd: true });
+  evaluateUnlocks({ runEnd: true });   // v3.3.0: 累計系（要塞の破壊数など）
   saveProfile();
   clearRunSave();
   dismissLevelUpCards();
@@ -386,7 +386,7 @@ function triggerRunDefeat() {
   stageOverlayEl.classList.remove("visible");   // 開始の見出しが残っていたら下げる（結果の文字に重なるため）
   stageEpitaphEl.textContent = "";
   document.body.classList.add("run-defeat");
-  resultStatsEl.innerHTML =
+  resultStatsEl.innerHTML = `<div class="defeat-body">` +
     `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}</div>` +
     resultStoryHtml(runDefeatStoryLines()) +   // v3.41.0
     `<div class="defeat-cols"><div>` +
@@ -394,10 +394,11 @@ function triggerRunDefeat() {
     `${STRINGS.statKills}: <span class="stat-value">${runKills}</span><br>` +
     `${STRINGS.statFlock}: <span class="stat-value">${runMaxFlock}</span><br>` +
     `${STRINGS.statLevel}: <span class="stat-value">Lv.${playerLevel}</span>${runCrystalsHtml()}</div>` +
-    defeatWoundsHtml() + `</div>`;   // 案帳 DT-831
+    `${defeatWoundsHtml()}${runGoalsHtml()}</div></div>`;   // 案帳 DT-831・DT-801
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
   offerRunAgain();
+  fitRunFinale();
   setTimeout(() => overlayTitle.classList.add("show"), 300);
   setTimeout(() => retryBtn.classList.add("visible"), 1500);
   hapticPulse(300);
@@ -437,6 +438,7 @@ function beginRun(speciesId) {
   runStartTime  = performance.now();
   runKills      = 0;
   runCrystals   = 0;
+  resetRunGoalLog();
   runMaxFlock   = 0;
   runTotalXp    = 0;
   lastStageTimeMs = Infinity;
@@ -493,6 +495,7 @@ function snapshotRunSave() {
     upgradeCounts: Object.assign({}, upgradeCounts),
     runKills,
     runCrystals,
+    goalLog:       runGoalLogForSave(),
     runMaxFlock,
     runTotalXp,
     elapsedMs:     performance.now() - runStartTime,
@@ -580,6 +583,7 @@ function resumeRun() {
   // ラン統計の復元（経過時間を継続させる）
   runKills     = save.runKills || 0;
   runCrystals  = save.runCrystals || 0;
+  restoreRunGoalLog(save.goalLog);
   runMaxFlock  = save.runMaxFlock || 0;
   runTotalXp   = save.runTotalXp || 0;
   runStartTime = performance.now() - (save.elapsedMs || 0);
@@ -692,8 +696,8 @@ function triggerRunComplete() {
   // v3.0.0: パネルの上下左右を開く仕組みは廃止（地域は条件で解放する）。
   // 最終ステージぶん＋完走ボーナスの竜晶（awardCrystals が saveProfile 済み）
   awardCrystals(crystalsForStageClear(runStageIndex) + CRYSTAL_ALLCLEAR_BONUS);
-  evaluateChallenges();               // v0.25: 全クリア・累計系チャレンジを判定
-  evaluateUnlocks({ clearedIdx: RUN_STAGES - 1, runComplete: true, stars: runStageIndex + 1, shape: runShape });   // v3.3.0
+  evaluateChallenges({ runEnd: true });   // v0.25: 全クリア・累計系チャレンジを判定
+  evaluateUnlocks({ clearedIdx: RUN_STAGES - 1, runComplete: true, runEnd: true, stars: runStageIndex + 1, shape: runShape });   // v3.3.0
   saveProfile();
   clearRunSave();            // 全クリア＝再開データは不要
   stageOverlayEl.classList.remove("visible");   // v3.14.0: 開始の見出しが残っていたら下げる
@@ -848,6 +852,7 @@ function returnToTitle(opts = {}) {
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
   runAgainBtn.classList.remove("offered");
+  pickDragonBtn.classList.remove("offered");
   resultStatsEl.classList.remove("visible");
   stageOverlayEl.classList.remove("visible");
   levelupOverlayEl.classList.remove("visible");
@@ -904,7 +909,16 @@ function offerRunAgain() {
   runAgainSpecies = offered ? flockSpecies : "";
   if (offered) runAgainBtn.textContent = STRINGS.runAgain(`${SPECIES_DEFS[flockSpecies].icon} ${speciesName(SPECIES_DEFS[flockSpecies])}`);
   runAgainBtn.classList.toggle("offered", offered);
+  pickDragonBtn.textContent = STRINGS.runPickDragon;
+  pickDragonBtn.classList.toggle("offered", offered);
 }
+// 別の竜で始める：タイトルを通らずに竜選びを開く（条件を満たした竜種の解放もそこでできる）
+const pickDragonBtn = document.getElementById("pick-dragon-btn");
+uiTap(pickDragonBtn, () => {
+  if (gameState !== "all-clear" || !runAgainSpecies) return;
+  returnToTitle();
+  showSpeciesSelect();
+});
 uiTap(runAgainBtn, () => {
   if (gameState !== "all-clear" || !runAgainSpecies) return;
   const species = runAgainSpecies;   // returnToTitle が群れの竜種を戻すので、先に控える

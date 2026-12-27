@@ -67,7 +67,7 @@ function openNextPerkOffer() {
     btn.className = "fo-card" + (def.special || spDef ? " special" : "") + (def.artifact ? " artifact" : "");
     btn.innerHTML = `<span class="fo-icon">${def.icon || "\u2728"}</span><span class="fo-text">` +
       (spDef ? `<span class="fo-kind ${spOptionKindClass(def)}">${STRINGS.spOptionTag(def)}</span>` : "") +
-      `<span class="fo-name"></span><span class="fo-desc"></span></span>` +
+      `<span class="fo-name"></span><span class="fo-desc"></span>${def.specialJoin !== undefined ? heroGoalTagHtml(def.specialJoin) : ""}</span>` +
       (def.artifact ? `<span class="fo-rare">${STRINGS.perkCardArtifact}</span>` : "") +
       (def.stageOnly ? `<span class="fo-stageonly">${STRINGS.perkCardStageOnly}</span>` : "") +
       (def.max / (def.boost || 1) > 1 && def.max !== Infinity ? `<span class="fo-stack">${perkPicks(def, have) + 1}/${def.max / (def.boost || 1)}</span>` : "") +

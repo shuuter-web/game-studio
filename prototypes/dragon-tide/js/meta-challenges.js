@@ -40,7 +40,8 @@ function challengeCompletion() {
 }
 
 // 未達成のチャレンジを判定し、達成に報酬（竜晶）を付与＋トースト表示。
-function evaluateChallenges() {
+// runEnd＝ランの終わり。結果の画面の「このランで開いたもの」に載るので、数字に重なる知らせは出さない（ui-goals.js）
+function evaluateChallenges({ runEnd = false } = {}) {
   if (autoplayActive || inValhalla()) return;   // v3.231.0: ヴァルハラではチャレンジも進めない   // v3.120.0: 残らない達成の知らせを出さない
   let changed = false;
   for (const ch of CHALLENGE_DEFS) {
@@ -49,8 +50,9 @@ function evaluateChallenges() {
       profile.challenges[ch.id] = { done: true };
       profile.crystals += ch.reward;
       runCrystals += ch.reward;
+      runNewChallenges.push(ch.id);
       changed = true;
-      showChallengeToast(ch);
+      if (!runEnd) showChallengeToast(ch);
     }
   }
   if (changed) { saveProfile(); refreshTitleMenu(); }
