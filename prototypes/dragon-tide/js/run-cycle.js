@@ -492,7 +492,9 @@ function capitalHpRatioForSave() {
 /** 途中セーブの首都の体力を戻す。項目の無い古いセーブは満タンのまま */
 function restoreCapitalHp(ratio) {
   const boss = settlements.find(s => s.isBoss);
-  if (boss && ratio > 0 && ratio < 1) boss.hp = boss.maxHp * ratio;
+  if (!boss || !(ratio > 0 && ratio < 1)) return;
+  boss.hp = boss.maxHp * ratio;
+  boss._breaksDone = capitalBreaksPassed(boss);   // もうこぼれた卵を、再開するたびに出さない
 }
 
 /** 途中のランを保存する。書けたら true */

@@ -559,7 +559,7 @@ function damageBuilding(settlementIdx, damage) {
   reportDamage(settlement, settlement.wx, settlement.wy, damage);
   if (settlement.hp <= 0 && !settlement.fallen) {
     settlementFall(settlementIdx);
-  }
+  } else if (settlement.isBoss && !inValhalla()) breakCapitalByDamage(settlement);   // ヴァルハラは残した群れのまま戦わせる所なので、卵を足さない
 }
 
 const DICE_ATTACK_MULT  = 1.5;
