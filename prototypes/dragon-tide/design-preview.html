@@ -40,6 +40,191 @@ code{font-size:12px}
 </style></head><body>
 <h1>竜の新デザイン見本</h1>
 <p>宝石にする前の、最初のデザインだけ。胴と翼を並べた絵は目安の組み合わせ（ゲームでの翼の付け根は、決まってから測って合わせます）。ゲームにはまだ入れていません。</p>
+<!-- DT-843 新しい竜種 ここから -->
+<section id="dt843"><h2>火を吹き付ける新しい竜種：体のデザイン A・B・C（12/27 DT-843・ゲームにはまだ入れていません）</h2><p class="d">Shooter（12/27）「もうちょっと弾速をゆっくりにしないとごちゃつきすぎて分かりづらいので、火竜とは別の竜種にして」。
+火の塊の絵は、前に火竜で使っていたものと同じです。速さを約半分、1匹が同時に出す数を7個から4個にしました。体の絵は選ぶための簡単な下絵です。選ばれた案を、ゲームに入れる本番の絵に描き直します。</p>
+<div class="ctl843"><span>火の塊の速さ：</span><span data-group="speed"><button data-v="old">前と同じ（1秒に約230px・7個）</button><button data-v="slow" class="on">ゆっくり（1秒に110px・4個）おすすめ</button><button data-v="slower">もっとゆっくり（1秒に75px・3個）</button></span></div>
+<div class="grid843">
+<figure class="opt"><h3>A ふいご竜（おすすめ）</h3><canvas data-body="A" data-part="big"></canvas><canvas data-body="A" data-part="scene"></canvas><figcaption>鍛冶場のふいごの竜。胴が革の蛇腹で、ふくらんでは縮むたびに、ラッパ形の銅の口から火の塊を吹き出します。茶色と銅色なので、赤い火竜と見分けがつきます</figcaption></figure>
+<figure class="opt"><h3>B 溶岩竜</h3><canvas data-body="B" data-part="big"></canvas><canvas data-body="B" data-part="scene"></canvas><figcaption>黒い岩のずんぐりした竜。背中に火口があり、岩の割れ目が赤く光ります。翼は岩の板。いちばん重く強そうに見えます</figcaption></figure>
+<figure class="opt"><h3>C 火蜥蜴（サラマンダー）</h3><canvas data-body="C" data-part="big"></canvas><canvas data-body="C" data-part="scene"></canvas><figcaption>翼の無い、黒に黄色の斑のトカゲ。体をくねらせて泳ぐように飛び、肩と尾の先が炎のひれになっています。いちばん細く、身軽に見えます</figcaption></figure>
+</div>
+<p>上の絵は体の拡大、下の絵はゲームと同じ大きさ（スマホの縦画面の幅）です。家は見本なので壊れません。</p>
+<style>#dt843 .grid843{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:flex-start}#dt843 .opt{flex:0 0 390px;width:390px;min-width:0;background:#1a2a17;border-radius:8px;padding:0 0 10px;overflow:hidden}#dt843 .opt h3{font-size:15px;margin:10px 0 8px}#dt843 canvas{display:block;width:390px;max-width:none;margin-bottom:4px}#dt843 figcaption{padding:6px 12px 0}#dt843 .ctl843{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 10px;font-size:14px}#dt843 button{background:#1a2a17;color:var(--fg);border:1px solid #4a6a40;border-radius:14px;padding:5px 10px;font-size:13px;margin:0 4px 4px 0}#dt843 button.on{background:#4a6a40}@media (max-width:460px){#dt843 .grid843{margin:0 -28px}}</style>
+<script src="js/render-breath-puffs.js"></script>
+<script>
+// DT-843: 火を吹き付ける新しい竜種の見本。火の塊の絵（paintBreathPuff）と大きさ・色はゲームの js/render-breath-puffs.js をそのまま使う
+(() => {
+  "use strict";
+  const TAU = Math.PI * 2, DPR = 2, SCREEN = 390, GAME_SCALE = 1.14;   // GAME_SCALE＝ゲームの画面の寄り（dt817 と同じ）
+  const HEIGHT = { big: 330, scene: 430 }, BIG_ZOOM = 6;
+  const BODY_LEN = 27;                       // ゲームの竜の胴の長さ（bodyDrawH）。体の絵は長さ100の座標で描いて縮める
+  const REACH = 95, FLOCK = 9, FLY = 90, CONE = Math.PI / 3, MOUTH = 14;
+  // [塊の速さ px/秒, 射程のあいだに並ぶ数, 塊の大きさの倍率]
+  const SPEEDS = { old: [229, 7, 1], slow: [110, 4, 1.25], slower: [75, 3, 1.35] };
+  const P = BREATH_PUFF, puffs = breathPuffSprites();
+  const state = { speed: "slow", visible: false, last: performance.now(), t: 0 };
+
+  // ---- 体の描き方：前が上（-y）、鼻先が y=-50、尾の付け根が y=45 ----
+  const both = (g, fn) => { fn(1); g.save(); g.scale(-1, 1); fn(-1); g.restore(); };
+  const shape = (g, d, fill, line = "#170d0a", w = 1.3) => { const p = new Path2D(d); if (fill) { g.fillStyle = fill; g.fill(p); } if (line) { g.strokeStyle = line; g.lineWidth = w; g.stroke(p); } };
+  const across = (g, w, stops) => { const q = g.createLinearGradient(-w, 0, w, 0); stops.forEach((c, i) => q.addColorStop(i / (stops.length - 1), c)); return q; };
+  const glow = (g, x, y, r, color, alpha) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, color); q.addColorStop(1, "rgba(255,90,0,0)"); g.save(); g.globalAlpha *= alpha; g.globalCompositeOperation = "lighter"; g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore(); };
+  const flame = (g, x, y, len, w, a, t) => { g.save(); g.translate(x, y); g.rotate(a + Math.sin(t * 9 + x) * 0.12);
+    [["#b8260c", 1], ["#f0701a", 0.72], ["#ffd45a", 0.42]].forEach(([c, k]) => { const l = len * k * (1 + 0.1 * Math.sin(t * 13 + y)), q = w * k; shape(g, `M0 ${-q * 0.4}C${q} ${-q * 0.2} ${q * 0.9} ${l * 0.4} ${q * 0.15 + Math.sin(t * 11) * 1.5} ${l}C${-q * 0.4} ${l * 0.55} ${-q * 1.1} ${l * 0.3} 0 ${-q * 0.4}Z`, c, null); }); g.restore(); };
+
+  const BODIES = {
+    // A ふいご竜。air＝蛇腹のふくらみ（0〜1）
+    A(g, t, air) {
+      const flap = 0.86 + 0.14 * Math.sin(t * 7);
+      shape(g, "M-5 40C-4 56-2 66-3 78L0 84 3 78C2 66 4 56 5 40Z", "#5e3a22");
+      for (let i = 0; i < 4; i++) shape(g, `M${-4.6 + i * 0.5} ${50 + i * 7}H${4.6 - i * 0.5}`, null, "#d08a4a", 1.6);
+      both(g, () => {
+        g.save(); g.translate(11, -9); g.scale(flap, 1);
+        shape(g, "M0 0C16-14 34-22 58-20C54-12 56-4 62 6C50 4 44 8 42 18C34 10 26 12 20 24C16 16 8 12 0 14Z", "#8a5532");
+        shape(g, "M0 0C16-14 34-22 58-20C40-15 20-6 0 6Z", "#a86c40", null);
+        shape(g, "M0 0C18-15 36-21 58-20M20-9C36-8 50-2 62 6M12-3C26 0 36 8 42 18M6 3C13 8 17 14 20 24", null, "#e0a060", 2.2);
+        g.restore();
+        shape(g, "M13 26C22 26 27 32 25 41L20 45 18 38 12 36Z", "#6b4226");
+        shape(g, "M12-12C21-14 26-21 25-28L20-29 18-23 9-20Z", "#6b4226");
+      });
+      // 蛇腹：山と谷を交互に。ふくらむと横に広がり、前後に少し縮む
+      const pleats = 7, top = -16 + air * 2, bottom = 41 - air * 3, right = [];
+      for (let i = 0; i <= pleats * 2; i++) { const u = i / (pleats * 2), bulge = Math.sin(Math.PI * (0.12 + u * 0.8)); right.push([(7 + 12 * bulge * (0.82 + air * 0.5)) * (i % 2 ? 1.1 : 0.88), top + (bottom - top) * u]); }
+      const outline = right.concat(right.slice().reverse().map(([x, y]) => [-x, y]));
+      shape(g, "M" + outline.map((p) => p.join(" ")).join("L") + "Z", across(g, 23, ["#2f1a10", "#8c5230", "#c98a55", "#8c5230", "#2f1a10"]), "#170d0a", 1.6);
+      right.forEach(([x, y], i) => shape(g, `M${-x} ${y}Q0 ${y + 3.5} ${x} ${y}`, null, i % 2 ? "rgba(240,190,130,0.75)" : "#2a170e", i % 2 ? 1.3 : 2));
+      if (air > 0) glow(g, 0, 12, 24, "rgba(255,130,40,0.8)", 0.3 * air);
+      for (let i = 0; i < 6; i++) { const y = top + 5 + i * (bottom - top - 8) / 5; shape(g, `M0 ${y - 4}L4 ${y}L0 ${y + 5}L-4 ${y}Z`, "#d9954f", "#3a1f10", 1); }
+      shape(g, "M-10-15C-8-22-7-26-7-31H7C7-26 8-22 10-15Z", across(g, 10, ["#4c2c1a", "#a86c40", "#4c2c1a"]));
+      both(g, () => shape(g, "M7-33C14-31 19-24 19-15C14-21 10-24 4-25Z", "#3a3a42"));   // 後ろへ反る鉄の角
+      shape(g, "M-9-27C-12-34-9-40-6-43H6C9-40 12-34 9-27C5-23-5-23-9-27Z", across(g, 11, ["#33221a", "#9a5c36", "#33221a"]));
+      both(g, () => { g.fillStyle = "#ffd45a"; g.beginPath(); g.ellipse(6.6, -34, 1.5, 2.4, -0.3, 0, TAU); g.fill(); });
+      shape(g, "M-6-41C-7-46-9-49-12-52Q0-57 12-52C9-49 7-46 6-41Z", across(g, 12, ["#8a4a20", "#f0b070", "#d8843e", "#8a4a20"]));   // ラッパ形の口
+      shape(g, "M-11-52Q0-56 11-52Q0-48.500-11-52Z", "#3a0d04", "#ffc27a", 1);
+      glow(g, 0, -53, 12, "rgba(255,200,90,0.95)", 0.75);
+    },
+    // B 溶岩竜
+    B(g, t) {
+      const pulse = 0.65 + 0.35 * Math.sin(t * 3), lava = (d, w) => { shape(g, d, null, `rgba(255,84,14,${pulse})`, w); shape(g, d, null, `rgba(255,214,110,${pulse})`, w * 0.4); };
+      const flap = 0.92 + 0.08 * Math.sin(t * 5), rock = across(g, 26, ["#17161b", "#45424b", "#5c5863", "#45424b", "#17161b"]);
+      shape(g, "M-8 38L-5 58 5 58 8 38Z", "#35323a"); lava("M-5 47L0 50 5 46", 2);
+      shape(g, "M-9 56L-12 66-5 75 5 75 12 66 9 56 0 53Z", "#45424b"); lava("M-6 60L0 66 6 62M0 66V73", 2);
+      both(g, () => {
+        g.save(); g.translate(17, -10); g.scale(flap, 1);
+        for (const [d, c] of [["M0 6L26 24 34 34 14 27-2 16Z", "#2b2930"], ["M0 0L36 6 50 18 28 17 0 10Z", "#38353d"], ["M0-8L34-20 56-16 42-4 0 4Z", "#4b4852"]]) shape(g, d, c);
+        lava("M3 3L40-3M3 10L33 16", 1.8); g.restore();
+        shape(g, "M16 24L29 28 31 40 24 45 20 37 13 35Z", "#38353d"); shape(g, "M15-14L27-22 28-33 21-34 18-26 9-22Z", "#38353d");
+      });
+      shape(g, "M-10-24L-20-15-24 4-23 22-15 38-6 44H6L15 38 23 22 24 4 20-15 10-24Z", rock, "#0d0c10", 1.8);
+      for (const d of ["M-20-15L-10-8-13 6-24 4Z", "M20-15L10-8 13 6 24 4Z", "M-23 22L-13 20-7 32-15 38Z", "M23 22L13 20 7 32 15 38Z", "M-10-24L0-19 10-24 10-8 0-12-10-8Z"]) shape(g, d, "rgba(120,114,128,0.32)", "#0d0c10", 1.1);
+      lava("M-19-14L-11-7-13 6-23 5M19-14L11-7 13 6 23 5M-22 21L-13 20-7 32 0 43M22 21L13 20 7 32", 2.4);
+      shape(g, "M0-9L9-4 13 6 9 17 0 21-9 17-13 6-9-4Z", "#6a6470", "#0d0c10", 1.6);   // 火口
+      const pool = g.createRadialGradient(0, 6, 1, 0, 6, 10); pool.addColorStop(0, "#fff3b0"); pool.addColorStop(0.5, "#ff9a2a"); pool.addColorStop(1, "#c02c08");
+      shape(g, "M0-4L6-1 8 6 6 13 0 16-6 13-8 6-6-1Z", pool, "#2a0a04", 1.2); glow(g, 0, 6, 20, "rgba(255,140,40,0.9)", 0.6 * pulse);
+      for (let i = 0; i < 3; i++) { const u = (t * 0.5 + i / 3) % 1; g.fillStyle = `rgba(70,64,70,${0.5 * (1 - u)})`; g.beginPath(); g.arc(Math.sin(i * 2.1 + u * 4) * 5, 8 + u * 44, 3 + u * 7, 0, TAU); g.fill(); }
+      both(g, () => shape(g, "M8-30L20-25 22-16 14-19 6-22Z", "#26242a"));
+      shape(g, "M-9-24L-13-33-11-43-6-50H6L11-43 13-33 9-24Z", rock, "#0d0c10", 1.6); shape(g, "M-5-30L0-26 5-30 3-42 0-45-3-42Z", "rgba(130,124,138,0.4)", "#0d0c10", 1);
+      lava("M-12-33L-5-30-4-41M12-33L5-30 4-41", 1.8);
+      both(g, () => { g.fillStyle = "#ffe27a"; g.beginPath(); g.ellipse(7.5, -38, 1.5, 2.6, 0.4, 0, TAU); g.fill(); });
+      shape(g, "M-7-49Q0-45 7-49L5-52H-5Z", "#ff8a24", "#2a0a04", 1); glow(g, 0, -52, 12, "rgba(255,190,80,0.95)", 0.75);
+    },
+    // C 火蜥蜴。背骨をくねらせる
+    C(g, t) {
+      const spine = (s) => { const k = Math.max(0, s + 24) / 100; return Math.sin(t * 6 - s * 0.055) * 11 * k; };
+      const width = (s) => s < -22 ? 7.5 : s < 34 ? 7.5 + 3.6 * Math.sin(Math.PI * (s + 22) / 56) : Math.max(0.8, 7.5 * (1 - (s - 34) / 52));
+      const L = [], R = []; for (let s = -30; s <= 84; s += 3) { const x = spine(s), w = width(s); R.push([x + w, s]); L.unshift([x - w, s]); }
+      flame(g, spine(80), 76, 30, 8, Math.sin(t * 6 - 4.4) * 0.35, t);
+      both(g, (side) => { flame(g, 7, -14, 34, 9, -1.15 + 0.12 * Math.sin(t * 6 + side), t + side); flame(g, 7, -6, 22, 7, -0.8, t + 2 + side); });
+      const leg = (s, side, phase, back) => { const x = spine(s), sw = Math.sin(t * 6 + phase) * 6; g.save(); g.translate(x + side * 7, s); g.scale(side, 1);
+        shape(g, `M0-3C8-4 13 ${-5 + sw} 17 ${(back ? 6 : -7) + sw}L21 ${(back ? 5 : -10) + sw}M17 ${(back ? 6 : -7) + sw}L22 ${(back ? 9 : -6) + sw}M17 ${(back ? 6 : -7) + sw}L18 ${(back ? 11 : -12) + sw}`, null, "#0e0c12", 5.4);
+        shape(g, `M0-3C8-4 13 ${-5 + sw} 17 ${(back ? 6 : -7) + sw}`, null, "#3a3440", 2.8); shape(g, `M9 ${-4 + sw * 0.5}L12 ${-4 + sw * 0.7}`, null, "#ffc822", 3.2); g.restore(); };
+      leg(-14, 1, 0, false); leg(-14, -1, Math.PI, false); leg(28, 1, Math.PI, true); leg(28, -1, 0, true);
+      const d = "M" + R.concat(L).map(([x, y]) => `${x.toFixed(2)} ${y}`).join("L") + "Z";
+      shape(g, d, across(g, 14, ["#0e0c12", "#2c2832", "#4a4452", "#2c2832", "#0e0c12"]), "#08070a", 1.5);
+      for (let i = 0; i < 8; i++) { const s = -17 + i * 8.6, x = spine(s), w = width(s); for (const side of [-1, 1]) { g.fillStyle = "#c98a08"; g.beginPath(); g.ellipse(x + side * w * 0.55, s + side * 2 + 0.6, w * 0.32, 3.4, side * 0.35, 0, TAU); g.fill(); g.fillStyle = i % 2 ? "#ffc822" : "#ffdc4a"; g.beginPath(); g.ellipse(x + side * w * 0.55, s + side * 2, w * 0.27, 2.9, side * 0.35, 0, TAU); g.fill(); } }
+      shape(g, "M-7-25C-13-31-13-41-8-47Q0-53 8-47C13-41 13-31 7-25Q0-21-7-25Z", across(g, 13, ["#0e0c12", "#38323e", "#544c5c", "#38323e", "#0e0c12"]), "#08070a", 1.5);
+      both(g, () => { shape(g, "M3-27C8-28 10-33 8-37C5-36 3-32 3-27Z", "#ffc822", null); shape(g, "M8-44C12.500-44 13.500-38 10-36.500C7-37 6-42 8-44Z", "#ff7a1a", "#08070a", 1); g.fillStyle = "#120a08"; g.beginPath(); g.ellipse(10, -40.4, 0.9, 2.2, 0, 0, TAU); g.fill(); });
+      shape(g, "M-6-48Q0-44.500 6-48", null, "#ff9a3a", 1.8); glow(g, 0, -52, 12, "rgba(255,190,80,0.95)", 0.7);
+    },
+  };
+  const drawBody = (g, key, x, y, heading, t, air) => { g.save(); g.translate(x, y); g.rotate(heading + Math.PI / 2); g.scale(BODY_LEN / 95, BODY_LEN / 95); g.lineJoin = "round"; g.lineCap = "round"; BODIES[key](g, t, air); g.restore(); };
+
+  // ---- 舞台 ----
+  const ground = new Image(); ground.src = "assets/ground_tile.jpg";
+  const house = new Image(); house.src = "assets/building_e3_medium.png";
+  const ready = (im) => im.complete && im.naturalWidth > 0;
+  let houseTint = null;                      // 家の絵はゲームでは時代の色に染めて描くので、見本でも赤茶に染める（dt817 と同じ）
+  const tintedHouse = () => {
+    if (houseTint || !ready(house)) return houseTint;
+    const c = document.createElement("canvas"); c.width = house.naturalWidth; c.height = house.naturalHeight; const q = c.getContext("2d");
+    q.drawImage(house, 0, 0); q.globalCompositeOperation = "multiply"; q.fillStyle = "#c4562e"; q.fillRect(0, 0, c.width, c.height);
+    q.globalCompositeOperation = "destination-in"; q.drawImage(house, 0, 0); houseTint = c; return c;
+  };
+  const setup = (cv, zoom) => {
+    const H = HEIGHT[cv.dataset.part];
+    if (cv.width !== SCREEN * DPR) { cv.width = SCREEN * DPR; cv.height = H * DPR; cv.style.height = `${H}px`; }
+    const g = cv.getContext("2d"); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.imageSmoothingQuality = "high";
+    g.fillStyle = "#26361f"; g.fillRect(0, 0, SCREEN, H);
+    if (ready(ground)) { g.save(); g.scale(zoom, zoom); g.fillStyle = g.createPattern(ground, "repeat"); g.fillRect(0, 0, SCREEN / zoom, H / zoom); g.restore(); }
+    g.fillStyle = "rgba(8,16,8,0.38)"; g.fillRect(0, 0, SCREEN, H); g.scale(zoom, zoom); return { g, w: SCREEN / zoom, h: H / zoom };
+  };
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const HOUSES = [[-34, -26], [4, -36], [38, -20], [-44, 10], [-6, 2], [34, 18], [-20, 38], [16, 44], [-118, -118], [-84, -142], [100, -132], [130, -98], [-128, 100], [-92, 134], [92, 130], [128, 98], [-136, -8], [138, 4]];
+  const worlds = {};
+  const newWorld = () => ({ clock: 0, dragons: Array.from({ length: FLOCK }, (_, i) => ({ i, next: i * 0.07, serial: 0, slot: [-(i % 3) * 25 - Math.floor(i / 3) * 6, (Math.floor(i / 3) - 1) * 31 + (i % 3) * 5] })), shots: [], sparks: [] });
+  /** 群れが通る道：町を斜めに横切っては戻る8の字 */
+  const route = (t, w, h) => { const a = t * FLY / 175; return [w / 2 + Math.sin(a * 2) * w * 0.3, h / 2 + Math.cos(a) * h * 0.4]; };
+  const stepWorld = (world, dt, w, h) => {
+    const [speed, count, size] = SPEEDS[state.speed], life = REACH / speed;
+    world.clock += dt;
+    for (const d of world.dragons) {
+      const at = world.clock + d.slot[0] / FLY, p = route(at, w, h), q = route(at + 0.05, w, h), a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+      const x = p[0] - Math.sin(a) * d.slot[1] * 0.8, y = p[1] + Math.cos(a) * d.slot[1] * 0.8;
+      d.vx = d.x === undefined || !dt ? 0 : (x - d.x) / dt; d.vy = d.y === undefined || !dt ? 0 : (y - d.y) / dt;
+      d.x = x; d.y = y; d.a = a; d.aim = null;
+      const mx = x + Math.cos(a) * MOUTH, my = y + Math.sin(a) * MOUTH; let best = REACH;
+      for (const [hx, hy] of HOUSES) { const dx = w / 2 + hx - mx, dy = h / 2 + hy - my, r = Math.hypot(dx, dy); if (r < best && Math.abs(wrap(Math.atan2(dy, dx) - a)) < CONE) { best = r; d.aim = Math.atan2(dy, dx); } }
+      if (world.clock < d.next) continue;
+      d.next = world.clock + life / count;
+      if (d.aim === null) continue;
+      // 竜が前へ飛びながら吹いても塊を追い越さないよう、撃つ向きの竜の速さを足す
+      const serial = d.serial++, v = speed + Math.max(0, d.vx * Math.cos(d.aim) + d.vy * Math.sin(d.aim)), aim = d.aim + (breathPuffHash(serial, d.i, 2) * 2 - 1) * 0.1;
+      world.shots.push({ x: mx, y: my, a: aim, v, u: 0, life, serial, i: d.i, size: size * (1 + (breathPuffHash(serial, d.i, 6) * 2 - 1) * P.sizeVary) });
+    }
+    for (const s of world.shots) { s.u += dt / s.life; s.x += Math.cos(s.a) * s.v * dt; s.y += Math.sin(s.a) * s.v * dt;
+      for (const [k, [hx, hy]] of HOUSES.entries()) if (s.hit !== k && Math.hypot(w / 2 + hx - s.x, h / 2 + hy - s.y) < 12) { s.hit = k; world.sparks.push({ x: s.x, y: s.y, t: 0, n: s.serial }); } }
+    world.shots = world.shots.filter((s) => s.u < 1);
+    for (const s of world.sparks) s.t += dt / 0.3; world.sparks = world.sparks.filter((s) => s.t < 1);
+  };
+  const airOf = (t) => { const u = t % 1; return u < 0.6 ? 0.5 - 0.5 * Math.cos(Math.PI * u / 0.6) : 0.5 + 0.5 * Math.cos(Math.PI * (u - 0.6) / 0.4); };   // ゆっくり吸って、すばやく吹く
+  const PARTS = {
+    big(cv) { const { g, w, h } = setup(cv, BIG_ZOOM); drawBody(g, cv.dataset.body, w / 2, h * 0.45, -Math.PI / 2, state.t, airOf(state.t * 0.8)); },
+    scene(cv, dt) {
+      const { g, w, h } = setup(cv, GAME_SCALE), key = cv.dataset.body, world = worlds[key] || (worlds[key] = newWorld()); stepWorld(world, dt, w, h);
+      const art = tintedHouse(); if (art) for (const [hx, hy] of HOUSES) g.drawImage(art, w / 2 + hx - 13, h / 2 + hy - 13, 26, 25);
+      for (const d of world.dragons) { g.fillStyle = "rgba(0,0,0,0.22)"; g.beginPath(); g.ellipse(d.x + 5, d.y + 8, 12, 6, d.a, 0, TAU); g.fill(); }
+      for (const d of world.dragons) drawBody(g, key, d.x, d.y, d.a, state.t + d.i * 0.37, airOf(state.t * 1.6 + d.i * 0.31));
+      for (const s of world.shots) {   // 新しい塊（口元の明るい塊）が上に来る順
+        const broken = s.u > P.breakAt, fade = broken ? (1 - s.u) / (1 - P.breakAt) : 1, r = (P.mouthR + (P.tipR - P.mouthR) * Math.sqrt(s.u)) * s.size, k = r / P.spriteR;
+        g.save(); g.globalAlpha = 0.25 + 0.75 * fade; g.translate(s.x, s.y); g.rotate(s.a); g.scale(k, k);
+        g.drawImage(puffs[broken ? P.shapes : s.serial % P.shapes][Math.min(P.colorSteps - 1, Math.floor(s.u * P.colorSteps))], -P.spriteHeadX, -P.spriteH / 2); g.restore();
+      }
+      g.fillStyle = P.sparkColor;
+      for (const s of world.sparks) for (let n = 0; n < 3; n++) { const a = breathPuffHash(s.n, n, 4) * TAU, d = P.sparkReach * (0.25 + 0.75 * s.t); g.beginPath(); g.arc(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d, P.sparkR * (1 - s.t * 0.6), 0, TAU); g.fill(); }
+    },
+  };
+  const root = document.getElementById("dt843");
+  const draw = (dt) => { state.t += dt; for (const cv of root.querySelectorAll("canvas")) PARTS[cv.dataset.part](cv, dt); };
+  root.querySelectorAll("[data-group] button").forEach((b) => b.addEventListener("click", () => { b.parentElement.querySelectorAll("button").forEach((o) => o.classList.toggle("on", o === b)); state.speed = b.dataset.v; for (const k in worlds) delete worlds[k]; }));
+  new IntersectionObserver((es) => { state.visible = es[es.length - 1].isIntersecting; }).observe(root);
+  draw(0);
+  const tick = (now) => { const dt = Math.min(0.05, (now - state.last) / 1000); state.last = now; if (state.visible) draw(dt); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+})();
+</script>
+</section>
+<!-- DT-843 新しい竜種 ここまで -->
 <!-- DT-817 鉄鎖竜の鉄球 ここから -->
 <section id="dt817"><h2>鉄鎖竜の鉄球と残像：A 騎士の棘鉄球の描き直し（12/26 DT-817・ゲームにはまだ入れていません）</h2><p class="d">Shooter（12/26）「基本的にはAの路線で良いのですが、竜の絵に対して縮尺があっておらず、線が太くてテイストが合っていないように見えてしまいます。トゲはもう少し小さめがいいと思います」。
 選ばれた A を、竜の絵と同じ描き方で描き直しました。線の太さは、竜の絵の線がゲームの画面で見える太さにそろえています。隣の竜は、ゲームが実際に描いている絵をそのまま取り出したものです。</p>
