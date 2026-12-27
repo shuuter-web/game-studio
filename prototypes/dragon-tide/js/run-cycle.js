@@ -302,6 +302,7 @@ function checkFlockWipe(dt) {
 
 function triggerWipe() {
   cancelTierRush(true);   // v3.16.0: 全滅したらラッシュは終わり
+  siegeCrisisSurvived = false;
   stageWipes++; runWipes++;   // 案帳 DT-802
   if (!valhalla.active) runLives--;   // v3.229.0（DT-642 2回目）: ヴァルハラは命脈が減らない
   setBackValhallaBossRamp();   // v3.290.0（DT-642 8回目）: ボスラッシュの強さの段を少し戻す
@@ -518,7 +519,7 @@ function snapshotRunSave() {
     runKills,
     runCrystals,
     goalLog:       runGoalLogForSave(),
-    runTownsFallen, runBestStageMs, stageByHand,
+    runTownsFallen, runBestStageMs, stageByHand, siegeCrisisSurvived,
     runMaxFlock,
     runTotalXp,
     elapsedMs:     performance.now() - runStartTime,
@@ -668,6 +669,7 @@ function resumeRun() {
   // 保存ステージを組み立てて再開
   setupStageForResume(powerTier, save.fallen);   // v0.56: 引数は警戒度
   restoreCapitalHp(save.capitalHpRatio);
+  siegeCrisisSurvived = save.siegeCrisisSurvived === true;
   stageByHand = save.stageByHand !== false;   // 案帳 DT-832: ステージの途中で任せた印は、再開しても消さない
   // v3.43.0: 強化カードと、警戒度に数える陥落を戻す
   clearStageCards();

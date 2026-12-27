@@ -173,7 +173,7 @@ const CHALLENGE_TEXT_EN = {
   map20:    ["Trailblazer", "Fill 20 squares of the conquest chart"],
   clears5:  ["Veteran Mother Dragon", "Clear the whole game 5 times in total"],
   nightraid: ["Caught Sleeping", "From STAGE 2 on, fell a capital at alert 3 or lower (manual only)"],
-  brink:     ["Back to the Wall", "Fell a capital while your flock is near ruin and the screen is gray (manual only)"],
+  brink:     ["Back to the Wall", "Fall near ruin (gray screen) while attacking a capital, then destroy it without being wiped out (manual only)"],
   species3:  ["Three Colors of Dragon", "Clear the whole game with 3 different dragons"],
   nowipe:    ["Unbroken Bloodline", "Clear the whole game without a single wipeout"],
   swift:     ["Lightning Conquest", "Clear the whole game in a run where at least 2 nations fell at alert 3 or lower (manual only)"],

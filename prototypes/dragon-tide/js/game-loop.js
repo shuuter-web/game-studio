@@ -115,6 +115,7 @@ function tick() {
     updateDeathTimers(wdt);
     checkFlockWipe(wdt);          // v3.0.0: 全員ダウンでスタート地点へ戻す（命脈が減る）
     updateFlockCrisis(dt, wdt);   // 案帳 DT-781: 壊滅寸前と再集結の見せ方（見た目だけ。全滅の判定の後に見る）
+    noteSiegeCrisis();   // チャレンジ「背水の首都落とし」
     updateParticles(wdt);
     updateAppearEffects(wdt);     // 変更2: 竜出現エフェクト更新
     updateDownEffects(wdt);       // 変更2(追加): 竜やられエフェクト更新

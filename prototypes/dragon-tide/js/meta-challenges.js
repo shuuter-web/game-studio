@@ -36,7 +36,7 @@ const CHALLENGE_DEFS = [
   // 引き方と駆け引きを問うもの（nightraid・brink・swift）は、半オート・オートに任せたステージでは数えない
   { id: "nightraid", name: "寝込みを襲う",     desc: "STAGE 2 以降で、警戒度3以下のまま首都を落とす（手動のみ）", reward: 80,
     done: () => capitalFallFeats.byHand && capitalFallFeats.number >= NIGHTRAID_STAGE && capitalFallFeats.stars >= NIGHTRAID_STARS },
-  { id: "brink",     name: "背水の首都落とし", desc: "群れが壊滅寸前（画面が灰色）のまま首都を落とす（手動のみ）", reward: 120,
+  { id: "brink",     name: "背水の首都落とし", desc: "首都を攻めている間に壊滅寸前（画面が灰色）になり、全滅せずにその首都を落とす（手動のみ）", reward: 120,
     done: () => capitalFallFeats.byHand && capitalFallFeats.inCrisis },
   { id: "species3",  name: "三色の竜",         desc: "違う竜種 3 つで全クリアする", reward: 150,
     done: () => clearedSpeciesCount() >= 3, cur: () => Math.min(clearedSpeciesCount(), 3), goal: 3 },
@@ -54,15 +54,23 @@ const SWIFT_NATIONS   = 2;
 /** このランで、任せずに警戒度3以下で滅ぼした国の数 */
 function swiftNationCount() { return runHistory.filter(h => h.byHand && h.stars >= SWIFT_STARS).length; }
 
+// 「壊滅寸前のまま落とす」は、オートプレイで12回中0回だった。立て直して落とすのは12回中5回（2026-12-28 計測）
+let siegeCrisisSurvived = false;   // 首都に傷を入れた後に壊滅寸前になり、その後まだ全滅していないか
+function noteSiegeCrisis() {
+  if (siegeCrisisSurvived || flockCrisis.phase !== "crisis") return;
+  const capital = settlements.find(s => s.isBoss);
+  if (capital && !capital.fallen && capital.hp < capital.maxHp) siegeCrisisSurvived = true;
+}
 let stageByHand = true;   // いまのステージを、半オート・オートに任せずに遊んでいるか（切り替えて進めた時点で false）
 /** 首都が落ちた瞬間の様子（クリアの画面に移ると、壊滅寸前の印が消えるので取っておく）。まだ落としていないステージでは number が 0 */
 let capitalFallFeats = { number: 0, stars: 0, inCrisis: false, byHand: false };
 function resetStageFeats() {
+  siegeCrisisSurvived = false;
   stageByHand = true;
   capitalFallFeats = { number: 0, stars: 0, inCrisis: false, byHand: false };
 }
 function noteCapitalFallFeats() {
-  capitalFallFeats = { number: runStageNumber, stars: clearStars(), inCrisis: flockCrisis.phase === "crisis", byHand: stageByHand };
+  capitalFallFeats = { number: runStageNumber, stars: clearStars(), inCrisis: siegeCrisisSurvived, byHand: stageByHand };
 }
 /** 全クリアした竜種の id の集まり。この版より前の全クリアは、ヴァルハラに残っている群れから数える */
 function clearedSpeciesSet() {
