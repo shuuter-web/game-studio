@@ -41,9 +41,9 @@ const CHALLENGE_DEFS = [
   { id: "species3",  name: "三色の竜",         desc: "違う竜種 3 つで全クリアする", reward: 150,
     done: () => clearedSpeciesCount() >= 3, cur: () => Math.min(clearedSpeciesCount(), 3), goal: 3 },
   { id: "nowipe",    name: "途切れぬ血脈",     desc: "一度も全滅せずに全クリアする", reward: 200,
-    done: () => gameState === "all-clear" && runWipes === 0 },
+    done: (runComplete) => runComplete && runWipes === 0 },
   { id: "swift",     name: "電光の制覇",       desc: "すべての国を警戒度2以下で滅ぼして全クリアする（手動のみ）", reward: 300,
-    done: () => gameState === "all-clear" && runHistory.length > 0 && runHistory.every(h => h.byHand && h.stars >= SWIFT_STARS) },
+    done: (runComplete) => runComplete && runHistory.length > 0 && runHistory.every(h => h.byHand && h.stars >= SWIFT_STARS) },
 ];
 const NIGHTRAID_STAGE = 2;                     // STAGE 1 は警戒度1のまま落としやすいので数えない
 const SWIFT_STARS     = CLEAR_STARS_MAX - 1;   // ★4＝警戒度2で撃破
@@ -72,12 +72,13 @@ function challengeCompletion() {
 
 // 未達成のチャレンジを判定し、達成に報酬（竜晶）を付与＋トースト表示。
 // runEnd＝ランの終わり。結果の画面の「このランで開いたもの」に載るので、数字に重なる知らせは出さない（ui-goals.js）
-function evaluateChallenges({ runEnd = false } = {}) {
+// runComplete＝いま完走した。gameState の "all-clear" は力尽きたランでも使うので、それでは見分けられない
+function evaluateChallenges({ runEnd = false, runComplete = false } = {}) {
   if (autoplayActive || inValhalla()) return;   // v3.231.0: ヴァルハラではチャレンジも進めない   // v3.120.0: 残らない達成の知らせを出さない
   let changed = false;
   for (const ch of CHALLENGE_DEFS) {
     if (challengeDone(ch.id)) continue;
-    if (ch.done()) {
+    if (ch.done(runComplete)) {
       profile.challenges[ch.id] = { done: true };
       profile.crystals += ch.reward;
       runCrystals += ch.reward;

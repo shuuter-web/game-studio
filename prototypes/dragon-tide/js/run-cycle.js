@@ -703,7 +703,7 @@ function triggerRunComplete() {
   // v3.0.0: パネルの上下左右を開く仕組みは廃止（地域は条件で解放する）。
   // 最終ステージぶん＋完走ボーナスの竜晶（awardCrystals が saveProfile 済み）
   awardCrystals(crystalsForStageClear(runStageIndex) + CRYSTAL_ALLCLEAR_BONUS);
-  evaluateChallenges({ runEnd: true });   // v0.25: 全クリア・累計系チャレンジを判定
+  evaluateChallenges({ runEnd: true, runComplete: true });   // v0.25: 全クリア・累計系チャレンジを判定
   evaluateUnlocks({ clearedIdx: RUN_STAGES - 1, runComplete: true, runEnd: true, stars: runStageIndex + 1, shape: runShape });   // v3.3.0
   saveProfile();
   clearRunSave();            // 全クリア＝再開データは不要
