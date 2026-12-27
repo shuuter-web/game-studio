@@ -220,9 +220,9 @@ function hideStageBannerUnlessWipe() {
 }
 
 /** 案帳 DT-835: 解放済みの竜のカードに付ける「未出撃」「記録なし」の札（出撃した竜には付けない） */
-function speciesSortieTagHtml(sid) {
+function speciesSortieTagHtml(sid, clearedSpecies) {
   const state = speciesSortieState(sid);
-  if (clearedSpeciesSet().has(sid)) return ` <span class="sortie-tag cleared">${STRINGS.sortieCleared}</span>`;   // 全クリアした竜種。チャレンジ「三色の竜」で次にどれを選ぶかの手がかりにもなる
+  if (clearedSpecies.has(sid)) return ` <span class="sortie-tag cleared">${STRINGS.sortieCleared}</span>`;   // 全クリアした竜種。チャレンジ「三色の竜」で次にどれを選ぶかの手がかりにもなる
   if (state === "played") return "";
   return ` <span class="sortie-tag ${state}">${state === "unplayed" ? STRINGS.sortieUnplayed : STRINGS.sortieUnknown}</span>`;
 }
@@ -296,6 +296,7 @@ function showSpeciesSelect(forAutoplay = false) {
   cardListEl.innerHTML = "";
   // 案帳 DT-835: 出撃した竜種の数と、まだ出撃していない竜の印。オートプレイの竜選びでは、選んでも出撃に数えないので出さない
   if (!forAutoplay) cardListEl.appendChild(speciesSortieSummaryEl());
+  const clearedSpecies = clearedSpeciesSet();   // 保存した群れを読むので、カードごとに作らない
   for (const ch of speciesChoicesByUnlockEase()) {
     const s    = SPECIES_DEFS[ch.species];
     const btn  = document.createElement("button");
@@ -330,7 +331,7 @@ function showSpeciesSelect(forAutoplay = false) {
     btn.innerHTML =
       `<span class="card-icon">${s.icon}</span>` +
       // 12/12 案帳 DT-738（Shooter「竜のアイコンもふたつになってる」）: 竜の印は左の card-icon だけに出し、名前の頭には重ねない
-      `<span><div class="card-name" style="color:${s.color}">${speciesName(s)}${forAutoplay ? "" : speciesSortieTagHtml(ch.species)}</div>` +
+      `<span><div class="card-name" style="color:${s.color}">${speciesName(s)}${forAutoplay ? "" : speciesSortieTagHtml(ch.species, clearedSpecies)}</div>` +
       `<div class="card-desc">${speciesDesc(ch.species)}</div></span>` +
       // 案帳 DT-738: 得意な攻撃カテゴリ（主・2つ目）のアイコンをカードの右端に出す（DT-717 で文字で出していたもの）
       `<span class="card-cats">${categoryIconsHtml(ch.species, CATEGORY_ICON_PX.pick)}</span>`;
