@@ -17,6 +17,9 @@
 //       dart  … 群れから街の中心まで引いて真ん中で離す（離した所を狙う特殊個体の使い方）
 //       hold  … sweep と同じ線を引いて、指を HOLD_S 秒置いたまま（描いている間）にしてから離す（DT-716。
 //               ほかの3つは線を一瞬で引いて離すので、土竜の「描いている間は地中」が一度も起きなかった。既定の表には入れない。--patterns hold で使う）
+//       over  … 町の上（街の広がりの半分の半径）に輪を描き続ける。trace … まだ立っている建物の上を、近い順になぞり続ける（DT-852。
+//               鬼火は線の上だけを焼くので、街の外側を回る loop や1本で突き抜ける sweep では、町の上に線を描く実際の遊び方の強さが出なかった。
+//               既定の表には入れない。--patterns over,trace で使う。どの竜種にも同じ線を引く）
 //   - 決まった時間（既定 60 秒）に建物へ入った傷を測る。建物は本来のHPで、削りきった一撃の余りは捨てて数え、
 //     倒れた建物は 10 秒後にその場で建て直す（街が尽きない）。--raw で余りも数える
 // 特殊個体は、その能力の当たり（ゲームが specialHitActive / bySpecial を立てている間の傷）だけを分けて数える。
@@ -66,6 +69,12 @@ const SLING_BENCH_EVERY_S = 1.2;
 // 倒れた建物を建て直すまでの秒数
 const REBUILD_S = Number(argValue("rebuild", "10"));
 const STROKE_STEP_PX = 24;
+// 案帳 DT-852: 町の上に描く線（over・trace）。輪の半径＝街の広がり×OVER_RADIUS_K。
+// 線の長さは、いちばん速い竜種でも次に引き直すまでに線を使い切らない長さ（1秒あたり OVER_LINE_PX_PER_S）。人は指を動かし続けるので、線が途切れて止まる時間は作らない
+const OVER_RADIUS_K = 0.5;
+const OVER_REDRAW_S = 4;
+const TRACE_REDRAW_S = 3;
+const OVER_LINE_PX_PER_S = 300;
 // 測る街：建物の数がこの幅の街のうち、地図の中心に近いもの（ふつうの大きさの街。同じシードなら同じ街）
 const TOWN_MIN_BUILDINGS = 50;
 const TOWN_MAX_BUILDINGS = 90;
@@ -150,7 +159,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
       return { town: best.key, buildings: keep.size, spread: Math.round(spread), alive: countAliveBoids() };
     }, { species, special, dir, FLOCK, TOWN_MIN_BUILDINGS, TOWN_MAX_BUILDINGS, BRANCH, setupExpr });
 
-    const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, pattern, SLING_BENCH_EVERY_S, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S }) => {
+    const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, pattern, SLING_BENCH_EVERY_S, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S, OVER_RADIUS_K, OVER_REDRAW_S, TRACE_REDRAW_S, OVER_LINE_PX_PER_S }) => {
       const B = window.__bench;
       if (B.strokeT === undefined) { B.strokeT = 0; B.total = 0; B.capped = 0; B.special = 0; B.kills = 0; B.aliveSum = 0; B.steps = 0; }
       const stroke = (pts) => {
@@ -181,6 +190,28 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
           const n = Math.max(2, Math.ceil(d / STROKE_STEP_PX));
           for (let k = 0; k <= n; k++) pts.push({ x: c.x + dx * k / n, y: c.y + dy * k / n });
           B.strokeT = DART_EVERY_S;
+        } else if (pattern === "over") {
+          // 町の上の輪。線を使い切って止まらないように、同じ輪を何周ぶんも描く
+          const r = B.spread * OVER_RADIUS_K, a0 = Math.atan2(c.y - B.cy, c.x - B.cx);
+          const turn = Math.max(12, Math.ceil(Math.PI * 2 * r / STROKE_STEP_PX));
+          const n = Math.max(turn, Math.ceil(OVER_REDRAW_S * OVER_LINE_PX_PER_S / STROKE_STEP_PX));
+          for (let k = 0; k <= n; k++) { const a = a0 + Math.PI * 2 * k / turn; pts.push({ x: B.cx + Math.cos(a) * r, y: B.cy + Math.sin(a) * r }); }
+          B.strokeT = OVER_REDRAW_S;
+        } else if (pattern === "trace") {
+          // 群れの今いる所（鬼火は、オートプレイと同じく列の先頭）から、まだ立っている建物の上を近い順に通る
+          let at = wispActive() && wisp ? autoplayWispHead() : { x: c.x, y: c.y };
+          pts.push({ x: at.x, y: at.y });
+          const rest = B.keep.map(i => settlements[i]).filter(b => !b.fallen);
+          let left = TRACE_REDRAW_S * OVER_LINE_PX_PER_S;
+          while (left > 0 && rest.length) {
+            let near = 0, nearD = Infinity;
+            for (let j = 0; j < rest.length; j++) { const d = Math.hypot(rest[j].wx - at.x, rest[j].wy - at.y); if (d < nearD) { nearD = d; near = j; } }
+            const b = rest.splice(near, 1)[0], n = Math.max(1, Math.ceil(nearD / STROKE_STEP_PX));
+            for (let k = 1; k <= n; k++) pts.push({ x: at.x + (b.wx - at.x) * k / n, y: at.y + (b.wy - at.y) * k / n });
+            left -= nearD; at = { x: b.wx, y: b.wy };
+          }
+          if (pts.length < 2) pts.push({ x: B.cx, y: B.cy });   // 全部倒れて建て直しを待つ間は、町の真ん中へ
+          B.strokeT = TRACE_REDRAW_S;
         } else {
           // 群れの今いる所から、街の中心を通って反対側へ突き抜ける
           const dx = B.cx - c.x, dy = B.cy - c.y, d = Math.hypot(dx, dy) || 1;
@@ -225,7 +256,7 @@ async function measureOnce({ seed, species, special, pattern, dir = 0, setupExpr
         if (measuring) { B.total += dealt; B.capped += capped; B.special += special; B.kills += kills; B.aliveSum += countAliveBoids(); B.steps++; }
       }
       return { total: B.total, capped: B.capped, special: B.special, kills: B.kills, alive: B.steps ? B.aliveSum / B.steps : 0, state: gameState, strokes: window.__dtStrokeStats().strokes, strokeMaxOffsetPx: window.__dtStrokeStats().maxOffset };
-    }, { seconds, measuring, pattern, SLING_BENCH_EVERY_S, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S });
+    }, { seconds, measuring, pattern, SLING_BENCH_EVERY_S, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, REBUILD_S, OVER_RADIUS_K, OVER_REDRAW_S, TRACE_REDRAW_S, OVER_LINE_PX_PER_S });
 
     await run(WARMUP_S, false);
     // 長い evaluate は止まって見えるので 10 秒ずつ回す

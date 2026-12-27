@@ -2,7 +2,7 @@
 // Dragon Tide: 首都を落とすまでの時間を、決まった群れで測る（案帳 DT-594）
 //
 //   node tools/dt-capital-bench.mjs [--era 0] [--shape 0] [--species fire] [--flock 150] [--overflow 150]
-//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart|hold] [--file …] [--armed]
+//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart|hold|over] [--file …] [--armed]
 //
 // 首都だけを残し（城壁・ほかの建物は陥落扱い）、首都は撃ってこずHP無限にして、
 // 群れ（動く竜 --flock 体＋上限超えの竜 --overflow 体）で首都のまわりに輪を引き続け、入った傷を測る。
@@ -11,6 +11,7 @@
 // 経験値・レベルアップは止める。強化カードの分は --setup "式" で入れる（例: --setup "stageCards.cat_shot=3"）
 //
 // --pattern hold（案帳 DT-838）は、首都の手前に群れを置き、指を2.5秒置いてから離すのを繰り返す（鯨竜の、ためて放つ水流を測る）。
+// --pattern over（案帳 DT-852）は、首都の上に小さい輪を描き続ける（鬼火のように、線の上だけを焼く竜種を測る。既定の輪は首都の外側を回る）。
 //
 // 想定の群れ（DT-594・v3.161.0 の叩き台）の入れ方: --flock 150 --overflow 150 に
 //   --setup "stageCards.cat_shot=3; applyEvoNode(EVO_NODES['evo.br.fire.A'], effBoidMaxHp())"（焔竜。炉竜は .B）
@@ -49,6 +50,11 @@ const HOLD_STANDOFF_PX = 80;     // 首都の縁からこれだけ手前に群�
 const HOLD_AIM_PX = 90;          // そこから首都の方へ指を引く長さ
 const SLING_BENCH_EVERY_S = 1.2; // 蛙竜を跳ばし直す間隔（dt-bench と同じ）
 
+// over（案帳 DT-852）：首都の上に描く輪。半径＝首都の半径×この割合。線を使い切って止まらないように、同じ輪を何周ぶんも描く（dt-bench の over と同じ）
+const OVER_RADIUS_K = 0.5;
+const OVER_REDRAW_S = 4;
+const OVER_LINE_PX_PER_S = 300;
+
 const { browser, page, errors } = await openGame({ file, seed: SEED });
 try {
   const setup = await page.evaluate(({ ERA, SHAPE, SPECIES, FLOCK, OVERFLOW, SETUP, ARMED }) => {
@@ -83,7 +89,7 @@ try {
     return { maxHp, alive: countAliveBoids(), overflow: flockOverflow, era: currentStage, stage: runStageIndex };
   }, { ERA, SHAPE, SPECIES, FLOCK, OVERFLOW, SETUP, ARMED });
 
-  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S }) => {
+  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S, OVER_RADIUS_K, OVER_REDRAW_S, OVER_LINE_PX_PER_S }) => {
     const C = window.__cap;
     // 線は地図の座標で狙ったとおりに引く（ずれたらエラーで止まる。dt-harness.mjs の __dtStroke・案帳 DT-848）
     const stroke = (pts) => {
@@ -113,6 +119,12 @@ try {
         const dx = C.cx - c.x, dy = C.cy - c.y, d = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.ceil(d / STROKE_STEP_PX));
         for (let k = 0; k <= n; k++) pts.push({ x: c.x + dx * k / n, y: c.y + dy * k / n });
         C.strokeT = DART_EVERY_S;
+      } else if (PATTERN === "over") {
+        const r = C.r * OVER_RADIUS_K, a0 = Math.atan2(c.y - C.cy, c.x - C.cx);
+        const turn = Math.max(12, Math.ceil(Math.PI * 2 * r / STROKE_STEP_PX));
+        const step = Math.PI * 2 * r / turn, n = Math.max(turn, Math.ceil(OVER_REDRAW_S * OVER_LINE_PX_PER_S / step));
+        for (let k = 0; k <= n; k++) { const a = a0 + Math.PI * 2 * k / turn; pts.push({ x: C.cx + Math.cos(a) * r, y: C.cy + Math.sin(a) * r }); }
+        C.strokeT = OVER_REDRAW_S;
       } else {
         const r = C.r + LOOP_MARGIN_PX, a0 = Math.atan2(c.y - C.cy, c.x - C.cx);
         const n = Math.max(12, Math.ceil(Math.PI * 2 * r / STROKE_STEP_PX));
@@ -152,7 +164,7 @@ try {
       if (measuring && d > 0) C.dealt += d;
     }
     return { dealt: C.dealt, state: gameState };
-  }, { seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S });
+  }, { seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S, OVER_RADIUS_K, OVER_REDRAW_S, OVER_LINE_PX_PER_S });
 
   const strokeStats = () => page.evaluate(() => { const v = window.__dtStrokeStats(); return { strokes: v.strokes, strokeMaxOffsetPx: +v.maxOffset.toFixed(3) }; });
   if (ARMED) {
