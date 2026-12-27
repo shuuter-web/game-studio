@@ -1328,7 +1328,7 @@ function simStep(dt) {
   const orbitSide = _orbitSide;
 
   // 案帳 DT-741: 風の街の風車塔の風（地中の土竜は押されない）。吹いている塔が無ければ竜ごとの計算をしない
-  const windOn = windmillsLive.length > 0 && !moleUnderground();
+  const windOn = windGustOn && windmillsLive.length > 0 && !moleUnderground();
 
   gridClear();
   for (let i = 0; i < N; i++) {

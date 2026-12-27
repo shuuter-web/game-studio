@@ -18,7 +18,7 @@
 //   - 町が陥落する（建物の7割が倒れる＝TOWN_SURRENDER_RATIO）までの秒数を測る。--limit 秒で打ち切り（その秒数で数える）
 // --detail（案帳 DT-855）は、攻略時間に加えて「仕掛けが実際にどれだけ働いたか」を数えて表にする：
 //   盾の街 … 群れの当たりのうち大盾隊に当たった割合・そのうち盾の正面で止まった割合・盾が竜を押し返した回数・盾の列の近くに竜がいた割合・町の表から入ったときの時間
-//   風の街 … 町の近くにいた竜のうち風に流されていた割合・風の向きが群れを向いていた割合・風車塔が倒れるまでの秒数
+//   風の街 … 町の近くにいた竜のうち風に流されていた割合・どれか1基の扇が群れを向いていた割合（休みの間も数える）・風車塔が全部倒れるまでの秒数
 //   煙の街 … 町の近くにいた竜のうち煙の中にいた割合
 // ゲームの関数を包んで数えるだけで、動き・乱数は変えない（--detail の有無で秒数は同じ）
 // 表は「竜種 × 種類」で、線ごとの速い方（人は町に合わせて線を選ぶので）の入る向きの平均と、素の格上の街に対する倍率を出す。
@@ -276,9 +276,13 @@ function installDetail({ DETAIL_NEAR_TOWN_PX, DETAIL_NEAR_SHIELD_PX }) {
     }
     D.windS += windPushed * dt; D.windChargeS += windCharging * dt; windPushed = 0; windCharging = 0;
     if (windmillsLive.length > 0) {
-      const w = windmillsLive[0], c = calcFriendlyCentroid(), dx = c.x - w.s.wx, dy = c.y - w.s.wy, d = Math.hypot(dx, dy) || 1;
+      // 塔は3基（DT-855）。どれか1基でも群れの重心を向いていれば「向いていた」と数える
+      const c = calcFriendlyCentroid();
       D.windLiveS += dt;
-      if ((dx * w.cos + dy * w.sin) / d >= Math.cos(WINDMILL_FAN_HALF)) D.windFacingS += dt;
+      if (windmillsLive.some(w => {
+        const dx = c.x - w.s.wx, dy = c.y - w.s.wy, d = Math.hypot(dx, dy) || 1;
+        return (dx * w.cos + dy * w.sin) / d >= Math.cos(WINDMILL_FAN_HALF);
+      })) D.windFacingS += dt;
     } else if (D.windLiveS > 0 && D.windDownT < 0) D.windDownT = B.t;
   };
 }
@@ -351,7 +355,7 @@ if (DETAIL) {
         `\t表から ${ratio(isFront)}・それ以外 ${ratio(r => !isFront(r))}`);
     } else if (kind === "wind") {
       const down = rs.filter(r => r.detail.windDownT >= 0 && r.detail.windDownT < r.seconds - 0.05);
-      console.log(`${head}\t風に流された ${pct(d("windS"), d("boidS"))}（扇の中だが突進中で素通り ${pct(d("windChargeS"), d("boidS"))}）\t扇が群れを向いていた ${pct(d("windFacingS"), d("windLiveS"))}\t塔が立っていた ${pct(d("windLiveS"), sum(rs, r => r.seconds))}（町より先に倒れた ${down.length}/${rs.length}回）`);
+      console.log(`${head}\t風に流された ${pct(d("windS"), d("boidS"))}（扇の中だが突進中で素通り ${pct(d("windChargeS"), d("boidS"))}）\t扇が群れを向いていた ${pct(d("windFacingS"), d("windLiveS"))}\t1基でも塔が立っていた ${pct(d("windLiveS"), sum(rs, r => r.seconds))}（町より先に全部倒れた ${down.length}/${rs.length}回）`);
     } else console.log(`${head}\t煙の中にいた ${pct(d("smokeS"), d("boidS"))}`);
   }
 }
