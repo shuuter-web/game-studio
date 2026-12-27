@@ -74,7 +74,7 @@ const EMPLACEMENT_DEFS = {
   // DT-740 手直し（12/22 Shooter「もうちょっと撃ってもいい」）: 4連・休み 2.8秒・射程 520
   burstCannon: { label: "破裂砲", ring: "#ffd84a", interval: 2.8, range: 520, burst: true },
   // 案帳 DT-741: 風の街（まれ）の風車塔。撃たない（interval・range は撃つ仕組みに乗せるための形だけ）。
-  // 羽根の向きの扇に風を吹き続け、扇の中の竜を塔から遠ざかる向きへ押し流す（updateWindmills・windmillPushOf）
+  // 羽根の向きの扇に強い突風を吹いては休み、扇の中の竜を塔から遠ざかる向きへ押し流す（updateWindmills・windmillPushOf）
   windmill: { label: "風車塔", ring: "#cfe8ff", interval: 1.0, range: 260, wind: true },
   // 案帳 DT-741: 投網塔。格上の街・要塞都市にときどき混ざる。網をまっすぐ投げ、当たった竜はその場から動けない（攻撃は出る）
   netTower: { label: "投網塔", ring: "#9fd8b8", interval: 5.0, range: 400, net: true },
@@ -165,27 +165,45 @@ function burstShellHit(projIdx, i) {
 }
 
 // ---- 案帳 DT-741: 風の街の風車塔 ----
-// 羽根の向きの扇（幅 約80°・長さ 約200）に風が吹き、扇の中の竜を塔から遠ざかる向きへ押し流す（押し流すだけ。傷もブレスの射程の縮みも無い）。
-// 突進している竜と地中の土竜は押されない。羽根は群れの方へゆっくり向き直る（1周 約20秒＝大盾隊の向き直りと同じ考え方）。
+// 羽根の向きの扇に突風が吹き、扇の中の竜を塔から遠ざかる向きへ押し流す（押し流すだけ。傷もブレスの射程の縮みも無い）。
+// 突進している竜と地中の土竜は押されない。羽根は群れの方へ向き直る。
 // 群れが町の向こう側から来れば扇は町の上へ向き、町の上の竜を来た方へ押し戻す（どちらから来ても塔から遠ざける＝町の外へ流す）
-const WINDMILL_FAN_HALF   = 40 * Math.PI / 180;   // 扇の半分の角度（DT-741「幅 約80°」）
-const WINDMILL_FAN_LEN    = 200;                  // 扇の長さ（塔の中心から。DT-741「長さ 約200」）
-const WINDMILL_TURN_RATE  = Math.PI * 2 / 20;     // 向き直る速さ（rad/s。1周 約20秒）
+// 案帳 DT-855（12/27 Shooter「風の町はCで」）: 前は1基が狭い扇（80°・200）へ弱く吹き続け、突っ切ると当たらないうちに町が落ちた。
+// 広い扇へ強く吹き、そのぶん休む形にした。吹き続けると多くの竜種が町に入れないので、休みは必ず残す
+const WINDMILL_FAN_HALF   = 45 * Math.PI / 180;   // 扇の半分の角度（幅 90°）
+const WINDMILL_FAN_LEN    = 320;                  // 扇の長さ（塔の中心から）
+const WINDMILL_TURN_RATE  = Math.PI * 2 / 10;     // 向き直る速さ（rad/s。1周 約10秒）
 const WINDMILL_WAKE_R     = 700;                  // 群れの重心がこの距離に入ったら群れの方へ向き直る（遠い間は外向きへ戻る）
-const WINDMILL_PUSH_SPEED = 230;                  // 塔の根もとで竜を流す速さ（px/s）。竜の最高速（150〜200）より速い＝扇の奥へは進めない
-const WINDMILL_TIP_FRAC   = 0.55;                 // 扇の先での強さ（根もとに対する割合）。先の方は弱く、竜は扇の途中で押し合って止まる
-const WINDMILL_SPIN_SPEED = 2.4;                  // 羽根の回る速さ（rad/s・見た目だけ）
-/** 吹いている風車塔（毎フレーム updateWindmills が拾い直す）。{ s, cos, sin } */
+const WINDMILL_PUSH_SPEED = 340;                  // 塔の根もとで竜を流す速さ（px/s）。竜の最高速（150〜200）より速い＝吹いている間は扇の奥へ進めない
+const WINDMILL_TIP_FRAC   = 0.55;                 // 扇の先での強さ（根もとに対する割合）
+const WINDMILL_REST_S     = 2.5;                  // 休む秒数（この間に飛び込める）
+const WINDMILL_GUST_S     = 2.5;                  // 吹く秒数
+const WINDMILL_WARN_S     = 0.9;                  // 休みの終わりの、羽根が速く回り始めて吹くのを知らせる秒数
+const WINDMILL_SPIN_REST  = 1.2;                  // 羽根の回る速さ（rad/s・見た目だけ）：休み
+const WINDMILL_SPIN_GUST  = 13;                   // 同：吹いている間
+/** 立っている風車塔（毎フレーム updateWindmills が拾い直す）。{ s, cos, sin }。吹いているかは windGustOn */
 const windmillsLive = [];
+let windGustClock = 0;        // 休み→吹くの繰り返しの中の時刻。全部の塔で1つ＝そろって吹く
+let windGustOn = false;       // 今吹いているか
 let windmillCacheOf = null;   // 風車塔の一覧を作った settlements（ステージを組み直したら作り直す）
 let windmillCache = [];
+/** 吹く前の知らせの進み（0＝休み・0〜1＝羽根が速まっている・1＝吹いている） */
+function windGustWarn() {
+  if (windGustOn) return 1;
+  return Math.max(0, 1 - (WINDMILL_REST_S - windGustClock) / WINDMILL_WARN_S);
+}
+/** ステージを組み直したとき：前のステージの風を1フレームも残さず、休みから始める */
+function resetWindmills() { windmillsLive.length = 0; windGustClock = 0; windGustOn = false; }
 function updateWindmills(dt) {
   windmillsLive.length = 0;
   if (windmillCacheOf !== settlements) {
     windmillCacheOf = settlements;
     windmillCache = settlements.filter(b => b && b._emplacement === "windmill");
   }
-  if (windmillCache.length === 0) return;
+  if (windmillCache.length === 0) { windGustOn = false; return; }
+  windGustClock = (windGustClock + dt) % (WINDMILL_REST_S + WINDMILL_GUST_S);
+  windGustOn = windGustClock >= WINDMILL_REST_S;
+  const spin = WINDMILL_SPIN_REST + (WINDMILL_SPIN_GUST - WINDMILL_SPIN_REST) * windGustWarn();
   const c = calcFriendlyCentroid();
   for (const s of windmillCache) {
     if (s.fallen || isTownSurrendered(s._townIndex)) continue;
@@ -195,11 +213,11 @@ function updateWindmills(dt) {
     const cur = s._windAim ?? out;
     const d = wrapAngle(want - cur), step = WINDMILL_TURN_RATE * dt;
     s._windAim = cur + Math.max(-step, Math.min(step, d));
-    s._windSpin = ((s._windSpin || 0) + WINDMILL_SPIN_SPEED * dt) % (Math.PI * 2);
+    s._windSpin = ((s._windSpin || 0) + spin * dt) % (Math.PI * 2);
     windmillsLive.push({ s, cos: Math.cos(s._windAim), sin: Math.sin(s._windAim) });
   }
 }
-/** 竜 i を風が流す速度（px/s）を windPushX/Y に入れる（dragon-flock.js の動きのループが位置に足す） */
+/** 竜 i を風が流す速度（px/s）を windPushX/Y に入れる（dragon-flock.js の動きのループが位置に足す）。吹いている間だけ呼ばれる */
 let windPushX = 0, windPushY = 0;
 function windmillPushOf(i, x, y) {
   windPushX = 0; windPushY = 0;
@@ -215,6 +233,9 @@ function windmillPushOf(i, x, y) {
     const v = WINDMILL_PUSH_SPEED * (1 - (1 - WINDMILL_TIP_FRAC) * d / WINDMILL_FAN_LEN);
     windPushX += dx / d * v; windPushY += dy / d * v;
   }
+  // 扇が重なっても1基の根もとの強さを超えない（3基ぶん足すと画面の外まで飛ばされる）
+  const total = Math.sqrt(windPushX * windPushX + windPushY * windPushY);
+  if (total > WINDMILL_PUSH_SPEED) { windPushX *= WINDMILL_PUSH_SPEED / total; windPushY *= WINDMILL_PUSH_SPEED / total; }
 }
 
 // ---- 案帳 DT-741: 投網塔の網（kind=8）----

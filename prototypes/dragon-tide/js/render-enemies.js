@@ -405,30 +405,69 @@ function drawEmplacements() {
 }
 
 // ---- 案帳 DT-741: 風車塔・投網塔・網 ----
-const WINDMILL_FAN_FILL    = "rgba(207,232,255,0.10)";
-const WINDMILL_STREAK      = "rgba(225,242,255,0.75)";
-const WINDMILL_STREAK_N    = 9;     // 扇の中を流れる筋の数（決まった並び＝乱数を使わない）
-const WINDMILL_STREAK_RATE = 0.9;   // 筋が根もとから先まで流れる回数（1秒あたり）
-/** 風車塔の扇：薄い扇の地と、塔から外へ流れる筋（風の向きと届く所が読める） */
+const WINDMILL_FAN_FILL    = "rgb(207,232,255)";
+const WINDMILL_STREAK      = "rgb(235,246,255)";
+const WINDMILL_DUST_RGB    = "214,190,146";
+const WINDMILL_STREAK_N    = 26;    // 扇の中を流れる筋の数（決まった並び＝乱数を使わない）
+const WINDMILL_DUST_N      = 16;    // 砂ぼこりの数（同上）
+const WINDMILL_STREAK_RATE = 1.5;   // 筋が根もとから先まで流れる回数（1秒あたり）
+const WINDMILL_DUST_RATE   = 0.9;   // 砂ぼこりが流れる回数（筋より遅い）
+// 筋・砂ぼこりの散らし方：流れの進みと扇の中の向きに、別々の無理数を使う（足して1になる 0.618 と 0.381 だと1本の渦に並んで見える）
+const WINDMILL_SCATTER_FLOW = 0.7549, WINDMILL_SCATTER_SIDE = 0.5698;
+let windmillDustPuff = null;   // 縁のぼけた砂ぼこり1つ（1回だけ焼く）
+function windmillDustSprite() {
+  if (windmillDustPuff) return windmillDustPuff;
+  const px = 64, cv = document.createElement("canvas");
+  cv.width = cv.height = px;
+  const g = cv.getContext("2d"), grad = g.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px / 2);
+  grad.addColorStop(0, `rgba(${WINDMILL_DUST_RGB},1)`); grad.addColorStop(0.5, `rgba(${WINDMILL_DUST_RGB},0.55)`); grad.addColorStop(1, `rgba(${WINDMILL_DUST_RGB},0)`);
+  g.fillStyle = grad; g.fillRect(0, 0, px, px);
+  windmillDustPuff = cv;
+  return cv;
+}
+/**
+ * 風車塔の扇（案帳 DT-855）：休みの間は縁の破線だけを薄く、吹く前の知らせで縁が濃くなり、
+ * 吹いている間は扇の地・太い筋・砂ぼこりを描く（吹いているか・どこまで届くかが遠くからでも読める）
+ */
 function drawWindmillFan(c, s) {
-  const aim = s._windAim ?? s._windOut ?? 0;
+  const aim = s._windAim ?? s._windOut ?? 0, warn = windGustWarn();
   c.save();
-  c.globalAlpha = 1;
-  c.fillStyle = WINDMILL_FAN_FILL;
   c.beginPath(); c.moveTo(s.wx, s.wy);
-  c.arc(s.wx, s.wy, WINDMILL_FAN_LEN, aim - WINDMILL_FAN_HALF, aim + WINDMILL_FAN_HALF); c.closePath(); c.fill();
-  c.strokeStyle = WINDMILL_STREAK; c.lineCap = "round";
-  for (let k = 0; k < WINDMILL_STREAK_N; k++) {
-    const f = ((breathTime * WINDMILL_STREAK_RATE + k * 0.618) % 1);
-    const side = ((k * 0.381) % 1) * 2 - 1;
-    const a = aim + side * WINDMILL_FAN_HALF * 0.85;
-    const d0 = s.radius + f * (WINDMILL_FAN_LEN - s.radius), len = 14 + 10 * (1 - f);
-    c.globalAlpha = 0.8 * Math.sin(Math.PI * f);
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(s.wx + Math.cos(a) * d0, s.wy + Math.sin(a) * d0);
-    c.lineTo(s.wx + Math.cos(a) * (d0 + len), s.wy + Math.sin(a) * (d0 + len));
-    c.stroke();
+  c.arc(s.wx, s.wy, WINDMILL_FAN_LEN, aim - WINDMILL_FAN_HALF, aim + WINDMILL_FAN_HALF); c.closePath();
+  c.fillStyle = WINDMILL_FAN_FILL;
+  c.globalAlpha = windGustOn ? 0.16 : 0.03 + 0.06 * warn;
+  c.fill();
+  c.strokeStyle = WINDMILL_STREAK; c.lineWidth = 2; c.setLineDash([10, 10]);
+  c.globalAlpha = 0.18 + 0.4 * warn;
+  c.stroke();
+  c.setLineDash([]);
+  if (windGustOn) {
+    // 吹き始めは根もとから先へ広がる
+    const reach = Math.min(1, (windGustClock - WINDMILL_REST_S) * WINDMILL_STREAK_RATE * 2);
+    const span = WINDMILL_FAN_LEN - s.radius;
+    const puff = windmillDustSprite();
+    for (let k = 0; k < WINDMILL_DUST_N; k++) {
+      const f = (breathTime * WINDMILL_DUST_RATE + k * WINDMILL_SCATTER_FLOW) % 1;
+      if (f > reach) continue;
+      const a = aim + (((k * WINDMILL_SCATTER_SIDE + 0.2) % 1) * 2 - 1) * WINDMILL_FAN_HALF * 0.9;
+      const d = s.radius + f * span;
+      const r = 16 + 30 * f;
+      c.globalAlpha = 0.5 * Math.sin(Math.PI * f);
+      c.drawImage(puff, s.wx + Math.cos(a) * d - r, s.wy + Math.sin(a) * d - r, r * 2, r * 2);
+    }
+    c.strokeStyle = WINDMILL_STREAK; c.lineCap = "round";
+    for (let k = 0; k < WINDMILL_STREAK_N; k++) {
+      const f = (breathTime * WINDMILL_STREAK_RATE + k * WINDMILL_SCATTER_FLOW) % 1;
+      if (f > reach) continue;
+      const a = aim + (((k * WINDMILL_SCATTER_SIDE) % 1) * 2 - 1) * WINDMILL_FAN_HALF * 0.92;
+      const d0 = s.radius + f * span, d1 = Math.min(WINDMILL_FAN_LEN, d0 + 34 + 26 * f);
+      c.globalAlpha = 0.9 * Math.sin(Math.PI * f);
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(s.wx + Math.cos(a) * d0, s.wy + Math.sin(a) * d0);
+      c.lineTo(s.wx + Math.cos(a) * d1, s.wy + Math.sin(a) * d1);
+      c.stroke();
+    }
   }
   c.restore();
 }

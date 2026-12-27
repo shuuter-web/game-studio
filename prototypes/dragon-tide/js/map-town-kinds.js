@@ -51,7 +51,8 @@ const TOWN_KIND_DEFS = {
     skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
     apply: (ctx, town) => !cannonTownTooNearCapital(ctx, town) && applyTownWeapons(ctx, town, "burstCannon"),
   },
-  // 案帳 DT-741（12/20 Shooter「Aで」）: 風の街（まれ）。町の端の風車塔1基が、羽根の向きの扇の中の竜を押し流すだけ。
+  // 案帳 DT-741（12/20 Shooter「Aで」）→ DT-855（12/27 Shooter「風の町はCで」）: 風の街（まれ）。町を囲む風車塔3基が、
+  // 羽根の向きの扇の中の竜を押し流す強い突風を、そろって吹いては休む（傷は無い）
   // 1つの大陸に1町まで・出ない大陸もある（rare：ほかの種類を配り終えてから、残った格上の街・要塞都市から選ぶ。
   // 乱数は random() を引かず townKindRoll で決める＝ほかの種類と地図の乱数の並びを変えない）
   wind: {
@@ -76,8 +77,11 @@ const STONE_DAMAGE_RESIST        = { direct: 0.2, shot: 0.2 };
 const STONE_TOWN_HP_MULT         = 1.5;   // 石造りの建物の HP の倍率（settlementPowerBoost）
 
 // ---- 盾の街（大盾隊）----
-const SHIELD_TOWN_SQUAD          = { advanced: 5, fortress: 7 };   // 大盾隊の頭数（町の格で）
-const SHIELD_TOWN_FRONT_GAP      = 70;    // 町の外形から持ち場までの距離（町の正面）
+// 案帳 DT-855（12/27 Shooter「Bで行きましょう」）: 列を町の正面の1つから、町のまわりを等分に囲む形へ増やした（前は町のまわりの約1割にしか列が無く、
+// 別の側から入れば会わなかった）。盾が止めるのは大盾隊への攻撃だけで、後ろの建物を守る特別な処理は入れない（同「特別処理で守ると言う意味なら避けて」）
+const SHIELD_TOWN_LINES          = { advanced: 4, fortress: 6 };   // 盾の列の数（町の格で。1列目が町の正面）
+const SHIELD_TOWN_SQUAD          = 5;     // 1列の大盾隊の頭数
+const SHIELD_TOWN_FRONT_GAP      = 70;    // 町の外形から持ち場までの距離
 const SHIELD_TOWN_LEASH          = 170;   // 群れへ出ていける、持ち場からの距離
 
 /** ラン開始・ステージの組み直しで、置いていない大盾隊を町の一覧ができてから置く（placeRockGiants と同じ段取り） */
@@ -230,20 +234,36 @@ function assignRareTownKinds(ctx, towns, used) {
   }
 }
 
-/** 風の街：町の表の端の大きめの建物1棟を風車塔にする。羽根ははじめ町の外向き */
+const WIND_TOWN_MILLS        = 3;     // 案帳 DT-855: 風車塔の数（町の正面から等分に囲む）
+const WIND_TOWN_MILL_SPACING = 90;    // 塔どうしを離す距離（小さい町で同じ側に固まらないように）
+/** 風の街：町の端の大きめの建物を、正面から等分の向きに1棟ずつ風車塔にする。羽根ははじめ町の外向き */
 function applyWindTown(ctx, town) {
   const meta = town.meta;
   const pool = townWeaponPool(ctx, town);
   if (pool.length === 0) return false;
-  const front = meta.frontAngle;
-  const fx = front === undefined ? 0 : Math.cos(front), fy = front === undefined ? 0 : Math.sin(front);
-  // 表の向きへ出ている棟ほど先（表が無い町は真ん中から遠い棟）
-  const score = (b) => front === undefined ? dist2(b.wx, b.wy, meta.cx, meta.cy) : (b.wx - meta.cx) * fx + (b.wy - meta.cy) * fy;
-  pool.sort((x, y) => score(y) - score(x));
-  const b = pool[0];
-  makeTownWeapon(b, "windmill", meta.cx, meta.cy);
-  b._windOut = Math.atan2(b.wy - meta.cy, b.wx - meta.cx);
-  b._windAim = b._windOut;
+  // 表が無い町は、真ん中からいちばん遠い棟の向きを1基目にする
+  let front = meta.frontAngle;
+  if (front === undefined) {
+    const far = pool.reduce((a, b) => dist2(b.wx, b.wy, meta.cx, meta.cy) > dist2(a.wx, a.wy, meta.cx, meta.cy) ? b : a);
+    front = Math.atan2(far.wy - meta.cy, far.wx - meta.cx);
+  }
+  const mills = [];
+  for (let k = 0; k < WIND_TOWN_MILLS; k++) {
+    const a = front + Math.PI * 2 * k / WIND_TOWN_MILLS, ux = Math.cos(a), uy = Math.sin(a);
+    // その向きへいちばん出ている棟。ほかの塔に近い棟は選ばない
+    let best = null, bestOut = -Infinity;
+    for (const b of pool) {
+      if (mills.some(m => dist2(m.wx, m.wy, b.wx, b.wy) < WIND_TOWN_MILL_SPACING * WIND_TOWN_MILL_SPACING)) continue;
+      const out = (b.wx - meta.cx) * ux + (b.wy - meta.cy) * uy;
+      if (out > bestOut) { best = b; bestOut = out; }
+    }
+    if (best) mills.push(best);
+  }
+  for (const b of mills) {
+    makeTownWeapon(b, "windmill", meta.cx, meta.cy);
+    b._windOut = Math.atan2(b.wy - meta.cy, b.wx - meta.cx);
+    b._windAim = b._windOut;
+  }
   return true;
 }
 
@@ -395,14 +415,14 @@ function stoneTownWallFits(w, boss) {
   return true;
 }
 
-/** 盾の街：町の正面に大盾隊の持ち場を決める（隊そのものは placeShieldTownGuards が町の一覧ができてから置く） */
+/** 盾の街：正面のある町だけを盾の街にする。持ち場は正面から等分に決める（隊そのものは placeShieldTownGuards が町の一覧ができてから置く） */
 function applyShieldTown(ctx, town) {
   if (town.grade === "plain") return false;
   return town.meta.frontAngle !== undefined;
 }
 
 /**
- * 案帳 DT-739: 盾の街の正面に大盾隊を置く（ゲームの歩みの中で、町の一覧ができてから1回だけ）。
+ * 案帳 DT-739・DT-855: 盾の街のまわりに大盾隊の列を等分に置く（ゲームの歩みの中で、町の一覧ができてから1回だけ）。
  * 「つづきから」で陥落済みの町には置かない。警戒度が上がっても置き直さない（DT-736：生き残りはそのまま）。
  */
 function placeShieldTownGuards() {
@@ -418,12 +438,15 @@ function placeShieldTownGuards() {
     if (!st || st.surrendered || st.total <= 0) continue;
     const R = (meta.maxExtent ?? meta.townR ?? 200) + SHIELD_TOWN_FRONT_GAP;
     const margin = 60;
-    const home = {
-      x: Math.max(margin, Math.min(WORLD_W - margin, meta.cx + Math.cos(meta.frontAngle) * R)),
-      y: Math.max(margin, Math.min(WORLD_H - margin, meta.cy + Math.sin(meta.frontAngle) * R)),
-      angle: meta.frontAngle, leash: SHIELD_TOWN_LEASH,
-    };
-    placeShieldSquad(home, SHIELD_TOWN_SQUAD[meta._townKindGrade] ?? SHIELD_TOWN_SQUAD.advanced, index);
+    const lines = SHIELD_TOWN_LINES[meta._townKindGrade] ?? SHIELD_TOWN_LINES.advanced;
+    for (let k = 0; k < lines; k++) {
+      const angle = meta.frontAngle + Math.PI * 2 * k / lines;
+      placeShieldSquad({
+        x: Math.max(margin, Math.min(WORLD_W - margin, meta.cx + Math.cos(angle) * R)),
+        y: Math.max(margin, Math.min(WORLD_H - margin, meta.cy + Math.sin(angle) * R)),
+        angle, leash: SHIELD_TOWN_LEASH,
+      }, SHIELD_TOWN_SQUAD, index);
+    }
   }
   // 案帳 DT-740: 首都の正面の大盾隊（首都が落ちていれば置かない）
   if (capitalShieldPost && settlements.some(s => s && s.isBoss && !s.fallen)) placeShieldSquad(capitalShieldPost, CAPITAL_SHIELD_SQUAD, -1);

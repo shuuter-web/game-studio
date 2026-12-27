@@ -36,7 +36,7 @@ const CODEX_SPECIAL_ERA = {
   caravan:        "全文明 — 町と町を結ぶ道を往復する（道の無い地域には出ない）",
   caravan_guard:  "全文明 — 行商の隊の前後",
   scythe_convoy:  "III 中世 / IV 近世 — 鎌付き戦車3台が前後に連なって追ってくる（強化版）",   // 案帳 DT-239 手直し
-  great_shield:   "全文明 — 盾の街（格上の街・要塞都市の一部）の正面に横一列で並ぶ。町から離れすぎない",   // 案帳 DT-739
+  great_shield:   "全文明 — 盾の街（格上の街・要塞都市の一部）のまわりを囲んで、横一列の列で並ぶ。町から離れすぎない",   // 案帳 DT-739
   moving_fortress: "警戒度ラッシュ「動く砦」",                                              // 案帳 DT-487 手直し
   fortress_turret: "警戒度ラッシュ「動く砦」の四隅",
   stone_titan:     "警戒度ラッシュ「巨人の行軍」",   // v3.74.0（案帳 DT-484）
@@ -679,7 +679,7 @@ const CODEX_EMPLACEMENT_DESC = {
   smokeTower: `群れが近づくと灰色の大きな煙を櫓の上と群れの側の町の外に吐く（半径${SMOKE_TOWER_RADIUS}・${SMOKE_TOWER_LIFE}秒）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発は煙の中でもそのまま効く`,
   burstCannon: `予告なしで群れへまっすぐ飛ぶ破裂弾を${BURST_CANNON_VOLLEY}発続けて撃つ。竜に当たるとその場で破裂し、周りの竜をまとめて町の外へ押し返す。外れた弾は破裂しない`,
   get windmill() {
-    return `羽根の向きの扇に風を吹き続け、扇の中の竜を塔から遠ざかる向きへ押し流す（傷は無い）。羽根は群れの方へゆっくり向き直る（1周 約${Math.round(Math.PI * 2 / WINDMILL_TURN_RATE)}秒）。` +
+    return `羽根の向きの扇に強い突風を${WINDMILL_GUST_S}秒吹いて${WINDMILL_REST_S}秒休む。扇の中の竜を塔から遠ざかる向きへ押し流す（傷は無い）。吹く前に羽根が速く回る。羽根は群れの方へゆっくり向き直る（1周 約${Math.round(Math.PI * 2 / WINDMILL_TURN_RATE)}秒）。` +
            `<b>突進の間と地中の土竜は押されない</b>。扇の外（横・後ろ）は無風`;
   },
   get netTower() {
@@ -696,7 +696,7 @@ function codexEmplacementEras(key) {
   if (key === "spinTurret") return `全文明 — 要塞都市に${SPIN_TURRET_PER_FORTRESS_TOWN}・格上の街の一部（1大陸に${SPIN_TURRET_MAX}まで）`;
   if (key === "heavyCannon") return `全文明 — 要塞都市・格上の街にたまに（1大陸に${HEAVY_CANNON_MAX}まで）`;
   if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.smokeTower.advanced}〜${TOWN_WEAPON_COUNT.smokeTower.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基`;
-  if (key === "windmill")    return "全文明 — 風の街（まれ）の町の表の端に1基";
+  if (key === "windmill")    return `全文明 — 風の街（まれ）の町の端に、町を囲んで${WIND_TOWN_MILLS}基`;
   if (key === "netTower")    return `全文明 — 格上の街・要塞都市にときどき1基（1大陸に${NET_TOWER_MAX}まで）`;
   if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.burstCannon.advanced}〜${TOWN_WEAPON_COUNT.burstCannon.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基（ランの1ステージ目は首都区画と首都の近くの町には置かない）`;
   const parts = [];
@@ -1154,7 +1154,7 @@ function codexBuildingHtml() {
           `<div class="cx-atk">${CODEX_EMPLACEMENT_DESC[key] ?? ""}</div>` +
           codexPowerHtml(CODEX_EMPLACEMENT_POWERS[key] ? CODEX_EMPLACEMENT_POWERS[key]() : [], "enemy") +
           (def.wind
-            ? `<div class="cx-stat">扇 幅${Math.round(WINDMILL_FAN_HALF * 2 * 180 / Math.PI)}°・長さ${WINDMILL_FAN_LEN} ／ 吹き続ける（撃たない）</div>`
+            ? `<div class="cx-stat">扇 幅${Math.round(WINDMILL_FAN_HALF * 2 * 180 / Math.PI)}°・長さ${WINDMILL_FAN_LEN} ／ ${WINDMILL_GUST_S}秒吹いて${WINDMILL_REST_S}秒休む（撃たない）</div>`
             : `<div class="cx-stat">射程 ${def.range} ／ ${def.interval}秒ごと` +
               `${def.knockback ? " ／ 押してくる" : ""}</div>`) +
           codexEnemyDpsHtml(codexEmplacementFireRates(key)) +
@@ -2860,10 +2860,13 @@ const CODEX_TOWN_KIND_DESC = {
   },
   cannon: "町の外側に破裂砲が並ぶ。まっすぐ飛ぶ破裂弾が竜に当たるとその場で破裂し、周りの竜を町の外へ押し返す。" +
           "近づく爪牙・衝撃は押し返されて途切れる。離れて撃つブレス・狙って落とす爆発が得意",
-  wind: "町の表の端に風車塔が1基。羽根の向きの扇（幅 約80°・長さ 約200）の中の竜を町の外へ押し流す（押し流すだけ）。" +
-        "離れて撃つブレス・狙って落とす爆発が得意。近づく爪牙・衝撃は扇の中では届かない（突進の間と、横・後ろへ回り込めば平気）。重い鯨竜は半分しか流されない",
-  shield: "町の正面に大盾隊が横一列の盾の列で並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
-          "盾の正面に当たった竜は押し返される（突進中は押されない）。横・後ろへ回り込めば焼ける",
+  // 案帳 DT-855: 1基が吹き続ける形から、3基がそろって吹いて休む形へ
+  get wind() {
+    return `町を囲む風車塔${WIND_TOWN_MILLS}基が、そろって<b>強い突風を${WINDMILL_GUST_S}秒吹いて${WINDMILL_REST_S}秒休む</b>。扇（幅 ${Math.round(WINDMILL_FAN_HALF * 2 * 180 / Math.PI)}°・長さ ${WINDMILL_FAN_LEN}）の中の竜を塔から遠くへ押し流す（傷は無い）。` +
+           `羽根が速く回り始めたら吹く合図。休みの間に飛び込む・突進で抜ける・先に風車塔を壊す。重い鯨竜は半分しか流されない`;
+  },
+  shield: "大盾隊の盾の列が、町のまわりを囲んで並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
+          "盾の正面に当たった竜は押し返される（突進中は押されない）。列と列の切れ目から入るか、横・後ろへ回り込めば焼ける",
 };
 /** 案帳 DT-740: 煙幕櫓・破裂砲の図鑑の絵。ゲームと同じ描く関数（drawTownWeaponBodyOnCtx・drawBurstCannonBarrel）で描く（DT-693） */
 const CODEX_TOWN_WEAPON_PX = 80;
@@ -2900,7 +2903,7 @@ function codexTownKindsHtml() {
           `<div class="cx-name">${def.label}</div>` +
           `<div class="cx-tags">${where}</div>` +
           `<div class="cx-atk">${CODEX_TOWN_KIND_DESC[key] ?? ""}</div>` +
-          (key === "shield" ? `<div class="cx-stat">大盾隊 格上の街${SHIELD_TOWN_SQUAD.advanced}人／要塞都市${SHIELD_TOWN_SQUAD.fortress}人・持ち場から${SHIELD_TOWN_LEASH}まで出る` +
+          (key === "shield" ? `<div class="cx-stat">大盾隊 ${SHIELD_TOWN_SQUAD}人の列が格上の街に${SHIELD_TOWN_LINES.advanced}つ／要塞都市に${SHIELD_TOWN_LINES.fortress}つ・持ち場から${SHIELD_TOWN_LEASH}まで出る` +
                               `（首都の正面にも${CAPITAL_SHIELD_SQUAD}人）</div>` : "") +
           (key === "smoke" ? `<div class="cx-stat">煙幕櫓 格上の街${TOWN_WEAPON_COUNT.smokeTower.advanced}基／要塞都市${TOWN_WEAPON_COUNT.smokeTower.fortress}基・煙 半径${SMOKE_TOWER_RADIUS}（群れの側へ${SMOKE_TOWER_REACH}先にもう1つ）・${SMOKE_TOWER_LIFE}秒（${EMPLACEMENT_DEFS.smokeTower.interval}秒ごと）</div>` : "") +
           (key === "cannon" ? `<div class="cx-stat">破裂砲 格上の街${TOWN_WEAPON_COUNT.burstCannon.advanced}基／要塞都市${TOWN_WEAPON_COUNT.burstCannon.fortress}基・${BURST_CANNON_VOLLEY}連のあと${EMPLACEMENT_DEFS.burstCannon.interval}秒休む</div>` : "") +
