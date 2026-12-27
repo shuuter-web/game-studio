@@ -182,6 +182,7 @@ function tick() {
 
   if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
   if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+  if (assistMode !== ASSIST_MANUAL && gameState === "playing") stageByHand = false;   // 案帳 DT-832
   if ((autoplayActive || assistMode !== ASSIST_MANUAL) && !reportPaused) updateAutoplay(dt);   // v3.120.0（DT-538）: 実時間で動かす（レベルアップで時間が止まっていても選べるように）
 
   flushHUDBuildings();   // 案帳 DT-735: このフレームに落ちた・生えた建物の分を、上の帯の残り数に1回だけ反映する

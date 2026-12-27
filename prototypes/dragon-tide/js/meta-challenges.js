@@ -32,7 +32,38 @@ const CHALLENGE_DEFS = [
     done: () => mapClearedCount() >= 20, cur: () => Math.min(mapClearedCount(), 20), goal: 20 },
   { id: "clears5",  name: "歴戦の母竜",   desc: "全クリアを累計 5 回",       reward: 150,
     done: () => (profile.clears || 0) >= 5, cur: () => Math.min(profile.clears || 0, 5), goal: 5 },
+  // 案帳 DT-832: 累計で自然に埋まるものだけだったので、狙い方の変わる5つを足す（いまの記録だけで判定できるもの）。
+  // 引き方と駆け引きを問うもの（nightraid・brink・swift）は、半オート・オートに任せたステージでは数えない
+  { id: "nightraid", name: "寝込みを襲う",     desc: "STAGE 2 以降で、警戒度1のまま首都を落とす（手動のみ）", reward: 80,
+    done: () => capitalFallFeats.byHand && capitalFallFeats.number >= NIGHTRAID_STAGE && capitalFallFeats.stars === CLEAR_STARS_MAX },
+  { id: "brink",     name: "背水の首都落とし", desc: "群れが壊滅寸前（画面が灰色）のまま首都を落とす（手動のみ）", reward: 120,
+    done: () => capitalFallFeats.byHand && capitalFallFeats.inCrisis },
+  { id: "species3",  name: "三色の竜",         desc: "違う竜種 3 つで全クリアする", reward: 150,
+    done: () => clearedSpeciesCount() >= 3, cur: () => Math.min(clearedSpeciesCount(), 3), goal: 3 },
+  { id: "nowipe",    name: "途切れぬ血脈",     desc: "一度も全滅せずに全クリアする", reward: 200,
+    done: () => gameState === "all-clear" && runWipes === 0 },
+  { id: "swift",     name: "電光の制覇",       desc: "すべての国を警戒度2以下で滅ぼして全クリアする（手動のみ）", reward: 300,
+    done: () => gameState === "all-clear" && runHistory.length > 0 && runHistory.every(h => h.byHand && h.stars >= SWIFT_STARS) },
 ];
+const NIGHTRAID_STAGE = 2;                     // STAGE 1 は警戒度1のまま落としやすいので数えない
+const SWIFT_STARS     = CLEAR_STARS_MAX - 1;   // ★4＝警戒度2で撃破
+
+let stageByHand = true;   // いまのステージを、半オート・オートに任せずに遊んでいるか（切り替えて進めた時点で false）
+/** 首都が落ちた瞬間の様子（クリアの画面に移ると、壊滅寸前の印が消えるので取っておく）。まだ落としていないステージでは number が 0 */
+let capitalFallFeats = { number: 0, stars: 0, inCrisis: false, byHand: false };
+function resetStageFeats() {
+  stageByHand = true;
+  capitalFallFeats = { number: 0, stars: 0, inCrisis: false, byHand: false };
+}
+function noteCapitalFallFeats() {
+  capitalFallFeats = { number: runStageNumber, stars: clearStars(), inCrisis: flockCrisis.phase === "crisis", byHand: stageByHand };
+}
+/** 全クリアした竜種の数。この版より前の全クリアは、ヴァルハラに残っている群れから数える */
+function clearedSpeciesCount() {
+  const cleared = new Set(Object.keys(profile.speciesRecords || {}).filter(sid => profile.speciesRecords[sid].clears > 0));
+  if (profile.clears > 0) for (const flock of loadValhalla()) if (flock.result === "clear") cleared.add(flock.species);
+  return cleared.size;
+}
 
 function challengeDone(id) { return !!(profile.challenges[id] && profile.challenges[id].done); }
 function challengeCompletion() {

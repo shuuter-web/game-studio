@@ -172,6 +172,11 @@ const CHALLENGE_TEXT_EN = {
   evo10:    ["Seeker of Evolution", "Record 10 evolutions in the evolution codex"],
   map20:    ["Trailblazer", "Fill 20 squares of the conquest chart"],
   clears5:  ["Veteran Mother Dragon", "Clear the whole game 5 times in total"],
+  nightraid: ["Caught Sleeping", "From STAGE 2 on, fell a capital while the alert is still 1 (manual only)"],
+  brink:     ["Back to the Wall", "Fell a capital while your flock is near ruin and the screen is gray (manual only)"],
+  species3:  ["Three Colors of Dragon", "Clear the whole game with 3 different dragons"],
+  nowipe:    ["Unbroken Bloodline", "Clear the whole game without a single wipeout"],
+  swift:     ["Lightning Conquest", "Clear the whole game with every nation felled at alert 2 or lower (manual only)"],
 };
 
 const TREE_TEXT_EN = {

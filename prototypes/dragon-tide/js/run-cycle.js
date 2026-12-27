@@ -172,6 +172,7 @@ function startStage(shape, seedIndex = runStageNumber - 1) {
  */
 function onCapitalFallen(capital) {
   if (gameState !== "playing") return;   // 見せ場の途中に二度呼ばれても、画面を二重に出さない
+  noteCapitalFallFeats();   // 案帳 DT-832
   cancelTierRush(true);   // v3.16.0
   // v3.176.0（DT-075）の陥落の和音は、DT-713 から見せ場の最後の大爆発で鳴らす
   // v3.185.0（DT-610）: 攻めていた国を滅ぼす。世界のすべての国が滅びたらラン完了（ステージの数ではなく）
@@ -188,7 +189,7 @@ function triggerStageCleared() {
   gameState = "stage-clear";
   const stageTimeMs = performance.now() - stageStartTime;
   const stars = clearStars();
-  runHistory.push({ shape: runShape, stars });   // v3.12.0: ランの道のり
+  runHistory.push({ shape: runShape, stars, byHand: capitalFallFeats.byHand });   // v3.12.0: ランの道のり
   const starsBest = recordPanelStars(runEra, runShape, stars);
   lastStageTimeMs = stageTimeMs;
   noteStageTimeForRecord(stageTimeMs);
@@ -509,7 +510,7 @@ function snapshotRunSave() {
     // v3.185.0（DT-610）: 世界図。シードと滅ぼした順から作り直す
     runStageNumber, runWorldOrder: runWorldOrder.slice(), runWorldTarget, worldMapPending,
     stageClearArtifactPending,   // DT-742 手直し: ステージクリアのアーティファクトをまだ選んでいない
-    runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars })),   // v3.12.0
+    runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars, byHand: h.byHand })),   // v3.12.0
     stageElapsedMs: performance.now() - stageStartTime,
     lastStageTimeMs: Number.isFinite(lastStageTimeMs) ? lastStageTimeMs : null,
     runRoyalRerollsLeft, runHeroRerollsLeft,   // 案帳 DT-763
@@ -614,7 +615,7 @@ function resumeRun() {
   worldMapPending = !!save.worldMapPending;
   rebuildRunWorld();
   runHistory = Array.isArray(save.runHistory)
-    ? save.runHistory.map(h => ({ shape: clampShape((h && h.shape) | 0), stars: Math.max(0, Math.min(CLEAR_STARS_MAX, (h && h.stars) | 0)) }))
+    ? save.runHistory.map(h => ({ shape: clampShape((h && h.shape) | 0), stars: Math.max(0, Math.min(CLEAR_STARS_MAX, (h && h.stars) | 0)), byHand: !!(h && h.byHand) }))
     : [];
   // 案帳 DT-763: 前の版の途中セーブの runRerollsLeft・runBanishesLeft・runBanished は読み捨てる（迷いの爪・拒む牙はやめた）
   runRoyalRerollsLeft = Math.min(permaBuff.royalRerolls, save.runRoyalRerollsLeft | 0);
@@ -696,7 +697,7 @@ function triggerRunComplete() {
   profile.clears++;          // v0.19: 全クリア回数（チャレンジ/コンプ用の累計）
   lastStageTimeMs = performance.now() - stageStartTime;
   noteStageTimeForRecord(lastStageTimeMs);
-  runHistory.push({ shape: runShape, stars });   // v3.221.0（DT-642）: 締めの道のりに最後のステージの★も出す（記録の★の平均にも入れる）
+  runHistory.push({ shape: runShape, stars, byHand: capitalFallFeats.byHand });   // v3.221.0（DT-642）: 締めの道のりに最後のステージの★も出す（記録の★の平均にも入れる）
   settleRunRecords(true, runTimeMs);   // 案帳 DT-798
   // v3.0.0: パネルの上下左右を開く仕組みは廃止（地域は条件で解放する）。
   // 最終ステージぶん＋完走ボーナスの竜晶（awardCrystals が saveProfile 済み）
@@ -719,6 +720,7 @@ let stageArtifactsGiven = 0;   // このステージで、決まった時のア�
 // advanceToNextStage（次ステージへ）と setupStageForResume（続きから）で共用。
 function loadStageWorld(stageIdx) {
   flungMovers.length = 0;    // v3.44.1
+  resetStageFeats();         // 案帳 DT-832
   resetSpeciesMechanics();   // v3.29.0: 塊竜の玉・土竜の地中を前のステージから持ち越さない
   for (let i = 0; i < MAX_PROJECTILES; i++) projActive[i] = 0;
   for (let i = 0; i < MAX_PARTICLES; i++)   partActive[i] = 0;
