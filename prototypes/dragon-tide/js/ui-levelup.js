@@ -57,10 +57,11 @@ function renderLevelUpChoice(opts) {
   let go = levelupOverlayEl.querySelector(".tw-go");
   if (!go) {
     go = document.createElement("button");
-    go.className = "tw-go"; go.textContent = STRINGS.treePick;
+    go.className = "tw-go";
     bindCardRelease(go, () => { if (lvChoiceSelected) chooseCard(lvChoiceSelected); });
     levelupOverlayEl.appendChild(go);
   }
+  go.textContent = STRINGS.treePick;   // 案帳 DT-857: ボタンは使い回すので、文字は店の確定・竜種の出撃のボタンと同じく出すたびに入れる（言語を切り替えても残らない）
   go.disabled = true;
   renderLevelUpCards(list, { branchScreen: true, onPick: (def, btn) => {
     lvChoiceSelected = def;

@@ -1445,6 +1445,7 @@ function refreshLanguageLeftovers() {
     updateHUDStage();
     updateTierGauge();
     updateHUDWeapon();
+    updateHUDEggs();   // 案帳 DT-857: 「竜傑の卵」の数え
     markHUDBuildingsDirty();
   }
   // v3.281.0（DT-640 手直し）: 手でのプレイの一時停止からオプションを開けるようになり、ランの途中で言語を替えられる。
