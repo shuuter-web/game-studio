@@ -84,6 +84,15 @@ function nextSpeciesGoal(afterRun) {
   if (!best) return null;
   return { kind: "species", title: lockedSpeciesName(best.sid), text: capFirst(speciesUnlockText(best.sid)), progress: afterRun ? speciesProgressText(best.sid) : "" };
 }
+/** 竜種の条件を全部満たした人の次の目標：まだ全クリアしていない竜種（出撃していないものから）。全部の竜種で全クリアしていれば null */
+function nextClearGoal() {
+  const cleared = clearedSpeciesSet();
+  const all = speciesChoicesByUnlockEase().map(ch => ch.species);
+  const left = all.filter(sid => isSpeciesUnlocked(sid) && !cleared.has(sid));
+  if (!left.length) return null;
+  const target = left.find(sid => speciesSortieState(sid) === "unplayed") || left[0];
+  return { kind: "clear", title: speciesName(SPECIES_DEFS[target]), text: STRINGS.goalClearWith, progress: STRINGS.goalClearCount(all.filter(sid => cleared.has(sid)).length, all.length) };
+}
 /** ジェムの使い道：いま解放できるもの、無ければあといくつで届くか。条件を満たした竜種を先に出す */
 function nextGemGoal() {
   const species = speciesChoicesByUnlockEase().map(ch => ch.species).filter(isSpeciesReady)
@@ -135,4 +144,4 @@ function goalsWithinRun() {
   return goals;
 }
 /** ランの結果に出す目標（ジェム・竜種・チャレンジを1つずつ） */
-function nextRunGoals() { return [nextGemGoal(), nextSpeciesGoal(true), nextChallengeGoal()].filter(Boolean); }
+function nextRunGoals() { return [nextGemGoal(), nextSpeciesGoal(true) || nextClearGoal(), nextChallengeGoal()].filter(Boolean); }

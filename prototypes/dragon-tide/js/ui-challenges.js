@@ -38,7 +38,9 @@ function renderChallenges() {
     `</div>` +
     `<div class="tree-hint">${STRINGS.challengeHint}</div>` +
     `<div class="ch-list">`;
-  for (const ch of CHALLENGE_DEFS) {
+  // まだのものを上に、達成したものを下に（それぞれの中の順番は変えない）
+  const listed = [...CHALLENGE_DEFS.filter(ch => !challengeDone(ch.id)), ...CHALLENGE_DEFS.filter(ch => challengeDone(ch.id))];
+  for (const ch of listed) {
     const done = challengeDone(ch.id);
     const prog = (!done && ch.cur) ? ` (${ch.cur()}/${ch.goal})` : "";
     html +=

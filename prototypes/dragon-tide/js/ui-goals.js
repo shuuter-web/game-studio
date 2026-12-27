@@ -6,7 +6,7 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-const GOAL_ICONS = { gem: GEM_ICON, species: "🔒", challenge: "🏅" };
+const GOAL_ICONS = { gem: GEM_ICON, species: "🔒", challenge: "🏅", clear: "🐉" };
 
 /** ランの結果に出す「このランで開いたもの」と「次の目標」 */
 function runGoalsHtml() {
@@ -62,6 +62,6 @@ function nationsWithOwnUnlock(nations) {
 /** タイトルの「はじめる」の下に出す1行。目標が無ければ "" */
 function titleGoalHtml() {
   const gem = nextGemGoal();
-  const goal = gem && gem.ready ? gem : nextSpeciesGoal(false) || nextChallengeGoal() || gem;
+  const goal = gem && gem.ready ? gem : nextSpeciesGoal(false) || nextClearGoal() || nextChallengeGoal() || gem;
   return goal ? STRINGS.goalTitleLine(goal.title, goal.text) : "";
 }
