@@ -764,6 +764,7 @@ const CODEX_EN = {
   "I 巨岩投擲": "I Boulder Throw",
   "衝撃波 半径#": "Shockwave radius #",
   "通常弾（#方向のうち#方向） #秒ごと → DPS #": "Ordinary shot ({2} of {1} directions) every {3}s → DPS {4}",
+  "体力が#%・#%・#%を切るたびに、卵が#個こぼれる（体力の帯の丸い印）": "Spills {4} eggs each time its health drops below {1}%, {2}% and {3}% (the round marks on its health bar)",
   "地域ごとの首都：": "Capitals by region:",
   "障害物（建物ではない。攻撃してこない）": "Obstacles (not buildings; they don't attack)",
   "道を塞ぐもの。残建物の数には入らない。影竜の弾は越えて当たらない。": "These block the way. They don't count as remaining buildings. Shadow Dragon bolts can't hit over them.",
