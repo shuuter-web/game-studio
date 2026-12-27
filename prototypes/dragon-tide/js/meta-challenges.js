@@ -34,7 +34,7 @@ const CHALLENGE_DEFS = [
     done: () => (profile.clears || 0) >= 5, cur: () => Math.min(profile.clears || 0, 5), goal: 5 },
   // 案帳 DT-832: 累計で自然に埋まるものだけだったので、狙い方の変わる5つを足す（いまの記録だけで判定できるもの）。
   // 引き方と駆け引きを問うもの（nightraid・brink・swift）は、半オート・オートに任せたステージでは数えない
-  { id: "nightraid", name: "寝込みを襲う",     desc: "STAGE 2 以降で、警戒度2以下のまま首都を落とす（手動のみ）", reward: 80,
+  { id: "nightraid", name: "寝込みを襲う",     desc: "STAGE 2 以降で、警戒度3以下のまま首都を落とす（手動のみ）", reward: 80,
     done: () => capitalFallFeats.byHand && capitalFallFeats.number >= NIGHTRAID_STAGE && capitalFallFeats.stars >= NIGHTRAID_STARS },
   { id: "brink",     name: "背水の首都落とし", desc: "群れが壊滅寸前（画面が灰色）のまま首都を落とす（手動のみ）", reward: 120,
     done: () => capitalFallFeats.byHand && capitalFallFeats.inCrisis },
@@ -42,14 +42,17 @@ const CHALLENGE_DEFS = [
     done: () => clearedSpeciesCount() >= 3, cur: () => Math.min(clearedSpeciesCount(), 3), goal: 3 },
   { id: "nowipe",    name: "途切れぬ血脈",     desc: "一度も全滅せずに全クリアする", reward: 200,
     done: (runComplete) => runComplete && runWipes === 0 },
-  { id: "swift",     name: "電光の制覇",       desc: "すべての国を警戒度3以下で滅ぼして全クリアする（手動のみ）", reward: 300,
-    done: (runComplete) => runComplete && runHistory.length > 0 && runHistory.every(h => h.byHand && h.stars >= SWIFT_STARS) },
+  { id: "swift",     name: "電光の制覇",       desc: "警戒度3以下で滅ぼした国が2つ以上あるランで、全クリアする（手動のみ）", reward: 300,
+    done: (runComplete) => runComplete && swiftNationCount() >= SWIFT_NATIONS },
 ];
 const NIGHTRAID_STAGE = 2;                     // STAGE 1 は首都の体力が低いので数えない
-// 2つの条件の警戒度は、首都の硬さを測って決めた（2026-12-28）：警戒度2になるのは 3〜7分・3になるのは 4〜11分（オートプレイ）、
-// 強化した300匹の火竜・飛竜・氷竜でも STAGE 2 相当の首都を落とすのに4分より長くかかる。はじめの案（1のまま／全部2以下）は、ほぼ届かなかった
-const NIGHTRAID_STARS = CLEAR_STARS_MAX - 1;   // ★4＝警戒度2で撃破
+// 2つの条件の警戒度は、オートプレイで首都を落としたときの警戒度を測って決めた（2026-12-28）：群れ300匹で首都へ向かう今の動きでは46回とも警戒度4、
+// 150〜200匹で早めに向かわせても、警戒度3で落とせたのは34回に1回・警戒度2は0回。前の案（2以下／全部の国を3以下）は、ほぼ届かなかった
+const NIGHTRAID_STARS = CLEAR_STARS_MAX - 2;   // ★3＝警戒度3で撃破
 const SWIFT_STARS     = CLEAR_STARS_MAX - 2;   // ★3＝警戒度3で撃破
+const SWIFT_NATIONS   = 2;
+/** このランで、任せずに警戒度3以下で滅ぼした国の数 */
+function swiftNationCount() { return runHistory.filter(h => h.byHand && h.stars >= SWIFT_STARS).length; }
 
 let stageByHand = true;   // いまのステージを、半オート・オートに任せずに遊んでいるか（切り替えて進めた時点で false）
 /** 首都が落ちた瞬間の様子（クリアの画面に移ると、壊滅寸前の印が消えるので取っておく）。まだ落としていないステージでは number が 0 */

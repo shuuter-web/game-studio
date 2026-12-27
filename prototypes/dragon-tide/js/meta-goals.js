@@ -138,11 +138,11 @@ function goalsWithinRun() {
   const stars = clearStars();
   const stillOpen = {
     nowipe:    runWipes === 0,
-    swift:     stageByHand && stars >= SWIFT_STARS && runHistory.every(h => h.byHand && h.stars >= SWIFT_STARS),
+    swift:     swiftNationCount() >= SWIFT_NATIONS || (stageByHand && stars >= SWIFT_STARS),   // もう満たしたか、いまの国が数に入りうる間
     nightraid: stageByHand && stars >= NIGHTRAID_STARS && runStageNumber >= NIGHTRAID_STAGE,
     brink:     stageByHand,
   };
-  for (const ch of CHALLENGE_DEFS) if (stillOpen[ch.id] && !challengeDone(ch.id)) goals.push({ icon: "🏅", name: ch.name, text: STRINGS.goalWithinRun[ch.id] });
+  for (const ch of CHALLENGE_DEFS) if (stillOpen[ch.id] && !challengeDone(ch.id)) goals.push({ icon: "🏅", name: ch.name, text: ch.id === "swift" ? STRINGS.goalSwiftNations(swiftNationCount(), SWIFT_NATIONS) : STRINGS.goalWithinRun[ch.id] });
   return goals;
 }
 /** ランの結果に出す目標（ジェム・竜種・チャレンジを1つずつ） */
