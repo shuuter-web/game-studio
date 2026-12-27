@@ -940,13 +940,14 @@ uiTap(pickDragonBtn, () => {
   returnToTitle();
   showSpeciesSelect();
 });
-uiTap(runAgainBtn, () => {
+uiTap(runAgainBtn, startSameDragonAgain);
+function startSameDragonAgain() {
   if (gameState !== "all-clear" || !runAgainSpecies) return;
   const species = runAgainSpecies;   // returnToTitle が群れの竜種を戻すので、先に控える
   returnToTitle({ nextRun: true });
   leaveTitleBgRun();                 // タイトルの裏のランが始まっていたら止めてから（onTitleStart と同じ）
   beginRun(species);
-});
+}
 
 // タイトル背景タップ：初回ランのみ即開始（2回目以降はメニューボタンで操作）。
 titleOverlayEl.addEventListener("pointerdown", (e) => {
@@ -965,6 +966,8 @@ document.addEventListener("keydown", (e) => {
     // 図鑑やオプションを開いている間に押すと、その裏で出撃が始まっていた。ボタンに合わせて押したときは、そのボタンの仕事だけにする
     if (topOpenMenu() || (e.target instanceof Element && e.target.closest("button, input, select, textarea"))) return;
     if (gameState === "title" && !speciesSelecting && !regionPicking) onTitleStart();
+    // 結果の画面の Enter は「もう一度」。戦っている間の押しすぎで始まらないよう、ボタンが出そろうまでと押しっぱなしは数えず、戦いで使う Space も除く
+    else if (e.key === "Enter" && !e.repeat && !endingShowing && retryBtn.classList.contains("visible")) startSameDragonAgain();
   }
 });
 
