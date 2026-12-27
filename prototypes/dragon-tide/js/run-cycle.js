@@ -484,6 +484,17 @@ function maybeAutoSaveRun(nowMs) {
   snapshotRunSave();
 }
 
+/** 首都の残り体力の割合。警戒度で首都の最大が変わっても合うように、割合で残す。首都が無い・落ちた後は null */
+function capitalHpRatioForSave() {
+  const boss = settlements.find(s => s.isBoss);
+  return boss && !boss.fallen && boss.hp > 0 && boss.maxHp > 0 ? boss.hp / boss.maxHp : null;
+}
+/** 途中セーブの首都の体力を戻す。項目の無い古いセーブは満タンのまま */
+function restoreCapitalHp(ratio) {
+  const boss = settlements.find(s => s.isBoss);
+  if (boss && ratio > 0 && ratio < 1) boss.hp = boss.maxHp * ratio;
+}
+
 /** 途中のランを保存する。書けたら true */
 function snapshotRunSave() {
   const saved = saveRunSave({
@@ -495,6 +506,7 @@ function snapshotRunSave() {
     isFirstRun:    currentRunIsFirst,
     worldSeed:     runWorldSeed,   // v1.0.0: 同じ大陸を組み直すため
     fallen:        encodeFallenBits(),   // v1.0.0: 壊した建物
+    capitalHpRatio: capitalHpRatioForSave(),   // 削った首都の体力。無いと、中断するたびに首都が満タンに戻る
     playerLevel,
     playerXp,
     pendingCards,
@@ -653,6 +665,7 @@ function resumeRun() {
 
   // 保存ステージを組み立てて再開
   setupStageForResume(powerTier, save.fallen);   // v0.56: 引数は警戒度
+  restoreCapitalHp(save.capitalHpRatio);
   stageByHand = save.stageByHand !== false;   // 案帳 DT-832: ステージの途中で任せた印は、再開しても消さない
   // v3.43.0: 強化カードと、警戒度に数える陥落を戻す
   clearStageCards();
