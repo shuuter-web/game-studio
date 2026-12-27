@@ -60,6 +60,7 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 **Dragon Tide の町の種類の攻略時間**（DT-741〜）: `node tools/dt-town-bench.mjs --species fire,crimson,gargoyle,cannon --seeds 4242,7,31 [--kinds plain,stone,shield,smoke,cannon,wind,net] [--flock 20]`
 は、地図を作るときに地図の真ん中に近い「種類の付いていない格上の街」を1つ選んで測る種類に組み替え（plain＝そのまま・net＝投網塔を1基足す）、ほかの建物・敵を消して、無敵で数を固定した群れに線（sweep＝薙ぎ・ring＝町の上を回る輪）を引かせ、町が陥落する（7割）までの秒数を測る。
 竜種×種類の表に、線の速い方の「シード×入る向き（西・北・東・南）」の平均と、素の格上の街に対する倍率を出す。町の種類・その仕掛けの数値を変えるときはこれで前後を比べる（DT-717 の目安：苦手な町 ×1.3〜1.6・得な町 ×0.8〜1.0）。
+鯨竜のように指を置いている間にためる竜種は `--patterns hold` で測る（DT-849。既定の線は一瞬で引いて離すので、水流が出ない）。時代3からは、測る町の町壁も残して測る。
 
 **Dragon Tide の首都の硬さの計測**（DT-594〜）: `node tools/dt-capital-bench.mjs --era 0 --flock 150 --overflow 150 [--setup "stageCards.cat_shot=3"]`
 は、首都だけを残して（撃たない・HP無限）群れで輪を引き続け、1秒の傷と「首都の最大HP÷1秒の傷」（落とすまでの秒数）を出す。首都の強さを変えるときはこれで測る。
@@ -68,8 +69,10 @@ CPU の使い方の上位（描画の命令は呼んだ関数つき・行は ind
 
 **計測の道具で線を引くとき**（DT-848）: `cam` を動かして `worldToScreen` → `beginDraw`・`inputMove` と自前で書かない。ゲームは指の位置を「画面に最後に映したカメラ」（`shownView`）で地図に直すので、
 ランの始めの寄り・群れが散ったときの引きの間は `cam` と別になり、線が狙いから外れる。`dt-harness.mjs` の `__dtStroke(中心, 地図の点の配列, { hold })` を使う（作るのも読むのも `cam` にそろえ、引いた線を狙いと照らし合わせて、0.5px よりずれたらエラーで止まる）。
-`dt-bench`・`dt-capital-bench` はこれに直した。**`dt-town-bench`・`dt-codex-scenes`・`dt-pv`（draw・boss の場面）は、まだ前の引き方のまま**（`dt-town-bench` の輪では最大約2000px ずれた）。
-v3.316.0（読み方が変わった版）から DT-848 までに `dt-bench`・`dt-capital-bench` で測った数字は、直した後の数字と比べない。
+線を何歩もかけて指で引くように引くとき（映像）は `__dtFingerDown(点)`・`__dtFingerMove(点)`・`__dtFingerUp()`（DT-849。映っているカメラで作って読むので、指の輪が線の先に見える）。
+線を引く道具は全部これに直した（`dt-bench`・`dt-capital-bench` は DT-848、`dt-town-bench`・`dt-codex-scenes`・`dt-pv` は DT-849。直す前のずれは最大で順に 約6900px・301px・430px）。
+v3.316.0（読み方が変わった版）から DT-848 までに `dt-bench`・`dt-capital-bench` で、DT-849 までに `dt-town-bench` で測った数字は、直した後の数字と比べない。
+図鑑の竜傑の絵（`assets/codex/special_*.jpg`）と PV は、直す前の道具で撮ったもののまま（見せたいものは映っている）。次に撮り直すと竜の動きが変わる。使うコマの番号は、直した後の候補から選び直してある。
 
 **竜種選択の実演の確かめ**（DT-813〜）: `node tools/dt-species-demo-check.mjs [--species fire,frog] [--shots 出力フォルダ]`
 竜種選択の窓（`js/ui-species-demo.js`）は、ゲームの攻撃の処理と描画をそのまま、グローバルの中身を実演用に差し替えて動かしている。

@@ -13,7 +13,8 @@
 //   - ほかの建物は陥落扱い（卵・経験値は出ない）。ほかの敵は毎歩消す（盾の街の大盾隊だけ残す）
 //   - 町の建物はふつうに撃ってくる（押し返し・煙・風・網も働く）。竜は無敵（傷で群れが減って差が揺れないように）、
 //     経験値・レベルアップ・卵は止め、群れの数は固定（増えた分は消す）
-//   - 群れを町の手前（dir＝0:西 1:北 2:東 3:南）に置き、線を引き続ける（sweep＝dt-bench と同じ薙ぎ・ring＝町の上を回る輪・loop＝dt-bench と同じ町の外の輪・dart＝真ん中で離す）
+//   - 群れを町の手前（dir＝0:西 1:北 2:東 3:南）に置き、線を引き続ける（sweep＝dt-bench と同じ薙ぎ・ring＝町の上を回る輪・loop＝dt-bench と同じ町の外の輪・dart＝真ん中で離す・
+//     hold＝薙ぎと同じ線を引いて、指を 2.5 秒置いてから離す。鯨竜のように、指を置いている間にためる竜種はこれで測る）
 //   - 町が陥落する（建物の7割が倒れる＝TOWN_SURRENDER_RATIO）までの秒数を測る。--limit 秒で打ち切り（その秒数で数える）
 // 表は「竜種 × 種類」で、線ごとの速い方（人は町に合わせて線を選ぶので）の入る向きの平均と、素の格上の街に対する倍率を出す。
 // AI の線は人と違うので、数字は種類どうし・竜種どうしの比べに使う（絶対の秒数は実プレイで合わせる）
@@ -48,6 +49,8 @@ const LOOP_REDRAW_S = 6;
 const SWEEP_OVERSHOOT_PX = 260;
 const SWEEP_EVERY_S = 3;
 const DART_EVERY_S = 4;
+const HOLD_S = 2.5;
+const HOLD_EVERY_S = 4;
 const STROKE_STEP_PX = 24;
 const SLING_BENCH_EVERY_S = 1.2;
 // 測る町の大きさ（建物の数）。小さすぎる町は種類の兵器が置けない
@@ -106,11 +109,11 @@ async function measureOnce({ species, kind, pattern, dir, seed }) {
       dismissStageIntro();
       const pick = window.__townBenchPick;
       if (!pick) throw new Error("町を選べなかった");
-      // 測る町の建物（と、その町の石の街の町壁）だけ残す。ほかは陥落扱い
+      // 測る町の建物（と、その町の町壁）だけ残す。ほかは陥落扱い
       let spread = 0, count = 0;
       settlements.forEach((b) => {
         if (!b) return;
-        const mine = b._townIndex === pick.index ||
+        const mine = b._townIndex === pick.index || (b._isWall && b._wallTownIndex === pick.index) ||   // DT-853: 時代3からは強い街に必ず町壁が付く
           (b._isWall && b._stoneTownWall && Math.hypot(b.wx - pick.cx, b.wy - pick.cy) < 600);
         if (!mine) { b.fallen = true; return; }
         if (b._townIndex === pick.index) { count++; spread = Math.max(spread, Math.hypot(b.wx - pick.cx, b.wy - pick.cy) + (b.radius || 0)); }
@@ -133,18 +136,17 @@ async function measureOnce({ species, kind, pattern, dir, seed }) {
       return { buildings: count, spread: Math.round(spread) };
     }, { species, kind, dir, ERA, FLOCK, TOWN_MIN_BUILDINGS });
 
-    const run = (seconds) => page.evaluate(({ seconds, pattern, FLOCK, STEP_MS, RING_FRAC, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, STROKE_STEP_PX, SLING_BENCH_EVERY_S }) => {
+    const run = (seconds) => page.evaluate(({ seconds, pattern, FLOCK, STEP_MS, RING_FRAC, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, SLING_BENCH_EVERY_S }) => {
       const B = window.__tb;
       const stroke = (pts) => {
         for (const p of pts) { p.x = Math.max(0, Math.min(WORLD_W, p.x)); p.y = Math.max(0, Math.min(WORLD_H, p.y)); }
-        cam.x = B.cx; cam.y = B.cy;
-        const now = performance.now();
-        inputEnd();
-        const s0 = worldToScreen(pts[0].x, pts[0].y);
-        beginDraw(s0.x, s0.y, now);
-        for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
-        inputEnd();
-        if (mv().controlScheme === "sling") { slingAimAtPoint(B.cx, B.cy); slingAiming = true; B.strokeT = SLING_BENCH_EVERY_S; }
+        // 線は地図の座標で狙ったとおりに引く（ずれたらエラーで止まる。dt-harness.mjs の __dtStroke・案帳 DT-849）
+        const scheme = mv().controlScheme, hold = pattern === "hold" && scheme !== "sling" && scheme !== "vector";
+        window.__dtStroke({ x: B.cx, y: B.cy }, pts, { hold });
+        B.releaseT = hold ? HOLD_S : 0;
+        // 線の形を使わない竜種（蛙竜＝跳ぶ・爆竜＝向きだけ）は、dt-bench と同じく町の中心を狙わせる
+        if (scheme === "vector") { const c = calcFriendlyCentroid(); vectorAimAngle = Math.atan2(B.cy - c.y, B.cx - c.x); vectorAiming = true; }
+        if (scheme === "sling") { slingAimAtPoint(B.cx, B.cy); slingAiming = true; B.strokeT = SLING_BENCH_EVERY_S; }
       };
       const drawNext = () => {
         const c = calcFriendlyCentroid();
@@ -164,7 +166,7 @@ async function measureOnce({ species, kind, pattern, dir, seed }) {
           const dx = B.cx - c.x, dy = B.cy - c.y, d = Math.hypot(dx, dy) || 1;
           const len = d + B.spread + SWEEP_OVERSHOOT_PX, n = Math.max(2, Math.ceil(len / STROKE_STEP_PX));
           for (let k = 0; k <= n; k++) pts.push({ x: c.x + dx / d * len * k / n, y: c.y + dy / d * len * k / n });
-          B.strokeT = SWEEP_EVERY_S;
+          B.strokeT = pattern === "hold" ? HOLD_EVERY_S : SWEEP_EVERY_S;
         }
         stroke(pts);
       };
@@ -172,7 +174,9 @@ async function measureOnce({ species, kind, pattern, dir, seed }) {
       for (let s = 0; s < steps && B.done < 0; s++) {
         B.strokeT -= STEP_MS / 1000;
         if (B.strokeT <= 0) drawNext();
+        if (B.releaseT > 0) { B.releaseT -= STEP_MS / 1000; if (B.releaseT <= 0) window.__dtStrokeRelease(); }
         window.__dtStep(STEP_MS);
+        window.__dtStrokeHoldCheck();
         B.t += STEP_MS / 1000;
         // 測る町の大盾隊だけ残す（ほかの敵は消す）
         for (let k = movers.length - 1; k >= 0; k--) if (movers[k]._townGuard !== B.index) { movers[k].alive = false; movers.splice(k, 1); }
@@ -183,8 +187,8 @@ async function measureOnce({ species, kind, pattern, dir, seed }) {
         if (isTownSurrendered(B.index)) B.done = B.t;
       }
       const st = townStats.get(B.index);
-      return { done: B.done, t: B.t, fallenFrac: st ? st.fallen / st.total : 0 };
-    }, { seconds, pattern, FLOCK, STEP_MS, RING_FRAC, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, STROKE_STEP_PX, SLING_BENCH_EVERY_S });
+      return { done: B.done, t: B.t, fallenFrac: st ? st.fallen / st.total : 0, strokes: window.__dtStrokeStats().strokes, strokeMaxOffsetPx: window.__dtStrokeStats().maxOffset };
+    }, { seconds, pattern, FLOCK, STEP_MS, RING_FRAC, LOOP_MARGIN_PX, LOOP_REDRAW_S, SWEEP_OVERSHOOT_PX, SWEEP_EVERY_S, DART_EVERY_S, HOLD_S, HOLD_EVERY_S, STROKE_STEP_PX, SLING_BENCH_EVERY_S });
 
     let res = null;
     for (let left = LIMIT_S; left > 0; left -= 10) {
@@ -192,7 +196,7 @@ async function measureOnce({ species, kind, pattern, dir, seed }) {
       if (res.done >= 0) break;
     }
     if (errors.length) throw new Error(errors.join("\n"));
-    return { ...setup, seconds: res.done >= 0 ? res.done : LIMIT_S, capped: res.done < 0, fallenFrac: res.fallenFrac };
+    return { ...setup, seconds: res.done >= 0 ? res.done : LIMIT_S, capped: res.done < 0, fallenFrac: res.fallenFrac, strokes: res.strokes, strokeMaxOffsetPx: res.strokeMaxOffsetPx };
   } finally {
     await browser.close();
   }
@@ -245,6 +249,8 @@ for (const species of SPECIES) for (const kind of KINDS) {
   console.log(`${species}\t${kind}\t${PATTERNS.map((p, k) => `${p} ${Number.isNaN(c.per[k]) ? "—" : c.per[k].toFixed(0)}`).join("\t")}`);
 }
 const errs = jobs.map((j, k) => res[k].error ? `${j.species} ${j.kind} ${j.pattern} dir=${j.dir}: ${res[k].error}` : null).filter(Boolean);
-if (errs.length) console.log("測れなかった:\n" + errs.join("\n"));
+if (errs.length) { console.log("測れなかった:\n" + errs.join("\n")); process.exitCode = 1; }
+const measured = res.filter(r => !r.error);
+console.log(`引いた線 ${measured.reduce((a, r) => a + r.strokes, 0)} 本・狙いとのずれ 最大 ${Math.max(0, ...measured.map(r => r.strokeMaxOffsetPx)).toFixed(3)}px`);
 const capped = jobs.filter((j, k) => res[k].capped).length;
 if (capped) console.log(`打ち切り（${LIMIT_S}秒で落ちなかった）: ${capped} 回`);

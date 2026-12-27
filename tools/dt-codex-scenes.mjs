@@ -40,7 +40,8 @@ const TOWN_MIN = 8, TOWN_MAX = 40;   // 撮る町の建物の数（小さめの�
 // 撮るときに隠すもの（CAPTURE_HIDE_ITEMS の key）。普通の竜（dragons）は連れないか、効く相手として連れるときは見せたいので隠さない
 const HIDE = ["breath", "fire", "explosions", "particles", "pickups", "eggMarks", "hpBars", "enemies", "enemyShots", "trail", "text", "ui"];
 
-// 特殊個体ごとの線の引き方（loop＝町を囲む輪 / dart＝町の真ん中まで引いて離す）と、使うコマ（候補の番号。候補を見て選んだ）。
+// 特殊個体ごとの線の引き方（loop＝町を囲む輪 / dart＝町の真ん中まで引いて離す）と、使うコマ（候補の番号。候補を見て選んだ。
+// 案帳 DT-849 で線の引き方を直して動きが変わったので、wedge・hush・broadside・barrier は選び直した）。
 // others を書いた特殊個体は、普通の竜をその数だけ連れる（ほかの竜に効く能力＝効く相手が映っていないと何をするのか分からないものだけ）。
 // zoom を書いた特殊個体は、寄りをその値にする。warmup・every は撮り始めとコマの間隔（秒）、startGap は町から離して置く距離を足す（px）、
 // firstCd はその竜傑の最初の発動までの秒（町の上で撃つと出た所で当たって爆ぜるロケットマンを、町の手前の野原で撃たせるため）。show を書いた特殊個体は、HIDE のうちその能力に要るものを隠さない
@@ -51,17 +52,17 @@ const SCENES = {
   deflect: { pattern: "loop", frame: 4, show: ["enemyShots"] },   // 吸う弾
   mecha: { pattern: "loop", frame: 6, zoom: 1.5, startGap: 300, firstCd: 0.2, warmup: 0.6, every: 0.15, show: ["explosions"] },   // 飛ぶロケットと爆発。ロケットが小さいので寄る
   wake: { pattern: "loop", others: 3, frame: 11 },
-  wedge: { pattern: "loop", frame: 6 },
+  wedge: { pattern: "loop", frame: 11 },
   heal: { pattern: "loop", others: 3, frame: 12 },   // 癒しの輪の中に効く相手
   frost: { pattern: "loop", frame: 12, show: ["enemyShots"] },     // 霧の中で遅くなる弾
   drum: { pattern: "loop", others: 3, frame: 14 },
   aim: { pattern: "dart", frame: 0 },
   recall: { pattern: "dart", frame: 8 },
-  hush: { pattern: "loop", frame: 7 },
+  hush: { pattern: "loop", frame: 12 },
   skybow: { pattern: "loop", frame: 2 },
-  broadside: { pattern: "loop", frame: 9 },
+  broadside: { pattern: "loop", frame: 12 },
   spirit: { pattern: "loop", frame: 4 },
-  barrier: { pattern: "dart", frame: 9, show: ["enemyShots"] },    // 壁で止まる弾
+  barrier: { pattern: "dart", frame: 8, show: ["enemyShots"] },    // 壁で止まる弾
   chain: { pattern: "loop", frame: 5 },
   laser: { pattern: "loop", frame: 12 },
 };
@@ -118,12 +119,10 @@ for (const key of keys) {
   const run = (seconds) => page.evaluate(({ seconds, pattern, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, RENDER_TAIL }) => {
     const B = window.__scene;
     const stroke = (pts) => {
-      const now = performance.now();
-      inputEnd();
-      const s0 = worldToScreen(pts[0].x, pts[0].y);
-      beginDraw(s0.x, s0.y, now);
-      for (let k = 1; k < pts.length; k++) { const s = worldToScreen(pts[k].x, pts[k].y); inputMove(s.x, s.y, now); }
-      inputEnd();
+      for (const p of pts) { p.x = Math.max(0, Math.min(WORLD_W, p.x)); p.y = Math.max(0, Math.min(WORLD_H, p.y)); }
+      // 線は地図の座標で狙ったとおりに引く（ずれたらエラーで止まる。dt-harness.mjs の __dtStroke・案帳 DT-849）。
+      // カメラは撮る絵に映るので、いまの位置のまま動かさない
+      window.__dtStroke({ x: cam.x, y: cam.y }, pts);
     };
     const steps = Math.round(seconds * 1000 / STEP_MS);
     for (let s = 0; s < steps; s++) {
@@ -169,6 +168,7 @@ for (const key of keys) {
     else { await page.screenshot({ path: path.join(OUT_DIR, `special_${key}.jpg`), clip, type: "jpeg", quality: JPEG_QUALITY, scale: "css" }); break; }
   }
   if (errors.length) { console.log(`${key}: 実行時エラー\n` + errors.slice(0, 3).join("\n")); process.exitCode = 1; }
-  console.log(`${key}: 済み`);
+  const stroke = await page.evaluate(() => window.__dtStrokeStats());
+  console.log(`${key}: 済み（線 ${stroke.strokes} 本・狙いとのずれ 最大 ${stroke.maxOffset.toFixed(3)}px）`);
   await browser.close();
 }

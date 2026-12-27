@@ -114,11 +114,15 @@ async function openGameInBrowser(browser, { file, seed, noRender, viewport }) {
 const STROKE_TOLERANCE_PX = 0.5;
 
 /**
- * 案帳 DT-848: 計測の道具が、地図の座標で狙ったとおりに線を引くための関数をページに置く（dt-bench・dt-capital-bench が使う）。
+ * 案帳 DT-848: 計測の道具が、地図の座標で狙ったとおりに線を引くための関数をページに置く
+ * （dt-bench・dt-capital-bench・dt-town-bench・dt-codex-scenes・dt-pv が使う）。
  *
  *   __dtStroke(center, pts, { hold })  cam を center に置いて pts（地図の座標）の線を引く。hold が真なら指を置いたままにする
  *   __dtStrokeHoldCheck()              指を置いている間、毎歩の後に呼ぶ。指が線の終わりから動いていたら止める
  *   __dtStrokeRelease()                置いていた指を離す
+ *   __dtFingerDown(p) / __dtFingerMove(p) / __dtFingerUp()
+ *                                      指で引くように、何歩もかけて少しずつ線を引く（dt-pv。案帳 DT-849）。cam は動かさない。
+ *                                      映像では指の輪が線の先に見えないといけないので、人の指と同じく映っているカメラ（shownView）で作って読む
  *   __dtStrokeStats()                  { strokes: 引いた線の数, points: 照らし合わせた点の数, maxOffset: いちばん大きいずれ(px) }
  *
  * なぜ：ゲームは指の位置を「画面に最後に映したカメラ」（shownView）で地図に直す。ランの始めの寄り・群れが散ったときの引きの間は、
@@ -177,6 +181,27 @@ function installStroke(tolerance) {
     if (finger && isDrawing) note(Math.hypot(pointerWorldX - finger.x, pointerWorldY - finger.y), "置いた指");
   };
   window.__dtStrokeRelease = () => { withLogicCamera(() => inputEnd()); finger = null; };
+  const fingerPoint = (p) => {
+    const v = shownView();
+    return { x: (p.x - v.x) * v.scale + viewW * 0.5, y: (p.y - v.y) * v.scale + viewH * 0.5 };
+  };
+  const fingerCheck = (p) => {
+    note(Math.hypot(pointerWorldX - p.x, pointerWorldY - p.y), "動かした指");
+    stats.points++;
+  };
+  window.__dtFingerDown = (p) => {
+    inputEnd();
+    const s = fingerPoint(p);
+    beginDraw(s.x, s.y, performance.now());
+    fingerCheck(p);
+    stats.strokes++;
+  };
+  window.__dtFingerMove = (p) => {
+    const s = fingerPoint(p);
+    inputMove(s.x, s.y, performance.now());
+    fingerCheck(p);
+  };
+  window.__dtFingerUp = () => inputEnd();
   window.__dtStrokeStats = () => ({ ...stats });
 }
 

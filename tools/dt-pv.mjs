@@ -127,12 +127,13 @@ async function captureScene(scene) {
         t.n++; t.sx += b.wx; t.sy += b.wy; towns.set(b._townIndex, t);
       });
       let best = null;
-      for (const [, t] of towns) {
+      for (const [index, t] of towns) {
         if (t.n < 8 || t.n > 40) continue;
         const cx = t.sx / t.n, cy = t.sy / t.n, d = Math.hypot(cx - c.x, cy - c.y);
-        if (!best || d < best.d) best = { cx, cy, d };
+        if (!best || d < best.d) best = { cx, cy, d, index };
       }
       if (!best) return;
+      window.__pvTown = best.index;   // 線を引く場面は、群れを脇に置いたこの町から囲む
       const tx = best.cx - 420, ty = best.cy + 60;
       let k = 0;
       for (let i = 0; i < N; i++) { if (boidDead[i]) continue; px[i] = tx + (k % 5) * 18; py[i] = ty + Math.floor(k / 5) * 18; k++; }
@@ -158,8 +159,10 @@ async function captureScene(scene) {
         const t = towns.get(key) || { list: [], sx: 0, sy: 0 };
         t.list.push(b); t.sx += b.wx; t.sy += b.wy; towns.set(key, t);
       });
+      // DT-849: 線が狙いどおりに引けるようになったら、近くの数軒の集まりを囲んで町から離れていった。群れを脇に置いた町が残っている間は、その町を囲む
+      const placed = towns.get(`t${window.__pvTown}`);
       let best = null;
-      for (const [, t] of towns) {
+      for (const t of placed ? [placed] : towns.values()) {
         const cx = t.sx / t.list.length, cy = t.sy / t.list.length;
         const d = Math.hypot(cx - c.x, cy - c.y) - t.list.length * 8;   // 近くて大きい町
         if (!best || d < best.d) best = { cx, cy, d, list: t.list };
@@ -171,12 +174,12 @@ async function captureScene(scene) {
     };
     window.__pvDrawStep = (dtS) => {
       if (S.mode !== "draw" && S.mode !== "boss") return;
-      const now = performance.now();
+      // 線は地図の座標で狙ったとおりに引く（ずれたらエラーで止まる。dt-harness.mjs の __dtFingerDown・案帳 DT-849）
       if (S.pts) {
         // 1歩に数点ずつ進める（指の速さ）
         const per = Math.max(1, Math.ceil(S.pts.length / (1.1 / dtS)));
-        for (let n = 0; n < per && S.k < S.pts.length; n++, S.k++) { const p = worldToScreen(S.pts[S.k].x, S.pts[S.k].y); inputMove(p.x, p.y, now); }
-        if (S.k >= S.pts.length) { inputEnd(); S.pts = null; S.t = S.mode === "boss" ? 0.4 : 1.6; }
+        for (let n = 0; n < per && S.k < S.pts.length; n++, S.k++) window.__dtFingerMove(S.pts[S.k]);
+        if (S.k >= S.pts.length) { window.__dtFingerUp(); S.pts = null; S.t = S.mode === "boss" ? 0.4 : 1.6; }
         return;
       }
       S.t -= dtS;
@@ -188,9 +191,7 @@ async function captureScene(scene) {
       // 群れの今いる所から引き始め、町の外側を 1.15 周
       pts.push({ x: c.x, y: c.y });
       for (let k = 0; k <= n * 1.15; k++) { const a = a0 + Math.PI * 2 * k / n; pts.push({ x: tg.cx + Math.cos(a) * tg.r, y: tg.cy + Math.sin(a) * tg.r }); }
-      inputEnd();
-      const s0 = worldToScreen(pts[0].x, pts[0].y);
-      beginDraw(s0.x, s0.y, now);
+      window.__dtFingerDown(pts[0]);
       S.pts = pts; S.k = 1;
     };
   }, scene);
@@ -222,7 +223,7 @@ async function captureScene(scene) {
     await page.screenshot({ path: path.join(dir, `f${String(f).padStart(5, "0")}.jpg`), type: "jpeg", quality: JPEG_QUALITY });
   }
   fs.writeFileSync(path.join(captureRoot, `${scene.id}.sfx.json`), JSON.stringify(await page.evaluate(() => window.__pvSfx)));
-  const info = await page.evaluate(() => ({ alive: countAliveBoids(), scale: +cam.scale.toFixed(2), state: gameState, version: GAME_VERSION }));
+  const info = await page.evaluate(() => ({ alive: countAliveBoids(), scale: +cam.scale.toFixed(2), state: gameState, version: GAME_VERSION, stroke: window.__dtStrokeStats() }));
   await browser.close();
   if (errors.length) console.log(`${scene.id}: 実行時エラー\n` + errors.slice(0, 3).join("\n"));
   sh("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(CAPTURE_FPS), "-i", path.join(dir, "f%05d.jpg"),
