@@ -14,7 +14,9 @@
 // =================================================================
 const CHALLENGE_DEFS = [
   { id: "reach3",   name: "三時代の覇者", desc: "STAGE 3 に到達する",       reward: 30,
-    done: () => runStageIndex >= 2 || (profile.clears || 0) > 0 },   // v3.0.0: 1ランで STAGE 3 に到達
+    // runStageIndex は時代なので、2ステージ目に時代 III の国を攻めただけで達成になっていた。画面の「STAGE n」と同じ runStageNumber で見る。
+    // ステージをクリアした瞬間は、まだ次の番号に進んでいない（triggerStageCleared）
+    done: () => runStageNumber + (gameState === "stage-clear" ? 1 : 0) >= 3 || (profile.clears || 0) > 0 },
   { id: "flock60",  name: "大群の主",     desc: "1ランで群れ 60 体に到達",  reward: 50,
     done: () => runMaxFlock * dragonWorth() >= 60, cur: () => Math.min(runMaxFlock * dragonWorth(), 60), goal: 60 },
   { id: "allclear", name: "全文明制覇",   desc: "全ステージをクリアする",    reward: 100,

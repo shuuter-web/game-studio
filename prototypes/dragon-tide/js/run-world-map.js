@@ -1845,7 +1845,7 @@ function rollRegionChoices(stageIdx, previousShape) {
     const j = Math.floor(nextRegionRandom() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, REGION_CHOICE_COUNT + permaBuff.regionExtra);   // v3.3.0: 広い地図
+  return pool.slice(0, REGION_CHOICE_COUNT);
 }
 
 /** v3.185.0（DT-610）: ランのシードと滅ぼした順から世界図を作り直す */

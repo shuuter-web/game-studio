@@ -185,7 +185,6 @@ const TREE_TEXT_EN = {
   v3_dice_swap:   ["Swap Faces", "Swap any of the six faces of the Conquest Dice for the effects you like (each effect once). New faces are unlocked here too"],
   v3_dice_stack1: ["Stacked Face", "Add a second effect to one face of the Conquest Dice (each effect once across the die). Choose it here after buying"],
   v3_dice_stack2: ["Stacked Face II", "One more face can hold a second effect"],
-  v3_widemap:     ["Wide Map", "Region choices 3 → 4"],
   v3_egg1:        ["Warmth of Eggs", "Dragons at stage start +2"],
   v3_egg2:        ["Warmth of Eggs II", "Dragons at stage start +2"],
 };
