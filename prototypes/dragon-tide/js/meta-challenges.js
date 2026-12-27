@@ -54,7 +54,7 @@ const SWIFT_NATIONS   = 2;
 /** このランで、任せずに警戒度3以下で滅ぼした国の数 */
 function swiftNationCount() { return runHistory.filter(h => h.byHand && h.stars >= SWIFT_STARS).length; }
 
-// 「壊滅寸前のまま落とす」は、オートプレイで12回中0回だった。立て直して落とすのは12回中5回（2026-12-28 計測）
+// 「壊滅寸前のまま落とす」は、オートプレイで9竜種・首都9回のうち0回だった。立て直して落とすのは9回中3回（2026-12-28 計測）
 let siegeCrisisSurvived = false;   // 首都に傷を入れた後に壊滅寸前になり、その後まだ全滅していないか
 function noteSiegeCrisis() {
   if (siegeCrisisSurvived || flockCrisis.phase !== "crisis") return;
