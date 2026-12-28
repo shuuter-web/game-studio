@@ -499,8 +499,18 @@ function restoreCapitalHp(ratio) {
   if (boss && ratio > 0 && ratio < 1) boss.hp = boss.maxHp * ratio;
 }
 
+/**
+ * ラン・ステージの経過時間を数える時刻。一時停止・報告の窓で止めている間は、止めた時刻のまま。
+ * 止めたまま裏へ回ったり閉じたりしても保存は書くので、今の時刻で数えると、止めていた時間が丸ごとランの時間に入っていた
+ */
+function runClockNow() {
+  if (autoplayPaused) return autoplayPausedAt;
+  return reportPaused ? reportPausedAt : performance.now();
+}
+
 /** 途中のランを保存する。書けたら true */
 function snapshotRunSave() {
+  const clockNow = runClockNow();
   const saved = saveRunSave({
     // v0.56: 保存するのは「警戒度」と「ランの時代」。旧セーブとの互換のため
     // キー名は stage / startEra のまま（読み込み側でクランプする）。
@@ -523,7 +533,7 @@ function snapshotRunSave() {
     runTownsFallen, runBestStageMs, stageByHand, siegeCrisisSurvived,
     runMaxFlock,
     runTotalXp,
-    elapsedMs:     performance.now() - runStartTime,
+    elapsedMs:     clockNow - runStartTime,
     // v3.0.0: 8ステージ構成
     runStageIndex,
     runSeedBase,
@@ -535,7 +545,7 @@ function snapshotRunSave() {
     fallMonologue: fallMonologueForSave(),   // 案帳 DT-863: まだ見ていないモノローグと、このランで出した文
     stageClearArtifactPending,   // DT-742 手直し: ステージクリアのアーティファクトをまだ選んでいない
     runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars, byHand: h.byHand })),   // v3.12.0
-    stageElapsedMs: performance.now() - stageStartTime,
+    stageElapsedMs: clockNow - stageStartTime,
     lastStageTimeMs: Number.isFinite(lastStageTimeMs) ? lastStageTimeMs : null,
     runRoyalRerollsLeft, runHeroRerollsLeft,   // 案帳 DT-763
     // v3.5.0: 進化の形態
