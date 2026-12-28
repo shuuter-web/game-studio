@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の描画：群れの壊滅寸前と再集結（画面の外側の縁の赤・背景の彩度を落とす・生き残りの光・群れの中心から広がる光の輪）（案帳 DT-781）
+// Dragon Tide の描画：群れの壊滅寸前と再集結（画面の外側の縁の赤い点滅・背景の彩度を落とす・生き残りの光・群れの中心から広がる光の輪）（案帳 DT-781）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -119,27 +119,35 @@ function drawFlockCrisisSurvivors() {
   ctx.restore();
 }
 
-// ---- 手直し：画面の外側の縁の赤（危機の段ごとに濃く・深く・脈が速く） ----
-// 段ごとに1枚ずつ小さく焼いておき、ふだんは1枚（段の移り変わりの間だけ2枚）を画面へ広げて重ねるだけにする（周辺減光と同じ重さ）。
-// 色は暗い深紅：即死弾の印や予告の明るい赤（ONE_SHOT_RED）と見分けがつき、明るい地域でも灰色の地面でも沈まない。
+// ---- 手直し：画面の外側の縁の赤い点滅（危機の段ごとに明るく・深く・速く）と、HUD の竜の数の点滅 ----
+// 手直し2（12/28 Shooter「今の赤い縁は意外と目立たない。点滅させるなど」「FPSなどを調べて参考に」）:
+//   前は暗い深紅の濃さを少し揺らすだけで、周辺減光と見分けがつかず沈んでいた。暗い地の赤は薄くし、その上で明るい赤を点けたり消したりする（明るさの差で気づかせる）。
+//   参考：体力が減るほど縁の赤い脈が強く広くなる作り（Unreal Engine の公式の手引きの例）、HUD の残量の表示そのものを赤く点滅させる作り（Halo の盾と体力）。
+//   画面をぼかす・暗くする作りは、持ち直しにくくなるという批判があるので採らない。
+// 段ごとに暗い地と明るい光の2枚を小さく焼いておき、画面へ広げて重ねるだけにする（段の移り変わりの間だけ倍の枚数）。
 // ふつうの敵の弾の直前に描くので、その弾・着弾の予告・文字・引いた線・HUD は縁の赤より手前に見える。
 const FLOCK_DANGER_LOOK = {
   bakeMaxPx:  320,            // 焼く絵の長い辺（広げて使うので小さくてよい）
-  outerRgb:   [58, 0, 8],     // いちばん外側の色
-  innerRgb:   [196, 14, 22],  // 内側のにじみの色
+  baseRgb:    { outer: [58, 0, 8],    inner: [176, 10, 20] },   // 暗い地（点滅の間もずっと出ている）
+  glowRgb:    { outer: [255, 58, 44], inner: [255, 16, 28] },   // 点滅の光
   streakGap:  0.13,           // 縁から内へ垂れる筋の間隔（画面の短い辺に対して）
   streakFine: 0.3,            // 細かい筋の間隔（太い筋に対して）
-  stages: [                   // depth＝画面の短い辺に対する赤の深さ／ragged＝筋の荒さ（0でなめらか）／alpha＝濃さ／beat＝脈で増える濃さ
-    { depth: 0.105, ragged: 0.35, alpha: 0.55, beat: 0.20 },
-    { depth: 0.14, ragged: 0.60, alpha: 0.62, beat: 0.20 },
-    { depth: 0.175, ragged: 0.85, alpha: 0.66, beat: 0.18 },
+  stages: [                   // depth＝画面の短い辺に対する赤の深さ／ragged＝筋の荒さ（0でなめらか）／base＝暗い地の濃さ／glow＝光ったときの明るい赤の濃さ
+    { depth: 0.095, ragged: 0.25, base: 0.22, glow: 0.64 },
+    { depth: 0.135, ragged: 0.45, base: 0.36, glow: 0.76 },
+    { depth: 0.17,  ragged: 0.60, base: 0.46, glow: 0.84 },
+    { depth: 0.205, ragged: 0.75, base: 0.54, glow: 0.88 },
   ],
   holeMarginPx: 12,           // 塗らない真ん中を、赤のいちばん深い所からこれだけ離す（広げた絵のにじみが切れないように。画素）
-  maxAlpha:   0.86,           // どの段でもこれより濃くしない（毒の弾・爆弾玉など縁の赤より下に描くものが、端でも透けて見えるように）
-  surgeAlpha: 0.20,           // 段が上がった瞬間の一打ちで足す濃さ
-  steadyBeat: 0.5,            // 「画面の閃光」が切のとき、脈を止めて保つ濃さ（脈の幅に対して）
+  maxGlow:    0.92,           // 強めた間もこれより濃くしない（端にいる敵や毒の弾の形が、赤の下にうっすら残るように）
+  surgeGlow:  0.35,           // 段が上がった直後に、点滅の光を強める割合
+  riseShare:  0.10,           // 1拍のうち、光がともるまで
+  holdShare:  0.28,           // 1拍のうち、ともったまま保つ間
+  fallShare:  0.32,           // 1拍のうち、消えるまで（残りは消えている）
+  steadyGlow: 0.45,           // 「画面の光」が切のとき、点滅を止めて保つ光の強さ（ともった状態に対して）
+  hudOnAt:    0.5,            // 点滅の光がこれ以上の間、HUD の竜の数を赤地に白にする
 };
-const flockDangerSprites = { key: "", images: [] };
+const flockDangerSprites = { key: "", base: [], glow: [] };
 
 /** 筋の荒さ（0〜1）。乱数を引かずに毎回同じ形にする。salt は辺ごとに変える */
 function flockDangerNoise(at, salt) {
@@ -157,8 +165,7 @@ function flockDangerDepths(length, shortSide, look, salt) {
   });
 }
 
-function bakeFlockDangerEdge(w, h, look) {
-  const L = FLOCK_DANGER_LOOK;
+function bakeFlockDangerEdge(w, h, look, rgb) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;
   const g = c.getContext("2d");
@@ -176,7 +183,7 @@ function bakeFlockDangerEdge(w, h, look) {
       const near = 1 - (1 - nearX) * (1 - nearY);   // 四隅は両側の縁が重なって深くなる
       if (near <= 0) continue;
       const i = (y * w + x) * 4;
-      for (let ch = 0; ch < 3; ch++) data[i + ch] = L.innerRgb[ch] + (L.outerRgb[ch] - L.innerRgb[ch]) * near;
+      for (let ch = 0; ch < 3; ch++) data[i + ch] = rgb.inner[ch] + (rgb.outer[ch] - rgb.inner[ch]) * near;
       data[i + 3] = 255 * near * near * (3 - 2 * near);   // 内側はぼかして消し、縁にかかった敵や建物の形を残す
     }
   }
@@ -184,43 +191,60 @@ function bakeFlockDangerEdge(w, h, look) {
   return c;
 }
 
-function flockDangerSprite(stage) {
-  const k = Math.min(1, FLOCK_DANGER_LOOK.bakeMaxPx / Math.max(canvas.width, canvas.height));
+/** kind は "base"（暗い地）か "glow"（点滅の光） */
+function flockDangerSprite(stage, kind) {
+  const L = FLOCK_DANGER_LOOK;
+  const k = Math.min(1, L.bakeMaxPx / Math.max(canvas.width, canvas.height));
   const w = Math.max(1, Math.round(canvas.width * k)), h = Math.max(1, Math.round(canvas.height * k));
   const key = w + "x" + h, S = flockDangerSprites;
-  if (S.key !== key) { S.key = key; S.images.length = 0; }
-  if (!S.images[stage - 1]) S.images[stage - 1] = bakeFlockDangerEdge(w, h, FLOCK_DANGER_LOOK.stages[stage - 1]);
-  return S.images[stage - 1];
+  if (S.key !== key) { S.key = key; S.base.length = 0; S.glow.length = 0; }
+  if (!S[kind][stage - 1]) S[kind][stage - 1] = bakeFlockDangerEdge(w, h, L.stages[stage - 1], kind === "glow" ? L.glowRgb : L.baseRgb);
+  return S[kind][stage - 1];
 }
 
 /** 絵を1フレームに1枚ずつ先に焼いておく（危機に入った瞬間に焼いて、画面が引っかからないように） */
 function prepareFlockDangerSprites() {
   for (let stage = 1; stage <= FLOCK_DANGER_LOOK.stages.length; stage++) {
-    const had = flockDangerSprites.images[stage - 1];
-    if (flockDangerSprite(stage) !== had) return;
+    for (const kind of ["base", "glow"]) {
+      const had = flockDangerSprites[kind][stage - 1];
+      if (flockDangerSprite(stage, kind) !== had) return;
+    }
   }
 }
 
-/** 心臓の脈の形（0〜1）：強い一打ちと、すぐ後の弱い一打ち */
-function flockDangerBeat(at) {
-  const thump = (from, len) => { const t = (at - from) / len; return t > 0 && t < 1 ? Math.sin(Math.PI * Math.sqrt(t)) : 0; };
-  return Math.max(thump(0, 0.42), thump(0.3, 0.45) * 0.6);
+/** 点滅の光の強さ（0〜1）。1拍に1回だけ、すばやくともって少し保ち、消える */
+function flockDangerBlink(at) {
+  const L = FLOCK_DANGER_LOOK, lit = L.riseShare + L.holdShare;
+  if (at < L.riseShare) return at / L.riseShare;
+  if (at < lit) return 1;
+  return Math.max(0, 1 - (at - lit) / L.fallShare);
 }
 
-/** 画面の外側の縁の赤。敵の弾の直前に呼ぶ（カメラの変換のまま呼んでよい） */
+/** HUD の竜の数を、縁と同じ拍で点滅させる。DOM は変わったときだけ触る */
+let flockDangerHudState = "";
+function syncFlockDangerHud(glow) {
+  const f = flockCrisis;
+  const state = f.stage < 1 ? "" : !optGet("screenFlash") ? "steady" : glow >= FLOCK_DANGER_LOOK.hudOnAt ? "lit" : "dim";
+  if (state === flockDangerHudState) return;
+  flockDangerHudState = state;
+  hudAlive.dataset.danger = state;
+}
+
+/** 画面の外側の縁の赤い点滅。敵の弾の直前に呼ぶ（カメラの変換のまま呼んでよい） */
 function drawFlockDangerEdge() {
   const f = flockCrisis, L = FLOCK_DANGER_LOOK;
   if (canvas.width <= 0 || canvas.height <= 0) return;
   prepareFlockDangerSprites();
+  const blinks = optGet("screenFlash");
+  const glow = blinks ? flockDangerBlink(f.beat) : L.steadyGlow;
+  syncFlockDangerHud(glow);
   if (f.level <= 0.01) return;
-  const pulses = optGet("screenFlash");
-  const beat = pulses ? flockDangerBeat(f.beat) : L.steadyBeat;
-  const surge = pulses ? f.surge * L.surgeAlpha : 0;
+  const strength = glow * (blinks ? 1 + f.surge * L.surgeGlow : 1);
   const below = Math.floor(f.level), mix = f.level - below;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = "source-over";
-  // 真ん中の透明な所は塗らない（1段目で画面の約6割。重い端末のため）
+  // 真ん中の透明な所は塗らない（重い端末のため）
   const deepest = L.stages[Math.ceil(f.level) - 1];
   const hole = Math.ceil(deepest.depth * (1 + deepest.ragged) * Math.min(canvas.width, canvas.height)) + L.holeMarginPx;
   if (hole * 2 < Math.min(canvas.width, canvas.height)) {
@@ -232,8 +256,12 @@ function drawFlockDangerEdge() {
   const layer = (stage, share) => {
     if (stage < 1 || share <= 0.01) return;
     const look = L.stages[stage - 1];
-    ctx.globalAlpha = Math.min(L.maxAlpha, look.alpha + look.beat * beat + surge) * share;
-    ctx.drawImage(flockDangerSprite(stage), 0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = look.base * share;
+    ctx.drawImage(flockDangerSprite(stage, "base"), 0, 0, canvas.width, canvas.height);
+    const glowAlpha = Math.min(L.maxGlow, look.glow * strength) * share;
+    if (glowAlpha <= 0.01) return;
+    ctx.globalAlpha = glowAlpha;
+    ctx.drawImage(flockDangerSprite(stage, "glow"), 0, 0, canvas.width, canvas.height);
   };
   layer(below, 1 - mix);
   layer(below + 1, mix);
