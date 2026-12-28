@@ -602,6 +602,8 @@ function drawSmokeHaze() {
   ctx.restore();
 }
 
+const HAZARD_RING_LINE = 2.6;          // 危険地帯の縁の輪の太さ
+const HAZARD_WARN_FILL_ALPHA = 0.28;   // 予告の塗りの濃さ
 /** 危険地帯の描画。カメラ変換の内側（ワールド座標）で呼ぶ。 */
 function drawHazards() {
   if (hazards.length === 0) return;
@@ -612,31 +614,31 @@ function drawHazards() {
     const warn  = age < HAZARD_WARN_TIME;
     // 消える間際は薄くなる＝「もう抜けていい」が読める
     const fade  = Math.min(1, h.life / 0.6);
+    // 縁は着弾の予告と同じ紫紅の輪で、竜の上に描く。中の色（毒の緑・火の橙）だけだと、緑の霧は味方の回復に、
+    // 橙の円は飾りに見えて、中にいると削られ続けることが伝わらなかった
     if (warn) {
-      // 予告: 輪だけが点滅する（まだ安全）
-      queueEnemyWarning(() => {   // 案帳 DT-825
-        ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(age * 14));
-        ctx.strokeStyle = h.color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
-        ctx.stroke();
-      });
+      // 予告（まだ安全）: 着弾の予告と同じく、中心から満ちていって縁に届いた瞬間から焼ける
+      const t = age / HAZARD_WARN_TIME;
+      ctx.globalAlpha = HAZARD_WARN_FILL_ALPHA;
+      ctx.fillStyle = `rgb(${LANDING_WARN_RGB})`;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, rNow * t, 0, Math.PI * 2);
+      ctx.fill();
+      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, t, HAZARD_RING_LINE));   // 案帳 DT-825
     } else {
       ctx.globalAlpha = 0.16 * fade;
       ctx.fillStyle = h.color;
       ctx.beginPath();
       ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.5 * fade;
-      ctx.strokeStyle = h.color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
       // 内側で揺らめく小さな輪（静止画に見せない）
       ctx.globalAlpha = 0.22 * fade;
+      ctx.strokeStyle = h.color;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(h.x, h.y, rNow * (0.45 + 0.12 * Math.sin(age * 5)), 0, Math.PI * 2);
       ctx.stroke();
+      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, fade, HAZARD_RING_LINE));
     }
   }
   ctx.globalAlpha = 1;
