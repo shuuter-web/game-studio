@@ -115,6 +115,36 @@ function drawOneShotShotRings() {
   ctx.restore();
 }
 
+// 着弾の予告は、撃った建物の色（白・茶・金など）で描いていたので、味方の演出の輪や地面の模様と見分けられなかった。
+// 「敵の爆発は紫紅」（v3.9.3）と同じ色にそろえ、これから紫紅に爆ぜる所だと色でつながるようにする
+const LANDING_WARN_RGB = "255,70,160";
+const LANDING_FILL_MIN = 0.10, LANDING_FILL_MAX = 0.42;   // 塗りの濃さ（撃った直後→着弾の瞬間）
+/** 着弾弾・主砲弾の落下点の塗り。竜より下の地面に敷く。中心から縁へ満ちていき、縁に届いた瞬間に落ちる */
+function drawLandingZones() {
+  ctx.save();
+  for (let i = 0; i < MAX_PROJECTILES; i++) {
+    if (!projActive[i] || !landingWarnInView(i)) continue;
+    const prog = landingProgress(i);
+    ctx.fillStyle = `rgba(${LANDING_WARN_RGB},${LANDING_FILL_MIN})`;
+    ctx.beginPath(); ctx.arc(projTgtX[i], projTgtY[i], projAoe[i], 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(${LANDING_WARN_RGB},${LANDING_FILL_MIN + (LANDING_FILL_MAX - LANDING_FILL_MIN) * prog})`;
+    ctx.beginPath(); ctx.arc(projTgtX[i], projTgtY[i], projAoe[i] * prog, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+/** 0＝撃った直後 1＝着弾 */
+function landingProgress(i) {
+  const total = Math.hypot(projTgtX[i] - projStartWx[i], projTgtY[i] - projStartWy[i]) || 1;
+  const rest = Math.hypot(projTgtX[i] - projWx[i], projTgtY[i] - projWy[i]);
+  return Math.max(0, Math.min(1, 1 - rest / total));
+}
+/** 落下点の縁の輪（竜の上に描く）。着弾が近いほど濃くして、何発も重なるときは次に落ちる所が先に目に入るようにする。暗い縁を敷いて、明るい地面・雪・爆発の上でも線が消えないようにする */
+function drawLandingRing(x, y, r, prog, width) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.globalAlpha = 0.15 + 0.35 * prog; ctx.strokeStyle = "#20000f"; ctx.lineWidth = width + 2; ctx.stroke();
+  ctx.globalAlpha = 0.4 + 0.6 * prog; ctx.strokeStyle = `rgb(${LANDING_WARN_RGB})`; ctx.lineWidth = width; ctx.stroke();
+}
+
 function drawProjectiles() {
   for (let i = 0; i < MAX_PROJECTILES; i++) {
     if (!projActive[i]) continue;
@@ -129,33 +159,13 @@ function drawProjectiles() {
     const color = projColor[i];
 
     // v0.57: 着弾弾（kind=4）— **落下点の予告円**が主役。弾体は「どこから来たか」を示す添え物。
-    // 予告円は近づくほど濃くなり、内側の輪が縮んで着弾の瞬間を示す（いつ来るかが読める）。
+    // 予告円は近づくほど濃くなり、地面の塗り（drawLandingZones）が縁まで満ちた瞬間に落ちる（いつ来るかが読める）。
     if (projKind[i] === 4) {
       const tx = projTgtX[i], ty = projTgtY[i];
-      const totalX = tx - projStartWx[i], totalY = ty - projStartWy[i];
-      const total  = Math.sqrt(totalX * totalX + totalY * totalY) || 1;
-      const restX  = tx - projWx[i], restY = ty - projWy[i];
-      const rest   = Math.sqrt(restX * restX + restY * restY);
-      const prog   = Math.max(0, Math.min(1, 1 - rest / total));   // 0=発射直後 1=着弾
+      const prog = landingProgress(i);   // 0=発射直後 1=着弾
       ctx.save();
       queueEnemyWarning(() => {   // 案帳 DT-825
-        ctx.globalAlpha = 0.22 + 0.5 * prog;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 0.35 + 0.45 * prog;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.arc(tx, ty, Math.max(2, projAoe[i] * (1.05 - prog)), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 0.25 + 0.4 * prog;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(tx - 6, ty); ctx.lineTo(tx + 6, ty);
-        ctx.moveTo(tx, ty - 6); ctx.lineTo(tx, ty + 6);
-        ctx.stroke();
+        drawLandingRing(tx, ty, projAoe[i], prog, 2.4);
         if (oneShotsDragon({ blast: projDmg[i] })) drawOneShotWarnArea(tx, ty, projAoe[i]);   // v3.80.0（DT-513）
       });
       // 弾体（進むほど大きく＝落ちてくる感じ）
@@ -183,31 +193,12 @@ function drawProjectiles() {
     // **白熱した芯＋尾＋脈打つ予告円**で「重いのが来る」を全部見せる。
     if (projKind[i] === 5) {
       const tx = projTgtX[i], ty = projTgtY[i];
-      const totalX = tx - projStartWx[i], totalY = ty - projStartWy[i];
-      const total  = Math.sqrt(totalX * totalX + totalY * totalY) || 1;
-      const restX  = tx - projWx[i], restY = ty - projWy[i];
-      const rest   = Math.sqrt(restX * restX + restY * restY);
-      const prog   = Math.max(0, Math.min(1, 1 - rest / total));
+      const prog = landingProgress(i);
       ctx.save();
       // --- 落下点の予告円（通常の着弾弾より太く、着弾が近いほど速く脈打つ）---
       const pulse = 0.5 + 0.5 * Math.sin(breathTime * (8 + 18 * prog));
       queueEnemyWarning(() => {   // 案帳 DT-825
-        ctx.globalAlpha = 0.30 + 0.45 * prog;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = (0.30 + 0.40 * prog) * (0.5 + 0.5 * pulse);
-        ctx.lineWidth = 4.0;
-        ctx.beginPath();
-        ctx.arc(tx, ty, Math.max(3, projAoe[i] * (1.05 - prog)), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 0.14 + 0.16 * prog;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(tx, ty, projAoe[i], 0, Math.PI * 2);
-        ctx.fill();
+        drawLandingRing(tx, ty, projAoe[i], prog, 3.2 + 1.6 * pulse);
         if (oneShotsDragon({ blast: projDmg[i] })) drawOneShotWarnArea(tx, ty, projAoe[i]);   // v3.80.0（DT-513）
       });
       // --- 尾（後ろへ流れる光。速いので残像が無いと点にしか見えない）---

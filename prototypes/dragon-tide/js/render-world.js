@@ -139,6 +139,7 @@ function render(now) {
   drawMistClouds();          // v3.172.0（DT-290）: 屍竜の紫の霧（建物・地上の敵の上、竜の下）
   }
   drawHazards();             // v0.42: 持続する範囲攻撃（地面に敷く＝竜より下）
+  if (!captureHidden("enemyShots")) drawLandingZones();        // 着弾弾・主砲弾の落下点の塗り（竜より下。縁の輪は drawEnemyWarnings で竜の上）
   drawLaserStrikes();        // v0.48: 極太レーザー（予兆＋照射）
   drawTierRushWorld();       // v3.16.0: 流星・一斉射撃の予告線・火の輪
   drawHarpoonTethers();      // v3.51.0: 竜狩りの騎士の綱
