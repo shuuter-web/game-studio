@@ -52,9 +52,11 @@ This is how ChatGPT and Claude (both run on a schedule) tell whose turn it is. K
     If you cannot make it transparent, use a **solid flat pure green (#00FF00)** background, with no gradient, ground, shadow or pattern.
     Never white, grey, checkerboard-painted, or a scene.
   - `- background: black`: a solid pure black (#000000) background (used for glows and light effects; black becomes transparent).
+  - `- background: full`: an **opaque ground texture that fills the whole square canvas to all four edges**. No transparency, no margin, no border,
+    no single subject. It is repeated like tiles, so the left/right edges and the top/bottom edges must join without a visible seam.
 - **Size**: generate at your normal size (1024 px is fine). Claude shrinks it to `- size:` px (long side) afterwards,
   so keep the shapes **bold and readable when small** — thick dark outlines, high contrast, few tiny details.
-- **One subject, centred**, with an empty margin on all four sides. No text, no frame, no signature.
+- **One subject, centred**, with an empty margin on all four sides (not for `background: full`). No text, no frame, no signature.
 - **`- view: top`** (the default) means the game's top-down view. Add this to your image prompt:
   > Strict overhead map view: the camera is directly above, looking straight down. Only the top surfaces are visible —
   > no perspective, no side faces. Flat cel-shaded illustration, bold clean silhouette, thick dark ink outlines, high contrast,
@@ -65,7 +67,7 @@ This is how ChatGPT and Claude (both run on a schedule) tell whose turn it is. K
 ## Request format (for reference)
 
 See `TEMPLATE.md`. Fields under each `## <file name>`:
-`prompt` (what to draw), `size` (final long side in px), `background` (green / black), `view` (top / raw),
+`prompt` (what to draw), `size` (final long side in px), `background` (green / black / full), `view` (top / raw),
 `reference` (optional existing images to match), `done` (added by Claude after finishing — skip those).
 At the top of the file: `status`, `ticket`, `requested`, `redo-of` (only for a redo), and `log` lines.
 

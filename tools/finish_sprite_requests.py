@@ -164,6 +164,16 @@ def find_delivery(request_id, file_name, refs):
     return None
 
 
+def finish_full_texture(img, size):
+    """画面いっぱいの地面の模様（background: full・DT-886）：背景を抜かず余白も詰めず、真ん中を正方形に切って size px にする。
+    緑抜きに通すと芝の緑まで透けるため、ほかの絵と道を分ける。透けた所があれば模様に穴が空くので断る"""
+    if np.array(img)[..., 3].min() < 250:
+        return None, "画面いっぱいの模様の依頼なのに透けた所がある（描き直しを頼む）"
+    side = min(img.size)
+    left, top = (img.width - side) // 2, (img.height - side) // 2
+    return img.convert("RGB").crop((left, top, left + side, top + side)).resize((size, size), Image.LANCZOS), "模様をそのまま縮めた"
+
+
 def make_transparent(img, background):
     """届いた絵を透過にする。既に透過ならそのまま。理由のある失敗は文字列で返す"""
     alpha = np.array(img)[..., 3]
@@ -256,11 +266,12 @@ def main():
                 print(f"  - {image['file']}: 届いている（{where}: {relative}）")
                 continue
             img = Image.open(io.BytesIO(data)).convert("RGBA")
-            keyed, note = make_transparent(img, image["background"])
+            is_full = image["background"] == "full"
+            keyed, note = finish_full_texture(img, image["size"]) if is_full else make_transparent(img, image["background"])
             if keyed is None:
                 print(f"  - {image['file']}: 仕上げられない：{note}（{where}: {relative}）")
                 continue
-            result = trim_and_resize(keyed, image["size"])
+            result = keyed if is_full else trim_and_resize(keyed, image["size"])
             os.makedirs(os.path.dirname(target), exist_ok=True)
             result.save(target, optimize=True)
             finished += 1

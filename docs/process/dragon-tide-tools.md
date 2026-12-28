@@ -116,7 +116,7 @@ ChatGPT は案帳に届かず、クラウドに OpenAI の鍵も無いので、�
   依頼票を置いて返答待ちにするのは正しい手順で、逃げではない（なぜ：DT-656 で依頼票の返答待ちを避けて進化の絵をプログラムで塗り、報告にも書かなかった。2026-12-04 Shooter指示「本来使うべきところで使わないのは意図したところではない。無駄作業に逃げずに、ちゃんと使ってください」）
 - **頼む**：`TEMPLATE.md` を写して `requests/DT-xxx.md`（同じチケットで2回目は `DT-xxx-2.md`）を書く。見出し `## <ファイル名>` が1枚で、
   ファイル名は仕上げた絵を置く名前（`assets/` からの相対）。欄は `prompt`（英語の描写。「真上から・前が上」は `view: top` で ChatGPT が足すので書かない）・
-  `size`（仕上げの長辺px）・`background`（`green`＝透過か緑地／`black`＝光の絵）・`view`（`top`／`raw`）・`reference`（似せたい今の絵・任意）。
+  `size`（仕上げの長辺px）・`background`（`green`＝透過か緑地／`black`＝光の絵／`full`＝繰り返して敷く地面の模様。抜かず・詰めずに正方形のまま縮める・DT-886）・`view`（`top`／`raw`）・`reference`（似せたい今の絵・任意）。
   依頼票の頭に `- status: open` と `- log: <日本時間> claude open: requested N images` を書く（`TEMPLATE.md`）。
   コミットして master に push（ゲーム本体は変えないので版上げは要らない）。チケットは **絵待ち**（2026-12-15〜。Claude の番。前は返答待ち）にし、チケットに `imageRequest: "DT-xxx"`（依頼票のファイル名から .md を除いたもの）を足して、thread に
   「依頼票を置きました（DT-xxx.md）。ChatGPT の定期チェックか、ChatGPT に「game-studio の prototypes/dragon-tide/assets/requests/README.md を読んで、依頼を処理して」と言うと描かれます。
