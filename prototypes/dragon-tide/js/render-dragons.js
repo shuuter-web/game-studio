@@ -541,6 +541,9 @@ function boidFrameList(i, spSprites, spritesAir, variantSprites, sprites) {
        : variantSprites ? variantSprites[i % variantSprites.length] : sprites;
 }
 
+const HP_BAR_CROWD_FLOCK = 20;    // 群れがこの数を超えたら、通常の竜の体力バーは減ったものだけ出す
+const HP_BAR_CROWD_BELOW = 0.5;   // そのとき出すのは体力がこの割合を切った竜（バーが赤い竜）だけ
+
 function drawBoids() {
   dragonArtDrawnMs = performance.now();   // 案帳 DT-885
   updateNeckBends();   // 案帳 DT-843
@@ -664,6 +667,10 @@ function drawBoids() {
   const satCount = flockWeapon === "satellite" ? effSatCount() : 0;
   satellitesDrawnWithBoids = satCount > 0;
   const hideFlock = captureHidden("dragons");
+  // 群れが大きいと「まだ平気」の緑のバーが画面じゅうに散って、敵の建物の緑のバーとも、危ない竜の赤いバーとも見分けられない。
+  // 群れが小さい間と竜傑は、1匹ずつが大事なので今までどおり少しでも減ったら出す
+  const crowded = countAliveBoids() > HP_BAR_CROWD_FLOCK;
+  const hpBarBelow = (i) => crowded && boidSpecial[i] === SPECIAL_NONE ? HP_BAR_CROWD_BELOW : 1;
   for (let pass = 0; pass < 2; pass++) {
   if (pass === 1 && (!hasSpecialToDraw || (evoLookPass === 1 && !heroesAsFlock))) break;   // 案帳 DT-723: 前の姿の周では特殊個体を描かない（新しい姿の周で上に描く）
   if (pass === 1 && evoLookPass !== 1) drawSpecialMarks();   // 案帳 DT-703: 弔い火の残像は通常の竜の上、特殊個体の本体の下（足元リングは 12/6 にやめた）
@@ -895,7 +902,7 @@ function drawBoids() {
     const boidMaxHpNow = effBoidMaxHpFor(i);
     // boidHp は Float32Array なので、満タンでも最大値よりごくわずか小さく丸まることがある（亀竜・塊竜・鉄鎖竜の覚醒など）。
     // そのまま比べると、無傷なのに棒が出たままになるので、同じ丸め方にしてから比べる
-    if (!boidDead[i] && !boidDowned[i] && boidHp[i] < Math.fround(boidMaxHpNow)) {   // DT-673: 魂（ダウン中）には体力バーを出さない
+    if (!boidDead[i] && !boidDowned[i] && boidHp[i] < Math.fround(boidMaxHpNow * hpBarBelow(i))) {   // DT-673: 魂（ダウン中）には体力バーを出さない
       const hpRatio = Math.max(0, boidHp[i] / boidMaxHpNow);
       const barW = 14;
       ctx.fillStyle = "rgba(0,0,0,0.5)";

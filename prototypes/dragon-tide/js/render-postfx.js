@@ -191,11 +191,11 @@ function postFxBuildGlowLayer(worldMatrix) {
     const t = emberLife[i] / emberMaxLife[i];
     put(spr.ember, emberX[i], emberY[i], G.emberR, G.emberA * t);
   }
-  // 爆発の炎（加算で描いている種類だけ）
+  // 爆発の炎（加算で描いている種類だけ。敵の爆発は竜を隠さないよう光らせない）
   for (let k = 0; k < EXPL_MAX; k++) {
     if (captureHidden("explosions")) break;
     const kind = explKind[k];
-    if ((kind !== 1 && kind !== 4) || explAge[k] < 0) continue;
+    if (kind !== 1 || explAge[k] < 0) continue;
     const t = explAge[k] / explLife[k], g1 = explGrowth(k);
     const rad = (explR0[k] + (explR1[k] - explR0[k]) * (1 - (1 - g1) * (1 - g1))) / EXPL_SOLID;
     put(spr.fire, explX[k], explY[k], rad * G.explR, explA[k] * G.explA * (1 - t * t) * explCoreKeep(k));   // DT-811: 光も白い中心と一緒に引く
