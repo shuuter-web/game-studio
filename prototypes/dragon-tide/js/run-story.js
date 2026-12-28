@@ -25,9 +25,12 @@ function stageStartStoryLines() {
   return [storyEgg(STRINGS.storyStageStart)];
 }
 
-/** ステージクリアの一文：その文明の滅亡だけ（v3.14.4: 次の時代の予兆は外した）。clearedIdx はクリアしたステージ。 */
-function stageClearStoryLines(clearedIdx) {
-  return [STRINGS.storyEraFall[Math.min(clearedIdx, STRINGS.storyEraFall.length - 1)]].map(storyEgg);
+/**
+ * ステージクリアの一文：その文明の滅亡だけ（v3.14.4: 次の時代の予兆は外した）。
+ * era は滅ぼした国の時代（0〜7）。国は世界図で選ぶので、何ステージ目かでは時代が決まらない（案帳 DT-889）
+ */
+function stageClearStoryLines(era) {
+  return [STRINGS.storyEraFall[Math.min(era, STRINGS.storyEraFall.length - 1)]].map(storyEgg);
 }
 
 /** ラン完了の一文。 */

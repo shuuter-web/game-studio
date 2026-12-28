@@ -194,7 +194,7 @@ function showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGe
     `<div class="rs-row" style="animation-delay:${(STAGE_RESULT_ROW_FIRST_S + i * STAGE_RESULT_ROW_GAP_S).toFixed(2)}s"><span>${label}</span><span class="rs-v">${value}</span></div>`).join("");
   const steps = stageResultNextSteps();
   resultStatsEl.innerHTML =
-    resultStoryHtml(stageClearStoryLines(clearedNumber - 1)) +   // v3.14.0
+    resultStoryHtml(stageClearStoryLines(runEra)) +   // v3.14.0
     `<div class="rs-frame">` +
       `<div class="result-stars">${starHtml}</div>` +
       `<div class="result-rank">${clearRankName(stars)}${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
