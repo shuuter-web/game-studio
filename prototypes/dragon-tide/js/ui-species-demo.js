@@ -151,6 +151,7 @@ const DEMO_LETS = [
   [() => wisp, v => { wisp = v; }, () => null],
   [() => specialMarksDrawnWithBoids, v => { specialMarksDrawnWithBoids = v; }, () => false],
   [() => satellitesDrawnWithBoids, v => { satellitesDrawnWithBoids = v; }, () => false],
+  [() => runSpeciesBranch, v => { runSpeciesBranch = v; }, () => ({})], [() => evoStackCache, v => { evoStackCache = v; }, () => null],   // 覚醒の見本（ui-evo-demo.js）は分岐入りで回す
   [() => ctx, v => { ctx = v; }, () => null], [() => viewW, v => { viewW = v; }, () => 0], [() => viewH, v => { viewH = v; }, () => 0],
   [() => nextLogicRandom, v => { nextLogicRandom = v; }, () => makeRandomGenerator(DEMO_SEED)],
   [() => nextFxRandom, v => { nextFxRandom = v; }, () => makeRandomGenerator(DEMO_SEED + 1)],
@@ -213,14 +214,15 @@ const DEMO_FUNCTIONS = {
   pathGet: (k) => (k === 0 ? speciesDemo.pullFrom : speciesDemo.finger),   // 蛙竜の引き（drawSlingBand が読む）
 };
 
-const speciesDemo = {
-  canvas: null, g: null, species: null, broken: false, pool: null, poolAt: 0,
+const newDemoState = () => ({
+  canvas: null, g: null, species: null, branch: null, broken: false, pool: null, poolAt: 0,
   time: 0, lag: 0, arc: 0, face: 0, eventAt: 0, touch: false, tap: null,
   finger: { x: 0, y: 0 }, fingerDown: false, trace: [], pullFrom: { x: 0, y: 0 },
   lets: null, boxes: null,
   /** たたく操作：印を出して、その場所で fn を呼ぶ */
   tapAt(x, y, fn) { this.tap = { x: DEMO_ORIGIN + x, y: DEMO_ORIGIN + y, t: 0 }; fn(this.tap.x, this.tap.y); },
-};
+});
+let speciesDemo = newDemoState();   // いま回している実演。覚醒の見本（ui-evo-demo.js）は、自分の分をここに差して回し、必ず戻す
 
 /** 実演用の中身に差し替えて fn を動かし、必ず元へ戻す */
 function withDemoWorld(fn) {
@@ -276,6 +278,8 @@ function demoResetScene() {
   const d = speciesDemo, scene = demoScene();
   d.time = 0; d.lag = 0; d.arc = 0; d.eventAt = 0; d.touch = false; d.tap = null; d.trace.length = 0;
   flockSpecies = d.species;
+  runSpeciesBranch = d.branch ? { [d.species]: { ...d.branch } } : {};
+  invalidateEvo();
   flockWeapon = ATTACK_DEFS[SPECIES_DEFS[d.species].attack].kind;
   const next = demoLinePoint(scene, 1);
   leader.x = DEMO_ORIGIN + scene.start[0]; leader.y = DEMO_ORIGIN + scene.start[1];
@@ -497,8 +501,12 @@ function stopSpeciesDemo() {
 }
 /** tick から毎フレーム。竜種選択を開いている間だけ動く */
 function updateSpeciesDemo(dt) {
+  if (speciesSelecting) runSpeciesDemoFrame(dt);
+}
+/** いまの speciesDemo を dt だけ進めて描く */
+function runSpeciesDemoFrame(dt) {
   const d = speciesDemo;
-  if (!d.species || d.broken || !speciesSelecting) return;
+  if (!d.species || d.broken) return;
   const cssW = d.canvas.clientWidth, cssH = d.canvas.clientHeight;
   if (cssW < 2 || cssH < 2) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2) * uiScale;   // 横画面では窓ごと uiScale 倍に拡大されるので、その分も細かく描く

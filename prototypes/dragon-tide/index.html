@@ -855,6 +855,16 @@
     color: #14200f; background: var(--ps-color); border-radius: 8px; padding: 0 7px; margin-left: 6px;
   }
   .upgrade-card .evo-pips { font-size: 10px; letter-spacing: 1px; color: var(--evo-color, #ffb060); margin-left: 8px; }
+  /* 覚醒の選択肢の見本（ui-evo-demo.js）：カードの上に横いっぱい。どれも同じだった竜の絵文字は出さない */
+  .upgrade-card.has-demo { flex-wrap: wrap; row-gap: 6px; }
+  .upgrade-card.has-demo .card-icon { display: none; }
+  .upgrade-card .evo-demo { display: block; flex: 0 0 100%; width: 100%; aspect-ratio: 3 / 1; border-radius: 6px; pointer-events: none; }
+  @media (max-height: 620px) { .upgrade-card .evo-demo { aspect-ratio: 5 / 1; } }
+  /* 横向きのスマホなど低い横画面：見本を左・文を右に並べて、2枚とも送らずに見えるようにする */
+  @media (min-aspect-ratio: 1/1) and (max-height: 620px) {
+    .upgrade-card.has-demo { flex-wrap: nowrap; padding: 8px; }
+    .upgrade-card .evo-demo { flex: 0 0 42%; width: 42%; aspect-ratio: 17 / 10; }
+  }
   .upgrade-card .card-name { font-size: 15px; font-weight: bold; letter-spacing: 0.08em; }
   .upgrade-card .card-desc { font-size: 11px; color: #a8c4e0; margin-top: 2px; white-space: pre-line; }
 
@@ -2317,6 +2327,7 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 <script src="js/ui-save-backup.js?v=v3.484.1"></script>
 <script src="js/ui-title.js?v=v3.484.1"></script>
 <script src="js/ui-species-demo.js?v=v3.484.1"></script>
+<script src="js/ui-evo-demo.js?v=v3.484.1"></script>
 <script src="js/ui-run-screens.js?v=v3.484.1"></script>
 <script src="js/ui-shop.js?v=v3.484.1"></script>
 <script src="js/ui-ending.js?v=v3.484.1"></script>

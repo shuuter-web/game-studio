@@ -274,6 +274,7 @@ function pickLevelUpCards() {
 function renderLevelUpCards(picks, opts = {}) {
   cardListEl.classList.remove("species-grid", "tree-choice");   // 竜種選択の2列モードを解除（同じDOMを使い回す）
   cardListEl.innerHTML = "";
+  stopEvoDemos();
   for (const def of picks) {
     const text = STRINGS.cards[def.id];
     const btn  = document.createElement("button");
@@ -292,6 +293,7 @@ function renderLevelUpCards(picks, opts = {}) {
         `<span><div class="evo-tag">${STRINGS.evoTag(def)}</div>${playStyle}` +
         `<div class="card-name">${text.name}${pips}</div>` +
         `<div class="card-desc">${text.desc}</div></span>`;
+      if (opts.branchScreen) addEvoDemo(btn, def);
       bindCardRelease(btn, () => opts.onPick ? opts.onPick(def, btn) : chooseCard(def));   // 進化カードは封印できない（v3.50.0: 押して離したときに選ぶ。v3.53.0: 選ぶだけにして「これにする」で決める）
       cardListEl.appendChild(btn);
       continue;

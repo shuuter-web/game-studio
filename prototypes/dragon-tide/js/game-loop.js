@@ -214,6 +214,7 @@ function tick() {
   if (!onTitle && !overlayCoversGame()) drawMinimap();   // 隠れている地図は描かない
   if (scatterView) restoreFlockScatterView();   // 地図の視野の枠も映っている広さで描いてから戻す
   updateSpeciesDemo(dt);   // 案帳 DT-813: 竜種選択の実演（開いている間だけ・実時間）
+  updateEvoDemos(dt);
   updateHUD();
   updateScreenAwake(now);
   updateGamepad(now);
