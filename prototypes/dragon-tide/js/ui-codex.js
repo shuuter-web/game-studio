@@ -1541,11 +1541,11 @@ function codexAutoplayHtml() {
     `<div class="cx-box"><div class="cx-atk">オートプレイは${AUTO_STROKE_MIN_S}〜${AUTO_STROKE_MAX_S}秒ごとに（退いている間は${AUTO_RETREAT_STROKE_S}秒ごとに）次の1本を決めて、指と同じ入口で線を引く。` +
       `上から順にたどり、最初に「はい」になったところの行動をとる。竜の数は「立っている竜」（倒れていない動く竜）で数える。</div></div>` +
     `<div class="cx-box"><div class="cx-flow">` +
-      q(`動く竜のうち立っている竜が${pct(AUTO_RETREAT_RATIO)}未満？<small>または、立っている竜が${AUTO_BIG_AVOID_FLOCK}匹未満で、大きい動く敵（マンモスなど）が${AUTO_BIG_MOVER_NEAR}px以内</small>`,
+      q(`動く竜のうち立っている竜が${pct(AUTO_RETREAT_RATIO)}未満？<small>または、立っている竜が${AUTO_BIG_AVOID_FLOCK}匹未満で、大きい動く敵（マンモスなど）が${AUTO_BIG_MOVER_NEAR}px以内。首都へ向かい始めた後は、次の1本を待たずにすぐ退く</small>`,
         `<b>退く</b><small>${AUTO_DANGER_R}px以内の撃ってくる建物・敵・即死の弾（赤丸の付く弾と、赤く点滅する着弾の円）から離れる向き（首都は重く数える）へ${AUTO_RETREAT_LEN}pxまっすぐ</small>`, "stop") +
       no() +
       `<div class="cx-flow-q">首都を狙ってよい？<small>首都が残っていて、次のどれか：` +
-        `立っている竜＋上限超えの竜が${bossFlock}以上／ステージが${Math.round(AUTO_BOSS_LATE_S / 60)}分を超えた／陥落していない町の建物の残りが${pct(AUTO_BOSS_LEFT_RATIO)}未満</small></div>` +
+        `立っている竜＋上限超えの竜が${bossFlock}以上（いったんなったら、倒れている竜も数えてその${pct(AUTO_BOSS_KEEP_RATIO)}を割るまでは狙い続ける）／ステージが${Math.round(AUTO_BOSS_LATE_S / 60)}分を超えた／陥落していない町の建物の残りが${pct(AUTO_BOSS_LEFT_RATIO)}未満</small></div>` +
       `<div class="cx-flow-head grow">いいえ → 群れを育てる</div>` +
       q(`${AUTO_EGG_RANGE}px以内に卵、または卵を落とす建物（卵持ちの建物・穀倉・竜檻）？<small>建物は、建物を狙うときに後回しにするもの（群れが小さいうちの格上の街・要塞都市、前哨堡のそば、首都のそば）を除く</small>`,
         `<b>いちばん近いものへ</b><small>卵ならまっすぐ、卵の${AUTO_EGG_OVERSHOOT}px先まで。建物なら壊しに行く（線の形は建物と同じ）</small>`) +

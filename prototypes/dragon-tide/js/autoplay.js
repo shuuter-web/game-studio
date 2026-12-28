@@ -40,6 +40,7 @@ const AUTO_EGG_OVERSHOOT     = 140;    // 卵を拾う線を卵の先まで伸�
 const AUTO_STRONG_MIN_FLOCK  = 28;     // これ未満の群れでは、格上の街・要塞都市を後回しにする
 
 const AUTO_BOSS_MIN_CAP_RATIO = 0.8;   // 群れの上限が小さい竜種は、上限のこの割合で首都へ
+const AUTO_BOSS_KEEP_RATIO   = 0.5;    // 案帳 DT-860: いったん首都へ向かったら、群れ（倒れている竜も数える）が向かい始める数のこの割合を割るまでは向かい続ける
 const AUTO_BOSS_LATE_S       = 900;    // ステージがこれより長引いたら、群れが小さくても首都へ（終わらないのを避ける）
 const AUTO_BOSS_LEFT_RATIO   = 0.12;   // 首都以外の建物がこの割合まで減ったら首都へ
 const AUTO_BOSS_PICK_P       = 1;      // 首都を狙ってよいとき、首都を選ぶ割合（DT-646: 0.7 だと3割はほかの町へ逸れて、首都への攻めが途切れた）
@@ -86,7 +87,7 @@ const AUTO_RAIL_BOSS_LEAD_MAX_S  = 12;   // 先読みの上限（遠すぎると
 const AUTO_RAIL_BOSS_STROKE_S    = 1.2;  // 列車を狙っている間の線の引き直し間隔（輪を列車に付いて行かせる）
 const AUTO_RAIL_BOSS_PICK_P      = 1;    // 列車を狙ってよいとき、列車を選ぶ割合（ふつうの首都は AUTO_BOSS_PICK_P）
 
-const autoplay = { wait: 0, strokeWait: 0, stageKey: -1, species: "fire", showUi: false, retreating: false, choiceWait: 0, wispOwnStroke: false };
+const autoplay = { wait: 0, strokeWait: 0, stageKey: -1, species: "fire", showUi: false, retreating: false, choiceWait: 0, wispOwnStroke: false, bossCommit: null, aiStroke: false };   // bossCommit: 向かうと決めた首都（autoplayBossCommitted）。aiStroke: いまの線は AI が引いたか
 // v3.299.0（案帳 DT-691・Shooter「鬼火のオートがあまり上手く動かない。丸いやつのまま動かなかったり、逃げる時に同じ場所を何度もなぞったりする」）:
 // 鬼火は群れが飛ばず、灯の列が描いた線の上を尺取りで進み、線の終わりで止まる（dragon-species.js の stepWisp）。ほかの竜種向けの線の引き方が合わなかった：
 // ・輪で囲むと、灯の焼く半径（WISP_BURN_R）は輪の半径より小さく真ん中の建物に届かず、建物が残るので同じ所に輪を引き直し続けた（丸いまま動かない）
@@ -362,6 +363,7 @@ function updateAutoplay(dt) {
   if (stageKey !== autoplay.stageKey) { autoplay.stageKey = stageKey; autoplay.strokeWait = AUTO_STAGE_START_WAIT_S; }
   if (wipeShowTimer > 0) return;   // 全滅の見せ場では動かさない
   autoplayWispIdleCut();   // v3.299.0（DT-691）
+  autoplayBossRetreatCut();   // 案帳 DT-860
   autoplay.strokeWait -= dt;
   if (autoplay.strokeWait > 0) return;
   autoplay.strokeWait = (AUTO_STROKE_MIN_S + autoRandom() * (AUTO_STROKE_MAX_S - AUTO_STROKE_MIN_S)) * 100 / valhallaAi("tempo");   // v3.257.0: tempo はヴァルハラの AI の性向（既定 100）
@@ -409,11 +411,12 @@ function updateAssist(dt) {
   }
   autoplay.choiceWait = ASSIST_CHOICE_WAIT_S;
   if (gameState !== "playing" || upgradeCardsVisible || perkOfferVisible) return;
-  if (isDrawing || inputMode === "TAP_PENDING") { autoplay.strokeWait = ASSIST_HANDS_OFF_S; autoplay.wispOwnStroke = false; return; }   // 指が乗っている＝プレイヤーの線（DT-691: その線は鬼火の早めの引き直しで上書きしない）
+  if (isDrawing || inputMode === "TAP_PENDING") { autoplay.strokeWait = ASSIST_HANDS_OFF_S; autoplay.wispOwnStroke = false; autoplay.aiStroke = false; return; }   // 指が乗っている＝プレイヤーの線（DT-691: その線は鬼火の早めの引き直しで上書きしない）
   const stageKey = runStageIndex * 100 + runShape;
   if (stageKey !== autoplay.stageKey) { autoplay.stageKey = stageKey; autoplay.strokeWait = AUTO_STAGE_START_WAIT_S; }
   if (wipeShowTimer > 0) return;
   autoplayWispIdleCut();   // v3.299.0（DT-691）
+  autoplayBossRetreatCut();   // 案帳 DT-860
   autoplay.strokeWait -= dt;
   if (autoplay.strokeWait > 0) return;
   autoplay.strokeWait = (AUTO_STROKE_MIN_S + autoRandom() * (AUTO_STROKE_MAX_S - AUTO_STROKE_MIN_S)) * 100 / valhallaAi("tempo");   // v3.257.0: tempo はヴァルハラの AI の性向（既定 100）
@@ -491,6 +494,33 @@ function autoplayStandingShrine(c) {
   return best;
 }
 
+/**
+ * 案帳 DT-860（Shooter「300体になって一度はボスを目指したけど、その後何分もずっと周りの街ばかり攻撃していてボスに向かわない」）:
+ * 群れが育って首都へ向かうかを決め、いったん決めたら続ける。
+ * 前は線を引くたびに「立っている竜＋上限超えの竜が300以上か」だけで決め直していた。首都のそばでは竜が次々に倒れ（時間が経てば起き上がる）、
+ * 立っている数がすぐ300を割るので、着く前に町へ引き返し、起き上がってまた向かい…を、ステージが AUTO_BOSS_LATE_S を超えるまで繰り返していた。
+ * 向かい始めは立っている数で見る（弱った群れで攻め始めない）。決めた後に立っている竜が減りすぎたら、autoplayPlan の「退く」が先に働き、
+ * 起き上がったらまた首都へ向かう。倒れた竜はふつう起き上がるので群れの数そのものは減らない。竜が本当に失われて
+ * AUTO_BOSS_KEEP_RATIO を割ったときだけ、首都をやめて育て直す。
+ * 覚えるのは首都の建物そのもの：ステージが替われば別の建物になるので、消し忘れて次のステージの始めから首都へ向かうことがない
+ */
+function autoplayBossCommitted(boss, standing, total, bossFlock) {
+  if (standing + flockOverflow >= bossFlock) autoplay.bossCommit = boss;
+  else if (total + flockOverflow < bossFlock * AUTO_BOSS_KEEP_RATIO) autoplay.bossCommit = null;
+  return autoplay.bossCommit === boss;
+}
+
+/**
+ * 案帳 DT-860: 首都へ向かっている群れが退く数まで減ったら、次に線を引く番（最長4.6秒）を待たずにすぐ退く。
+ * 首都のそばでは1本の線の間に80匹から数匹まで減ることがあり、番を待ってから退くと間に合わずに全滅した。
+ * 半オート・オートでプレイヤーが引いた線は上書きしない（aiStroke はプレイヤーが触ると false になる）
+ */
+function autoplayBossRetreatCut() {
+  if (!autoplay.aiStroke || autoplay.retreating || !autoplay.bossCommit || autoplay.bossCommit !== settlements[bossSettlementIdx]) return;
+  const joined = countJoinedBoids();
+  if (joined > 0 && countAliveBoids() / joined < valhallaAi("caution") / 100) autoplay.strokeWait = 0;
+}
+
 /** 強い町（格上の街・要塞都市）の建物か */
 function autoplayStrongBuilding(b) { return b._fixedTier != null || (b._tierOffset || 0) > 0; }
 
@@ -555,7 +585,7 @@ function autoplayPlan(c) {
   }
   const bossFlock = Math.min(valhallaAi("bossFlock"), Math.max(1, Math.round((sp().bodyCap || effFlockTotalCap()) * AUTO_BOSS_MIN_CAP_RATIO)));   // DT-646。案帳 DT-838: 鯨竜は飛ぶ竜の上限（25体）の8割＝20体から
   const bossOk = !!boss && !boss.fallen &&
-    (standing + flockOverflow >= bossFlock || stageS > AUTO_BOSS_LATE_S || (all > 0 && left / all < AUTO_BOSS_LEFT_RATIO));
+    (autoplayBossCommitted(boss, standing, total, bossFlock) || stageS > AUTO_BOSS_LATE_S || (all > 0 && left / all < AUTO_BOSS_LEFT_RATIO));
   // v3.322.0（案帳 DT-704）: 四方の祠の結界では、首都へ向かう前に立っている祠を先に壊す（行き先＝goal を祠にする）
   // v3.325.0（DT-704 手直し）: 首都を狙ってよくなるのを待たず、序盤から祠へ向かう。祠は外側にあり、途中の町も首都のそばより弱いので、
   // 外側の町をついでに落としながら祠を回るのが自然な道筋になる。卵は首都を狙ってよくなるまではこれまでどおり全部見る（序盤は群れを増やすのが先）
@@ -713,6 +743,7 @@ function autoplayStroke() {
   const c = wispOn ? autoplayWispHead() : calcFriendlyCentroid();   // v3.299.0（DT-691）: 鬼火は列の先頭から考えて引く
   const plan = autoplayPlan(c);
   autoplay.wispOwnStroke = wispOn;
+  autoplay.aiStroke = true;
   autoplay.retreating = !!plan && plan.kind === "retreat";   // 殻竜は退くときだけこもる（updateShell）
   if (!plan) return;
   const t = plan.t;   // 狙う建物（退く・卵のときは無い）
