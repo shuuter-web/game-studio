@@ -375,6 +375,8 @@ function crashLogDescribeDetails(session) {
   }
   const events = (session.events || []).map((event) => `${crashLogFormatDate(event.at).split(" ")[1]} ${event.name}`);
   if (session.startedAt && session.device) lines.push(`起動と出来事: ${crashLogFormatDate(session.startedAt)} 起動（${session.openedBy || "?"}${session.hiddenAtStart ? "・裏のタブで開かれた" : ""}${session.otherTab ? "・ほかのタブでも開いていて記録が混ざっているかもしれない" : ""}）${events.length ? ` → ${events.join(" → ")}` : ""}`);
+  // 記録には前から残していたが、報告に出していなかった。同じランを再現して調べるのに要る（オートプレイ・ヴァルハラは「つづきから」にも残らない）
+  if (session.device && session.seed) lines.push(`落ちたランのシード: ${session.seed}`);
   if (session.device) lines.push(`端末: ${session.device}`);
   return lines;
 }
