@@ -1622,6 +1622,7 @@ function generateStageLayout(stageIndex) {
     for (const w of generateFrontlineWalls(frontlinePlan)) result.push(w);
   }
   resetHeroLand();   // v3.35.0: 英雄の国の英雄（出てくるのはステージが始まってから）
+  clearBurnDowns();
   fallFx.length = 0;   // v3.36.0: 前のステージの陥落の演出を残さない
   // v3.34.0: 光線の高原の塔（町の外の野）
   beamTowers = [];

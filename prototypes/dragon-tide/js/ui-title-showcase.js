@@ -36,7 +36,7 @@ function settleTitleFlock() {
   movers.length = 0;
   // タイトルでは演出の時計が進まない。残すと、文字や輪が止まったまま画面に残る
   for (const list of [worldTextFx, shockwaveFxList, impactFxList, chainFxList, tongueFxList, hazards, hazardShots, smokeClouds, laserStrikes, barrageQueue, bombList, fallFx, clawFxList]) list.length = 0;
-  clearExplosionFx(); clearAccelDust();
+  clearExplosionFx(); clearAccelDust(); clearBurnDowns();
   clearDragonProjectiles(); clearBoulders(); clearFireballs(); clearCannon(); clearRayBolts(); clearHomingLasers(); clearBoneMist(); clearDamageNumbers();
   pathClear();
 }

@@ -60,6 +60,7 @@ function render(now) {
   drawTiledLayer(ctx, groundTiledLayer);
   drawForestGround();   // v3.19.0: 巨大樹の根（地面の上・建物の下）
   drawTiledLayer(ctx, buildingTiledLayer);
+  drawBurnDowns();     // 壊れた建物が焦げて沈む（fx-burn-down.js）
 
   drawAsteroids();     // v1.5.0: 小惑星帯の岩塊とその上の町（動くので毎フレーム描く）
   drawBeachCrabs();    // v3.169.0（案帳 DT-293）: ヤドカリと背の家・城ヤドカリの体（城の絵は次の drawBossCitadel）

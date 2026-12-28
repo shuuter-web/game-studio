@@ -123,6 +123,7 @@ function tick() {
     updateXpGems(wdt);            // v0.6: XPジェムの飛散・吸引・回収
     updateClawFx(wdt);            // 案帳 DT-754: 爪痕（v0.8 の斬閃を置き換えた）
     updateFires(wdt);             // v0.10: 燃える建物の火の粉・煙柱
+    updateBurnDowns(wdt);
     updateCanopy(wdt);            // v3.17.0: 大樹海の樹冠の延焼
     updateBeamTowers(wdt);        // v3.34.0: 光線の高原の塔と光線
     updateFlameTowers(wdt);       // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の火炎台・首都の回る火炎
@@ -156,6 +157,7 @@ function tick() {
     updateAppearEffects(dt);
     updateDownEffects(dt);
     updateFires(dt);
+    updateBurnDowns(dt);
     updateFallFx(dt);
     updateBoneToll(dt);           // 案帳 DT-821
     updateWorldTextFx(dt);
@@ -173,6 +175,7 @@ function tick() {
     updateDownEffects(dt);
     updateXpGems(dt);             // v0.6: ボスのXPジェムをクリア演出中に吸収させる
     updateFires(dt);              // v0.10: クリア演出中も街は燃え続ける
+    updateBurnDowns(dt);
     updateChainFx(dt);            // 案帳 DT-744: 雷の線・斬閃をクリアの画面に焼き付けたまま残さない
     updateClawFx(dt);
     // （撤去済み: 時代遷移は "playing" のまま進む）
