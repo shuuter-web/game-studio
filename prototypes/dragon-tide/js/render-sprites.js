@@ -2918,7 +2918,7 @@ function dragonPartLoads(look, load) {
  * 2回目からの人は、つづきのランやヴァルハラの群れがどの竜種でもありえるので、これまでどおり全部待つ（絵は端末に残っていて速い）
  */
 const FIRST_BOOT_LOOKS = new Set(["fire", "fire_rough", "rainbow", "wedge"]);
-// 最初の時代に出る敵と、その部品・突進の光（タイトルと初めてのランの2分で実際に使われた絵。漏れても届くまで仮の絵になるだけ）
+// 最初の時代に出る敵と、その部品・突進の光（タイトルと初めてのランの約5分で実際に使われた絵。漏れても届くまで仮の絵になるだけ）
 const FIRST_BOOT_ENEMIES = /^(titan_leg|behemoth_link|walker_turret|railgun_turret|clubmen|human_guard|human_harpoon|shieldman|raider|lurker|(mammoth|mammoth_lord|shockman)(_.*)?|fx_charge_pierce_.)$/;
 const LATER_ERA_BUILDING = /^e[2-9]_/;
 let lateDragonLooks = [];   // 起動で待たなかった、覚醒前の竜の絵
