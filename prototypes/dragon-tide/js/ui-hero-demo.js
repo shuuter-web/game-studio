@@ -24,13 +24,14 @@ const HERO_DEMO_BASE = { start: [-170, 18], line: [[-40, 6], [40, -4], [330, -10
  *  shots 家が竜へ弾を撃つ間隔（秒） ／ release [時刻, x, y] 指を離して狙う所
  */
 const HERO_DEMO_SCENES = {
-  [SPECIAL_RAINBOW]:   { ready: (i) => { boidSpecialTimer[i] = MOTHER_BREATH_INTERVAL - 1.5; } },
+  [SPECIAL_RAINBOW]:   { ready: (i) => { boidSpecialTimer[i] = MOTHER_BREATH_INTERVAL * effMotherBreathRate() - 1.5; } },
   [SPECIAL_BEACON]:    { line: [[30, 0], [70, 0]], speed: 90, loop: 4.4 },
   [SPECIAL_HEAVY]:     { lead: true, start: [-170, 0], line: [[330, -6]], houses: [[-20, 0, "medium", 1.5], [24, -4, "large", 1.5], [70, 2, "medium", 1.5], [112, -4, "large", 1.5], [60, 40, "small"], [20, -42, "small"]] },
   [SPECIAL_DEFLECT]:   { shots: 0.12, line: [[-40, 0]], loop: 4.6, ready: (i) => { boidSpecialStock[i] = Math.max(0, effDeflectCap() - 9); } },
   [SPECIAL_MECHA]:     { line: [[-84, 2]], loop: 4.2, ready: (i) => { boidSpecialCd[i] = 0.3; } },
   [SPECIAL_WAKE]:      { lead: true, start: [-170, 10], line: [[330, 0]] },
   [SPECIAL_WEDGE]:     { lead: true, start: [-170, 0], line: [[10, -6], [60, -8]], speed: 110, houses: HERO_DEMO_HOUSES.concat([[8, -4, "medium", 4]]) },
+  [SPECIAL_LASER]:     { start: [-170, -6], line: [[-70, -8]], loop: 4, ready: (i) => { boidSpecialTimer[i] = SKYLANCE_INTERVAL - 1.0; } },   // 合成でだけ出る
   [SPECIAL_HEAL]:      { line: [[-20, 0]], speed: 100, shots: 0.4, ready: (i) => { boidSpecialTimer[i] = effHealInterval() - 1.6; for (let k = 0; k < N; k++) boidHp[k] *= 0.45; } },
   [SPECIAL_FROST]:     { view: 270, camX: 0, line: [[-30, 0]], speed: 110, shots: 0.16 },
   [SPECIAL_CHAIN]:     { start: [-170, 30], line: [[20, 30], [50, 0], [20, -40], [-50, -30], [-40, 10], [330, 0]], speed: 190, loop: 4.2 },
@@ -48,6 +49,7 @@ const HERO_DEMO_LETS = [
   [() => boidSpecialAngle, v => { boidSpecialAngle = v; }, demoFloats], [() => boidSpecialStock, v => { boidSpecialStock = v; }, demoFloats],
   [() => boidSpecialTimer, v => { boidSpecialTimer = v; }, demoFloats], [() => boidSpecialCd, v => { boidSpecialCd = v; }, demoFloats],
   [() => boidSpecialTotal, v => { boidSpecialTotal = v; }, demoFloats],
+  [() => runSpecials, v => { runSpecials = v; }, () => []], [() => runSpBranch, v => { runSpBranch = v; }, () => ({})],
   [() => runHealTotal, v => { runHealTotal = v; }, () => 0], [() => wakeSegHead, v => { wakeSegHead = v; }, () => 0],
   [() => spiritGrowthNow, v => { spiritGrowthNow = v; }, () => 0], [() => specialHitActive, v => { specialHitActive = v; }, () => false],
 ];
@@ -62,16 +64,23 @@ function heroDemoContainers() {
 
 let heroDemos = [], heroDemoTurn = 0;
 
-/** 竜傑の加入カードなら、絵の代わりに見本の窓を出す */
+/** カードを選んだ後にいる竜傑（加入・進化はその竜傑、突然変異・合成は変わった先） */
+function heroOfCard(def) {
+  if (def.specialJoin !== undefined) return def.specialJoin;
+  if (def.fuse) return SPECIAL_KIND_BY_KEY[def.fuse.to];
+  return def.becomesSpecial ? SPECIAL_KIND_BY_KEY[def.becomesSpecial] : def.special;
+}
+/** 竜傑のカードなら、絵の代わりに見本の窓を出す */
 function addHeroDemo(card, def) {
-  const scene = HERO_DEMO_SCENES[def.specialJoin];
+  const hero = heroOfCard(def), scene = HERO_DEMO_SCENES[hero];
   if (!scene) return;
   const canvas = document.createElement("canvas");
   canvas.className = "hero-demo";
   card.classList.add("has-demo");
   card.querySelector(".fo-icon").replaceChildren(canvas);
   const demo = newDemoState();
-  demo.hero = def.specialJoin;
+  demo.hero = hero;
+  demo.heroBranch = def.tag === "branch" ? def.opt : null;   // 進化のカードは、進化した後の技で見せる
   demo.scene = { ...HERO_DEMO_BASE, ...scene };
   withEvoDemo(demo, () => setSpeciesDemo(canvas, "fire"));
   heroDemos.push(demo);
@@ -95,6 +104,10 @@ function updateHeroDemos(dt) {
 function heroDemoReset() {
   const d = speciesDemo, scene = d.scene, i = scene.lead ? 0 : HERO_DEMO_SLOT;
   d.shots = []; d.shotT = 0; d.shotFrom = 0; d.released = false;
+  const key = SPECIAL_DEFS[d.hero].key;
+  runSpecials = [d.hero];
+  runSpBranch = d.heroBranch ? { [key]: d.heroBranch } : {};
+  invalidateEvo();
   markSpecial(i, d.hero);
   for (const [k, st] of settlements.entries()) {
     st.attackRadius = 1;

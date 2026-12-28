@@ -86,7 +86,7 @@ function openNextPerkOffer() {
         cv.getContext("2d").drawImage(thumb, m, m, thumb.width - 2 * m, thumb.height - 2 * m, 0, 0, PERK_SP_THUMB_PX, PERK_SP_THUMB_PX);
         btn.querySelector(".fo-icon").replaceChildren(cv);
       }
-      addHeroDemo(btn, def);   // 加入のカードは、その竜傑の動く見本に差し替える（ui-hero-demo.js）
+      addHeroDemo(btn, def);   // 竜傑の動く見本に差し替える（ui-hero-demo.js）
     }
     // v3.47.0（案帳 DT-128・Shooter指摘「止めた直後に選択画面なので誤タップが頻発」）:
     // 押した瞬間ではなく、カードの上で押して離したときに選ぶ。押し始めがカードの上でないもの
