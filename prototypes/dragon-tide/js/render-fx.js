@@ -145,7 +145,8 @@ function drawAccelDust() {
   ctx.restore();
 }
 
-/** 煙を先に（通常合成）、炎を後に（加算合成）描く。 */
+const ENEMY_EXPL_ALPHA = 0.62;   // 敵の爆発の炎の濃さ（通常合成なので、重なっても紫紅のまま濃くなるだけ）
+/** 煙を先に（通常合成）、炎を後に（竜の炎は加算合成・敵の炎は通常合成）描く。 */
 function drawExplosionFx() {
   if (explCount === 0) return;
   const spr = getExplSprites();
@@ -169,7 +170,9 @@ function drawExplosionFx() {
           // 光る炎（加算）：明るさを保ってから落ちる（1−t³）。明るい色ほど早く引く
           const keep = explCoreKeep(k), fade = explA[k] * (1 - t * t * t);
           if (keep > 0) {
-            ctx.globalAlpha = fade * (1 - t * 0.5) * keep;
+            // 敵の爆発は加算にしない：重なると白く飛び、中の竜も「敵の爆発は紫紅」の色も消えていた
+            ctx.globalCompositeOperation = kind === 1 ? "lighter" : "source-over";
+            ctx.globalAlpha = fade * (1 - t * 0.5) * keep * (kind === 1 ? 1 : ENEMY_EXPL_ALPHA);
             ctx.drawImage(kind === 1 ? spr.fire : spr.efire, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
           }
           if (explClear[k] === EXPL_CLEAR_CENTER && keep < 1) drawExplosionRim(spr, k, rad, fade * (1 - keep), t);
