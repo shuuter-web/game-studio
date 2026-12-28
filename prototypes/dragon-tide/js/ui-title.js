@@ -198,3 +198,30 @@ function onTitleStart() {
   if (isFirstEverRun()) beginRun("fire");
   else showSpeciesSelect();
 }
+
+// -----------------------------------------------------------------
+// 別のタブで進めた記録を、古いタブのタイトルから上書きしない
+// 前に開いたままのタブは、開いたときの記録をメモリに持っている。別のタブで遊んだ後にそこへ戻って出撃・強化をすると、
+// 古い記録で保存し直して、その間のジェム・解放・自己最高が消えていた。
+// 隠れている間に保存が書き換わっていたら、戻ったときに読み直す（自分で書いた分は、隠れる前の文字と同じなので読み直さない）。
+// ランの途中のタブでは読み直さない（遊んでいる盤面の分と混ぜられないため）
+// -----------------------------------------------------------------
+let profileRawWhenHidden = null;
+function readProfileRaw() {
+  try { return localStorage.getItem(PROFILE_KEY); } catch (_) { return null; }
+}
+function adoptProfileFromOtherTab() {
+  const onTitleScreen = titleOverlayEl.classList.contains("visible") || speciesSelecting;   // つづきからの世界図も gameState は title
+  // タイトルの裏のランは、止めるときに保存済みの記録を読み直すので、ここでは触らない
+  if (gameState !== "title" || !onTitleScreen || autoplayActive || inValhalla()) return;
+  if (speciesSelecting) cancelSpeciesSelect();
+  closeTopMenuByKey();   // 開いていた画面には古い残高や解放が出ている
+  profile = loadProfile();
+  recomputePermaBuff();
+  refreshTitleBest();
+  refreshTitleMenu();
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) profileRawWhenHidden = readProfileRaw();
+  else if (readProfileRaw() !== profileRawWhenHidden) adoptProfileFromOtherTab();
+});
