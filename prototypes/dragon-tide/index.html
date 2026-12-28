@@ -949,10 +949,16 @@
   #boot-splash {
     position: fixed; inset: 0; z-index: 9999;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse at 50% 46%, #2a140a 0%, #10090a 38%, #05070c 75%);
     transition: opacity 0.45s ease-out;
   }
+  #boot-splash::before { content: ""; position: absolute; inset: 0; z-index: -1; transition: opacity 0.45s ease-out;
+    background: radial-gradient(ellipse at 50% 46%, #2a140a 0%, #10090a 38%, #05070c 75%); }
   #boot-splash.gone { opacity: 0; pointer-events: none; }
+  /* タイトルへ移るとき：幕だけが薄れ、「竜潮」の文字はタイトルのロゴの場所へ動いて、そのまま重なる（game-loop.js の hideBootSplash） */
+  #boot-splash.gone.to-title { opacity: 1; }
+  #boot-splash.to-title::before, #boot-splash.to-title .bs-track { opacity: 0; transition: opacity 0.45s ease-out; }
+  #boot-splash.to-title :is(.bs-logo, .bs-sub) { animation: none; transition: transform 0.45s cubic-bezier(0.3, 0, 0.2, 1); }
+  body.logo-arriving :is(#title-logo, #title-sub) { visibility: hidden; }
   #boot-splash .bs-logo {
     font-family: -apple-system, BlinkMacSystemFont, serif; font-size: 64px; font-weight: bold; color: #fff;
     letter-spacing: 0.15em; padding-left: 0.15em;

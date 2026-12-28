@@ -283,7 +283,30 @@ function hideBootSplash() {
   const el = document.getElementById("boot-splash");
   if (!el || el.classList.contains("gone")) return;
   el.classList.add("gone");
-  setTimeout(() => el.remove(), BOOT_SPLASH_FADE_MS);
+  moveSplashLogoToTitle(el);
+  setTimeout(() => { el.remove(); document.body.classList.remove("logo-arriving"); }, BOOT_SPLASH_FADE_MS);
+}
+/** 幕の「竜潮」とタイトルのロゴは高さが違い、薄れる間は上下にずれて2つ見えていた。幕の文字の方をタイトルの場所まで動かして1つに見せる */
+function moveSplashLogoToTitle(el) {
+  const pairs = [[".bs-logo", "title-logo"], [".bs-sub", "title-sub"]].map(([from, to]) => {
+    const a = textRectOf(el.querySelector(from)), b = textRectOf(document.getElementById(to));
+    return a && b && a.width > 0 && b.width > 0 ? { node: el.querySelector(from), a, b } : null;
+  });
+  if (pairs.includes(null)) return;   // 共有の戦場など、タイトルを出さない始まり方では、今までどおり薄れるだけ
+  document.body.classList.add("logo-arriving");
+  el.classList.add("to-title");
+  for (const { node, a, b } of pairs) {
+    const box = node.getBoundingClientRect(), scale = b.height / a.height;
+    node.style.transformOrigin = `${(a.left + a.right) / 2 - box.left}px ${(a.top + a.bottom) / 2 - box.top}px`;
+    node.style.transform = `translate(${(b.left + b.right - a.left - a.right) / 2}px, ${(b.top + b.bottom - a.top - a.bottom) / 2}px) scale(${scale})`;
+  }
+}
+/** 文字の並びだけの四角（箱の幅ではなく） */
+function textRectOf(node) {
+  if (!node || !node.firstChild) return null;
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect();
 }
 
 function bootSafely() {
