@@ -18,10 +18,22 @@ function showToast(html) {
   if (!challengeToastEl) return;
   submitNotice({ key: `toast-${toastSeq++}`, rank: NOTICE_RANK.reward, life: TOAST_LIFE_S, maxWait: Infinity, realtime: true, ownSmall: true,
     setMode: (mode) => {
+      if (mode === "full") placeToast();
       if (mode === "full") challengeToastEl.innerHTML = html;   // DT-734: ジェムの印（SVG）を文の中に出すため HTML で入れる（文はすべて STRINGS とゲームの名前）
       challengeToastEl.classList.toggle("show", mode !== "off");
       challengeToastEl.classList.toggle("small", mode === "small");
     } });
+}
+/** ステージ中は、上に並ぶ表示（縦持ち＝左上の群れの欄と右上の地図、横画面＝真ん中の戦況と警戒度）に重ならないよう、そのすぐ下に出す */
+const TOAST_HUD_GAP = 8;
+function placeToast() {
+  let top = "";
+  if (gameState === "playing") {
+    const wide = document.body.classList.contains("layout-wide");
+    const bottoms = (wide ? ["hud-topbar"] : ["hud-left", "minimap-container"]).map((id) => document.getElementById(id).getBoundingClientRect().bottom);
+    top = `${Math.round(Math.max(...bottoms) / uiScale) + TOAST_HUD_GAP}px`;   // 横画面の表示は uiScale 倍に拡大されている
+  }
+  challengeToastEl.style.top = top;
 }
 /** 出ている・待っている達成や解放の札を全部しまう */
 function closeToasts() { for (const key of notices.map(n => n.key).filter(k => k.startsWith("toast-"))) closeNotice(key); }

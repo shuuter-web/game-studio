@@ -1822,7 +1822,9 @@
     border-radius: 10px; color: #d8ffe0; font-family: monospace; font-size: 13px;
     z-index: 70; opacity: 0; pointer-events: none;
     transition: opacity 0.3s, transform 0.3s; box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    width: max-content; max-width: min(88vw, 420px); box-sizing: border-box;   /* 左端が画面の真ん中なので、決めないと幅が画面の半分に縮み、短い文でも3行に折れていた */
   }
+  body.region-picking #challenge-toast { top: calc(env(safe-area-inset-top, 0px) + 2px) !important; padding: 6px 14px; }   /* 世界図では、選ぶ国に重ならない上の端 */
   #challenge-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #challenge-toast.small { padding: 3px 10px; font-size: 10px; opacity: 0.75; }   /* 案帳 DT-788: 優先の高い知らせが出ている間 */
 
