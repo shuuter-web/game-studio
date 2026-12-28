@@ -24,7 +24,7 @@ const SERPENT_NECK = {
   fadeFrom: 0.68, fadeTo: 0.87,   // 透かし始め・消えきる所（頭の絵の高さに対する割合。顎の後ろ〜首の切り口の手前）
   width: 0.82, points: 5,         // 首の太さ（胴に対する割合）と、元の太さに戻るまでの胴の点の数
 };
-const serpentHeadCache = new WeakMap();
+let serpentHeadCache = new WeakMap();
 
 /** 首の所を透かした頭の絵（1回だけ作る） */
 function serpentHeadArt(headImg) {

@@ -542,6 +542,7 @@ function boidFrameList(i, spSprites, spritesAir, variantSprites, sprites) {
 }
 
 function drawBoids() {
+  dragonArtDrawnMs = performance.now();   // 案帳 DT-885
   updateNeckBends();   // 案帳 DT-843
   specialMarksDrawnWithBoids = false;   // 案帳 DT-703: 下の2周目の前に特殊個体の目印を描いたときだけ立つ（途中で戻る場面は render が描く）
   satellitesDrawnWithBoids = false;   // 案帳 DT-626: 下で竜ごとに蜂を描いたときだけ立てる（途中で戻る場面は drawSatellites がまとめて描く）

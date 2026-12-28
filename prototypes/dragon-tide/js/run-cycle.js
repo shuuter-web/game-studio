@@ -420,6 +420,7 @@ function speciesChoicesByUnlockEase() {
 // 新規ランを開始する（竜種 weapon 確定済み）。
 function beginRun(speciesId) {
   if (gameState !== "title") return;
+  releaseStageArt();   // 案帳 DT-885: 前のラン（タイトルの裏のランも）の竜・地域の絵を持ち越さない
   // 乱数を引き直す。以降このランで使う乱数はすべてこのシードから決まるので、
   // 同じシード＋同じ操作なら同じランになる（不具合はシードとセットで報告する）。
   reseedForNewRun();

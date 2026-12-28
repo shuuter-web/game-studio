@@ -36,6 +36,7 @@ function showRegionPick() {
  * タイトルの裏のラン（titleBgRun）は世界図を隠してゲームを見せるので、捨てない
  */
 function releaseWorldForWorldMap() {
+  releaseStageArt();   // 案帳 DT-885: タイトルの裏のランでも、作り直すだけなので捨ててよい
   if (titleBgRun) return;
   invalidateTiledLayer(groundTiledLayer);
   invalidateTiledLayer(buildingTiledLayer);

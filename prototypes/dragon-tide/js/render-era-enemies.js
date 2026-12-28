@@ -68,7 +68,7 @@ function eraLookFor(name, era = currentStage) {
 }
 
 // 白く光らせたプリズムの絵（形はそのまま・色だけ白）。絵ごとに1回だけ作る
-const _eraLitCache = new WeakMap();
+let _eraLitCache = new WeakMap();
 function eraLitImageOf(img) {
   const cached = _eraLitCache.get(img);
   if (cached) return cached;

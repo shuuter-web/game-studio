@@ -27,8 +27,10 @@ const EVO_TINT_GEM_LOOKS = new Set(["fire_sparkle", "ice_sparkle", "fire_jewel",
   "twin_sparkle", "twin_jewel", "twin_jewelt"]);   // 案帳 DT-659   // 案帳 DT-658   // DT-663   // v3.233.0: 尾の飾りを尻尾の先に付けるときの胴   // v3.216.0: 隼竜・燕竜・蜂竜   // v3.205.0: 影竜・緋竜・飛竜
 
 // ---- 分岐の色を乗せたスプライト（竜種・特殊個体の共通）----
-// 色ごとに1回だけ作り、ランの間は持っておく（LRU の spriteCache とは別にして追い出されないように）。
+// 色ごとに1回だけ作って持っておく（LRU の spriteCache とは別にして追い出されないように）。
+// 案帳 DT-885: しばらく描いていない列は、地域と地域の間に捨てる（releaseStageArt）
 const tintedSpriteCache = new Map();
+let dragonArtDrawnMs = 0;   // 最後に群れを描いた時刻（drawBoids が進める。世界図の間は止まる）。絵の列の usedAtMs と比べて、最近使ったかを見る
 /** 絵1枚に分岐の色を重ねる */
 function tintSprite(src, tint, gemLook) {
   const c = document.createElement("canvas");
@@ -46,9 +48,10 @@ function tintedSprites(baseKey, frames, tint) {
   const key = baseKey + "|" + tint;
   let out = tintedSpriteCache.get(key);
   // v3.188.0（DT-609）: 宝石の竜は進化で元の絵が変わるので、元の列が違えば作り直す
-  if (out && out.sourceFrames === frames) return out;
+  if (out && out.sourceFrames === frames) { out.usedAtMs = dragonArtDrawnMs; return out; }
   out = frames.map(src => tintSprite(src, tint, frames.gemLook));
   out.sourceFrames = frames;
+  out.usedAtMs = dragonArtDrawnMs;
   out.tint = tint;   // 案帳 DT-843: 首を曲げた絵にも同じ色を重ねるため（neckLayer）
   tintedSpriteCache.set(key, out);
   return out;
@@ -2461,6 +2464,7 @@ const GEM_GLINT_MASK_FEATHER = 0.5;
 const GEM_GLINT_MASK_DIRS    = 16;               // 縮める・戻すときにずらす向きの数（多いほど丸く縮む。作るのは1竜種1回だけ）
 const gemSparkleFacetSets = new Map();   // 絵のキー → 面の一覧
 const gemSparkleMasks     = new Map();   // 絵のキー → 光を入れる形（胴を内側へ縮めたもの）
+const gemSparkleLookUsedAt = new Map();  // 絵のキー → 最後に重ねたときの dragonArtDrawnMs（案帳 DT-885）
 const gemSparkleLayers    = new Map();   // 「絵|量|plain|向きの刻み」→ 光った面の層（スプライトと同じ座標。光る面が無い向きは null）
 let gemSparkleBloomSprite = null;
 
@@ -2708,6 +2712,7 @@ function gemSparkleLayer(cfg, heading, air = false) {
   const stepAngle = Math.PI * 2 / GEM_SPARKLE_HEADING_STEPS;
   const bucket = ((Math.round(heading / stepAngle) % GEM_SPARKLE_HEADING_STEPS) + GEM_SPARKLE_HEADING_STEPS) % GEM_SPARKLE_HEADING_STEPS;
   const spec = DRAGON_PART_SPRITES[cfg.look];
+  gemSparkleLookUsedAt.set(cfg.look, dragonArtDrawnMs);
   // v3.247.0（DT-650 11/27 Shooter「蛙竜も他の竜同様輝きエフェクトを」）: 跳んでいる蛙竜は脚を伸ばした胴の絵（bodyAir）で描くので、
   // きらめきもその絵の形・置き方で作る（地上の胴の形で重ねると、伸ばした脚が光らず、光る面が絵とずれていた）
   const useAir = air && !!(spec && spec.bodyAir);
@@ -2817,6 +2822,7 @@ function gemSparkleImageLayer(cfg, look, img, heading, facetSize, pxPerLogical, 
   if (cfg.amount === "none" || !img || !img.naturalWidth) return null;
   const stepAngle = Math.PI * 2 / GEM_SPARKLE_HEADING_STEPS;
   const bucket = ((Math.round(heading / stepAngle) % GEM_SPARKLE_HEADING_STEPS) + GEM_SPARKLE_HEADING_STEPS) % GEM_SPARKLE_HEADING_STEPS;
+  gemSparkleLookUsedAt.set(look, dragonArtDrawnMs);
   const key = look + "|" + cfg.amount + "|" + (cfg.plain ? 1 : 0) + "|" + bucket + "|" + layerPx;
   const cached = gemSparkleLayers.get(key);
   if (cached !== undefined) return cached;
@@ -3484,6 +3490,7 @@ function getSpeciesSprites(speciesId, variant, res = 1, lookOverride = null) {
     // 参照されたら最新に回す（Map は挿入順を保つので削除→再挿入でLRUになる）
     spriteCache.delete(cacheKey);
     spriteCache.set(cacheKey, frames);
+    frames.usedAtMs = dragonArtDrawnMs;
     return frames;
   }
   const def = SPECIES_DEFS[speciesId] || SPECIES_DEFS.fire;
@@ -3493,6 +3500,7 @@ function getSpeciesSprites(speciesId, variant, res = 1, lookOverride = null) {
   // v3.235.0（DT-609）: 宝石の絵は竜種の色で描いてあるので、仮の絵の色寄せはしない（鮫竜・雷雲竜・亀竜）
   if (def.spriteTint && !gemLook) frames = tintedSprites("base:" + cacheKey, frames, def.spriteTint);
   spriteCache.set(cacheKey, frames);
+  frames.usedAtMs = dragonArtDrawnMs;
   while (spriteCache.size > SPRITE_CACHE_MAX) {
     spriteCache.delete(spriteCache.keys().next().value);   // 最古から破棄
   }
@@ -3514,12 +3522,14 @@ function getSpecialSprites(kind, res = 1) {
   if (frames) {
     spriteCache.delete(cacheKey);
     spriteCache.set(cacheKey, frames);
+    frames.usedAtMs = dragonArtDrawnMs;
     return frames;
   }
   frames = buildElementSprites(gemLook || def.key, undefined, res);
   frames.gemLook = gemLook;
   if (def.spriteTint) frames = tintedSprites("base:" + cacheKey, frames, def.spriteTint);   // v3.8.0: 仮の絵
   spriteCache.set(cacheKey, frames);
+  frames.usedAtMs = dragonArtDrawnMs;
   while (spriteCache.size > SPRITE_CACHE_MAX) {
     spriteCache.delete(spriteCache.keys().next().value);
   }

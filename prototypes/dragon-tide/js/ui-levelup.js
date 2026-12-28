@@ -40,10 +40,11 @@ function perkCardSpecialThumb(def) {
   const tint = def.tag === "branch" && def.opt && SPECIAL_EVO_SPEC[key] ? SPECIAL_EVO_SPEC[key][def.opt].tint : null;
   if (!tint) return specialThumbUrl(kind);
   return treeThumb("s:" + kind + "|" + tint, () => {
-    const frames = tintedSprites("base:sp:" + key + ":thumb", getSpecialSprites(kind), tint);
+    const frames = getSpecialSprites(kind);
     const cv = document.createElement("canvas"); cv.width = cv.height = 104;
     const c = cv.getContext("2d"); c.translate(52, 52); c.rotate(-Math.PI / 2);
-    if (frames && frames.length) c.drawImage(frames[0], -44, -44, 88, 88);
+    // 案帳 DT-885: 使うのは1コマだけなので、16コマの列を染めて控えに残さない
+    if (frames && frames.length) c.drawImage(tintSprite(frames[0], tint, frames.gemLook), -44, -44, 88, 88);
     return cv;
   });
 }

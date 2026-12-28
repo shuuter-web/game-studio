@@ -187,7 +187,7 @@ const GROUND_SHADOW_GROW     = 1.11;   // 影の大きさ（絵に掛ける）
 const GROUND_SHADOW_SHIFT_X  = 0.13;   // 影の右へのずれ（半径に掛ける）
 const GROUND_SHADOW_SHIFT_Y  = 0.18;   // 影の下へのずれ（半径に掛ける）
 const GROUND_SHADOW_SIZE_MAX = 160;    // 影の絵の長辺（px）。影はぼやけてよいので小さく持つ（メモリを抑える）
-const _groundShadowCache = new WeakMap();   // 元の絵 → 黒いシルエットの canvas
+let _groundShadowCache = new WeakMap();   // 元の絵 → 黒いシルエットの canvas（地域の間に作り直す。releaseStageArt）
 
 /** 絵の形をした黒いシルエット（不透明度は元の絵のまま）。絵ごとに1回だけ作る */
 function groundShadowOf(img) {

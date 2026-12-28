@@ -382,6 +382,7 @@ function valhallaArenaNext() {
   valhalla.arenaStep++;   // v3.274.0: 選んだ地域をめぐるときは次の地域へ
   worldMapPending = false;
   dismissRegionPick();
+  releaseStageArt();   // 案帳 DT-885: 世界図を通らないので、ここで捨てる
   startStage(valhallaArenaShape());
 }
 /** 眺めているヴァルハラの途中から、自分で操作する（一時停止の窓から） */
