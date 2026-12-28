@@ -12,7 +12,7 @@
 }
 ```
 
-- `gain`: 曲の大きさ（省略すると 1）。Suno の曲はそのままだと譜面の曲より約7.5 dB 大きいので、0.45 前後にする（v3.453.0 で実測）
+- `gain`: 曲の大きさ（省略すると 1）。Suno の曲はそのままだと譜面の曲より約7.5 dB 大きいので、0.45 前後にする（v3.453.0 で実測）。曲ごとの差は、-15.5 LUFS の曲を 0.45 として LUFS の差のぶん上下させる
 - `loopStart` / `loopEnd`: 繰り返す区間（秒）。省略すると曲全体。Suno の曲は終わりがあるので、区間を指定するとつなぎ目が目立たない
 - 場面の名前: `title` と、`music.json` の `songs` の名前（`continent`・`riverline`・`citadel` …）
 - 曲ファイルが鳴る間、譜面の出来事の旋律（主題）も聞こえなくなる
@@ -27,12 +27,17 @@
 - Custom モードで Instrumental（歌なし）にし、Style に下の文を貼る。テンポは指定どおりにならないことがある
 - 壊れる音・卵の音が埋もれないように、高音が派手すぎる曲は避ける
 
-いま入っている曲（どちらも Suno Pro・v6.1・長さの指定 150 秒）:
+いま入っている曲（どれも Suno Pro・v6.1・長さの指定 150 秒）:
 
 | 場面 | ファイル名 | Suno の曲 |
 | --- | --- | --- |
 | continent（mine も同じ曲） | continent.mp3 | https://suno.com/song/d979780a-ccc8-4014-8551-605108bfd788 |
 | forest | forest.mp3 | https://suno.com/song/471b7247-a2b4-40ce-bfeb-e66000649acf |
+| riverline | riverline.mp3 | https://suno.com/song/0d9d403d-6058-49d4-962b-4f19c7ac4a43 |
+| citadel | citadel.mp3 | https://suno.com/song/b3262e91-1fd1-4c02-b1b9-76b9ed024569 |
+| frontline | frontline.mp3 | https://suno.com/song/f274dd40-f110-4702-8137-0bf3a9a5f59d |
+| sanctuary | sanctuary.mp3 | https://suno.com/song/be0a11c0-feab-4411-896e-95792edec8f6 |
+| asteroids | asteroids.mp3 | https://suno.com/song/c41a9f48-1f1d-4088-8458-bd18ff2dd145 |
 
 方針（Shooter）: 8bit ゲーム機風の音源、戦闘中の曲は速い BPM。Style にループを意識した指定（seamless loop など）は入れない（単調になる）。
 
