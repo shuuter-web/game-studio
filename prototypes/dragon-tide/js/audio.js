@@ -183,14 +183,14 @@ function soundOn() { return soundOptions().sound !== false; }
 function soundSeVolume() { const v = soundOptions().seVolume; return typeof v === "number" ? v : SOUND_DEFAULT_SE; }
 function soundBgmVolume() { const v = soundOptions().bgmVolume; return typeof v === "number" ? v : SOUND_DEFAULT_BGM; }
 // v3.245.0（案帳 DT-624 手直し8・11/27 Shooter「BGM は地域ごと、を基本に」「一度全部作り直して」）:
-// 曲は地域ごとに1曲（music.json の songs。キーは STAGE_SHAPES の id）。タイトル画面とラン外は title。
+// 曲は地域ごとに1曲（music.json の songs。キーは STAGE_SHAPES の id）。title は地図が無いときの控え（DT-864 でタイトル画面も背景の地域の曲にした）。
 // オプションの「BGM の曲」（標準・ループ・ジャズ…）と「文明の音楽」はやめた（「収拾がつかなそうなのでやめましょう」）
 const SOUND_TITLE_SONG = "title";
 // 曲を持たず、ほかの地域の曲を借りる地域（v3.401.0・DT-613: トロッコの走る鉱山の谷は中身が大陸と同じなので大陸の曲）
 const SOUND_SONG_OF_REGION = { mine: "continent" };
 /** いま鳴らすべき曲の id（地図があって地域が決まっていればその地域の曲） */
 function soundWantedSongId() {
-  if (gameState === "title" || onTitleBgRun() || !settlements.length) return SOUND_TITLE_SONG;   // v3.271.0: タイトルの裏のランもタイトルの曲
+  if (!settlements.length) return SOUND_TITLE_SONG;   // DT-864（Shooter）: タイトル画面でも、背景に映っている地域の曲を鳴らす
   const shape = STAGE_SHAPES[worldShape];
   const id = shape ? (SOUND_SONG_OF_REGION[shape.id] || shape.id) : null;
   return id && soundMusicBase && soundMusicBase.songs[id] ? id : SOUND_TITLE_SONG;
@@ -320,7 +320,7 @@ async function soundLoad() {
   soundNodes.bgmReverb.buffer = impulse;
   soundNodes.seMuffle.frequency.value = soundMix("seLowpassHz", 10000);
   soundNodes.echoFeedback.gain.value = soundMix("echoFeedback", SOUND_ECHO_FEEDBACK);
-  soundApplySong(soundWantedSongId());   // DT-624 手直し8: いまの地域の曲（タイトルなら title）
+  soundApplySong(soundWantedSongId());   // DT-624 手直し8: いまの地域の曲
   soundReady = true;
   soundTimer = setInterval(soundSchedule, SOUND_SCHEDULE_MS);
 }

@@ -41,6 +41,12 @@
       "gain": 0.435,
       "loopStart": 56.5961,
       "loopEnd": 133.3951
+    },
+    "railway": {
+      "file": "railway.mp3",
+      "gain": 0.42,
+      "loopStart": 38.96107,
+      "loopEnd": 115.75834
     }
   }
 }

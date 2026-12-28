@@ -15,6 +15,7 @@
 - `gain`: 曲の大きさ（省略すると 1）。Suno の曲はそのままだと譜面の曲より約7.5 dB 大きいので、0.45 前後にする（v3.453.0 で実測）。曲ごとの差は、-15.5 LUFS の曲を 0.45 として LUFS の差のぶん上下させる
 - `loopStart` / `loopEnd`: 繰り返す区間（秒）。省略すると曲全体。Suno の曲は終わりがあるので、区間を指定するとつなぎ目が目立たない
 - 場面の名前: `title` と、`music.json` の `songs` の名前（`continent`・`riverline`・`citadel` …）
+- タイトル画面では、背景に映っている地域の曲が鳴る（DT-864）。`title` は地図が無いときだけの控え
 - 曲ファイルが鳴る間、譜面の出来事の旋律（主題）も聞こえなくなる
 
 ## Suno で作るとき
@@ -38,6 +39,7 @@
 | frontline | frontline.mp3 | https://suno.com/song/f274dd40-f110-4702-8137-0bf3a9a5f59d |
 | sanctuary | sanctuary.mp3 | https://suno.com/song/be0a11c0-feab-4411-896e-95792edec8f6 |
 | asteroids | asteroids.mp3 | https://suno.com/song/c41a9f48-1f1d-4088-8458-bd18ff2dd145 |
+| railway | railway.mp3 | https://suno.com/song/d319c2ab-e7a9-43e9-9cc3-8a4ece4a7e30 |
 
 方針（Shooter）: 8bit ゲーム機風の音源、戦闘中の曲は速い BPM。Style にループを意識した指定（seamless loop など）は入れない（単調になる）。
 
