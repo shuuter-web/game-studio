@@ -11,6 +11,9 @@
 const TOWN_DENSITY_FACTOR = 1.25;
 
 const WASTELAND_STRONG_RADIUS     = 1500;   // 首都からこの距離の町が要塞都市（大陸は BOSS_STRONG_RADIUS 2600）
+// 宿借りの浜も狭くする。町を置けるのが砂浜の上だけで34しかなく、大陸と同じ2600だと首都のまわりに寄って
+// 3分の1（12）が要塞都市になり、ほかの地域より全滅が目立って多かった（2026-12-29 に測った。いまは要塞5）
+const BEACH_STRONG_RADIUS         = 1700;
 
 // 隣の町と重ならない帯の長さ: 最も詰まったときの町の間隔 × これ
 const STRIP_GAP_SHARE     = 0.48;
@@ -1457,7 +1460,7 @@ function generateStageLayout(stageIndex) {
   const byBossDist = townCenters
     .map((c, idx) => ({ idx, d2: dist2(c.x, c.y, boss.wx, boss.wy) }))
     .sort((a, b) => a.d2 - b.d2);
-  const strongR2 = (worldShape === SHAPE_WASTELAND ? WASTELAND_STRONG_RADIUS : BOSS_STRONG_RADIUS) ** 2;   // v3.85.0: 荒地は首都のそばだけ
+  const strongR2 = (worldShape === SHAPE_BEACH ? BEACH_STRONG_RADIUS : worldShape === SHAPE_WASTELAND ? WASTELAND_STRONG_RADIUS : BOSS_STRONG_RADIUS) ** 2;   // v3.85.0: 荒地は首都のそばだけ
   // v1.2.0: 城塞都市は距離ではなく**環**で決める。内環＝要塞都市、中環＝格上の街、外環＝素の街。
   // 外から一枚ずつ剥いでいくほど相手が固くなる＝同心円の形そのものが難度の勾配になる。
   // v1.4.0: 形ごとの配置関数が c.fortified / c.tierOffset を決めていればそれに従う（抽選しない）。
