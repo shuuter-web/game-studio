@@ -2896,8 +2896,10 @@ const SANCTUARY_TOWN_SPACING    = 640;    // 同じ側での門前町の間隔�
 const SANCTUARY_TOWN_OFFSET     = 430;    // 参道の中心線から門前町の中心まで
 const SANCTUARY_TOWN_JITTER     = 40;
 const SANCTUARY_CARDINAL_R      = 2100;   // 参道と参道の間（上下左右）に置く町の距離
-const SANCTUARY_FORT_R          = 1500;   // これより内側の門前町は要塞都市
-const SANCTUARY_ADVANCED_R      = 2100;   // これより内側は格上の町
+// 強い町は首都のすぐ外側だけにする。町が24しかない狭い地図なので、前の広さ（要塞1500・格上2100＝要塞8・格上2）だと
+// 3分の1が要塞都市になり、オートプレイで何も持たずに始めた9ランの全部で全滅した（2026-12-28。いまは要塞4・格上4）
+const SANCTUARY_FORT_R          = 1200;   // これより内側の門前町は要塞都市
+const SANCTUARY_ADVANCED_R      = 1800;   // これより内側は格上の町
 const SANCTUARY_SHRINE_R        = 2950;   // 祠の距離（参道の突き当たり）
 const SANCTUARY_SHRINE_HP_MULT  = 5.0;    // 祠のHP（large 建物基準の倍率）
 const SANCTUARY_SHRINE_RADIUS   = 36;
