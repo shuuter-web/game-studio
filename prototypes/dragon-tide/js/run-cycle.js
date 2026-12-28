@@ -563,7 +563,8 @@ function snapshotRunSave() {
     stageShards, stageCardXp, stageCardLevel, stageXpAtStart,   // v3.56.0: 経験値の強化カードの進み
     stageLevelUps, levelUpCats: levelUpCats.slice(), levelUpsSinceEvo,   // v3.65.0
     stageArtifactsGiven,   // DT-593
-    heroEggsTaken, heroEggChoicesDone, heroEggChoicesOwed,   // 案帳 DT-758: 竜傑の卵
+    heroEggsTaken, heroEggChoicesDone,   // 案帳 DT-758: 竜傑の卵
+    heroEggChoicesOwed: heroEggChoicesOwed + heroEggCarryPending,   // 次のステージの始めに出して、まだ選んでいない分も残す
   });
   runSaveLastMs = performance.now();
   return saved;
@@ -712,6 +713,9 @@ function resumeRun() {
   hapticPulse(30);
   // v3.11.7: 選び終えていないレベルアップがあれば開き直す（以前は次のレベルアップまで出なかった）
   if (pendingCards > 0) maybeShowLevelUp();
+  // 前のステージの取り逃しの竜傑の卵を、このステージの始めに選びきる前に閉じていたら、残りを出し直す
+  heroEggChoicesOwed = Math.max(0, save.heroEggChoicesOwed | 0);
+  grantOwedHeroEggsAtStageStart();
 }
 
 /** 途中セーブから、ランを通して持つ強化カード（アーティファクトも）とレベルアップの待ちを戻す（ステージの途中・世界図の両方の再開で使う。DT-742 手直しで分けた） */

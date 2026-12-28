@@ -101,7 +101,8 @@ function heroEggFallback() {
 
 /** ステージクリアの時：取り逃した数を決める（結果の画面に出し、結果の後に三択を出す） */
 function settleHeroEggsAtStageClear() {
-  heroEggChoicesOwed = Math.max(0, HERO_EGGS_PER_STAGE - heroEggChoicesDone);
+  // 前のステージから持ち越した三択を選ばないまま首都を落としたときは、その分もここで受け取る
+  heroEggChoicesOwed = Math.max(0, HERO_EGGS_PER_STAGE - heroEggChoicesDone) + heroEggCarryPending;
   heroEggCarryPending = 0;
 }
 /**
