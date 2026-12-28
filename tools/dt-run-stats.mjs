@@ -9,11 +9,16 @@
 // オートプレイでランを最初から最後まで回し、1ランごとの記録を JSON に書き出して、竜種ごとの表を出す。
 // dt-headless.mjs（前後で挙動が同じかを見る指紋）と違い、こちらは「どれくらいかかったか・どこで詰まったか」を見る道具。
 //
-// - デバッグの「▶ 警戒度を上げる（決戦ならクリア）」（N キー・dt-headless の --advance-every）は押さない（素のラン。警戒度は強化カードの枚数で自然に上がる）。そのかわり次の場合はランを打ち切り、打ち切ったこと自体を記録に残す：
+// - デバッグの「▶ 警戒度を上げる（決戦ならクリア）」（N キー・dt-headless の --advance-every）は押さない（素のラン。警戒度は経験値の段の数で自然に上がる）。そのかわり次の場合はランを打ち切り、打ち切ったこと自体を記録に残す：
 //   1ステージが --stage-limit-min 分を超えた（timeout）／ --stall-min 分のあいだ建物が1つも減らない（stalled）／
 //   ラン全体が --run-limit-min 分を超えた（run-timeout）
 // - 画面は描かない（dt-harness の noRender）。描いても同じランになるのは dt-headless.mjs --render と比べて確かめてある
-// - 時間はすべてゲームの中の時計（1歩16ms）。強化カードで止まっている間も数える（実プレイで画面の前にいる時間に近い）
+// - 時間はすべてゲームの中の時計（1歩16ms）。竜の覚醒を選ぶ画面で止まっている間も数える（実プレイで画面の前にいる時間に近い）
+// - 群れが強くなる出来事は、今のゲームの仕組みどおり別々の一覧に残す（まとめて「カード」と数えない・2026-12-28 Shooter）：
+//   awakenings＝竜の覚醒（レベルアップで選ぶ）／heroJoins＝竜傑の加入／heroEvolutions＝竜傑の進化・合成（どちらも竜傑の卵の三択）／
+//   royalEggs＝王なる卵の力（ステージクリアの後の三択）／otherCards＝どれでもないもの（強化カードがあった古い版を --file で回したとき）
+//   どれも t＝ランの頭からの時刻・stage＝取ったステージ・afterClear＝首都を落とした後に取ったか
+//   stages[].stepT は経験値の段がたまった時刻。画面には出ず、警戒度と竜の覚醒の時期を決めるだけなので、手ごたえの数には使わない
 // - 竜種は鍵が掛かっていても選べる（調整のため。実プレイでは解放が要る）
 // - 世界図で次に攻める国はオートプレイが選ぶ（シードで決まる）
 //
@@ -59,7 +64,7 @@ const seeds = arg("seeds", "")
 function installRecorder() {
   const now = () => performance.now();
   const rec = window.__dtRec = {
-    events: [], cards: [], wipes: [], stages: [], samples: [], result: null,
+    events: [], awakenings: [], heroJoins: [], heroEvolutions: [], royalEggs: [], otherCards: [], wipes: [], stages: [], samples: [], result: null,
     stage: null,
   };
   const aliveBuildings = () => { let n = 0; for (const s of settlements) if (!s.fallen && !s.isBoss && !s._isWall) n++; return n; };
@@ -104,7 +109,7 @@ function installRecorder() {
     if (powerTier !== before && rec.stage) rec.stage.tierUpT.push({ t: t(), tier: powerTier + 1 });
     return r;
   });
-  // 案帳 DT-759: 経験値の段がたまった時刻（step は何段目か・levelUp はそれがレベルアップ＝竜の進化だったか）。古い版（--file）で LEVELUP_AT_STEPS が無ければ levelUp は null
+  // 案帳 DT-759: 経験値の段がたまった時刻（step は何段目か・levelUp はそれがレベルアップ＝竜の覚醒だったか）。古い版（--file）で LEVELUP_AT_STEPS が無ければ levelUp は null
   wrap("queueLevelUp", (orig, self, a) => {
     if (rec.stage) rec.stage.stepT.push({ t: t(), step: stageCardLevel,
       levelUp: typeof LEVELUP_AT_STEPS !== "undefined" ? LEVELUP_AT_STEPS.includes(stageCardLevel) : null });
@@ -123,14 +128,21 @@ function installRecorder() {
   });
   wrap("triggerRunComplete", (orig, self, a) => { rec.result = rec.result || { outcome: "complete", t: t() }; return orig.apply(self, a); });
   wrap("triggerRunDefeat", (orig, self, a) => { rec.closeStage("defeat"); rec.result = rec.result || { outcome: "defeat", t: t() }; return orig.apply(self, a); });
-  const cardKind = (def) => def.fuse ? "合成" : def.becomesSpecial ? "突然変異" : def.evo ? "進化"
-    : (def.specialJoin !== undefined || def.stageJoin) ? "加入" : def.artifact ? "アーティファクト" : def.stageOnly ? "ステージ限定" : "強化";
-  const cardName = (def) => (STRINGS.cards && STRINGS.cards[def.id] && STRINGS.cards[def.id].name) || def.name || def.id;
-  const noteCard = (def, via) => rec.cards.push({ t: t(), stage: runStageNumber, id: def.id, name: cardName(def), kind: cardKind(def), via, level: playerLevel });
-  wrap("chooseCard", (orig, self, a) => { if (upgradeCardsVisible && a[0]) noteCard(a[0], "レベルアップ"); return orig.apply(self, a); });
+  // 群れが強くなる出来事。三択の部品（カード）は同じでも、選んだものの中身で別の一覧に分ける
+  const pickName = (def) => (STRINGS.cards && STRINGS.cards[def.id] && STRINGS.cards[def.id].name) || (typeof perkCardText === "function" && (perkCardText(def.id) || {}).name) || def.name || def.id;
+  const notePick = (def) => {
+    const afterClear = gameState !== "playing";   // クリアの後は runStageNumber がもう次の番号なので、終えたステージの番号に戻す
+    const pick = { t: t(), stage: afterClear && gameState === "stage-clear" ? runStageNumber - 1 : runStageNumber, afterClear, id: def.id, name: pickName(def) };
+    if (def.evo && def.sid !== undefined) rec.awakenings.push({ ...pick, awakening: def.tier === 20 ? 2 : 1 });
+    else if (def.fuse) rec.heroEvolutions.push({ ...pick, kind: "合成" });
+    else if (def.evo) rec.heroEvolutions.push({ ...pick, kind: def.becomesSpecial ? "突然変異" : "進化" });
+    else if (def.specialJoin !== undefined) rec.heroJoins.push(pick);
+    else if (def.artifact) rec.royalEggs.push(pick);
+    else rec.otherCards.push(pick);
+  };
+  wrap("chooseCard", (orig, self, a) => { if (upgradeCardsVisible && a[0]) notePick(a[0]); return orig.apply(self, a); });
   const perkArmed = () => perkOfferVisible && perkOfferEl.classList.contains("armed");
-  wrap("takePerkCard", (orig, self, a) => { if (perkArmed() && a[0]) noteCard(a[0], "強化カード"); return orig.apply(self, a); });
-  wrap("takeSpecialLevel", (orig, self, a) => { if (perkArmed() && a[0]) noteCard(a[0], "特殊個体"); return orig.apply(self, a); });
+  for (const name of ["takePerkCard", "takeSpecialLevel"]) wrap(name, (orig, self, a) => { if (perkArmed() && a[0]) notePick(a[0]); return orig.apply(self, a); });
   // DT-638: 重さの記録（--perf）。盤面の様子は重さの原因の見当を付けるため
   rec.perfList = [];
   const len = (x) => (x && typeof x.length === "number" ? x.length : 0);
@@ -217,7 +229,8 @@ async function runOne({ seed, species }) {
         stagesCleared: rec.stages.filter((s) => s.end === "capital").length, lastStage: runStageNumber,
         wipes: rec.wipes.length, livesLeft: runLives, level: playerLevel, maxFlock: runMaxFlock, kills: runKills,
         specials: runSpecials.map((k) => (SPECIAL_DEFS[k] ? SPECIAL_DEFS[k].name : k)),
-        stages: rec.stages, wipeList: rec.wipes, cards: rec.cards, samples: rec.samples,
+        stages: rec.stages, wipeList: rec.wipes, awakenings: rec.awakenings, heroJoins: rec.heroJoins, heroEvolutions: rec.heroEvolutions,
+        royalEggs: rec.royalEggs, otherCards: rec.otherCards, samples: rec.samples,
         perfList: rec.perfList,
       };
     }, stopReason);
@@ -275,7 +288,7 @@ if (hasResume() && outPath && fs.existsSync(path.resolve(outPath))) {
   const done = JSON.parse(fs.readFileSync(path.resolve(outPath), "utf8")).runs || [];
   for (let j = 0; j < jobs.length; j++) {
     const hit = done.find((r) => (r.startSpecies || r.species) === jobs[j].species && String(r.seed) === String(jobs[j].seed));
-    if (hit && hit.outcome !== "error") results[j] = hit;   // 落ちたランは回し直す
+    if (hit && hit.outcome !== "error" && hit.heroJoins) results[j] = hit;   // 落ちたランと、出来事を分けていなかった前の版の記録は回し直す
   }
   process.stderr.write(`resume: ${results.filter(Boolean).length}/${jobs.length} ランは前の記録を使う\n`);
 }
@@ -325,6 +338,30 @@ for (const [k, rs] of bySpecies) {
   console.log([k, rs.length, ok, lost, rs.length - ok - lost, fmt(mean(rs.map((r) => r.minutes))), fmt(mean(rs.map((r) => r.stagesCleared))),
     fmt(mean(rs.map((r) => r.wipes))), fmt(mean(rs.map((r) => r.level))), fmt(mean(rs.map((r) => r.maxFlock))),
     perStage.map((xs) => fmt(mean(xs || []))).join(" ")].join("\t"));
+}
+// 群れが強くなる出来事が、ステージの始めから何分ごろに起きるか（1分あたりの回数）。別々の仕組みなので合計は出さない
+const GROWTH_EVENTS = [["竜の覚醒", "awakenings"], ["竜傑の加入", "heroJoins"], ["竜傑の進化・合成", "heroEvolutions"], ["そのほかのカード", "otherCards"]];
+const GROWTH_BIN_MIN = 5, GROWTH_BINS = 4;   // 5分ごと。最後の枠は15分以降ぜんぶ
+console.log(`\n群れが強くなる出来事（1分あたりの回数）\t0〜5分\t5〜10分\t10〜15分\t15分〜\tクリアの後（合計の回数）`);
+for (const [label, inGroup] of [["ステージ1", (n) => n === 1], ["ステージ2以降", (n) => n > 1]]) {
+  const stages = results.flatMap((r) => (r.stages || []).filter((s) => inGroup(s.number) && s.endT > s.startT).map((s) => ({ r, s })));
+  if (!stages.length) continue;
+  const minutes = Array.from({ length: GROWTH_BINS }, (_, b) => stages.reduce((sum, { s }) => {
+    const rest = (s.endT - s.startT) / MS_PER_MIN - b * GROWTH_BIN_MIN;
+    return sum + Math.max(0, b === GROWTH_BINS - 1 ? rest : Math.min(GROWTH_BIN_MIN, rest));
+  }, 0));
+  const row = (name, picksOf) => {
+    const counts = new Array(GROWTH_BINS).fill(0); let after = 0;
+    for (const { r, s } of stages) for (const p of picksOf(r)) {
+      if (p.stage !== s.number) continue;
+      if (p.afterClear) after++;
+      else counts[Math.min(GROWTH_BINS - 1, Math.floor((p.t - s.startT) / MS_PER_MIN / GROWTH_BIN_MIN))]++;
+    }
+    if (name === "そのほかのカード" && !after && !counts.some(Boolean)) return;   // 今の版では出ない
+    console.log([`${label} ${name}`, ...counts.map((c, b) => (minutes[b] > 0 ? (c / minutes[b]).toFixed(2) : "-")), after].join("\t"));
+  };
+  for (const [name, key] of GROWTH_EVENTS) row(name, (r) => r[key] || []);
+  row("王なる卵の力", (r) => r.royalEggs || []);
 }
 const cut = results.filter((r) => !["complete", "defeat"].includes(r.outcome));
 for (const r of cut) {
