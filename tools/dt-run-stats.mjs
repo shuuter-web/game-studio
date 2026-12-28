@@ -3,7 +3,7 @@
 //
 //   node tools/dt-run-stats.mjs [--species fire,wyvern | all | random] [--seeds 1,2,3 | --runs 10 --seed-base 100]
 //        [--parallel 4] [--out runs.json] [--stage-limit-min 30] [--stall-min 5] [--run-limit-min 240]
-//        [--sample-sec 30] [--setup "式"] [--file prototypes/dragon-tide/index.html] [--resume] [--perf]
+//        [--sample-sec 30] [--setup "式"] [--max-stages 1] [--file prototypes/dragon-tide/index.html] [--resume] [--perf]
 //   --out の JSON は1ラン終わるたびに書き足す。--resume で、そこにある竜種・シードのランは回さずに使う（途中で止まった計測の続き）
 //
 // オートプレイでランを最初から最後まで回し、1ランごとの記録を JSON に書き出して、竜種ごとの表を出す。
@@ -20,6 +20,8 @@
 //   どれも t＝ランの頭からの時刻・stage＝取ったステージ・afterClear＝首都を落とした後に取ったか
 //   stages[].stepT は経験値の段がたまった時刻。画面には出ず、警戒度と竜の覚醒の時期を決めるだけなので、手ごたえの数には使わない
 // - 竜種は鍵が掛かっていても選べる（調整のため。実プレイでは解放が要る）
+// - --max-stages N は、N か国を落としたら止める。地域どうしの比べは、群れの育ちをそろえて1か国だけ回す：
+//   --setup "debugStartStage(2, 9)" --max-stages 1（時代3・光線の高原）
 // - 世界図で次に攻める国はオートプレイが選ぶ（シードで決まる）
 //
 // --perf（案帳 DT-638）：重い場面を拾う。ゲームの1秒ごとに「ロジック1歩の本物の時間（その1秒の平均）」と、
@@ -49,6 +51,8 @@ const sampleMs = Number(arg("sample-sec", "30")) * 1000;
 // 1回の呼びかけで進める歩数（1秒ぶん）。打ち切りの判定と記録の取り込みはこの区切りで行う
 const CHUNK_STEPS = Math.round(1000 / STEP_MS);
 const setupExpr = arg("setup", "");
+// この数の国を落としたらランを止める（0＝止めない）。--setup の debugStartStage(時代, 地域) と合わせて、1つの国だけを同じ条件で比べる
+const maxStages = Math.max(0, Number(arg("max-stages", "0")));
 const parallel = Math.max(1, Number(arg("parallel", "4")));
 const outPath = arg("out", "");
 const perf = args.includes("--perf");
@@ -198,7 +202,7 @@ async function runOne({ seed, species }) {
         await stepMany(page, CHUNK_STEPS, { stepMs: STEP_MS, stopExpr: "window.__dtRec.result !== null" });
       }
       if (errors.length) { stopReason = "error"; break; }
-      const st = await page.evaluate(([stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample]) => {
+      const st = await page.evaluate(([stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample, chunkSec]) => {
         const rec = window.__dtRec, t = performance.now() - runStartTime;
         if (rec.result) return { done: rec.result.outcome };
         let sampled = false;
@@ -209,14 +213,24 @@ async function runOne({ seed, species }) {
           // 1つ前に見たときより減っていれば進んでいる。最少数と比べると、家が生え続けるキノコの里で、町を壊していても停滞に見える
           if (b < s.lastBuildings) s.lastProgressT = t;
           s.lastBuildings = b;
+          // 首都との戦い：削り始めた時刻（capitalHurtT）・体力が減った秒数の合計（capitalHitSec）。
+          // 首都が「硬くて長い」のか「たどり着くまでが長い」のかを分けて見る
+          const boss = settlements.find((x) => x.isBoss && !x.fallen);
+          if (boss && boss.maxHp > 0) {
+            const ratio = boss.hp / boss.maxHp;
+            if (s.capitalHurtT === undefined && ratio < 0.98) s.capitalHurtT = Math.round(t);
+            if (ratio < (s.capitalHpRatio ?? 1)) s.capitalHitSec = +((s.capitalHitSec || 0) + chunkSec).toFixed(1);
+            s.capitalHpRatio = +ratio.toFixed(4); s.capitalMaxHp = boss.maxHp;
+          }
           if (t - s.startT > stageLimitMs) return { cut: "timeout", sampled };
           if (t - s.lastProgressT > stallMs) return { cut: "stalled", sampled };
         }
         if (t > runLimitMs) return { cut: "run-timeout", sampled };
-        return { sampled, t };
-      }, [stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample]);
+        return { sampled, t, cleared: rec.stages.filter((s) => s.end === "capital").length };
+      }, [stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample, CHUNK_STEPS * STEP_MS / 1000]);
       if (st.sampled) nextSample += sampleMs;
       if (st.done) break;
+      if (maxStages > 0 && st.cleared >= maxStages) { stopReason = "max-stages"; break; }
       if (st.cut) { stopReason = st.cut; break; }
     }
     const rec = await page.evaluate((stopReason) => {

@@ -2,7 +2,7 @@
 // Dragon Tide: 首都を落とすまでの時間を、決まった群れで測る（案帳 DT-594）
 //
 //   node tools/dt-capital-bench.mjs [--era 0] [--shape 0] [--species fire] [--flock 150] [--overflow 150]
-//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart|hold|over] [--file …] [--armed]
+//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart|hold|over|auto] [--file …] [--armed]
 //
 // 首都だけを残し（城壁・ほかの建物は陥落扱い）、首都は撃ってこずHP無限にして、
 // 群れ（動く竜 --flock 体＋上限超えの竜 --overflow 体）で首都のまわりに輪を引き続け、入った傷を測る。
@@ -16,6 +16,10 @@
 // 想定の群れ（DT-594・v3.161.0 の叩き台）の入れ方: --flock 150 --overflow 150 に
 //   --setup "stageCards.cat_shot=3; applyEvoNode(EVO_NODES['evo.br.fire.A'], effBoidMaxHp())"（焔竜。炉竜は .B）
 // 「攻撃の強化カード3枚」は stageCards で3枚（ブレスの威力 +36%）。進化の分岐は A・B どちらもありうるので両方測って平均する。
+//
+// --follow 1.2 は、線を引くたびに首都の今の位置を狙い、その秒数ごとに引き直す（首都が走る軌道を測る。付けないと最初の位置に引き続ける）
+//
+// --pattern auto は、線をオートプレイの AI に引かせる（狙い方・引き直しの間隔も AI のまま。走る首都を AI が追えるかを見る）
 //
 // --armed（DT-594 手直し）: 首都に撃たせ、群れも無敵にしない（敵の弾・首都の守りもそのまま）。首都のHPも本物のまま減らし、
 //   落ちるまでの秒数（輪に乗るまでの寄り道込み）と、そのときの群れの数を出す。上限 --seconds（既定 300）。
@@ -37,6 +41,7 @@ const SEED = argValue("seed", "4242");
 const PATTERN = argValue("pattern", "loop");
 const ARMED = args.includes("--armed");
 const SETUP = argValue("setup", "");
+const FOLLOW_S = Number(argValue("follow", "0"));   // 0＝追わない。動く首都（軌道の司令列車など）を、この秒数ごとに今の位置へ線を引き直して追う
 const STEP_MS = 16;              // ゲームの固定歩幅と同じ
 const WARMUP_S = 5;              // 群れが首都に着いて輪に乗るまで（測らない）
 const LOOP_MARGIN_PX = 70;       // 輪の半径＝首都の半径＋この余白
@@ -89,7 +94,7 @@ try {
     return { maxHp, alive: countAliveBoids(), overflow: flockOverflow, era: currentStage, stage: runStageIndex };
   }, { ERA, SHAPE, SPECIES, FLOCK, OVERFLOW, SETUP, ARMED });
 
-  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S, OVER_RADIUS_K, OVER_REDRAW_S, OVER_LINE_PX_PER_S }) => {
+  const run = (seconds, measuring) => page.evaluate(({ seconds, measuring, ARMED, FOLLOW_S, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S, OVER_RADIUS_K, OVER_REDRAW_S, OVER_LINE_PX_PER_S }) => {
     const C = window.__cap;
     // 線は地図の座標で狙ったとおりに引く（ずれたらエラーで止まる。dt-harness.mjs の __dtStroke・案帳 DT-848）
     const stroke = (pts) => {
@@ -106,6 +111,13 @@ try {
       if (C.releaseT <= 0) window.__dtStrokeRelease();
     };
     const drawNext = () => {
+      if (PATTERN === "auto") {
+        autoplay.strokeWait = AUTO_STROKE_MIN_S + autoRandom() * (AUTO_STROKE_MAX_S - AUTO_STROKE_MIN_S);
+        autoplayStroke();
+        C.strokeT = autoplay.strokeWait;
+        return;
+      }
+      if (FOLLOW_S > 0) { C.cx = settlements[C.bossIdx].wx; C.cy = settlements[C.bossIdx].wy; }
       const c = calcFriendlyCentroid();
       const pts = [];
       if (PATTERN === "hold") {
@@ -132,6 +144,7 @@ try {
         C.strokeT = LOOP_REDRAW_S;
       }
       stroke(pts);
+      if (FOLLOW_S > 0) C.strokeT = Math.min(C.strokeT, FOLLOW_S);
     };
     const steps = Math.round(seconds * 1000 / STEP_MS);
     if (ARMED) {
@@ -164,7 +177,7 @@ try {
       if (measuring && d > 0) C.dealt += d;
     }
     return { dealt: C.dealt, state: gameState };
-  }, { seconds, measuring, ARMED, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S, OVER_RADIUS_K, OVER_REDRAW_S, OVER_LINE_PX_PER_S });
+  }, { seconds, measuring, ARMED, FOLLOW_S, PATTERN, STEP_MS, LOOP_MARGIN_PX, LOOP_REDRAW_S, DART_EVERY_S, STROKE_STEP_PX, HOLD_S, HOLD_EVERY_S, HOLD_STANDOFF_PX, HOLD_AIM_PX, SLING_BENCH_EVERY_S, OVER_RADIUS_K, OVER_REDRAW_S, OVER_LINE_PX_PER_S });
 
   const strokeStats = () => page.evaluate(() => { const v = window.__dtStrokeStats(); return { strokes: v.strokes, strokeMaxOffsetPx: +v.maxOffset.toFixed(3) }; });
   if (ARMED) {
