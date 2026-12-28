@@ -467,11 +467,20 @@ function getViewBoundsWorld(margin) {
 // （v0.14: drawSettlementRanges＝建物の攻撃射程リング描画は視覚ノイズのため削除）
 
 // HP バーのみ動的に描画（建物形状はオフスクリーンに焼き付け済み）
+/** ふつうの家と城壁（役割・砲・大きい建物・花火・卵持ちでないもの） */
+function isPlainTownBuilding(s) {
+  if (s._isWall) return true;
+  return (s.size === "tiny" || s.size === "small" || s.size === "medium") &&
+    !s._townRole && !s._emplacement && !s._landmark && !s.isFirework && !s.isEggBearer && !s._heroEgg;
+}
+// 全体レビュー（2026-12-28「混戦の見やすさ」）: 群れが大きいと、少し傷ついただけの家の緑の棒が何十本も並び、炎や竜より目立っていた。
+// 竜の棒（render-dragons.js）と同じく、群れが20匹を超えたら、ふつうの家と城壁は半分を切ったものだけに出す
 function drawSettlementHPBars() {
   // ビューポートカリング: ボスのグロー外輪(radius*2.5)を余白として使う
   const HP_MARGIN = Math.ceil(BOSS_RADIUS * 2.5) + 4;
   const bounds = getViewBoundsWorld(HP_MARGIN);
 
+  const crowded = countAliveBoids() > HP_BAR_CROWD_FLOCK;
   ctx.globalAlpha = 0.85;
   for (let s = 0; s < settlements.length; s++) {
     const settlement = settlements[s];
@@ -489,6 +498,7 @@ function drawSettlementHPBars() {
       // 通常建物: 満タンはバーを描かない（節約）
       if (settlement.hp >= settlement.maxHp) continue;
       const hpRatio = Math.max(0, settlement.hp / settlement.maxHp);
+      if (crowded && hpRatio > HP_BAR_CROWD_BELOW && isPlainTownBuilding(settlement)) continue;
       const barW = settlement.radius * 2;
       const barX = settlement.wx - settlement.radius;
       const barY = settlement.wy - settlement.radius - 8;
