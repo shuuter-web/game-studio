@@ -220,7 +220,7 @@ const STRINGS = {
   statStageTime: "ステージ時間",
   wipeTitle: "全滅",
   // 案帳 DT-802（12/25 Shooter「残機は製品版にふさわしくないので、ゲーム通して置き換えたい」）: 残機 → 命脈（全滅するたびに1つ減り、尽きたらランの終わり）
-  wipeSub: (lives) => `命脈 残り${lives} ／ スタート地点から立て直す`,
+  wipeSub: (lives) => `命脈 残り${lives}\nスタート地点から立て直す`,
   wipeLast: "命脈が尽きた",
   // v3.13.0: 全滅の一文（最後の竜を落とした相手。Terraria の死亡文のように、ただしコミカルにしない）
   // {d}=竜（「最後の火竜」）、{k}=相手。手の種類（tone）ごとに数本から選ぶ
@@ -1238,7 +1238,7 @@ const STRINGS_EN = {
   toNextRegion: "To the next region",
   statStageTime: "Stage time",
   wipeTitle: "Wiped out",
-  wipeSub: (lives) => `Lifeline: ${lives} left / Regroup at the starting point`,
+  wipeSub: (lives) => `Lifeline: ${lives} left\nRegroup at the starting point`,
   wipeLast: "The lifeline has run out",
   epitaphSubject: (name) => `the last ${name}`,
   epitaphKiller: (name, weapon) => weapon ? `${name}'s ${weapon}` : name,

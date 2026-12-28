@@ -485,6 +485,13 @@
     text-align: center;
   }
 
+  /* 全滅の表示（開始・警戒度アップの印が付いていないとき）：残りの命脈と立て直し方を1行ずつに分け、
+     街や弾の上でも読めるよう、文の後ろだけをやわらかく暗くする */
+  #stage-overlay:not(.stage-start):not(.tier-up) > div { position: relative; }
+  #stage-overlay:not(.stage-start):not(.tier-up) > div::before { content: ""; position: absolute; inset: -70px -40px; z-index: -1;
+    background: radial-gradient(closest-side, rgba(8,2,4,0.82) 0%, rgba(8,2,4,0.62) 55%, rgba(8,2,4,0) 100%); }
+  #stage-overlay:not(.stage-start):not(.tier-up) #stage-sub { white-space: pre-line; line-height: 1.7; letter-spacing: 0.08em; text-shadow: 0 0 8px rgba(0,0,0,0.9); }
+
   /* DT-501（Shooter指摘「「動員」とかが目立ってて何が起きたかよく分からない」）: 警戒度アップの帯。
      「警戒度アップ！」と「警戒度 1 → 2」を大きく、段階名と敵の強化の内訳は小さな添え書きにする */
   /* DT-501 手直し（Shooter「三択強化の結果出る文字と、警戒度アップ演出の文字が重なる」）:
