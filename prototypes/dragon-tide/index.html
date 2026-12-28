@@ -936,6 +936,10 @@
   /* v3.240.0（案帳 DT-647・Shooter「初めて起動するときに、タイトル画面の前にこの画面（中身の無いHUD）がしばらく続く」）:
      起動の幕。スクリプトと画像を読み終えてタイトルが出るまで、HUD の枠の代わりにタイトルと同じロゴを出す。
      HTML の最初に置くので、6万行のスクリプトを読む前から映る。動きは transform / opacity だけにして、スクリプトを読んでいる間も止まりにくくする */
+  /* 起動のファイルが読めなかったときの幕（下の script が出す） */
+  #load-failed { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    width: 100%; border: 0; padding: 24px; background: #0b0a12; color: #ffe8c0; font: inherit; font-size: 15px; line-height: 1.7; text-align: center; cursor: pointer; }
+  #load-failed b { font-size: 44px; letter-spacing: 0.15em; }
   #boot-splash {
     position: fixed; inset: 0; z-index: 9999;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -2017,6 +2021,36 @@
 <script>
 // 起動の前にスクリプトが落ちたら幕を外す（幕に隠れて不具合が見えなくならないように）。起動を終えたら hideBootSplash が幕ごと消す
 window.addEventListener("error", function () { var el = document.getElementById("boot-splash"); if (el) el.remove(); });
+// 電波が途切れて js/ のファイルが1つでも読めないと、起動が途中で止まって押せない画面になるか、欠けたまま始まって
+// 後で（完走の締めなどで）落ちる。欠けたまま遊ばせず、幕を出して読み直す。文字の表（strings.js）も読めていないことが
+// あるので、言葉はここに2か国語で置く
+(function () {
+  var AUTO_RETRY_MAX = 2, AUTO_RETRY_WAIT_MS = 1200, RETRY_KEY = "dragonTide_loadRetry";
+  var cover = null;
+  function retriesDone() { try { return Number(sessionStorage.getItem(RETRY_KEY)) || 0; } catch (_) { return AUTO_RETRY_MAX; } }
+  function noteRetries(n) { try { if (n) sessionStorage.setItem(RETRY_KEY, String(n)); else sessionStorage.removeItem(RETRY_KEY); } catch (_) { /* 数えられない端末では自動では読み直さない（retriesDone が上限を返す） */ } }
+  function reload() { location.reload(); }
+  function onScriptFailed() {
+    if (cover) return;
+    cover = document.createElement("button");
+    cover.type = "button";
+    cover.id = "load-failed";
+    cover.innerHTML = "<b>竜潮</b><span>通信が途切れて、読み込めませんでした。<br>タップすると読み直します</span><span>Connection lost while loading.<br>Tap to try again</span>";
+    cover.addEventListener("click", reload);
+    document.body.appendChild(cover);
+    // 圏外のまま読み直すとブラウザのエラー画面になるので、つながるまで待つ
+    window.addEventListener("online", reload);
+    var done = retriesDone();
+    if (done >= AUTO_RETRY_MAX || navigator.onLine === false) return;
+    setTimeout(function () { noteRetries(done + 1); reload(); }, AUTO_RETRY_WAIT_MS);
+  }
+  // ファイルの読み込みの失敗は上へ伝わらないので、降りる途中（capture）で受ける
+  window.addEventListener("error", function (e) {
+    var el = e.target;
+    if (document.readyState === "loading" && el && el.tagName === "SCRIPT" && el.src) onScriptFailed();
+  }, true);
+  window.addEventListener("load", function () { if (!cover) noteRetries(0); });
+})();
 </script>
 <canvas id="stage"></canvas>
 
