@@ -43,7 +43,8 @@ const TOWN_KIND_DEFS = {
   smoke: {
     label: "煙の街", grades: { advanced: 0.0625, fortress: 0.125 },
     skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
-    apply: (ctx, town) => applyTownWeapons(ctx, town, "smokeTower"),
+    // DT-740 手直し3（12/28 Shooter「煙幕櫓も1ステージ目は無しで」）: ランの1ステージ目は煙の街を建てない（ほかの種類に替わる）
+    apply: (ctx, town) => !isFirstRunStage() && applyTownWeapons(ctx, town, "smokeTower"),
   },
   // 案帳 DT-740: 砲台の街。町の外側に並ぶ破裂砲が、まっすぐ飛んで当たると破裂する破裂弾で群れを町の外へ押し返す
   cannon: {
@@ -95,11 +96,23 @@ const TOWN_WEAPON_SPACING = { smokeTower: 130, burstCannon: 75 };   // 同じ町
 // 首都区画（DT-740「城壁＋大盾隊＋煙幕櫓＋破裂砲を少しずつ」）。城壁は今のまま
 const CAPITAL_TOWN_WEAPONS = { smokeTower: 1, burstCannon: 4 };
 // 案帳 DT-740 手直し2（12/24 Shooter「1ステージめからボス周囲全面を破裂砲台で守られると、流石にきついのでそれは避けて下さい」）:
-// 首都区画は小さい（半径 約180）ので、4基でも首都をぐるりと囲み、射程 520 で全方向を覆っていた。
+// 首都区画は小さい（半径 約180）ので、4基でも首都をぐるりと囲み、射程（当時 520）で全方向を覆っていた。
 // ランの1ステージ目は、首都区画に破裂砲を置かず、首都のすぐ近くの町も砲台の街にしない（ほかの種類に替わる）
 const FIRST_STAGE_CANNON_TOWN_BOSS_GAP = 1500;   // 1ステージ目に砲台の街を建てない、首都から町の真ん中までの距離
 function isFirstRunStage() { return runStageNumber <= 1; }
 const CAPITAL_SHIELD_SQUAD = 5;
+// 案帳 DT-740 手直し3（12/28 Shooter「2ステージ目以降も、煙幕と破裂砲と盾と全部毎回いるのはやめて下さい」）:
+// 首都区画の守りは、ステージごとに下の組み合わせから1つを引く。3つ全部がそろう組は入れない。1ステージ目は大盾隊だけ。
+// 偶数番目と奇数番目のステージで引く表を分ける＝前のステージと同じ組が続かない（前の組を保存しなくても「つづきから」で同じ組になる）
+const CAPITAL_GUARD_SETS_EVEN = [["smokeTower"], ["smokeTower", "burstCannon"], ["burstCannon", "shield"]];
+const CAPITAL_GUARD_SETS_ODD  = [["burstCannon"], ["shield"], ["smokeTower", "shield"]];
+const FIRST_STAGE_CAPITAL_GUARDS = ["shield"];
+/** このステージの首都区画の守りの組（2ステージ目からは random() を1回引く） */
+function pickCapitalGuards() {
+  if (isFirstRunStage()) return FIRST_STAGE_CAPITAL_GUARDS;
+  const sets = runStageNumber % 2 === 0 ? CAPITAL_GUARD_SETS_EVEN : CAPITAL_GUARD_SETS_ODD;
+  return sets[Math.floor(random() * sets.length)];
+}
 const CAPITAL_SHIELD_GAP   = 70;    // 首都の城壁の輪から外へ、大盾隊の持ち場までの距離
 // 首都区画に足さない地域（町の種類を置かない地域に加え、首都が動く軌道・花びらが守る花園）
 const CAPITAL_TOWN_WEAPON_SKIP = () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM,
@@ -120,7 +133,7 @@ function townGradeOf(buildings) {
  */
 function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
   const ctx = { result, boss, stageIndex, config, keepLoose };
-  // 案帳 DT-740: 首都区画の煙幕櫓・破裂砲・大盾隊（乱数を引かないので、町の種類の配り方は変わらない）
+  // 案帳 DT-740: 首都区画の煙幕櫓・破裂砲・大盾隊（2ステージ目からは組み合わせを random() で1回引く）
   placeCapitalTownWeapons(result, boss, stageIndex);
   const metaMap = buildTownMetaMap(result);
   const byTown = new Map();
@@ -323,16 +336,16 @@ function pickSpacedBuildings(pool, count, spacing) {
   return picked;
 }
 
-/** 建物を兵器の建物にする（時代兵器と同じ印 _emplacement。射程は兵器の射程まで広げる）。破裂砲の砲身は撃つまで町の外を向く */
+/** 建物を兵器の建物にする（時代兵器と同じ印 _emplacement。射程は emplacementAttackRadius）。破裂砲の砲身は撃つまで町の外を向く */
 function makeTownWeapon(b, key, cx, cy) {
   b._emplacement = key;
-  b.attackRadius = Math.max(b.attackRadius || 0, EMPLACEMENT_DEFS[key].range);
+  b.attackRadius = emplacementAttackRadius(EMPLACEMENT_DEFS[key], b.attackRadius || 0, 1);
   if (key === "burstCannon") b._gunAim = Math.atan2(b.wy - cy, b.wx - cx);
 }
 
 /**
- * 案帳 DT-740: 首都区画に煙幕櫓・破裂砲を少しずつ置き、首都の正面（開始地点の側）の城壁の外に大盾隊の持ち場を決める。
- * 煙幕櫓は首都の正面の中ほど、破裂砲は正面の外寄り（首都区画の建物から近いものを選ぶ）。乱数は引かない
+ * 案帳 DT-740: 首都区画の守り（煙幕櫓・破裂砲・首都の正面の城壁の外の大盾隊）を、pickCapitalGuards が引いた組だけ置く。
+ * 煙幕櫓は首都の正面（開始地点の側）の中ほど、破裂砲は正面の外寄り（首都区画の建物から近いものを選ぶ）。乱数は組を引く1回だけ
  */
 function placeCapitalTownWeapons(result, boss, stageIndex) {
   capitalShieldPost = null;
@@ -349,8 +362,10 @@ function placeCapitalTownWeapons(result, boss, stageIndex) {
     const free = pool.filter(b => !b._emplacement).sort((x, y) => dist2(x.wx, x.wy, ax, ay) - dist2(y.wx, y.wy, ax, ay));
     for (const b of pickSpacedBuildings(free, CAPITAL_TOWN_WEAPONS[key], TOWN_WEAPON_SPACING[key])) makeTownWeapon(b, key, boss.wx, boss.wy);
   };
-  placeNear("smokeTower", 0.5);
-  if (!isFirstRunStage()) placeNear("burstCannon", 0.9);
+  const guards = pickCapitalGuards();
+  if (guards.includes("smokeTower")) placeNear("smokeTower", 0.5);
+  if (guards.includes("burstCannon")) placeNear("burstCannon", 0.9);
+  if (!guards.includes("shield")) return;
   const wcfg = WALL_STAGE_CONFIG[stageIndex];   // generateWallRing と同じ段（無ければ城壁の輪は無い）
   const ringR = Math.max(reach, wcfg ? (wcfg.doubleRing ? WALL_OUTER_RING_RADIUS : WALL_RING_RADIUS) : 0) + CAPITAL_SHIELD_GAP;
   const margin = 60;

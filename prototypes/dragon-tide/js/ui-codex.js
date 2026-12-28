@@ -695,10 +695,10 @@ function codexEmplacementEras(key) {
   }
   if (key === "spinTurret") return `全文明 — 要塞都市に${SPIN_TURRET_PER_FORTRESS_TOWN}・格上の街の一部（1大陸に${SPIN_TURRET_MAX}まで）`;
   if (key === "heavyCannon") return `全文明 — 要塞都市・格上の街にたまに（1大陸に${HEAVY_CANNON_MAX}まで）`;
-  if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.smokeTower.advanced}〜${TOWN_WEAPON_COUNT.smokeTower.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基`;
+  if (key === "smokeTower")  return `全文明 — 煙の街に${TOWN_WEAPON_COUNT.smokeTower.advanced}〜${TOWN_WEAPON_COUNT.smokeTower.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.smokeTower}基の国もある（ランの1ステージ目には出ない）`;
   if (key === "windmill")    return `全文明 — 風の街（まれ）の町の端に、町を囲んで${WIND_TOWN_MILLS}基`;
   if (key === "netTower")    return `全文明 — 格上の街・要塞都市にときどき1基（1大陸に${NET_TOWER_MAX}まで）`;
-  if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.burstCannon.advanced}〜${TOWN_WEAPON_COUNT.burstCannon.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基（ランの1ステージ目は首都区画と首都の近くの町には置かない）`;
+  if (key === "burstCannon") return `全文明 — 砲台の街に${TOWN_WEAPON_COUNT.burstCannon.advanced}〜${TOWN_WEAPON_COUNT.burstCannon.fortress}基・首都区画に${CAPITAL_TOWN_WEAPONS.burstCannon}基の国もある（ランの1ステージ目は首都区画と首都の近くの町には置かない）`;
   const parts = [];
   for (let era = 0; era < STAGE_FEATURES.length; era++) {
     const hit = (STAGE_FEATURES[era].emplacements ?? []).find(e => e[0] === key);
@@ -2856,7 +2856,7 @@ const CODEX_TOWN_KIND_DESC = {
   },
   get smoke() {
     return `町の中の煙幕櫓が、群れが近づくと灰色の大きな煙を吐く（群れの側の町の外にも）。<b>煙の中の竜はブレスが出ない</b>。爪牙・衝撃・爆発はそのまま効く。` +
-           `煙の切れ目を待つ・煙の外の家から焼く・櫓を先に落とす`;
+           `煙の切れ目を待つ・煙の外の家から焼く・櫓を先に落とす。ランの1ステージ目には出ない`;
   },
   cannon: "町の外側に破裂砲が並ぶ。まっすぐ飛ぶ破裂弾が竜に当たるとその場で破裂し、周りの竜を町の外へ押し返す。" +
           "近づく爪牙・衝撃は押し返されて途切れる。離れて撃つブレス・狙って落とす爆発が得意",
@@ -2904,7 +2904,7 @@ function codexTownKindsHtml() {
           `<div class="cx-tags">${where}</div>` +
           `<div class="cx-atk">${CODEX_TOWN_KIND_DESC[key] ?? ""}</div>` +
           (key === "shield" ? `<div class="cx-stat">大盾隊 ${SHIELD_TOWN_SQUAD}人の列が格上の街に${SHIELD_TOWN_LINES.advanced}つ／要塞都市に${SHIELD_TOWN_LINES.fortress}つ・持ち場から${SHIELD_TOWN_LEASH}まで出る` +
-                              `（首都の正面にも${CAPITAL_SHIELD_SQUAD}人）</div>` : "") +
+                              `（首都の正面にも${CAPITAL_SHIELD_SQUAD}人の国もある）</div>` : "") +
           (key === "smoke" ? `<div class="cx-stat">煙幕櫓 格上の街${TOWN_WEAPON_COUNT.smokeTower.advanced}基／要塞都市${TOWN_WEAPON_COUNT.smokeTower.fortress}基・煙 半径${SMOKE_TOWER_RADIUS}（群れの側へ${SMOKE_TOWER_REACH}先にもう1つ）・${SMOKE_TOWER_LIFE}秒（${EMPLACEMENT_DEFS.smokeTower.interval}秒ごと）</div>` : "") +
           (key === "cannon" ? `<div class="cx-stat">破裂砲 格上の街${TOWN_WEAPON_COUNT.burstCannon.advanced}基／要塞都市${TOWN_WEAPON_COUNT.burstCannon.fortress}基・${BURST_CANNON_VOLLEY}連のあと${EMPLACEMENT_DEFS.burstCannon.interval}秒休む</div>` : "") +
         `</div>` +

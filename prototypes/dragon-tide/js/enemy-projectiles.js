@@ -32,6 +32,9 @@ const PROJECTILE_HIT_DAMAGE = 4.3;
 // 街の兵器は「その時代にあり得る形」であると同時に、**竜に要求する操作が違う**ように選ぶ:
 //   投石機/臼砲/対空砲 → 落下点の円から退く   バリスタ/ロケット → 線から外れる
 //   焼夷塔/テスラ塔   → 居座らない・固まらない  プリズム塔 → 予兆の線を読む
+// 案帳 DT-740 手直し3: 破裂砲の射程。スマホ縦（390×844）のふだんの寄り（×1.06）では、群れの真ん中から画面の端まで横 184・縦 398。
+// 撃った瞬間に砲が画面に入っていた割合（群れを8方向から近づけて数えた）は 520 で12%・340 で50%・300 で56%
+const BURST_CANNON_RANGE = 300;
 const EMPLACEMENT_DEFS = {
   // 石器〜古代: 投石機。**一番遅くて一番大きい**弾。見てから歩いて避けられる
   trebuchet: { label: "投石機",       ring: "#d8c8a8", interval: 5.0, range: 500 },
@@ -71,14 +74,24 @@ const EMPLACEMENT_DEFS = {
   smokeTower: { label: "煙幕櫓", ring: "#bdb6ac", interval: 9.0, range: 420, smoke: true },
   // 案帳 DT-740: 砲台の街の破裂砲。予告なしでまっすぐ飛ぶ破裂弾を3発続けて撃ち、間を置く（interval は間の長さ）。
   // 当たったらその場で破裂し、周りの竜を弾の進む向き（町から遠ざかる向き）へ押し返す。外れた弾は破裂せずに消える
-  // DT-740 手直し（12/22 Shooter「もうちょっと撃ってもいい」）: 4連・休み 2.8秒・射程 520
-  burstCannon: { label: "破裂砲", ring: "#ffd84a", interval: 2.8, range: 520, burst: true },
+  // DT-740 手直し（12/22 Shooter「もうちょっと撃ってもいい」）: 4連・休み 2.8秒
+  // DT-740 手直し3（12/28 Shooter「もう少し射程を減らしましょう。今は何にやられてるのかよくわからない」）: 射程 520 → 300。
+  // fixedRange＝警戒度・要塞の射程の倍率（最大 ×1.4）を掛けない。前は要塞都市で 728 になり、画面の外から撃っていた
+  burstCannon: { label: "破裂砲", ring: "#ffd84a", interval: 2.8, range: BURST_CANNON_RANGE, fixedRange: true, burst: true },
   // 案帳 DT-741: 風の街（まれ）の風車塔。撃たない（interval・range は撃つ仕組みに乗せるための形だけ）。
   // 羽根の向きの扇に強い突風を吹いては休み、扇の中の竜を塔から遠ざかる向きへ押し流す（updateWindmills・windmillPushOf）
   windmill: { label: "風車塔", ring: "#cfe8ff", interval: 1.0, range: 260, wind: true },
   // 案帳 DT-741: 投網塔。格上の街・要塞都市にときどき混ざる。網をまっすぐ投げ、当たった竜はその場から動けない（攻撃は出る）
   netTower: { label: "投網塔", ring: "#9fd8b8", interval: 5.0, range: 400, net: true },
 };
+
+/**
+ * 時代兵器の建物の射程。ownRadius は建物そのものの射程、rangeBoost は警戒度・要塞の倍率。
+ * ふつうは長い方。fixedRange の兵器は、どの時代・警戒度でも表の射程のまま（撃ってくる砲が画面に入る距離を守るため）
+ */
+function emplacementAttackRadius(def, ownRadius, rangeBoost) {
+  return def.fixedRange ? def.range : Math.max(ownRadius, def.range * rangeBoost);
+}
 
 // ---- 案帳 DT-740: 煙幕櫓の煙 ----
 const SMOKE_TOWER_RADIUS = 180;   // 煙の半径（DT-717「半径約150」。DT-740 手直しで町の外まで届くよう 180）
@@ -116,7 +129,7 @@ const BURST_CANNON_VOLLEY = 4;      // 続けて撃つ数（DT-717「3発続け�
 const BURST_CANNON_GAP    = 0.35;    // 続けて撃つ1発ごとの間（秒）
 const BURST_CANNON_SPEED  = 260;    // 弾速（px/s）。巨弾（120）より速い＝見てから避けるより、当たって押し返される弾
 const BURST_CANNON_DAMAGE = 1.0;    // 撃った側の倍率（基準値 PROJECTILE_HIT_DAMAGE に掛ける）。傷より押し返しが役目
-const BURST_CANNON_REACH  = 600;    // 弾の届く距離（射程より少し先まで飛ぶ。外れたら破裂せずに消える）
+const BURST_CANNON_REACH  = BURST_CANNON_RANGE + 80;   // 弾の届く距離（射程より少し先まで飛ぶ。外れたら破裂せずに消える）
 const BURST_CANNON_HIT_R  = 11;     // 当たり判定の半径
 const BURST_CANNON_BURST_R = 90;    // 破裂して押す半径（DT-717「半径約90」）
 const BURST_CANNON_PUSH   = 90;     // 押し返す距離（px）。巨弾（70）・衝撃弾の着弾（52）より大きい
@@ -638,7 +651,7 @@ function fireEmplacement(s, targetIdx) {
     spawnSmokeCloud(s.wx + Math.cos(base) * out, s.wy + Math.sin(base) * out);
     s._smokeAt = breathTime;
   } else if (key === "burstCannon") {
-    // 案帳 DT-740: 最寄りの竜の今の位置へまっすぐ1発（予告なし・先読みなし）。3発続けたら間を置く
+    // 案帳 DT-740: 最寄りの竜の今の位置へまっすぐ1発（予告なし・先読みなし）。BURST_CANNON_VOLLEY 発続けたら間を置く
     s._gunAim = base; s._gunAimAt = breathTime;
     spawnBurstShell(s.wx, s.wy, base);
     s._burstLeft = (s._burstLeft > 0 ? s._burstLeft : BURST_CANNON_VOLLEY) - 1;

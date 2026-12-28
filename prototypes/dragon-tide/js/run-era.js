@@ -64,7 +64,7 @@ function reinforceSettlementForTier(settlement, baseTier) {
   // 警戒度が上がった瞬間に投石機やロケット砲台が近距離武器へ化ける
   // （実測: 段階1に上げたら走査半径が5→4に落ちて投石機の射程が 500→400 になった）。
   const _emp = settlement._emplacement ? EMPLACEMENT_DEFS[settlement._emplacement] : null;
-  if (_emp) settlement.attackRadius = Math.max(settlement.attackRadius, _emp.range * boost.range);
+  if (_emp) settlement.attackRadius = emplacementAttackRadius(_emp, settlement.attackRadius, boost.range);
   // v0.81: 前哨堡も同じ理由で射程を戻さない（段階が上がると近距離武器に化けてしまう）
   if (settlement._townRole === "rampart") {
     settlement.attackRadius = Math.max(settlement.attackRadius, RAMPART_RANGE * boost.range);
