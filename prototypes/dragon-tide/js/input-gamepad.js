@@ -282,6 +282,9 @@ window.addEventListener("keydown", (e) => {
     padMoveFocus(dir[0] ? (dir[0] > 0 ? "right" : "left") : (dir[1] > 0 ? "down" : "up"));
   } else if ((e.code === "Enter" || e.code === "Space") && menuCursorOn && padFocusEl) {
     if (!e.repeat) padConfirm();
+  } else if ((e.code === "Enter" || e.code === "Space") && !reportPaused && isBehindOpenMenu(document.activeElement)) {
+    // Tab で移った先が、開いている図鑑・オプションなどの裏のボタン（タイトルの「つづきから」など）なら押さない。
+    // 押すと、画面が一覧に覆われたまま裏で戦いが始まっていた
   } else if (e.code === "Escape" && !e.repeat && !reportPaused && valhallaMenuByKey()) { /* ヴァルハラのメニューを開け閉めした */ }
   else if (e.code === "Escape" && speciesSelecting && !topOpenMenu()) padBack();
   else { if (/^(Digit|Numpad)[1-3]$/.test(e.code)) menuCursorOn = false; return; }   // 数字で選んだら、枠の古い位置で Enter が効かないよう下げる
@@ -289,6 +292,11 @@ window.addEventListener("keydown", (e) => {
   e.stopImmediatePropagation();
   drawPadRing();
 }, true);
+/** その要素が、いま開いている全画面のメニューの裏にあるか */
+function isBehindOpenMenu(el) {
+  const menu = topOpenMenu();
+  return !!menu && !!el && el !== document.body && !menu.contains(el);
+}
 window.addEventListener("gamepadconnected", (e) => { if (e.gamepad.mapping === "standard") showUnlockToast(STRINGS.padConnected); });
 // 電池切れなどで外れたら、群れが置き去りにならないよう止める
 window.addEventListener("gamepaddisconnected", () => { if (padInUse && !autoplayPaused && isManualRunPause()) pauseAutoplay(); });
