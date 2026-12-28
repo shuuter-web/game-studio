@@ -258,7 +258,7 @@ function applyImpactToBuilding(settlementIdx, impulse, fromX, fromY) {
     const sp = splitImpact(dx / d, dy / d, impulse, 1, impactMassOf(s.def) || 1, _impactAxis);
     if (sp.knock > 0) {
       const sign = (sp.nx * s.headingX + sp.ny * s.headingY) >= 0 ? 1 : -1;
-      s._railRide.vel = (s._railRide.vel || 0) + sign * Math.min(sp.knock, RAIL_PUSH_CAP);
+      pushRailBoss(s._railRide, sign * Math.min(sp.knock, RAIL_PUSH_CAP));
     }
     if (sp.dmg > 0) {
       const rr = s.radius || 20;
@@ -452,6 +452,17 @@ function applyImpactToBoid(i, nx, ny, impulse) {
 // 無制限だと群れ全員の体当たりが同じフレームで積まれて編成が飛ぶ
 const RAIL_PUSH_CAP = 90;
 
+// 司令列車（軌道の首都）が、押されて速くなる・遅くなる幅の上限（px/秒。ふだんの速さは RAIL_BOSS_SPEED 70）。
+// 上の RAIL_PUSH_CAP は1発ぶんの上限なので、相手を押す攻撃の竜種（飛竜・ガーゴイル）は群れ全員ぶんが積み重なり、
+// 首都が竜の巡航（約160）より速く押し出されて逃げ続け、傷がほとんど入らなかった（2026-12-28 に測った：飛竜 26/秒・ガーゴイル 103/秒。
+// 動かない首都なら 427/秒・589/秒）。
+const RAIL_BOSS_PUSH_TOTAL_CAP = 40;
+/** 司令列車の進む速さへ、押した分を足す（合計に上限を付ける）。 */
+function pushRailBoss(ride, add) {
+  const pushed = (ride.vel || 0) + add;
+  ride.vel = Math.max(-RAIL_BOSS_PUSH_TOTAL_CAP, Math.min(RAIL_BOSS_PUSH_TOTAL_CAP, pushed));
+}
+
 /**
  * 線路の上の車両を押す。押せるのは線路に沿った向きだけ。
  * 編成（列車砲列）とボス（司令列車）は1本の速度で動いているので、そこへ足す。
@@ -466,7 +477,7 @@ function pushRailVehicle(m, nx, ny, v) {
     train.vel = (train.vel || 0) + add * (m.def.railTail ? -1 : 1);
     return;
   }
-  if (m._railRide) { m._railRide.vel = (m._railRide.vel || 0) + add; return; }
+  if (m._railRide) { pushRailBoss(m._railRide, add); return; }
   m.railKickV = (m.railKickV || 0) + add;
 }
 
