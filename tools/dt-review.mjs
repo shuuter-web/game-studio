@@ -1,6 +1,8 @@
 // -----------------------------------------------------------------
 // Dragon Tide の「全体レビュー」で使う試験（docs/process/full-review.md）
 //
+//   node tools/dt-review.mjs prepare            始める前の確かめ（master より古くないか・Playwright・同時に回せる本数）
+//   node tools/dt-review.mjs all                総点検（screens・keys・monkey・soak を同時に。ブラウザを4つ使う）
 //   node tools/dt-review.mjs screens [--shots <フォルダ>] [--sizes 390x844,740x360] [--langs ja,en] [--notch]
 //   node tools/dt-review.mjs keys
 //   node tools/dt-review.mjs monkey [--seeds 41,42,43] [--steps 300]
@@ -8,15 +10,17 @@
 //   node tools/dt-review.mjs soak [--species fire,whale] [--stages 3]
 //   共通：--file <index.html>（変更前の版と比べるとき）
 //
-// 問題が見つかったら一覧を出して終了コード 1 で終わる。ブラウザは1つだけ開いて使い回す（何度も開くと PC が重くなり、遅くなる）。
-// 重いので、ほかの計測と同時に動かさない。使い方のくわしい説明は docs/process/dragon-tide-tools.md
+// 問題が見つかったら一覧を出して終了コード 1 で終わる。all のほかは、ブラウザを1つだけ開いて使い回す（何度も開くと遅くなる）。
+// 重い計測と合わせた本数は prepare が出す数まで。使い方のくわしい説明は docs/process/dragon-tide-tools.md
 // -----------------------------------------------------------------
 import http from "node:http";
+import os from "node:os";
+import { execFile, execFileSync } from "node:child_process";
 import { readFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 import { openGame, stepMany } from "./dt-harness.mjs";
+import { findPlaywright } from "./dt-playwright.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [command, ...rest] = process.argv.slice(2);
@@ -265,7 +269,7 @@ async function runSoak() {
 
 // ---- load：遅い回線でタイトルが出るまでの時間と通信量 ----
 async function runLoad() {
-  const { chromium } = createRequire(import.meta.url)("playwright");
+  const { chromium } = findPlaywright().module;
   const root = path.dirname(gameFile);
   const types = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".webp": "image/webp", ".json": "application/json", ".mp3": "audio/mpeg" };
   let bytes = 0;
@@ -294,7 +298,37 @@ async function runLoad() {
   } finally { await browser.close(); server.close(); }
 }
 
-const commands = { screens: runScreens, keys: runKeys, monkey: runMonkey, soak: runSoak, load: runLoad };
+// ---- prepare：始める前の確かめ。古いフォルダのまま始めると、この手順書も今のゲームも見ないで進んでしまう（第2回） ----
+async function runPrepare() {
+  const git = (...args) => execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" }).trim();
+  git("fetch", "--quiet", "origin");
+  const behind = Number(git("rev-list", "--count", "HEAD..origin/master"));
+  const version = (await readFile(gameFile, "utf8")).match(/GAME_VERSION\s*=\s*"([^"]+)"/)?.[1] ?? "不明";
+  console.log(`時刻: ${new Date().toLocaleString("ja-JP")}`);
+  console.log(`場所: ${REPO_ROOT}（${git("branch", "--show-current") || "ブランチなし"}・${version}）`);
+  console.log(`Playwright: ${findPlaywright().from}`);
+  // ほかの作業も同じ PC で動くので、半分は空けておく（第1回は全竜種の計測を何本も並べて PC が固まった）
+  console.log(`計測を同時に回す本数: 全部の道具を合わせて ${Math.max(1, Math.floor(os.cpus().length / 2))} 本まで`);
+  if (behind) report("古さ", `origin/master より ${behind} コミット古い。新しいコミットを取り込むか、origin/master から worktree を作り直す`);
+  if (git("status", "--porcelain", "--untracked-files=no")) report("作業中の変更", "コミットしていない変更がある");
+  const main = git("worktree", "list", "--porcelain").split(/\r?\n/)[0].slice("worktree ".length);
+  const mainBehind = Number(execFileSync("git", ["rev-list", "--count", "HEAD..origin/master"], { cwd: main, encoding: "utf8" }));
+  if (mainBehind) console.log(`参考: 元のフォルダ ${main} は origin/master より ${mainBehind} コミット古い（自動で入る CLAUDE.md もその版。読むのはこの worktree の方）`);
+}
+// ---- all：総点検。4つは互いに関係しないので、別々のブラウザで同時に回す（続けて回すと約2分かかる） ----
+async function runAll() {
+  const parts = ["screens", "keys", "monkey", "soak"];
+  await Promise.all(parts.map((name) => new Promise((resolve) => {
+    execFile(process.execPath, [fileURLToPath(import.meta.url), name, ...rest], { maxBuffer: 1 << 26 }, (error, stdout, stderr) => {
+      console.log(`\n== ${name}\n${stdout.trim()}`);
+      if (error) problems.push(name);
+      if (error && stderr) console.log(stderr.trim().slice(0, 1000));
+      resolve();
+    });
+  })));
+}
+
+const commands = { prepare: runPrepare, all: runAll, screens: runScreens, keys: runKeys, monkey: runMonkey, soak: runSoak, load: runLoad };
 if (!commands[command]) { console.error(`使い方: node tools/dt-review.mjs <${Object.keys(commands).join("|")}>`); process.exit(2); }
 const startedAt = Date.now();
 try { await commands[command](); } finally { if (game) await game.browser.close(); }

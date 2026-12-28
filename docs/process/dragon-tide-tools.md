@@ -10,6 +10,12 @@
 
 ## ヘッドレス・計測の道具
 
+**Playwright**（2026-12-28〜）: ブラウザを使う道具は、`tools/dt-playwright.mjs` が元のフォルダとほかの worktree の `node_modules` まで探すので、新しい worktree でもそのまま動く。`NODE_PATH` の指定は要らない。
+git の外（スクラッチなど）に写した道具からは探せない。比べたい版は、道具を写さずに `--file` で渡す。
+
+**オートプレイの数字の限り**：線を一瞬で引いて離すので、「指を置いている間」に働く技は出ない。土竜は一度も潜らず、突き上げが0回になる（2026-12-28 に数えた・案帳 DT-888）。
+こういう竜種の強さは `dt-bench.mjs`・`dt-capital-bench.mjs` の `--pattern hold` で測る。数字がおかしいと思ったら、まずその技が何回出たかを数える。
+
 **Dragon Tide のヘッドレス再生**（DT-542〜）: `node tools/dt-headless.mjs --seed 4242 --species random --advance-every 1500 --every 1000`
 は時計・タイマーを差し替えてオートプレイを決定的に回し、1000歩ごとに状態の指紋を出す。
 リファクタリング・整理の前後で同じ引数の出力が一致すれば挙動は変わっていない（変更前の版は `git worktree add --detach <スクラッチの場所>/dt-base HEAD` で別のフォルダにまるごと出し、`--file <スクラッチの場所>/dt-base/prototypes/dragon-tide/index.html` で渡す。終わったら `git worktree remove --force <スクラッチの場所>/dt-base`。DT-639 から index.html が `js/` のファイルも読むので、index.html 1枚だけを写す前のやり方だと今の `js/` を読んでしまい比べにならない）。
@@ -25,8 +31,10 @@
 - **PNG を差し替えた・足したら、この道具を動かして `assets/webp/` と `js/defs-webp.js` も一緒にコミットする。** 忘れると差し替える前の絵が出るので、`tools/check.mjs` が止める（新しく足した PNG は止めない。写しができるまで PNG のまま読む）。
 - 元の絵は PNG のまま。仕上げの道具はこれまでどおり PNG を読み書きする。コードで絵の URL を使うときは `gameImageUrl("assets/….png")` を通す。
 
-**Dragon Tide の全体レビューの試験**（2026-12-26〜）: `node tools/dt-review.mjs <screens|keys|monkey|soak|load>`
+**Dragon Tide の全体レビューの試験**（2026-12-26〜）: `node tools/dt-review.mjs <prepare|all|screens|keys|monkey|soak|load>`
 
+- `prepare`：始める前の確かめ。`origin/master` より古くないか・コミットしていない変更・Playwright の場所・計測を同時に回してよい本数を出す。
+- `all`：`screens`・`keys`・`monkey`・`soak` を同時に回す（ブラウザ4つ）。
 - `screens`：タイトル・オプション・図鑑・チャレンジ・強化ツリー・竜選び・ラン中・レベルアップ・一時停止・敗北・完走・国を滅ぼした後のモノローグの12画面を、4つの大きさ×日英で一巡し、
   押せないボタン（見えないものが上に重なっている）・画面の外に切れたボタン・英語での訳し残し・エラーを探す（約20秒）。`--shots <フォルダ>` で絵も撮る。`--notch` は横向きのノッチ（`--sizes 844x390` などと使う）。
 - `keys`：キーボードだけでタイトルから次のステージまで進めるか。`monkey`：ゲームパッドのボタンをでたらめに押し続ける（`--seeds`・`--steps`）。

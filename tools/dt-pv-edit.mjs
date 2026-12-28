@@ -7,6 +7,7 @@
 // compose: 場面の MP4 を切ってつなぎ、文字（Playwright で描いた透明の PNG）を重ね、音を付けて <out>/<映像>.mp4 にする。
 // 文字の名前（地域・竜種・ゲームの中の一文）は js/strings.js・defs の正式な名前をそのまま使う。
 // -----------------------------------------------------------------
+import { findPlaywright } from "./dt-playwright.mjs";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -113,7 +114,7 @@ async function renderMusic(name, ctx) {
   const edit = EDITS[name];
   const seconds = totalDuration(edit) + 1;
   const events = sfxTimeline(edit, ctx.work);
-  const { chromium } = ctx.require("playwright");
+  const { chromium } = findPlaywright().module;
   const root = path.dirname(ctx.file);
   const server = await staticServer(root);
   const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -204,7 +205,7 @@ function overlayHtml(o, extra) {
   throw new Error(`文字の種類が無い: ${o.kind}`);
 }
 async function renderOverlays(pieces, dir, ctx) {
-  const { chromium } = ctx.require("playwright");
+  const { chromium } = findPlaywright().module;
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   let n = 0;
