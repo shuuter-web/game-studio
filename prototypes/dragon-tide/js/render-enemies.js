@@ -1942,6 +1942,19 @@ function drawMoverBlobShadow(x, y, radius) {
 
 const MOVER_CULL_RADIUS_MULT = 4;     // 案帳 DT-745: 画面の外の敵を描かない余白（敵の半径に掛ける）
 const MOVER_CULL_PAD         = 80;    // 同じく、半径によらず足す余白（ワールド px。影のずれ・持ち上げの拡大のぶん）
+const MOVER_GLOW_R = 1.9, MOVER_GLOW_R_BIG = 2.4;             // 動く敵の光の広さ（敵の半径の何倍で消えるか。BIG＝精鋭・財宝馬車）
+const MOVER_GLOW_ALPHA = 0.55, MOVER_GLOW_ALPHA_BIG = 0.8;    // 光の濃さ
+const moverGlowSprites = new Map();   // 色 → 光の絵
+function moverGlowSprite(color) {
+  let sprite = moverGlowSprites.get(color);
+  if (!sprite) {
+    const rgb = (parseColorRGB(color) || [255, 255, 255]).join(",");
+    sprite = makeSoftDot([[0, `rgba(${rgb},0.8)`], [0.45, `rgba(${rgb},0.7)`], [0.7, `rgba(${rgb},0.25)`], [1, `rgba(${rgb},0)`]]);
+    moverGlowSprites.set(color, sprite);
+  }
+  return sprite;
+}
+
 function drawMovers() {
   if (skyCarrierFalls.length > 0) drawSkyCarrierFalls();   // v3.87.0: 落ちていく浮き砦（甲板の敵より下）
   // v3.23.0: 大都会は車が数千台あるので、画面の外の車・戦車・ヘリは描かない
@@ -2065,11 +2078,10 @@ function drawMovers() {
 
     // 外周グロー（存在感。v0.24: エリートは赤／財宝馬車は金の、大きく明るいオーラで際立たせる）
     const bigGlow = def.elite || def.treasure;
-    ctx.globalAlpha = bigGlow ? 0.35 : 0.20;
-    ctx.fillStyle = def.glowColor;
-    ctx.beginPath();
-    ctx.arc(0, 0, def.radius * (bigGlow ? 1.9 : 1.5), 0, Math.PI * 2);
-    ctx.fill();
+    // 縁のはっきりした円は「攻撃の範囲」「盾」に見えるので、体から外へ消えていく光にする（縁のある円は危ない範囲だけに使う）
+    ctx.globalAlpha = bigGlow ? MOVER_GLOW_ALPHA_BIG : MOVER_GLOW_ALPHA;
+    const glowR = def.radius * (bigGlow ? MOVER_GLOW_R_BIG : MOVER_GLOW_R);
+    ctx.drawImage(moverGlowSprite(def.glowColor), -glowR, -glowR, glowR * 2, glowR * 2);
     ctx.globalAlpha = 1.0;
 
     // v0.7: Gemini生成スプライトがあれば画像描画（実測ピボット・前方方向補正つき）。
