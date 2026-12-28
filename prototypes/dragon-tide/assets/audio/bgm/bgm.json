@@ -11,6 +11,36 @@
       "loopStart": 3.26327,
       "loopEnd": 127.3402,
       "gain": 0.45
+    },
+    "riverline": {
+      "file": "riverline.mp3",
+      "gain": 0.445,
+      "loopStart": 16.36977,
+      "loopEnd": 124.55308
+    },
+    "citadel": {
+      "file": "citadel.mp3",
+      "gain": 0.425,
+      "loopStart": 22.77812,
+      "loopEnd": 124.04254
+    },
+    "frontline": {
+      "file": "frontline.mp3",
+      "gain": 0.374,
+      "loopStart": 18.3105,
+      "loopEnd": 112.82678
+    },
+    "sanctuary": {
+      "file": "sanctuary.mp3",
+      "gain": 0.406,
+      "loopStart": 35.03669,
+      "loopEnd": 120.19914
+    },
+    "asteroids": {
+      "file": "asteroids.mp3",
+      "gain": 0.435,
+      "loopStart": 56.5961,
+      "loopEnd": 133.3951
     }
   }
 }
