@@ -230,6 +230,7 @@ function render(now) {
   drawTierRushScreen();      // v3.16.0: 暗夜・猛進の赤い縁・風の筋・予告の矢印（画面座標）
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
   if (!autoplayHidesUi() && !captureHidden("trail")) drawTouchRing();
+  drawTownGlow(now);         // 初めてのランだけ：画面に何も無いとき、近い町の火明かりを縁に漏らす（render-town-glow.js）
   drawDrawHint(now);         // 初めてのランだけ：線をなぞる見本（ui-draw-hint.js）
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
   drawBoneToll();            // 案帳 DT-821: 屍竜の画面の外の戦果（髑髏の印と件数）
