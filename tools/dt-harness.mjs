@@ -5,10 +5,9 @@
 // 差し替えて、window.__dtStep(ms) で 1 歩ずつ進める。実機の速さや背景タブの間引きに左右されない。
 // -----------------------------------------------------------------
 import { pathToFileURL } from "node:url";
-import { createRequire } from "node:module";
+import { findPlaywright } from "./dt-playwright.mjs";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
+const { chromium } = findPlaywright().module;
 
 /**
  * ゲームを開き、ゲームループが登録されるまで待つ。errors には実行時エラーが溜まる。

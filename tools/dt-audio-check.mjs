@@ -1,14 +1,13 @@
 // Render the actual game audio graph in Chromium, without a microphone or system volume changes.
-// NODE_PATH=<directory containing playwright-core> node tools/dt-audio-check.mjs --variant after
-import { createRequire } from "node:module";
+// node tools/dt-audio-check.mjs --variant after
+import { findPlaywright } from "./dt-playwright.mjs";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { resolve, dirname, join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import assert from "node:assert/strict";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("playwright-core");
+const { chromium } = findPlaywright().module;
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const argument = (key, fallback) => process.argv.includes(key) ? process.argv[process.argv.indexOf(key) + 1] : fallback;
 const variant = argument("--variant", "after");

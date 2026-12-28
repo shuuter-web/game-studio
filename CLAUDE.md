@@ -31,7 +31,7 @@
   - preview_* でプロトを確かめる前に必ず落とし穴の節を読む（screenshot はタイムアウト・canvas が 0 など）
   - 道具を自前で書く前に、ここに同じものがないかを見る
 - **全体レビュー（視点を1つ決めて、時間いっぱいゲーム全体を良くする）** → [`docs/process/full-review.md`](docs/process/full-review.md)
-  - Shooter が「全体レビュー」と言ったら、この手順で回す。視点の選択肢と過去の記録もここ
+  - Shooter が「全体レビュー」と言ったら、この手順で回す。視点の選択肢と過去の記録もここ。最初に最新の master から worktree を作り、その中の手順書を読む
 - **エージェント一覧・ディレクトリ構造** → [`docs/process/studio-overview.md`](docs/process/studio-overview.md)
 
 ## コーディング規約（共通）
