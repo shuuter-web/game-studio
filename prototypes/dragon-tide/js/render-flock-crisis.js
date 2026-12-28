@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の描画：群れの壊滅寸前と再集結（背景の彩度を落とす・生き残りの光・群れの中心から広がる光の輪）（案帳 DT-781）
+// Dragon Tide の描画：群れの壊滅寸前と再集結（画面の外側の縁の赤・背景の彩度を落とす・生き残りの光・群れの中心から広がる光の輪）（案帳 DT-781）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -116,5 +116,126 @@ function drawFlockCrisisSurvivors() {
     const r = L.haloR * boidBodyScale(i);
     ctx.drawImage(img, px[i] - r, py[i] - r, r * 2, r * 2);
   }
+  ctx.restore();
+}
+
+// ---- 手直し：画面の外側の縁の赤（危機の段ごとに濃く・深く・脈が速く） ----
+// 段ごとに1枚ずつ小さく焼いておき、ふだんは1枚（段の移り変わりの間だけ2枚）を画面へ広げて重ねるだけにする（周辺減光と同じ重さ）。
+// 色は暗い深紅：即死弾の印や予告の明るい赤（ONE_SHOT_RED）と見分けがつき、明るい地域でも灰色の地面でも沈まない。
+// ふつうの敵の弾の直前に描くので、その弾・着弾の予告・文字・引いた線・HUD は縁の赤より手前に見える。
+const FLOCK_DANGER_LOOK = {
+  bakeMaxPx:  320,            // 焼く絵の長い辺（広げて使うので小さくてよい）
+  outerRgb:   [58, 0, 8],     // いちばん外側の色
+  innerRgb:   [196, 14, 22],  // 内側のにじみの色
+  streakGap:  0.13,           // 縁から内へ垂れる筋の間隔（画面の短い辺に対して）
+  streakFine: 0.3,            // 細かい筋の間隔（太い筋に対して）
+  stages: [                   // depth＝画面の短い辺に対する赤の深さ／ragged＝筋の荒さ（0でなめらか）／alpha＝濃さ／beat＝脈で増える濃さ
+    { depth: 0.105, ragged: 0.35, alpha: 0.55, beat: 0.20 },
+    { depth: 0.14, ragged: 0.60, alpha: 0.62, beat: 0.20 },
+    { depth: 0.175, ragged: 0.85, alpha: 0.66, beat: 0.18 },
+  ],
+  holeMarginPx: 12,           // 塗らない真ん中を、赤のいちばん深い所からこれだけ離す（広げた絵のにじみが切れないように。画素）
+  maxAlpha:   0.86,           // どの段でもこれより濃くしない（毒の弾・爆弾玉など縁の赤より下に描くものが、端でも透けて見えるように）
+  surgeAlpha: 0.20,           // 段が上がった瞬間の一打ちで足す濃さ
+  steadyBeat: 0.5,            // 「画面の閃光」が切のとき、脈を止めて保つ濃さ（脈の幅に対して）
+};
+const flockDangerSprites = { key: "", images: [] };
+
+/** 筋の荒さ（0〜1）。乱数を引かずに毎回同じ形にする。salt は辺ごとに変える */
+function flockDangerNoise(at, salt) {
+  const cell = Math.floor(at), t = at - cell, k = t * t * (3 - 2 * t);
+  const hash = (n) => { const v = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453; return v - Math.floor(v); };
+  return hash(cell) * (1 - k) + hash(cell + 1) * k;
+}
+
+/** 1つの辺に沿った、赤の深さ（焼く絵の px）の並び */
+function flockDangerDepths(length, shortSide, look, salt) {
+  const L = FLOCK_DANGER_LOOK, gap = L.streakGap * shortSide;
+  return Float32Array.from({ length }, (_, at) => {
+    const rough = flockDangerNoise(at / gap, salt) * 0.55 + flockDangerNoise(at / (gap * L.streakFine), salt + 1) * 0.45;
+    return look.depth * shortSide * (1 + look.ragged * (rough * 2 - 1));
+  });
+}
+
+function bakeFlockDangerEdge(w, h, look) {
+  const L = FLOCK_DANGER_LOOK;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  const image = g.createImageData(w, h), data = image.data;
+  const shortSide = Math.min(w, h), reach = look.depth * shortSide * (1 + look.ragged);
+  const left = flockDangerDepths(h, shortSide, look, 1), right = flockDangerDepths(h, shortSide, look, 3);
+  const top = flockDangerDepths(w, shortSide, look, 5), bottom = flockDangerDepths(w, shortSide, look, 7);
+  for (let y = 0; y < h; y++) {
+    const upper = y < h / 2, edgeY = upper ? y : h - 1 - y;
+    for (let x = 0; x < w; x++) {
+      const nearSide = x < w / 2, edgeX = nearSide ? x : w - 1 - x;
+      if (edgeX > reach && edgeY > reach) continue;   // 真ん中は透明のまま
+      const nearX = Math.max(0, 1 - edgeX / (nearSide ? left : right)[y]);
+      const nearY = Math.max(0, 1 - edgeY / (upper ? top : bottom)[x]);
+      const near = 1 - (1 - nearX) * (1 - nearY);   // 四隅は両側の縁が重なって深くなる
+      if (near <= 0) continue;
+      const i = (y * w + x) * 4;
+      for (let ch = 0; ch < 3; ch++) data[i + ch] = L.innerRgb[ch] + (L.outerRgb[ch] - L.innerRgb[ch]) * near;
+      data[i + 3] = 255 * near * near * (3 - 2 * near);   // 内側はぼかして消し、縁にかかった敵や建物の形を残す
+    }
+  }
+  g.putImageData(image, 0, 0);
+  return c;
+}
+
+function flockDangerSprite(stage) {
+  const k = Math.min(1, FLOCK_DANGER_LOOK.bakeMaxPx / Math.max(canvas.width, canvas.height));
+  const w = Math.max(1, Math.round(canvas.width * k)), h = Math.max(1, Math.round(canvas.height * k));
+  const key = w + "x" + h, S = flockDangerSprites;
+  if (S.key !== key) { S.key = key; S.images.length = 0; }
+  if (!S.images[stage - 1]) S.images[stage - 1] = bakeFlockDangerEdge(w, h, FLOCK_DANGER_LOOK.stages[stage - 1]);
+  return S.images[stage - 1];
+}
+
+/** 絵を1フレームに1枚ずつ先に焼いておく（危機に入った瞬間に焼いて、画面が引っかからないように） */
+function prepareFlockDangerSprites() {
+  for (let stage = 1; stage <= FLOCK_DANGER_LOOK.stages.length; stage++) {
+    const had = flockDangerSprites.images[stage - 1];
+    if (flockDangerSprite(stage) !== had) return;
+  }
+}
+
+/** 心臓の脈の形（0〜1）：強い一打ちと、すぐ後の弱い一打ち */
+function flockDangerBeat(at) {
+  const thump = (from, len) => { const t = (at - from) / len; return t > 0 && t < 1 ? Math.sin(Math.PI * Math.sqrt(t)) : 0; };
+  return Math.max(thump(0, 0.42), thump(0.3, 0.45) * 0.6);
+}
+
+/** 画面の外側の縁の赤。敵の弾の直前に呼ぶ（カメラの変換のまま呼んでよい） */
+function drawFlockDangerEdge() {
+  const f = flockCrisis, L = FLOCK_DANGER_LOOK;
+  if (canvas.width <= 0 || canvas.height <= 0) return;
+  prepareFlockDangerSprites();
+  if (f.level <= 0.01) return;
+  const pulses = optGet("screenFlash");
+  const beat = pulses ? flockDangerBeat(f.beat) : L.steadyBeat;
+  const surge = pulses ? f.surge * L.surgeAlpha : 0;
+  const below = Math.floor(f.level), mix = f.level - below;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  // 真ん中の透明な所は塗らない（1段目で画面の約6割。重い端末のため）
+  const deepest = L.stages[Math.ceil(f.level) - 1];
+  const hole = Math.ceil(deepest.depth * (1 + deepest.ragged) * Math.min(canvas.width, canvas.height)) + L.holeMarginPx;
+  if (hole * 2 < Math.min(canvas.width, canvas.height)) {
+    ctx.beginPath();
+    ctx.rect(0, 0, canvas.width, canvas.height);
+    ctx.rect(hole, hole, canvas.width - hole * 2, canvas.height - hole * 2);
+    ctx.clip("evenodd");
+  }
+  const layer = (stage, share) => {
+    if (stage < 1 || share <= 0.01) return;
+    const look = L.stages[stage - 1];
+    ctx.globalAlpha = Math.min(L.maxAlpha, look.alpha + look.beat * beat + surge) * share;
+    ctx.drawImage(flockDangerSprite(stage), 0, 0, canvas.width, canvas.height);
+  };
+  layer(below, 1 - mix);
+  layer(below + 1, mix);
   ctx.restore();
 }

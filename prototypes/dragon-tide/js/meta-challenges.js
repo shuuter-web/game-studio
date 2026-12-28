@@ -36,7 +36,7 @@ const CHALLENGE_DEFS = [
   // 引き方と駆け引きを問うもの（nightraid・brink・swift）は、半オート・オートに任せたステージでは数えない
   { id: "nightraid", name: "寝込みを襲う",     desc: "STAGE 2 以降で、警戒度3以下のまま首都を落とす（手動のみ）", reward: 80,
     done: () => capitalFallFeats.byHand && capitalFallFeats.number >= NIGHTRAID_STAGE && capitalFallFeats.stars >= NIGHTRAID_STARS },
-  { id: "brink",     name: "背水の首都落とし", desc: "首都を攻めている間に壊滅寸前（画面が灰色）になり、全滅せずにその首都を落とす（手動のみ）", reward: 120,
+  { id: "brink",     name: "背水の首都落とし", desc: "首都を攻めている間に壊滅寸前（群れが1割を切って画面が灰色）になり、全滅せずにその首都を落とす（手動のみ）", reward: 120,
     done: () => capitalFallFeats.byHand && capitalFallFeats.inCrisis },
   { id: "species3",  name: "三色の竜",         desc: "違う竜種 3 つで全クリアする", reward: 150,
     done: () => clearedSpeciesCount() >= 3, cur: () => Math.min(clearedSpeciesCount(), 3), goal: 3 },

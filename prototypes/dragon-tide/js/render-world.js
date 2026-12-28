@@ -202,6 +202,7 @@ function render(now) {
   drawChainFx();             // v0.43: 連鎖電撃（竜の上に描く）
   drawEnemyDebugLabels();    // v0.44: デバッグ「敵の名札」（既定OFF）
   if (!captureHidden("breath")) drawTongueFx();            // v0.37.1: 蛙竜の舌（竜の上に描く）
+  drawFlockDangerEdge();     // 案帳 DT-781 手直し: 群れの危機の縁の赤（弾・予告・文字・引いた線はこの上）
   if (!captureHidden("enemyShots")) drawProjectiles();
   if (!captureHidden("particles")) drawParticles();
   if (!captureHidden("breath")) drawRayHitPoints();   // 案帳 DT-822: 光線弾が当たった所の光点（同じ所に出る火の粉・爆発の炎に隠れないように、その上）
