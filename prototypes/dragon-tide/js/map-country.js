@@ -951,7 +951,7 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
    * DT-590 手直し2（Shooter「道沿いの家は全部一列だと整然としすぎ。所々厚みや間隔を変えて」）:
    * 道に沿ってゆっくり変わる濃さで、家の間隔（詰まる・空く）・途切れ・列の数（1〜3列）を決める
    */
-  const roadHouses = (pts) => {
+  const roadHouses = (pts, floor = 0) => {
     const segLen = [];
     let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); segLen.push(l); total += l; }
@@ -968,7 +968,7 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
         const x0 = a.x + (b.x - a.x) * t, y0 = a.y + (b.y - a.y) * t;
         // 濃さ＝両脇共通のむら＋片側だけのむら。首都へ近づくほど上げる（案4）
         const raw = shared(d) * FILLER.roadNoiseShared + own(d) * (1 - FILLER.roadNoiseShared);
-        const n = Math.min(1, raw * (0.75 + 0.25 * density(x0, y0)));
+        const n = Math.max(floor, Math.min(1, raw * (0.75 + 0.25 * density(x0, y0))));
         const step = FILLER.roadStepSparse + (FILLER.roadStepDense - FILLER.roadStepSparse) * Math.min(1, Math.max(0, (n - FILLER.roadGapBelow) / (1 - FILLER.roadGapBelow)));
         d += step * randRange(0.8, 1.2);
         if (n < FILLER.roadGapBelow) continue;
@@ -990,7 +990,21 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
       }
     }
   };
-  for (const pts of highways) roadHouses(pts);
+  // 初めてのランの1ステージ目だけ：開始地点から最初の町、その先の町まで、家並みを途切れさせない（map-first-run.js）
+  const trail = isFirstRunIntroStage() ? firstRunTrail(townMetas, roadEdges, highways) : null;
+  if (trail && trail.lane.length > 2) {
+    const before = result.length;
+    roadHouses(trail.lane, FIRST_RUN_TRAIL.densityFloor);
+    for (let k = before + FIRST_RUN_TRAIL.eggEvery - 1; k < result.length; k += FIRST_RUN_TRAIL.eggEvery) result[k].isEggBearer = true;
+    // 川の上には野道を描かない
+    let dry = [];
+    for (const p of [...trail.lane, null]) {
+      if (p && groundOk(p.x, p.y, COUNTRY_LANE_W)) { dry.push(p); continue; }
+      if (dry.length > 2) countryLanes.push(dry);
+      dry = [];
+    }
+  }
+  for (const pts of highways) roadHouses(pts, trail && trail.roads.includes(pts) ? FIRST_RUN_TRAIL.densityFloor : 0);
 
   // 2. 郊外の通り：町から外へ伸びる野道の両脇に家（町のそばほど詰まる）
   const laneHalf = COUNTRY_LANE_W / 2 + tinyR + 3;
