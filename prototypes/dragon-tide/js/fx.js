@@ -608,12 +608,14 @@ function updateAppearEffects(dt) {
 let flashColor = "";
 
 function triggerFlash(color, duration) {
+  if (titleBgRun) return;   // タイトルの裏のランでは画面全体を光らせない（メニューを読んでいる目にまぶしいだけ）
   if (!optGet("screenFlash")) return;
   flashTimer = duration ?? 0.1;
   flashColor = color;
 }
 
 function triggerShake(amplitude, duration) {
+  if (titleBgRun) return;
   if (!optGet("screenShake")) return;
   // 進行中のシェイクより強いときだけ上書き（弱い揺れで強い揺れを消さない）
   if (shakeTimer > 0 && amplitude < shakeAmplitude) return;

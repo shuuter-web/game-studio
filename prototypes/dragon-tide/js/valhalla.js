@@ -532,24 +532,29 @@ function titleSubmenuOpen() {
 }
 /** タイトルの裏のランを始める（タイトルを出したとき・タイトルの上の画面を閉じたとき）。群れが無ければ今までどおりの旋回する群れのまま */
 function startTitleBgRun() {
+  if (bootWorldPending) return;   // 起動の途中：ロゴとボタンを先に出してから finishBoot が始める
   if (titleBgRun || titleBgHold || gameState !== "title" || autoplayActive || valhalla.active) return;
   if (!titleOverlayEl.classList.contains("visible") || titleSubmenuOpen()) return;
-  const entry = titleBgEntry();
-  if (!entry) return;
+  const own = titleBgEntry();
+  if (!own && titleShowcaseUsed) return;   // 見本の群れはメニューを開いたら止め、閉じても始め直さない（そのまま街の上を旋回させる）
+  const entry = own || titleShowcaseEntry();   // 選んだ群れが無ければ見本の群れ（ui-title-showcase.js）
   titleBgRun = true;
   document.body.classList.add("title-bg");
   startValhallaRun(entry);
+  if (isTitleShowcase(entry)) placeTitleShowcaseFlock();
   titleOverlayEl.classList.add("visible");
 }
 /** タイトルの裏のランを止めて、いつものタイトルへ戻す（タイトルのメニューのボタンを押したとき、開く前に呼ぶ） */
 function leaveTitleBgRun() {
   if (!titleBgRun) return;
   titleBgHold = true;
-  try { stopAutoplay(); } finally { titleBgHold = false; }
+  titleShowcaseUsed = true;
+  try { stopAutoplay(true); } finally { titleBgHold = false; }
 }
 
 /** タイトルの「⚔ ヴァルハラ」：裏のランをそのまま続けて（無ければ選んでいる群れで始めて）、上にヴァルハラのメニューを出す */
 function enterValhalla() {
+  if (titleBgRun && isTitleShowcase(valhalla.entry)) leaveTitleBgRun();   // 見本の群れは自分の群れではないので、そのまま眺めるランにしない
   if (titleBgRun) {
     titleBgRun = false;
     document.body.classList.remove("title-bg");

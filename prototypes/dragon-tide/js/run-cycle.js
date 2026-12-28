@@ -861,7 +861,12 @@ function returnToTitle(opts = {}) {
   // v3.271.0（DT-642 5回目）: keepValhalla＝ヴァルハラのリスタート。世界をタイトルの状態へ戻すだけで、ヴァルハラは出ずタイトルも出さない（すぐ次のランを始める）
   const keepValhalla = opts.keepValhalla === true;
   // nextRun＝「もう一度」。すぐに beginRun が世界を作り直すので、見えないまま捨てるタイトルの背景の世界は作らない（待ち時間の約6割がこれだった）
-  const buildTitleWorld = opts.nextRun !== true;
+  // keepWorld＝タイトルの裏のランを止めるだけのとき。世界は作り直さず、群れもその場に残す（メニューを開くたび・始めるたびに世界を作る待ちを無くす）
+  // タイトルの裏のランがこのあとすぐ始まるときも、その世界を作るので、タイトルの背景の世界は作らない
+  const keepWorld = opts.keepWorld === true;
+  const nextRun = opts.nextRun === true;
+  if (!keepWorld && !nextRun) titleShowcaseUsed = false;   // ランから戻ってきたら、見本の群れをまた見せる
+  const buildTitleWorld = !nextRun && !keepWorld && !titleBgRunWillStart(keepValhalla);
   crashLogNoteTitleReturn();   // 案帳 DT-672: わざと戻したときは、どこから戻したかを残す（急に戻った原因の見分け）
   if (valhalla.active && !autoplayActive && !keepValhalla) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
   if (!keepValhalla) closeValhallaMenu();   // v3.271.0
@@ -920,14 +925,14 @@ function returnToTitle(opts = {}) {
     cacheBossIndex();
   }
 
-  resetBoidsForStageStart();
-  resetLeader();
+  if (keepWorld) settleTitleFlock();
+  else { resetBoidsForStageStart(); resetLeader(); }
   resetProgression();
   beginTier(0);   // v0.56: タイトル背景も段階0として確定（HUDと群れ上限の係数を揃える）
   updateHUDEggs();
 
-  if (!buildTitleWorld) closeToasts();   // 前のランの結果に出た札（群れをヴァルハラに残した など）を、次のランの画面に重ねない
-  if (keepValhalla || !buildTitleWorld) return;   // 「もう一度」ではタイトルを出さず、裏のランも始めない
+  if (nextRun) closeToasts();   // 前のランの結果に出た札（群れをヴァルハラに残した など）を、次のランの画面に重ねない
+  if (keepValhalla || nextRun) return;   // 「もう一度」ではタイトルを出さず、裏のランも始めない
   if (titleBgRun) profile = loadProfile();   // v3.271.0: タイトルの裏のランの世界と世界の間。ランで入った竜晶などをタイトルのボタンに出さない
   refreshTitleBest();
   refreshTitleMenu();

@@ -325,6 +325,7 @@ function drawPostFx() {
 const TILT_STYLE = {
   play: { band: 0.27, solid: 0.45, alpha: 1.0, levels: 3 },
   show: { band: 0.34, solid: 0.45, alpha: 1.0, levels: 3 },
+  title: { band: 0.17, solid: 0.45, alpha: 1.0, levels: 3 },   // タイトルの裏のラン：群れを画面の下寄りに描く（ui-title-showcase.js）ので、帯を細くして竜の足元の街をぼかさない
 };
 const TILT_EASE_PER_SEC  = 2.5;   // プレイ中⇔タイトル・クリアの強さの移り変わりの速さ（/秒）
 const TILT_MAX_LEVELS    = 3;
@@ -353,7 +354,7 @@ function postFxTiltShape() {
   const dt = Math.min(0.1, Math.max(0, (nowMs - postFxTilt.lastMs) / 1000));
   postFxTilt.lastMs = nowMs;
   postFxTilt.showK += ((showing ? 1 : 0) - postFxTilt.showK) * (1 - Math.exp(-TILT_EASE_PER_SEC * dt));
-  const k = postFxTilt.showK, a = TILT_STYLE.play, b = TILT_STYLE.show;
+  const k = postFxTilt.showK, a = TILT_STYLE.play, b = titleBgRun ? TILT_STYLE.title : TILT_STYLE.show;
   return {
     band: a.band + (b.band - a.band) * k, solid: a.solid + (b.solid - a.solid) * k,
     alpha: a.alpha + (b.alpha - a.alpha) * k, levels: k > 0.5 ? b.levels : a.levels,

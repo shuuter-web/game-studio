@@ -296,7 +296,7 @@ function resumeAutoplay() {
   lastTickTs = performance.now();   // 止めていた間の時間を次の1歩に持ち込まない
 }
 
-function stopAutoplay() {
+function stopAutoplay(keepTitleWorld = false) {
   if (!autoplayActive) return;
   autoplayActive = false;
   valhalla.active = false; valhalla.entry = null; valhalla.manual = false;   // v3.229.0（DT-642 2回目）
@@ -314,7 +314,7 @@ function stopAutoplay() {
   dismissSpeciesSelect();
   // オートプレイ中に変わったプロファイル（竜晶・解放・ラン数）はメモリの上だけ。保存済みのものへ戻す
   profile = loadProfile();
-  if (gameState !== "title") returnToTitle();
+  if (gameState !== "title") returnToTitle({ keepWorld: keepTitleWorld });
   else { refreshTitleBest(); refreshTitleMenu(); titleOverlayEl.classList.add("visible"); }
 }
 

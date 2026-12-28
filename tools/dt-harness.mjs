@@ -15,14 +15,16 @@ const { chromium } = findPlaywright().module;
  * noRender: true で画面を描かない（render と地図を空にする）。DT-615: 1歩の時間のほとんどは描画で、
  * 描かないと8〜10倍速く回る。オートプレイの判断は v3.192.0 から描画と別の乱数なので、描いても描かなくても同じランになる
  * （指紋で確かめた）。画面の絵を撮る道具（dt-probe の --shot）では描く。
+ * titleRun: 起動すると、タイトルの裏で見本の群れのランが回り始める（ui-title-showcase.js）。計測の道具は何も回っていないタイトルから
+ * ランを始める前提なので、既定では止めてから渡す。タイトルそのものを見る道具だけ true にする。
  */
-export async function openGame({ file, seed, noRender = false, viewport = { width: 390, height: 844 } }) {
+export async function openGame({ file, seed, noRender = false, viewport = { width: 390, height: 844 }, titleRun = false }) {
   // file:// で開くと絵の画素を読めず、砕けた建物のかけらの出発位置（shatterCellsFor）が公開ページと変わって、同じシードでも別のランになる。
   // 画素を読める指定で開き、実際のプレイ（http）と同じランにする
   const browser = await chromium.launch({ args: ["--allow-file-access-from-files"] });
   // 途中で失敗したらここで閉じる。呼び出し側は browser を受け取れていないので閉じられず、残ったブラウザが計測を重くし、親の node も終わらなくなる
   try {
-    return await openGameInBrowser(browser, { file, seed, noRender, viewport });
+    return await openGameInBrowser(browser, { file, seed, noRender, viewport, titleRun });
   } catch (error) {
     await browser.close();
     throw error;
@@ -32,7 +34,7 @@ export async function openGame({ file, seed, noRender = false, viewport = { widt
 // 何本も同時に開くと約700ファイルの読み込みが既定の30秒を超えることがある
 const PAGE_LOAD_TIMEOUT_MS = 120000;
 
-async function openGameInBrowser(browser, { file, seed, noRender, viewport }) {
+async function openGameInBrowser(browser, { file, seed, noRender, viewport, titleRun }) {
   // DT-694: 環境変数 DT_DPR で端末の画素比を変えられる（既定 1。スマホは 2〜3 で、竜の絵を焼く大きさ・描く重さが変わるので、絵の細かさの比べは 2 で測る）
   const deviceScaleFactor = Number(process.env.DT_DPR) || 1;
   // DT-711: PV を撮る道具（dt-pv-capture.mjs）は横長の画面で開くので、画面の大きさを渡せる（既定はスマホ縦）
@@ -99,11 +101,19 @@ async function openGameInBrowser(browser, { file, seed, noRender, viewport }) {
 
   const url = pathToFileURL(file).href + `?seed=${encodeURIComponent(seed)}`;
   await page.goto(url, { timeout: PAGE_LOAD_TIMEOUT_MS });
-  // 起動（画像の読み込み待ち）は本物の時間で進むので、ゲームループが登録されるまで外から待つ
-  for (let waited = 0; !(await page.evaluate(() => window.__dtTicks.length > 0)); waited += 100) {
+  // 起動（画像の読み込み待ち）は本物の時間で進むので、ゲームループが登録されてタイトルが出るまで外から待つ
+  // （ゲームループより先に別の繰り返しが登録されることがあり、それだけを見ると起動の途中で始めてしまう）
+  // 街とゲームループは、タイトルが出た少し後にタイマーで作られる。ここではタイマーが止まっているので、タイトルが出たら自分で呼ぶ
+  const booted = () => page.evaluate(() => {
+    if (typeof bootWorldPending !== "undefined" && bootWorldPending) finishBoot();
+    return window.__dtTicks.length > 0 && (gameState !== "title" || titleOverlayEl.classList.contains("visible"));
+  });
+  for (let waited = 0; !(await booted()); waited += 100) {
     if (waited > 60000) throw new Error("ゲームループが始まらなかった");
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  // 止めたあとも、タイトルに戻ったことを見てまた始まるので、始めない印（titleBgHold）を立てたままにする
+  if (!titleRun) await page.evaluate(() => { if (typeof titleBgHold === "undefined") return; leaveTitleBgRun(); titleBgHold = true; });
   // DT-638: 本物の描画は __dtRealRender に取っておく（描かずに回しながら、ときどき1枚だけ描いて重さを測るため）
   if (noRender) await page.evaluate(() => { window.__dtRealRender = window.render; window.__dtRealMinimap = window.drawMinimap; window.render = () => {}; window.drawMinimap = () => {}; });
   return { browser, page, errors };

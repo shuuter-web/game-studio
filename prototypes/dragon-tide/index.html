@@ -954,6 +954,10 @@
   #boot-splash::before { content: ""; position: absolute; inset: 0; z-index: -1; transition: opacity 0.45s ease-out;
     background: radial-gradient(ellipse at 50% 46%, #2a140a 0%, #10090a 38%, #05070c 75%); }
   #boot-splash.gone { opacity: 0; pointer-events: none; }
+  /* 起動してすぐのタイトル：後ろの街ができるまで（game-loop.js の finishBoot）は地の色のまま、できたらふわっと出す */
+  #stage { transition: opacity 0.6s ease-out; }
+  body.title-world-pending #stage { opacity: 0; }
+  body.title-world-pending #title-overlay { background: radial-gradient(ellipse at 50% 46%, #2a140a 0%, #10090a 38%, #05070c 75%); }   /* 起動の幕と同じ地の色 */
   /* タイトルへ移るとき：幕だけが薄れ、「竜潮」の文字はタイトルのロゴの場所へ動いて、そのまま重なる（game-loop.js の hideBootSplash） */
   #boot-splash.gone.to-title { opacity: 1; }
   #boot-splash.to-title::before, #boot-splash.to-title .bs-track { opacity: 0; transition: opacity 0.45s ease-out; }
@@ -988,7 +992,7 @@
     display: none;
     flex-direction: column;
     align-items: center;
-    background: rgba(0, 0, 8, 0.35);
+    background: radial-gradient(ellipse 75% 34% at 50% 46%, rgba(0, 0, 8, 0.55), rgba(0, 0, 8, 0.10));   /* 文字の後ろだけ暗くして、まわりの戦いは見せる */
     z-index: 50;
     /* 「つづきから」やヴァルハラで項目が増えると、低い画面では上下が画面の外へ出て押せなかった。入りきらないときは送れるようにする。
        真ん中寄せを justify-content でやると、あふれたとき上の端へ送れないので、前後の空の箱の余白で寄せる */
@@ -2270,6 +2274,7 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 <script src="js/input.js?v=v3.484.1"></script>
 <script src="js/autoplay.js?v=v3.484.1"></script>
 <script src="js/valhalla.js?v=v3.484.1"></script>
+<script src="js/ui-title-showcase.js?v=v3.484.1"></script>
 <script src="js/render-ground.js?v=v3.484.1"></script>
 <script src="js/render-buildings.js?v=v3.484.1"></script>
 <script src="js/render-walls.js?v=v3.484.1"></script>
