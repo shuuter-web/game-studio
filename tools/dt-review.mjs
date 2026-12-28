@@ -156,6 +156,9 @@ async function runScreens() {
       await evaluate(() => { resumeAutoplay(); triggerRunDefeat(); }); await step(300); await look("defeat");
       await toTitle(language); await startRun("fire");
       await evaluate(() => { awardCrystals(1240); gameState = "all-clear"; showRunCompleteResult([], 3, true, 3900000); }); await step(300); await look("complete");
+      // 国を滅ぼした後のモノローグ（案帳 DT-863）。いちばん長い、時代3の文
+      await toTitle(language); await startRun("fire");
+      await evaluate(() => { gameState = "stage-clear"; fallMonologuePending = { era: 2, first: false }; showRegionPick(); completeFallMonologue(); }); await step(5); await look("monologue", "#fall-monologue");
       console.log(`${size} ${language}: ${count}画面`);
     }
   }

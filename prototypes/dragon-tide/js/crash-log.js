@@ -293,6 +293,7 @@ for (const [target, type, name] of [[document, "freeze", "止められた"], [do
 function crashLogSubScene() {
   try {
     if (typeof worldMapShowing !== "undefined" && worldMapShowing) return "world-map";
+    if (typeof fallMonologueShowing !== "undefined" && fallMonologueShowing) return "monologue";   // 案帳 DT-863
     if (typeof stageClearResumePick !== "undefined" && stageClearResumePick) return "artifact-resume";   // DT-742 手直し: つづきから出し直した三択
     if (gameState === "stage-clear" && typeof stageClearPhase === "string") return stageClearPhase;
   } catch (_) { /* 起動の途中 */ }

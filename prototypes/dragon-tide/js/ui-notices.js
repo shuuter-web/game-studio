@@ -105,7 +105,7 @@ function holdNoticesForEnding() {
 function updateNotices(dt) {
   if (notices.length === 0) return;
   if (gameState !== "playing" || wipeShowTimer > 0) clearRunNotices();
-  if (endingShowing) { holdNoticesForEnding(); return; }
+  if (endingShowing || fallMonologueShowing) { holdNoticesForEnding(); return; }   // 案帳 DT-863: 国を滅ぼした後のモノローグの間も
   const frozen = gameState === "playing" && noticeWorldFrozen();
   noticeWasFrozen = frozen;
   for (let i = notices.length - 1; i >= 0; i--) {

@@ -9,6 +9,7 @@
 /** v3.185.0（DT-610）: ステージとステージの間は、地域3択の代わりに世界図を出す（関数の名前は呼ぶ所が多いので前のまま） */
 function showRegionPick() {
   if (valhallaArenaShape() !== null) { valhallaArenaNext(); return; }   // v3.274.0（DT-642 6回目）: ヴァルハラの「選んだ地域をめぐる」は世界図を通らず次の地域へ
+  if (startFallMonologue()) return;   // 案帳 DT-863: 世界図の前のモノローグ。見終えたらここへ戻ってくる
   if (!WORLD_MAP.world) rebuildRunWorld();
   regionPicking = true;
   worldMapShowing = true;
@@ -39,9 +40,9 @@ function releaseWorldForWorldMap() {
   invalidateTiledLayer(groundTiledLayer);
   invalidateTiledLayer(buildingTiledLayer);
 }
-/** 世界図（とつづきから出し直したアーティファクトの三択）がゲームの画面を覆っているか（覆っている間はゲームの画面を描かない。DT-742） */
+/** 世界図（とその前のモノローグ、つづきから出し直したアーティファクトの三択）がゲームの画面を覆っているか（覆っている間はゲームの画面を描かない。DT-742） */
 function overlayCoversGame() {
-  return (worldMapShowing || stageClearResumePick) && !titleBgRun;
+  return (worldMapShowing || fallMonologueShowing || stageClearResumePick) && !titleBgRun;
 }
 /** 前の地域3択（v3.185.0 から使っていない。世界図に何かあって戻すときのために残す） */
 function showRegionPickCards() {

@@ -204,6 +204,7 @@ function triggerStageCleared() {
   const clearedNumber = runStageNumber;
   // 次のステージへ進めた状態で保存する（ここで閉じても世界図から再開できる）
   // v3.185.0（DT-610）: 次の時代は世界図で選んだ国で決まる（runStageIndex は選んだときに入れる）。列車（軌道）も世界図で育って出る
+  noteFallMonologue(runEra, clearedNumber === 1);   // 案帳 DT-863
   runStageNumber++;
   regionChoices = [];
   worldMapPending = true;
@@ -437,6 +438,7 @@ function beginRun(speciesId) {
   runStageNumber = 1;   // v3.185.0（DT-610）
   runWorldOrder  = [];
   worldMapPending = false;
+  resetFallMonologue();   // 案帳 DT-863
   rebuildRunWorld();
   runWorldTarget = WORLD_MAP.world.eggRegionId;
   runHistory    = [];   // v3.12.0
@@ -529,6 +531,7 @@ function snapshotRunSave() {
     regionChoices: regionChoices.slice(), // 中身がある＝地域3択の最中に閉じた
     // v3.185.0（DT-610）: 世界図。シードと滅ぼした順から作り直す
     runStageNumber, runWorldOrder: runWorldOrder.slice(), runWorldTarget, worldMapPending,
+    fallMonologue: fallMonologueForSave(),   // 案帳 DT-863: まだ見ていないモノローグと、このランで出した文
     stageClearArtifactPending,   // DT-742 手直し: ステージクリアのアーティファクトをまだ選んでいない
     runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars, byHand: h.byHand })),   // v3.12.0
     stageElapsedMs: performance.now() - stageStartTime,
@@ -634,6 +637,7 @@ function resumeRun() {
   runWorldOrder   = Array.isArray(save.runWorldOrder) ? save.runWorldOrder.map(id => id | 0) : [];
   runWorldTarget  = typeof save.runWorldTarget === "number" ? save.runWorldTarget : null;
   worldMapPending = !!save.worldMapPending;
+  restoreFallMonologue(save.fallMonologue);   // 案帳 DT-863
   rebuildRunWorld();
   runHistory = Array.isArray(save.runHistory)
     ? save.runHistory.map(h => ({ shape: clampShape((h && h.shape) | 0), stars: Math.max(0, Math.min(CLEAR_STARS_MAX, (h && h.stars) | 0)), byHand: !!(h && h.byHand) }))
@@ -866,6 +870,7 @@ function returnToTitle(opts = {}) {
   resultStatsEl.innerHTML = "";   // 案帳 DT-797: 結果に置いた世界図の svg を残すと、次のランの世界図と模様の id が重なる
   stageIntroShowing = false;   // v3.15.0
   gameState       = "title";
+  hideFallMonologue();      // 案帳 DT-863
   dismissRegionPick();      // v3.185.0（DT-610）: 世界図を出したままタイトルへ戻らない
   regionPicking   = false;   // v3.12.1: 地域選択の最中に戻っても HUD を隠したままにしない
   wipeShowTimer   = 0;       // v3.12.2

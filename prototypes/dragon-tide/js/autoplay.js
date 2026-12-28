@@ -382,6 +382,7 @@ function updateAssist(dt) {
   const full = assistMode === ASSIST_FULL;
   if (regionPicking) {
     if (!full || autoplay.wait > 0) return;
+    if (fallMonologueShowing) { autoplay.wait = AUTO_UI_WAIT_S; advanceFallMonologue(); return; }   // 案帳 DT-863: 出ている間に「オート」へ切り替えた
     if (worldMapShowing) {
       const pick = autoPickFrom([...WORLD_MAP.choosableIds()]);
       if (pick !== null) { autoplay.wait = AUTO_UI_WAIT_S; worldMapAttack(pick); }
