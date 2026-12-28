@@ -199,7 +199,9 @@ function tick() {
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   const evoView = applyEvoShowView();         // 案帳 DT-723: 描く間だけ群れへ少し寄せる（進化の見せ場）
+  const fallParting = applyCapitalFallParting();   // 首都陥落の見せ場の間、竜を首都のまわりへ押し広げて描く
   if (!overlayCoversGame()) render(now);   // 案帳 DT-742: 世界図が画面を覆っている間は描かない（地図の絵を捨ててメモリを空けておくため）
+  if (fallParting) restoreCapitalFallParting();
   if (evoView) restoreEvoShowView();
   if (fallView) restoreCapitalFallView();
   if (introView) restoreRunIntroView();   // 描き終えたらロジックのカメラに戻す（地図・入力・ロジックはふだんの見え方のまま）

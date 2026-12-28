@@ -320,6 +320,11 @@ const RUIN_ALPHA      = 0.42;
 const RUIN_DRAW_SCALE = 1.9;
 
 function drawSettlementOnLayer(bctx, settlement) {
+  if (settlement._shocked && !settlement.fallen) {   // 首都陥落の輪で崩れた街（fx-capital-fall.js）：落ちた扱いにはせず、絵だけ廃墟にする
+    settlement.fallen = true;
+    try { drawSettlementOnLayer(bctx, settlement); } finally { settlement.fallen = false; }
+    return;
+  }
   const alpha = settlement.fallen ? 0.22 : 1.0;
   const color = settlement.fallen ? "#333" : settlement.color;
 
