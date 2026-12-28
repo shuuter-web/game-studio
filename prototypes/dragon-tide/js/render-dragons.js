@@ -893,7 +893,9 @@ function drawBoids() {
 
     // ---- HPバー（既存ロジックを維持。v0.6: 硬鱗カード分を含む実効最大HP基準。v0.22: 母竜は motherHp 込み） ----
     const boidMaxHpNow = effBoidMaxHpFor(i);
-    if (!boidDead[i] && !boidDowned[i] && boidHp[i] < boidMaxHpNow) {   // DT-673: 魂（ダウン中）には体力バーを出さない
+    // boidHp は Float32Array なので、満タンでも最大値よりごくわずか小さく丸まることがある（亀竜・塊竜・鉄鎖竜の覚醒など）。
+    // そのまま比べると、無傷なのに棒が出たままになるので、同じ丸め方にしてから比べる
+    if (!boidDead[i] && !boidDowned[i] && boidHp[i] < Math.fround(boidMaxHpNow)) {   // DT-673: 魂（ダウン中）には体力バーを出さない
       const hpRatio = Math.max(0, boidHp[i] / boidMaxHpNow);
       const barW = 14;
       ctx.fillStyle = "rgba(0,0,0,0.5)";
