@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の地図作り：町の城壁を強い街へ寄せて配る・強い街の守りの構え（堀・杭・木の柵・かがり火）の置き場所（案帳 DT-853）
+// Dragon Tide の地図作り：町の城壁を強い街へ寄せて配る・強い街のかがり火の置き場所（案帳 DT-853）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -19,20 +19,13 @@ const TOWN_WALL_SPEC = {
 };
 const TOWN_WALL_FIRST_ERA = 2;      // この時代（0始まり）から町に城壁が付く
 
-// 守りの構え（見た目だけ・当たりなし）。距離は城壁の線から外へ（px）
-const STRONG_TOWN_LOOK = {
-  moatOut: 46, moatWidth: 20,       // 堀の真ん中の線・幅
-  stakeOut: 66, stakeStep: 24,      // 杭の列・間隔
-  palisadeStep: 9,                  // 木の柵（城壁の無い時代）の丸太の間隔
-  cover: { advanced: 0.55, fortress: 1 },   // 堀・杭・柵で囲む割合（表の向きが真ん中。要塞都市はぐるり）
-  fireOut: 25, fireStep: { advanced: 135, fortress: 85 },   // かがり火の線・間隔
-  smoothHalf: 4,                    // 堀の角を丸める、前後の点の数
-  neighborGap: 30,                  // 隣の強い街の堀・杭とこれだけ空ける（番号の若い町を先に描く）
+// かがり火（見た目だけ・当たりなし）。距離は城壁の線から外へ（px）。
+// 堀・杭・木の柵も一度描いたが、壁でない飾りが目立って紛らわしいので外した（12/28 Shooter）。通れるものを壁らしく描かない
+const STRONG_TOWN_FIRE_SPEC = {
+  out: 25, step: { advanced: 135, fortress: 85 },   // かがり火の線・間隔
   sampleStep: 8,                    // 線に沿って調べる点の間隔
-  minRun: 70,                       // これより短い切れ端は描かない
-  roadGap: 26,                      // 街道の中心線からこれだけ空ける（土橋）
-  waterGap: 16, buildingGap: 3, edge: 24,
-  wallNear: 34,                     // 本物の城壁がこの近さにあれば木の柵を描かない
+  roadGap: 26,                      // 街道の中心線からこれだけ空ける
+  waterGap: 16, edge: 24,
 };
 
 /** 町の格（TOWN_WALL_SPEC の行）。町の下地（_townMeta）から */
@@ -66,12 +59,6 @@ function generateTownWalls(townMetas, stageIndex) {
   return result;
 }
 
-/** 堀・杭・柵を描く町か。町の作りが違う地域（動く町・島・碁盤の目・環状列石・固い壁の国）では描かない */
-function strongTownHasMoat(meta) {
-  return (meta._fortified || meta._advanced) && !meta._rock && !meta._metro && !meta._crab &&
-    ![SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_WASTELAND].includes(worldShape);
-}
-
 /** 閉じた輪郭を外へ out だけ広げ、step おきの点にする。各点は { x, y, nx, ny }（n＝外向き） */
 function sampleOffsetRing(points, out, step) {
   const n = points.length;
@@ -99,72 +86,23 @@ function sampleOffsetRing(points, out, step) {
   return samples;
 }
 
-/** 点の列（輪）をならして、外形の粗い折れ目と四角い町の角を丸める */
-function smoothRing(ring, half) {
-  const n = ring.length;
-  if (n < half * 4) return ring;
-  return ring.map((p, i) => {
-    let x = 0, y = 0, nx = 0, ny = 0;
-    for (let k = -half; k <= half; k++) { const q = ring[(i + k + n) % n]; x += q.x; y += q.y; nx += q.nx; ny += q.ny; }
-    const w = half * 2 + 1, l = Math.hypot(nx, ny) || 1;
-    return { x: x / w, y: y / w, nx: nx / l, ny: ny / l };
-  });
-}
-
-/** 表の向きを真ん中にした cover（0〜1）の範囲に入る点か */
-function inTownFrontCover(meta, p, cover) {
-  if (cover >= 1 || meta.frontAngle === undefined) return true;
-  return Math.abs(wrapAngle(Math.atan2(p.y - meta.cy, p.x - meta.cx) - meta.frontAngle)) < Math.PI * cover;
-}
-
 /** この町のそばを通る街道（描いている街道と同じ曲線） */
 function highwaysNearTown(meta, reach) {
   return highwayPolylines().filter(pts => pts.some(p => dist2(p.x, p.y, meta.cx, meta.cy) < reach * reach));
 }
 
-/**
- * 堀と杭の下になる埋め草（撃ってこない飾りの家）を退ける。町の壁と種類を配り終えたあとに1回。乱数は引かない。
- * 街道の両脇は堀が切れて土橋になるので、街道沿いの家並みは残る
- */
-function clearStrongTownMoatGround(result, townMetas) {
-  const L = STRONG_TOWN_LOOK, cell = 60, spots = new Map();
-  const key = (x, y) => Math.floor(x / cell) * 100003 + Math.floor(y / cell);
-  for (const meta of townMetas) {
-    if (!strongTownHasMoat(meta)) continue;
-    const roads = highwaysNearTown(meta, (meta.maxExtent ?? meta.townR) + 200);
-    const cover = L.cover[townMetaGrade(meta)];
-    for (const p of sampleOffsetRing(townWallPerimeter(meta), (L.moatOut + L.stakeOut) / 2, 12)) {
-      if (!inTownFrontCover(meta, p, cover) || roads.some(r => distPointToPolylineSq(p.x, p.y, r) < L.roadGap * L.roadGap)) continue;
-      const k = key(p.x, p.y);
-      if (spots.has(k)) spots.get(k).push(p); else spots.set(k, [p]);
-    }
-  }
-  if (spots.size === 0) return;
-  const half = (L.stakeOut - L.moatOut + L.moatWidth) / 2 + 4;
-  for (let i = result.length - 1; i >= 0; i--) {
-    const b = result[i];
-    if (!b._filler) continue;
-    const r = half + (b.radius || 0);
-    let hit = false;
-    for (let ox = -1; ox <= 1 && !hit; ox++) for (let oy = -1; oy <= 1 && !hit; oy++) {
-      hit = (spots.get(key(b.wx + ox * cell, b.wy + oy * cell)) ?? []).some(p => dist2(p.x, p.y, b.wx, b.wy) < r * r);
-    }
-    if (hit) result.splice(i, 1);
-  }
-}
-
-/** 円の集まりを升目に入れ、「点 p から pad 以内に円の縁があるか」をすばやく調べる関数を返す（点ごとに全部の家をなめない） */
-function circleIndex(circles, padMax) {
+/** 円の集まりを升目に入れ、「点 p が円の中に入るか」をすばやく調べる関数を返す（点ごとに全部の家をなめない） */
+function circleIndex(circles) {
   const cell = 80, cells = new Map(), key = (cx, cy) => cx * 100003 + cy;
   for (const o of circles) {
-    const r = o.r + padMax;
+    const r = o.r;
     for (let cx = Math.floor((o.x - r) / cell); cx <= Math.floor((o.x + r) / cell); cx++)
       for (let cy = Math.floor((o.y - r) / cell); cy <= Math.floor((o.y + r) / cell); cy++) {
         const k = key(cx, cy), list = cells.get(k);
         if (list) list.push(o); else cells.set(k, [o]);
       }
   }
-  return (p, pad) => (cells.get(key(Math.floor(p.x / cell), Math.floor(p.y / cell))) ?? []).some(o => dist2(o.x, o.y, p.x, p.y) < (o.r + pad) ** 2);
+  return (p) => (cells.get(key(Math.floor(p.x / cell), Math.floor(p.y / cell))) ?? []).some(o => dist2(o.x, o.y, p.x, p.y) < o.r ** 2);
 }
 
 /** 折れ線のうち、町のそば（中心から reach 以内）を通る区切りだけを残す */
@@ -177,26 +115,23 @@ function polylinePartsNear(pts, meta, reach) {
   return parts;
 }
 
-// 町の下地 → 守りの構えの置き場所。描くときに1回だけ作る（地図がすべてそろった後の岩山・湖・畑もよけるため）
-const _strongTownLayouts = new WeakMap();
+// 町の下地 → かがり火の置き場所。描くときに1回だけ作る（地図がすべてそろった後の岩山・湖もよけるため）
+const _strongTownFires = new WeakMap();
 
-/** 強い街の守りの構えの置き場所：堀の切れ端・杭・木の柵・かがり火 */
-function strongTownLayout(meta) {
-  let layout = _strongTownLayouts.get(meta);
-  if (!layout) { layout = buildStrongTownLayout(meta); _strongTownLayouts.set(meta, layout); }
-  return layout;
+/** 強い街のかがり火の置き場所 */
+function strongTownFires(meta) {
+  let fires = _strongTownFires.get(meta);
+  if (!fires) { fires = buildStrongTownFires(meta); _strongTownFires.set(meta, fires); }
+  return fires;
 }
 
-function buildStrongTownLayout(meta) {
-  const L = STRONG_TOWN_LOOK, grade = townMetaGrade(meta), cover = L.cover[grade];
+function buildStrongTownFires(meta) {
+  const L = STRONG_TOWN_FIRE_SPEC;
   const reach = (meta.maxExtent ?? meta.townR ?? 200) + 140;
-  const near = settlements.filter(b => !b._rock && dist2(b.wx, b.wy, meta.cx, meta.cy) < (reach + b.radius) ** 2);
-  const houses = near.filter(b => !b._isWall), walls = near.filter(b => b._isWall);
+  const houses = settlements.filter(b => !b._rock && !b._isWall && dist2(b.wx, b.wy, meta.cx, meta.cy) < (reach + b.radius) ** 2);
   const roads = highwaysNearTown(meta, reach + 60).flatMap(pts => polylinePartsNear(pts, meta, reach + 40));
   const riverClear = riverWidth * 0.5 * RIVER_VISUAL_OUTER + L.waterGap, river = polylinePartsNear(riverPolyline, meta, reach + riverClear + 40);
   const rocks = terrainObstacles.filter(o => dist2(o.wx, o.wy, meta.cx, meta.cy) < (reach + o.radius) ** 2);
-  const fields = countrysideFields.concat(...near.map(b => b._townMeta?.fields ?? []), meta.fields ?? [])
-    .filter(f => dist2(f.x, f.y, meta.cx, meta.cy) < (reach + 80) ** 2);
   /** 川・湖・岩・世界の外に掛からないか */
   const dry = (p, pad) =>
     p.x > L.edge && p.x < WORLD_W - L.edge && p.y > L.edge && p.y < WORLD_H - L.edge &&
@@ -204,49 +139,18 @@ function buildStrongTownLayout(meta) {
     !rocks.some(o => dist2(o.wx, o.wy, p.x, p.y) < (o.radius + pad) ** 2) &&
     !(worldShape === SHAPE_RAILWAY && onRail(p.x, p.y, RAIL_CLEAR + pad)) &&
     !(worldShape === SHAPE_MINE && (mineInCliff(p.x, p.y, pad) || mineOnRail(p.x, p.y, MINE_RAIL_CLEAR + pad)));
-  const inField = (p, pad) => fields.some(f => {
-    const c = Math.cos(f.angle), s = Math.sin(f.angle), dx = p.x - f.x, dy = p.y - f.y;
-    return Math.abs(dx * c + dy * s) < f.w / 2 + pad && Math.abs(dy * c - dx * s) < f.h / 2 + pad;
-  });
   const offRoad = (p) => !roads.some(r => distPointToPolylineSq(p.x, p.y, r) < L.roadGap * L.roadGap);
-  const houseNear = circleIndex(houses.map(b => ({ x: b.wx, y: b.wy, r: b.radius })), L.moatWidth);
-  const offHouses = (p, pad) => !houseNear(p, pad);
-  const perimeter = townWallPerimeter(meta), layout = { moat: [], stakes: [], palisade: [], fires: [] };
-
-  if (strongTownHasMoat(meta)) {
-    // 近い強い街どうしは、番号の若い町の堀を共用する（堀や杭が重なって見えないように）
-    const neighbors = townMetaList.filter(m => m._index < meta._index && strongTownHasMoat(m) &&
-      dist2(m.cx, m.cy, meta.cx, meta.cy) < (reach + (m.maxExtent ?? m.townR) + 140) ** 2);
-    const takenNear = circleIndex(neighbors.flatMap(m => sampleOffsetRing(townWallPerimeter(m), (L.moatOut + L.stakeOut) / 2, L.sampleStep)
-      .filter(p => inTownFrontCover(m, p, L.cover[townMetaGrade(m)])).map(p => ({ x: p.x, y: p.y, r: 0 }))), L.neighborGap);
-    const open = (p, pad) => inTownFrontCover(meta, p, cover) && dry(p, pad) && offRoad(p) && !inField(p, pad) &&
-      !takenNear(p, L.neighborGap);
-    // 堀：通れる点の続きを1本の線にする（輪なので、切れ目から数え始める）
-    const ring = smoothRing(sampleOffsetRing(perimeter, L.moatOut, L.sampleStep), L.smoothHalf), half = L.moatWidth / 2;
-    const ok = ring.map(p => open(p, half) && offHouses(p, half + L.buildingGap));
-    const first = ok.indexOf(false);
-    if (first < 0) layout.moat.push({ points: ring, closed: true });
-    else {
-      let run = [];
-      const close = () => { if (run.length * L.sampleStep >= L.minRun) layout.moat.push({ points: run, closed: false }); run = []; };
-      for (let k = 1; k <= ring.length; k++) { const i = (first + k) % ring.length; if (ok[i]) run.push(ring[i]); else close(); }
-      close();
-    }
-    layout.stakes = sampleOffsetRing(perimeter, L.stakeOut, L.stakeStep).filter(p => open(p, 8) && offHouses(p, 9));
-    if (currentStage < TOWN_WALL_FIRST_ERA) {   // 城壁の無い時代：城壁の線に木の柵
-      layout.palisade = sampleOffsetRing(perimeter, 0, L.palisadeStep).filter(p => inTownFrontCover(meta, p, cover) && dry(p, 4) && offRoad(p) &&
-        offHouses(p, 2) && !walls.some(w => dist2(w.wx, w.wy, p.x, p.y) < L.wallNear * L.wallNear));
-    }
-  }
+  const onHouse = circleIndex(houses.map(b => ({ x: b.wx, y: b.wy, r: b.radius })));
+  const perimeter = townWallPerimeter(meta), fires = [];
   // かがり火。大都会は境の道路の内側、動く岩の町は町の外形の内側に置く
-  const step = L.fireStep[grade] * STRONG_TOWN_LIGHT_STEP[strongTownLightKind()];
+  const step = L.step[townMetaGrade(meta)] * STRONG_TOWN_LIGHT_STEP[strongTownLightKind()];
   const inner = meta._metro ? metroTownRimCorners(meta, METRO_TOWN_RIM_INSET) : perimeter;
-  const total = sampleOffsetRing(inner, meta._metro || meta._rock ? 0 : L.fireOut, L.sampleStep);
+  const total = sampleOffsetRing(inner, meta._metro || meta._rock ? 0 : L.out, L.sampleStep);
   const count = Math.max(4, Math.round(total.length * L.sampleStep / step));
   for (let k = 0; k < count; k++) {
     const p = total[Math.floor(k * total.length / count)];
-    if (!meta._rock && !(dry(p, 6) && offRoad(p) && offHouses(p, 0))) continue;
-    layout.fires.push({ dx: p.x - meta.cx, dy: p.y - meta.cy, angle: Math.atan2(p.ny, p.nx), phase: k * 2.4 });   // 町と一緒に動く岩のため、町の中心からの差で持つ
+    if (!meta._rock && !(dry(p, 6) && offRoad(p) && !onHouse(p))) continue;
+    fires.push({ dx: p.x - meta.cx, dy: p.y - meta.cy, angle: Math.atan2(p.ny, p.nx), phase: k * 2.4 });   // 町と一緒に動く岩のため、町の中心からの差で持つ
   }
-  return layout;
+  return fires;
 }

@@ -1510,7 +1510,7 @@ function codexMiscHtml() {
           `段階が上がっても建て直さない（削った傷が残る）</li>` +
         `<li><b>強い町のふつうの民家</b>：格上の街・要塞都市でも、普通の町の民家と同じ強さ。` +
           `上の強さが乗るのは撃つ建物（前哨堡・衝撃砲台など）と役割の建物だけ。` +
-          `強い町は前哨堡が多く（${RAMPART_PER_TOWN}→${RAMPART_PER_ADVANCED_TOWN}→${RAMPART_PER_FORTRESS_TOWN}基）、町の縁が赤い（格上＝破線・要塞＝実線）。城壁・堀・杭・かがり火も強い町の印</li>` +
+          `強い町は前哨堡が多く（${RAMPART_PER_TOWN}→${RAMPART_PER_ADVANCED_TOWN}→${RAMPART_PER_FORTRESS_TOWN}基）、町の縁が赤い（格上＝破線・要塞＝実線）。城壁とかがり火も強い町の印</li>` +
         `<li><b>首都</b>：別格のさらに ×${CAPITAL_POWER_MULT} の硬さ。HPはさらに ×${CAPITAL_ASSUMED_SWARM_HP_MULT}（${CAPITAL_ASSUMED_SWARM.dragons}体ほどに育った群れで、撃たれなければ約${CAPITAL_TARGET_SECONDS}秒・実プレイで${CAPITAL_TARGET_PLAY_SECONDS[0]}〜${CAPITAL_TARGET_PLAY_SECONDS[1]}秒ほどかかる硬さ）。ラン中ずっと変わらない</li>` +
       `</ul>` +
     `</div>` +

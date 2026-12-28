@@ -459,7 +459,7 @@ const CODEX_EN = {
   "要塞都市・首都の区画・結界の祠": "Fortress cities, the capital district and ward shrines",
   "：最初から別格の強さ（硬さ ×#・威力 ×#）で固定。段階が上がっても建て直さない（削った傷が残る）": ": far stronger from the start (toughness ×#, power ×#) and fixed. They aren't rebuilt when the level rises (damage stays)",
   "強い町のふつうの民家": "Ordinary houses in strong towns",
-  "：格上の街・要塞都市でも、普通の町の民家と同じ強さ。上の強さが乗るのは撃つ建物（前哨堡・衝撃砲台など）と役割の建物だけ。強い町は前哨堡が多く（#→#→#基）、町の縁が赤い（格上＝破線・要塞＝実線）。城壁・堀・杭・かがり火も強い町の印": ": as strong as houses in ordinary towns, even in superior towns and fortress cities. Only firing buildings (outposts, concussion batteries...) and buildings with a role get the extra strength. Strong towns have more outposts (#→#→#) and a red border (dashed = superior, solid = fortress). Walls, moats, stakes and watch fires also mark strong towns",
+  "：格上の街・要塞都市でも、普通の町の民家と同じ強さ。上の強さが乗るのは撃つ建物（前哨堡・衝撃砲台など）と役割の建物だけ。強い町は前哨堡が多く（#→#→#基）、町の縁が赤い（格上＝破線・要塞＝実線）。城壁とかがり火も強い町の印": ": as strong as houses in ordinary towns, even in superior towns and fortress cities. Only firing buildings (outposts, concussion batteries...) and buildings with a role get the extra strength. Strong towns have more outposts (#→#→#) and a red border (dashed = superior, solid = fortress). Walls and watch fires also mark strong towns",
   "首都": "Capital",
   "：別格のさらに ×# の硬さ。HPはさらに ×#（#体ほどに育った群れで、撃たれなければ約#秒・実プレイで#〜#秒ほどかかる硬さ）。ラン中ずっと変わらない": ": a further ×{1} toughness, and HP a further ×{2} (about {4}s for a flock of {3} that isn't being shot; roughly {5}-{6}s in real play). Never changes during a run",
   "警戒度ラッシュ（警戒度が上がるたびに#つ）": "Alert rushes (# each time the alert rises)",

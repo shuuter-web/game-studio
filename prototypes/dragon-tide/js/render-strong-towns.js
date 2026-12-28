@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の描画：強い街（格上の街・要塞都市）の守りの構え。堀・杭・木の柵は地面のレイヤーに焼き、かがり火は毎コマ描く（案帳 DT-853）
+// Dragon Tide の描画：強い街（格上の街・要塞都市）の縁のかがり火（毎コマ描く）（案帳 DT-853）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -18,85 +18,9 @@ const STRONG_TOWN_LIGHT = {
   beamLength: 170, beamHalfWidth: 26, beamSwing: 0.75, beamSpeed: 0.55,
   spritePx: 2,             // 焼いた絵の細かさ（1px あたりの画素）
 };
-const STRONG_TOWN_MOAT_LOOK = {
-  // 水の堀（石器〜近世）と、水の無い塹壕（産業時代から）
-  water:  { bank: "rgba(44, 32, 18, 0.6)", floor: "#3f6f68", deep: "rgba(14, 34, 58, 0.55)", shine: "rgba(190, 226, 218, 0.28)" },
-  trench: { bank: "rgba(58, 46, 28, 0.62)", floor: "#3a2f20", deep: "rgba(12, 9, 6, 0.6)", shine: "rgba(214, 190, 140, 0.25)" },
-  trenchFromEra: 4,
-};
-const STAKE_WOOD = "#a87b45", STAKE_WOOD_DARK = "#2c1c0c", STAKE_TIP = "#e3c48c", STAKE_STEEL = "#8d949c", STAKE_STEEL_DARK = "#17181c";
-
 function strongTownLightKind() { return STRONG_TOWN_LIGHT_BY_ERA[Math.min(currentStage, STRONG_TOWN_LIGHT_BY_ERA.length - 1)]; }
 
-/** 堀・杭・木の柵を地面のタイルに焼く（道路の後） */
-function drawStrongTownDefensesOnLayer(bctx, bounds) {
-  for (const settlement of settlements) {
-    const meta = settlement._townMeta;
-    if (!meta || !strongTownHasMoat(meta)) continue;
-    if (!layerBoundsHitCircle(bounds, meta.cx, meta.cy, townMetaLayerReach(meta))) continue;
-    const layout = strongTownLayout(meta);
-    bctx.save();
-    bctx.lineJoin = "round";
-    drawStrongTownMoat(bctx, layout.moat);
-    drawStrongTownStakes(bctx, layout.stakes);
-    drawStrongTownPalisade(bctx, layout.palisade);
-    bctx.restore();
-  }
-}
-
-function drawStrongTownMoat(bctx, runs) {
-  const M = STRONG_TOWN_MOAT_LOOK, look = currentStage >= M.trenchFromEra ? M.trench : M.water, width = STRONG_TOWN_LOOK.moatWidth;
-  const stroke = (color, w, shift) => {
-    bctx.strokeStyle = color; bctx.lineWidth = w;
-    bctx.beginPath();
-    for (const run of runs) {
-      run.points.forEach((p, i) => bctx[i ? "lineTo" : "moveTo"](p.x + p.nx * shift, p.y + p.ny * shift));
-      if (run.closed) bctx.closePath();
-    }
-    bctx.stroke();
-  };
-  bctx.lineCap = "round";
-  stroke(look.bank, width + 7, 0);
-  stroke(look.floor, width - 3, 0);
-  stroke(look.deep, width - 9, 0);
-  stroke(look.shine, 1.4, -(width / 2 - 3));
-}
-
-/** 杭：外へ向けた尖った丸太。産業時代からは鉄の✕（対戦車の障害物） */
-function drawStrongTownStakes(bctx, stakes) {
-  const steel = currentStage >= STRONG_TOWN_MOAT_LOOK.trenchFromEra;
-  const lines = (color, w, from, to) => {
-    bctx.strokeStyle = color; bctx.lineWidth = w;
-    bctx.beginPath();
-    for (const p of stakes) {
-      if (steel) for (const turn of [-1, 1]) {
-        const dx = (p.nx - p.ny * turn) * to * 0.7, dy = (p.ny + p.nx * turn) * to * 0.7;
-        bctx.moveTo(p.x - dx, p.y - dy); bctx.lineTo(p.x + dx, p.y + dy);
-      } else { bctx.moveTo(p.x + p.nx * from, p.y + p.ny * from); bctx.lineTo(p.x + p.nx * to, p.y + p.ny * to); }
-    }
-    bctx.stroke();
-  };
-  bctx.lineCap = steel ? "butt" : "round";
-  if (steel) { lines(STAKE_STEEL_DARK, 5, 0, 8.5); lines(STAKE_STEEL, 2.6, 0, 7.5); return; }
-  lines(STAKE_WOOD_DARK, 6, -7, 8);
-  lines(STAKE_WOOD, 3.6, -7, 6);
-  lines(STAKE_TIP, 2, 5, 8.5);
-}
-
-/** 木の柵：先を尖らせた丸太を真上から見た列 */
-function drawStrongTownPalisade(bctx, logs) {
-  const dots = (color, r, ox, oy) => {
-    bctx.fillStyle = color; bctx.beginPath();
-    for (const p of logs) { bctx.moveTo(p.x + ox + r, p.y + oy); bctx.arc(p.x + ox, p.y + oy, r, 0, Math.PI * 2); }
-    bctx.fill();
-  };
-  dots("rgba(0, 0, 0, 0.3)", 6.4, 3, 4);
-  dots(STAKE_WOOD_DARK, 6, 0, 0);
-  dots(STAKE_WOOD, 4.6, 0, 0);
-  dots(STAKE_TIP, 1.9, -1, -1.2);
-}
-
-// ---- かがり火（毎コマ）。絵は1度だけ小さな canvas に焼き、毎コマは貼るだけにする ----
+// ---- 絵は1度だけ小さな canvas に焼き、毎コマは貼るだけにする ----
 const _strongTownLightSprites = new Map();
 function strongTownLightSprite(key, halfW, halfH, paint) {
   let sprite = _strongTownLightSprites.get(key);
@@ -184,9 +108,9 @@ function drawStrongTownLights() {
     let out = _strongTownLit.get(meta);
     out = out === undefined ? (fallen ? L.fadeSec + L.staggerMax : 0) : fallen ? Math.min(L.fadeSec + L.staggerMax, out + dt) : 0;
     _strongTownLit.set(meta, out);
-    const r = (meta.maxExtent ?? meta.townR) + STRONG_TOWN_LOOK.moatOut;
+    const r = (meta.maxExtent ?? meta.townR) + STRONG_TOWN_FIRE_SPEC.out;
     if (meta.cx + r < view.x0 || meta.cx - r > view.x1 || meta.cy + r < view.y0 || meta.cy - r > view.y1) continue;
-    strongTownLayout(meta).fires.forEach((fire, i) => {
+    strongTownFires(meta).forEach((fire, i) => {
       const x = meta.cx + fire.dx, y = meta.cy + fire.dy;
       if (x < view.x0 || x > view.x1 || y < view.y0 || y > view.y1) return;
       blitStrongTownLight(base, x, y, 1, fire.angle);

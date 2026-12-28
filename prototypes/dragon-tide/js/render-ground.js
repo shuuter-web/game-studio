@@ -401,7 +401,6 @@ function paintGroundTile(bctx, bounds) {
 
   // 道路ラインを先に描く（建物の下に来る）
   drawRoadsOnLayer(bctx, bounds);
-  drawStrongTownDefensesOnLayer(bctx, bounds);   // 案帳 DT-853: 強い街の堀・杭・木の柵
   drawMetroRoadsOnLayer(bctx, bounds);   // v3.22.0: 大都会の碁盤の目の道路
 
   drawStreamEndsOnLayer(bctx, bounds);   // DT-775: 小川の両端の木・岩・洞窟（町の外の畑が上に掛からないよう、町の下地より後）
