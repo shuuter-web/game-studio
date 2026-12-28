@@ -607,10 +607,11 @@ function updateAppearEffects(dt) {
 
 let flashColor = "";
 
+let flashDuration = 0.1;   // いま出ている光の長さ（薄れ具合を決める）
 function triggerFlash(color, duration) {
   if (titleBgRun) return;   // タイトルの裏のランでは画面全体を光らせない（メニューを読んでいる目にまぶしいだけ）
   if (!optGet("screenFlash")) return;
-  flashTimer = duration ?? 0.1;
+  flashTimer = flashDuration = duration ?? 0.1;
   flashColor = color;
 }
 

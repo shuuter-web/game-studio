@@ -943,8 +943,12 @@ function drawParticles() {
 
 function drawFlash() {
   if (flashTimer <= 0) return;
+  // 出た瞬間がいちばん強く、すぐ薄れて戦場が見える。同じ濃さのまま最後に切ると、色の板が画面を覆ってから消えたように見えていた
+  const left = Math.min(1, flashTimer / flashDuration);
+  ctx.globalAlpha = left * left;
   ctx.fillStyle = flashColor;
   ctx.fillRect(0, 0, viewW, viewH);
+  ctx.globalAlpha = 1;
 }
 
 // ---- 案帳 DT-713: 首都陥落の演出（動きと時刻は fx-capital-fall.js）----
