@@ -145,7 +145,27 @@ function drawLandingRing(x, y, r, prog, width) {
   ctx.globalAlpha = 0.4 + 0.6 * prog; ctx.strokeStyle = `rgb(${LANDING_WARN_RGB})`; ctx.lineWidth = width; ctx.stroke();
 }
 
+// 敵の弾の後ろに敷く光。弾は時代ごとに白・茶・水色と色が違い、竜の氷弾・風の刃・火の粉に紛れていたので、
+// 「敵のもの・当たると痛い」は着弾の予告・敵の爆発と同じ紫紅の光で、どの時代でも同じ見え方にする（弾の絵と色はそのまま）
+const SHOT_HALO_R      = 9.5;   // 光の半径（ワールド px）
+const SHOT_HALO_MIN_PX = 7.5;    // 引いた画面でもこれより小さくしない（画面 px）
+const SHOT_HALO_LARGE  = 1.5;   // 大きい弾（kind 1・2・3・6・7）の倍率
+let shotHaloSprite = null;
+function drawShotHalos() {
+  if (!shotHaloSprite) shotHaloSprite = makeSoftDot([[0, `rgba(${LANDING_WARN_RGB},0.9)`], [0.5, `rgba(${LANDING_WARN_RGB},0.6)`], [1, `rgba(${LANDING_WARN_RGB},0)`]]);
+  const base = Math.max(SHOT_HALO_R, SHOT_HALO_MIN_PX / cam.scale);
+  const view = getViewBoundsWorld(base * SHOT_HALO_LARGE);
+  for (let i = 0; i < MAX_PROJECTILES; i++) {
+    if (!projActive[i]) continue;
+    const kind = projKind[i], x = projWx[i], y = projWy[i];
+    if (kind === 4 || kind === 5 || kind === 8 || x < view.minX || x > view.maxX || y < view.minY || y > view.maxY) continue;
+    const r = kind === 0 ? base : base * SHOT_HALO_LARGE;
+    ctx.drawImage(shotHaloSprite, x - r, y - r, r * 2, r * 2);
+  }
+}
+
 function drawProjectiles() {
+  drawShotHalos();
   for (let i = 0; i < MAX_PROJECTILES; i++) {
     if (!projActive[i]) continue;
 
