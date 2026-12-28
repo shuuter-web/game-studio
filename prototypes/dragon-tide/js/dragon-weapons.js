@@ -311,6 +311,9 @@ function updateDragonProjectiles(dt) {
     // この局所変数（false）が関数を隠してしまい、竜の弾（氷竜・影竜・燕竜・彗星竜）が
     // 動く敵に当たるたびに「hitMover is not a function」でフレームの処理が途中で止まっていた
     // （描画まで届かず激しく処理落ちし、止まる前に入った撃破の経験値だけが増える）。
+    // 撒く弾（燕竜の羽根散弾・彗星竜の星屑）も同じ弾の仕組みで飛ぶが、強化は自分の攻撃の分（dmg_scatter）を読む。
+    // 前は氷槍の分を読んでいて、覚醒の「羽根散弾の威力 +60%」などを選んでも傷が変わらなかった
+    const projWeapon = flockWeapon === "scatter" ? "scatter" : "bullet";
     let hitAnyMover = false;
     if (targetHittable(projTargets, "mover")) for (const m of moversNear(dprojX[i], dprojY[i], 0)) {
       if (!m.alive) continue;
@@ -319,7 +322,7 @@ function updateDragonProjectiles(dt) {
       const mHitR = m.def.radius + 3;
       if (mdx * mdx + mdy * mdy > mHitR * mHitR) continue;
       if (dprojKind[i] === 0) {
-        hitMover(m, { shot: dprojDamage[i] * dprojSoulScale[i] * effWeaponDmgMult("bullet") }, dprojX[i], dprojY[i]);
+        hitMover(m, { shot: dprojDamage[i] * dprojSoulScale[i] * effWeaponDmgMult(projWeapon) }, dprojX[i], dprojY[i]);
         spawnHitParticles(dprojX[i], dprojY[i]);
         dprojHits[i]--;
         if (dprojHits[i] <= 0) dprojActive[i] = 0;
@@ -351,7 +354,7 @@ function updateDragonProjectiles(dt) {
 
       if (dprojKind[i] === 0) {
         // 弾丸: ダメージ＋貫通消費
-        hitBuilding(sIdx, { shot: dprojDamage[i] * dprojSoulScale[i] * effWeaponDmgMult("bullet") }, dprojX[i], dprojY[i]);
+        hitBuilding(sIdx, { shot: dprojDamage[i] * dprojSoulScale[i] * effWeaponDmgMult(projWeapon) }, dprojX[i], dprojY[i]);
         spawnHitParticles(dprojX[i], dprojY[i]);
         dprojLastHit[i] = sIdx;
         dprojHits[i]--;
