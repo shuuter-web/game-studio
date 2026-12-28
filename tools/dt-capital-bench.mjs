@@ -2,7 +2,7 @@
 // Dragon Tide: 首都を落とすまでの時間を、決まった群れで測る（案帳 DT-594）
 //
 //   node tools/dt-capital-bench.mjs [--era 0] [--shape 0] [--species fire] [--flock 150] [--overflow 150]
-//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart|hold|over] [--file …] [--armed]
+//                                   [--seconds 20] [--seed 4242] [--pattern loop|dart|hold|over|auto] [--file …] [--armed]
 //
 // 首都だけを残し（城壁・ほかの建物は陥落扱い）、首都は撃ってこずHP無限にして、
 // 群れ（動く竜 --flock 体＋上限超えの竜 --overflow 体）で首都のまわりに輪を引き続け、入った傷を測る。
@@ -18,6 +18,8 @@
 // 「攻撃の強化カード3枚」は stageCards で3枚（ブレスの威力 +36%）。進化の分岐は A・B どちらもありうるので両方測って平均する。
 //
 // --follow 1.2 は、線を引くたびに首都の今の位置を狙い、その秒数ごとに引き直す（首都が走る軌道を測る。付けないと最初の位置に引き続ける）
+//
+// --pattern auto は、線をオートプレイの AI に引かせる（狙い方・引き直しの間隔も AI のまま。走る首都を AI が追えるかを見る）
 //
 // --armed（DT-594 手直し）: 首都に撃たせ、群れも無敵にしない（敵の弾・首都の守りもそのまま）。首都のHPも本物のまま減らし、
 //   落ちるまでの秒数（輪に乗るまでの寄り道込み）と、そのときの群れの数を出す。上限 --seconds（既定 300）。
@@ -109,6 +111,12 @@ try {
       if (C.releaseT <= 0) window.__dtStrokeRelease();
     };
     const drawNext = () => {
+      if (PATTERN === "auto") {
+        autoplay.strokeWait = AUTO_STROKE_MIN_S + autoRandom() * (AUTO_STROKE_MAX_S - AUTO_STROKE_MIN_S);
+        autoplayStroke();
+        C.strokeT = autoplay.strokeWait;
+        return;
+      }
       if (FOLLOW_S > 0) { C.cx = settlements[C.bossIdx].wx; C.cy = settlements[C.bossIdx].wy; }
       const c = calcFriendlyCentroid();
       const pts = [];

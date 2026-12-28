@@ -202,7 +202,7 @@ async function runOne({ seed, species }) {
         await stepMany(page, CHUNK_STEPS, { stepMs: STEP_MS, stopExpr: "window.__dtRec.result !== null" });
       }
       if (errors.length) { stopReason = "error"; break; }
-      const st = await page.evaluate(([stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample]) => {
+      const st = await page.evaluate(([stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample, chunkSec]) => {
         const rec = window.__dtRec, t = performance.now() - runStartTime;
         if (rec.result) return { done: rec.result.outcome };
         let sampled = false;
@@ -219,7 +219,7 @@ async function runOne({ seed, species }) {
           if (boss && boss.maxHp > 0) {
             const ratio = boss.hp / boss.maxHp;
             if (s.capitalHurtT === undefined && ratio < 0.98) s.capitalHurtT = Math.round(t);
-            if (ratio < (s.capitalHpRatio ?? 1)) s.capitalHitSec = (s.capitalHitSec || 0) + 1;
+            if (ratio < (s.capitalHpRatio ?? 1)) s.capitalHitSec = +((s.capitalHitSec || 0) + chunkSec).toFixed(1);
             s.capitalHpRatio = +ratio.toFixed(4); s.capitalMaxHp = boss.maxHp;
           }
           if (t - s.startT > stageLimitMs) return { cut: "timeout", sampled };
@@ -227,7 +227,7 @@ async function runOne({ seed, species }) {
         }
         if (t > runLimitMs) return { cut: "run-timeout", sampled };
         return { sampled, t, cleared: rec.stages.filter((s) => s.end === "capital").length };
-      }, [stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample]);
+      }, [stageLimitMs, stallMs, runLimitMs, sampleMs, nextSample, CHUNK_STEPS * STEP_MS / 1000]);
       if (st.sampled) nextSample += sampleMs;
       if (st.done) break;
       if (maxStages > 0 && st.cleared >= maxStages) { stopReason = "max-stages"; break; }

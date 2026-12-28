@@ -49,6 +49,9 @@ git の外（スクラッチなど）に写した道具からは探せない。�
 1ステージ30分（`--stage-limit-min`）・建物が5分減らない（`--stall-min`）・ラン全体4時間（`--run-limit-min`）で打ち切り、打ち切ったことも記録に残す。数値を変える案は `--file` に写しを渡して同じ `--species`・`--seeds` で比べる。
 AI の腕前は人と違うので、数字は前後・竜種どうし・地域どうしの比べに使う（難しさの絶対の高さは Shooter の実プレイで合わせる）。
 
+**地域どうしの難しさを比べる**: `dt-run-stats.mjs` に `--setup "debugStartStage(2, 9)" --max-stages 1`（時代3・光線の高原だけを、何も持たずに始めて1か国で止める）。
+1シードでは勝ち負けがひっくり返るので、竜種とシードを複数回して、敗北と全滅の数で比べる。走る首都（軌道）は `dt-capital-bench.mjs --shape 6 --follow 1.2`、AI に線を引かせるなら `--pattern auto`。
+
 **Dragon Tide の重い場面**（DT-638〜）: `dt-run-stats.mjs` に `--perf` を付けると、ゲームの1秒ごとにロジック1歩と描画1枚の本物の時間を測り、
 ランごとに重い場面の上位（盤面の竜・建物・敵・弾・火の粉・火の数つき）を記録して、最後に全ランの重い順の一覧と開き直す引数を出す。
 `node tools/dt-perf-replay.mjs --species fire --seed 1 --at-ms 126000 --profile --shot heavy.png` は、その場面まで描かずに早送りしてから毎歩描いて測り、
