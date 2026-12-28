@@ -337,6 +337,10 @@
   .fo-card .fo-icon { font-size: 26px; line-height: 1; }
   /* v3.152.0（DT-584）: 特殊個体のカードは絵文字の代わりにその特殊個体の絵 */
   .fo-card .fo-icon .fo-sp-thumb { width: 48px; height: 48px; display: block; }
+  /* 竜傑の三択の見本（ui-hero-demo.js） */
+  .fo-card.has-demo { padding-left: 7px; }
+  .fo-card .hero-demo { display: block; width: 116px; height: 76px; border-radius: 7px; pointer-events: none; }
+  @media (max-width: 359px), (max-height: 620px) { .fo-card .hero-demo { width: 88px; height: 62px; } }
   .fo-card .fo-name { font-size: 13px; font-weight: 700; color: #ffe8c0; }
   .fo-card.special .fo-name { color: #ead8ff; }
   .fo-card .fo-desc { font-size: 11px; color: rgba(240,225,200,0.85); line-height: 1.35; }
@@ -2392,6 +2396,7 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 <script src="js/ui-title.js?v=v3.484.1"></script>
 <script src="js/ui-species-demo.js?v=v3.484.1"></script>
 <script src="js/ui-evo-demo.js?v=v3.484.1"></script>
+<script src="js/ui-hero-demo.js?v=v3.484.1"></script>
 <script src="js/ui-run-screens.js?v=v3.484.1"></script>
 <script src="js/ui-shop.js?v=v3.484.1"></script>
 <script src="js/ui-ending.js?v=v3.484.1"></script>

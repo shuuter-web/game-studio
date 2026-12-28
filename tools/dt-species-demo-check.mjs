@@ -1,12 +1,13 @@
 // -----------------------------------------------------------------
 // Dragon Tide の竜種選択の実演（js/ui-species-demo.js・案帳 DT-813）の確かめ
 //
-//   node tools/dt-species-demo-check.mjs [--species fire,frog] [--evo] [--shots 出力フォルダ] [--at 0.8,1.6,2.4,3.2]
+//   node tools/dt-species-demo-check.mjs [--species fire,frog] [--evo | --heroes] [--shots 出力フォルダ] [--at 0.8,1.6,2.4,3.2]
 //
 // 全部の竜種の実演を1回ぶん以上回し、その前後でゲームのグローバル（js/ のトップレベルの let・const）が
 // 1つも変わっていないこと（乱数の列も含む）と、実行時エラーが無いことを見る。
 // 竜種の攻撃に新しい状態を足したときに走らせる（変わった名前が出たら、DEMO_LETS か demoContainers に足す）。
 // --evo を付けると、覚醒の選択肢の見本（js/ui-evo-demo.js）と同じく、分岐を入れた6通りずつを同じように見る。
+// --heroes を付けると、竜傑の三択の見本（js/ui-hero-demo.js）を同じように見る（--species には wake,drum のような名前を渡す）。
 // --shots を付けると、--at の秒の絵を <竜種>.png（横に並べた1枚）で書き出す。
 // -----------------------------------------------------------------
 import fs from "node:fs";
@@ -30,7 +31,7 @@ for (const file of fs.readdirSync(path.join(ROOT, "js"))) {
   }
 }
 // 変わってよいもの：実演そのもの・毎回書き直す作業用の入れ物・焼いた絵の置き場
-const ALLOWED = /^(speciesDemo|evoDemos|crashLogCanvasRefs|dragonArtDrawnMs|dragonFadedWings|_.*|.*[cC]ache.*|.*Sprites?|.*Canvas|.*Images?|shellSheet.*|wispFlameFrames|moleShadowSprite|gem.*|drawImageMip.*)$/;
+const ALLOWED = /^(speciesDemo|evoDemos|heroDemos|crashLogCanvasRefs|dragonArtDrawnMs|dragonFadedWings|_.*|.*[cC]ache.*|.*Sprites?|.*Canvas|.*Images?|shellSheet.*|wispFlameFrames|moleShadowSprite|gem.*|drawImageMip.*)$/;
 
 const { browser, page, errors } = await openGame({ file: path.join(ROOT, "index.html"), seed: "4242", noRender: true, viewport: { width: 1600, height: 844 } });
 await page.evaluate((list) => {
@@ -48,7 +49,8 @@ await page.evaluate((list) => {
   window.__demoSnapshot = () => Object.fromEntries(list.map((n) => [n, digest(read(n), 0)]));
 }, [...names]);
 
-const all = await page.evaluate(() => { showSpeciesSelect(); return SPECIES_CHOICES.map((ch) => ch.species); });
+const heroes = args.includes("--heroes");
+const all = await page.evaluate((heroes) => { showSpeciesSelect(); return heroes ? Object.keys(HERO_DEMO_SCENES).map((k) => SPECIAL_DEFS[k].key) : SPECIES_CHOICES.map((ch) => ch.species); }, heroes);
 const wanted = arg("species", "") ? arg("species", "").split(",") : all;
 if (shots) fs.mkdirSync(shots, { recursive: true });
 let bad = 0;
@@ -57,8 +59,12 @@ const BRANCHES = args.includes("--evo")
 for (const species of wanted) for (const branch of BRANCHES) {
   const label = branch ? `${species}.${branch.t20 || branch.t10}` : species;
   // 乱数は、見本の列を差し込んで「何回引かれたか」を数える
-  const res = await page.evaluate(([sp, steps, marks, branch]) => {
-    pickSpecies(sp);
+  const res = await page.evaluate(([sp, steps, marks, branch, heroes]) => {
+    if (heroes) {
+      const hero = Number(Object.keys(SPECIAL_DEFS).find((k) => SPECIAL_DEFS[k].key === sp));
+      Object.assign(speciesDemo, { hero, scene: { ...HERO_DEMO_BASE, ...HERO_DEMO_SCENES[hero] } });
+      setSpeciesDemo(document.querySelector("#species-demo canvas"), "fire");
+    } else pickSpecies(sp);
     speciesDemo.branch = branch;
     let drawn = 0;
     const logic = nextLogicRandom, fx = nextFxRandom;
@@ -88,7 +94,7 @@ for (const species of wanted) for (const branch of BRANCHES) {
       document.getElementById("demo-sheet")?.remove(); document.body.appendChild(sheet);
     }
     return { drawn, changed, fell, broken: speciesDemo.broken };
-  }, [species, LOOP_STEPS, shots ? at : [], branch]);
+  }, [species, LOOP_STEPS, shots ? at : [], branch, heroes]);
   const changed = res.changed.filter((n) => !ALLOWED.test(n));
   const ok = !res.broken && res.drawn === 0 && changed.length === 0;
   if (!ok) bad++;
