@@ -609,6 +609,14 @@ const TERRAIN_IMAGE_SOURCES = {
   beachBossClaw:   "assets/beach_boss_claw.png",
   beachBossFinger: "assets/beach_boss_finger.png",
   beachBossHead:   "assets/beach_boss_head.png",
+  // 案帳 DT-886（A 緑の草原と土の崖）: 浮き城の空の島の地面・崖・縁の茂み・雲・首都の石畳（ChatGPT の依頼票 DT-886）
+  skyTop:       "assets/sky_isle_top_A.png",
+  skyCliff:     "assets/sky_isle_cliff_A.png",
+  skyRimGrass:  "assets/sky_isle_rim1_A.png",
+  skyRimBush:   "assets/sky_isle_rim2_A.png",
+  skyCloudBank: "assets/sky_cloud_bank.png",
+  skyCloudPuff: "assets/sky_cloud_puff.png",
+  skyPlaza:     "assets/sky_plaza_top.png",
 };
 const terrainImages = {};
 
