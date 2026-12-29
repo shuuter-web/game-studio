@@ -46,9 +46,12 @@ async function open(viewport) {
     await game.page.evaluate(() => document.fullscreenElement && document.exitFullscreen()).catch(() => null);
     await game.page.setViewportSize(viewport);
     await game.page.reload({ timeout: 120000 });
-    await game.page.waitForFunction(() => window.__dtTicks.length > 0, null, { timeout: 60000, polling: "raf" }).catch(() => null);
-    // ゲームは requestAnimationFrame を差し替えているので、上の待ちが効かないときは外から見る
-    for (let k = 0; k < 600 && !(await game.page.evaluate(() => window.__dtTicks.length > 0)); k++) await realWait(100);
+    // 起動の後半（世界づくり）はゲームの setTimeout で予約される。ここの時計は手で進めるので、待っても来ない。
+    // 最初に開くとき（dt-harness.mjs）と同じく、直接始める
+    for (let k = 0; k < 100 && !(await game.page.evaluate(() => {
+      if (typeof bootWorldPending !== "undefined" && bootWorldPending) finishBoot();
+      return window.__dtTicks.length > 0;
+    })); k++) await realWait(100);
     await game.page.evaluate(() => {
       window.__dtRealRender = window.render; window.__dtRealMinimap = window.drawMinimap;
       window.render = () => {}; window.drawMinimap = () => {};
