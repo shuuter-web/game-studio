@@ -35,22 +35,41 @@ function drawEnemyWarnings() {
 function landingWarnInView(i) {
   if (projKind[i] !== 4 && projKind[i] !== 5) return false;
   const x = (projTgtX[i] - cam.x) * cam.scale + viewW * 0.5, y = (projTgtY[i] - cam.y) * cam.scale + viewH * 0.5;
-  const r = projAoe[i] * ONE_SHOT_AREA_SPREAD * cam.scale;
+  const r = (projAoe[i] + ONE_SHOT_AREA_GLOW) * cam.scale;
   return x > -r && x < viewW + r && y > -r && y < viewH + r;
 }
 
 function oneShotBlinkAlpha() { return 0.35 + 0.65 * Math.abs(Math.sin(breathTime * 9)); }
 // 一発で落とす攻撃の印は、弾（drawOneShotGlow）も範囲攻撃も同じ赤い光。中心が濃く、外へ消えていく
 const ONE_SHOT_GLOW_STOPS = [[0, "rgba(255,42,42,0.95)"], [0.5, "rgba(255,42,42,0.65)"], [1, "rgba(255,42,42,0)"]];
-const ONE_SHOT_AREA_SPREAD = 1.3;    // 光の半径（攻撃範囲の何倍か）。縁でもまだ赤く、予告の輪の外へにじむ
-const ONE_SHOT_AREA_ALPHA  = 0.5;    // 竜の群れより手前に描くので、点滅のいちばん濃い時でも竜が透けて見える濃さに抑える
-/** 範囲攻撃の予告に重ねる、点滅する赤い光（扇なら half に半角）。前は範囲の外側の赤い輪だった（案帳 DT-513） */
+const ONE_SHOT_AREA_GLOW = 16;   // 範囲攻撃の光が、攻撃範囲の縁から外へ届く幅（ワールド px）
+// 縁からすぐ薄れさせる（弾の光と同じ減り方だと、濃い所が続いて太い線に見える）
+const ONE_SHOT_AREA_STOPS = [[0, "rgba(255,42,42,0.85)"], [0.3, "rgba(255,42,42,0.45)"], [0.65, "rgba(255,42,42,0.15)"], [1, "rgba(255,42,42,0)"]];
+const ONE_SHOT_FAN_LAYERS = 8, ONE_SHOT_FAN_LAYER_ALPHA = 0.2, ONE_SHOT_FAN_FALLOFF = 1.8;   // 扇は、太さの違う線を重ねて同じ濃さの変化を作る
+/**
+ * 範囲攻撃の予告に重ねる、点滅する赤い光（扇なら half に半角）。
+ * 縁でいちばん濃く、外へ消えていく。範囲の中は塗らない（Shooter 2026-12-29「全体を赤くするのは良くない。輪の外側だけに」）
+ */
 function drawOneShotWarnArea(x, y, r, ang = 0, half = Math.PI) {
-  const glowR = r * ONE_SHOT_AREA_SPREAD;
+  const outer = r + ONE_SHOT_AREA_GLOW;
   ctx.save();
-  ctx.globalAlpha = oneShotBlinkAlpha() * ONE_SHOT_AREA_ALPHA;
-  if (half < Math.PI) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, glowR, ang - half, ang + half); ctx.closePath(); ctx.clip(); }
-  ctx.drawImage(oneShotGlow(), x - glowR, y - glowR, glowR * 2, glowR * 2);
+  ctx.setLineDash([]);
+  ctx.globalAlpha = oneShotBlinkAlpha();
+  if (half >= Math.PI) {
+    const glow = ctx.createRadialGradient(x, y, r, x, y, outer);
+    for (const [at, color] of ONE_SHOT_AREA_STOPS) glow.addColorStop(at, color);
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x, y, outer, 0, Math.PI * 2); ctx.arc(x, y, r, 0, Math.PI * 2, true); ctx.fill();
+  } else {
+    const fan = new Path2D();
+    fan.moveTo(x, y); fan.arc(x, y, r, ang - half, ang + half); fan.closePath();
+    const outside = new Path2D();
+    outside.rect(x - outer * 2, y - outer * 2, outer * 4, outer * 4); outside.addPath(fan);
+    ctx.clip(outside, "evenodd");
+    ctx.globalAlpha *= ONE_SHOT_FAN_LAYER_ALPHA;
+    ctx.strokeStyle = "rgb(255,42,42)"; ctx.lineJoin = "round";
+    for (let k = 1; k <= ONE_SHOT_FAN_LAYERS; k++) { ctx.lineWidth = 2 * ONE_SHOT_AREA_GLOW * Math.pow(k / ONE_SHOT_FAN_LAYERS, ONE_SHOT_FAN_FALLOFF); ctx.stroke(fan); }
+  }
   ctx.restore();
 }
 
