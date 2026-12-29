@@ -186,12 +186,18 @@ function stageCardNeed() { return stageStepNeed(stageCardLevel); }
 // v3.385.0 のオートプレイ（4竜種×2シード・クリアした38ステージ）では、5段目 中央値5.6分（全ステージで届く）・10段目 10.5分（届いたのは38のうち11）・
 // 動員 4.2分・総力戦 6.5分・決戦 7.5分（1ステージ中央値 11分）。前後の実測は案帳 DT-759 の thread
 const LEVELUP_AT_STEPS = [5, 10];
+// 初めてのランの1ステージ目の、竜の覚醒が起きる経験値の段（ふだんは LEVELUP_AT_STEPS＝5段目・10段目）。
+// 1回目だけ早める。2回目と、警戒度の上がり方（段の数）は変えない
+const FIRST_RUN_LEVELUP_AT_STEPS = [2, 10];
+/** このステージで竜の覚醒が起きる経験値の段 */
+function levelUpSteps() { return isFirstRunIntroStage() ? FIRST_RUN_LEVELUP_AT_STEPS : LEVELUP_AT_STEPS; }
 /** HUD のゲージ：前のレベルアップから次のレベルアップまでの経験値。このステージのレベルアップが済んでいれば null */
 function levelUpGauge() {
-  const next = LEVELUP_AT_STEPS.find(s => s > stageCardLevel);
+  const steps = levelUpSteps();
+  const next = steps.find(s => s > stageCardLevel);
   if (next === undefined) return null;
   let prev = 0;
-  for (const s of LEVELUP_AT_STEPS) if (s <= stageCardLevel) prev = s;
+  for (const s of steps) if (s <= stageCardLevel) prev = s;
   let cur = stageCardXp, need = 0;
   for (let k = prev; k < next; k++) {
     const n = stageStepNeed(k);
@@ -274,7 +280,7 @@ function rollLevelUpCategory(isLevelUp) {
 }
 /** 経験値の段が1つたまった。段の数が LEVELUP_AT_STEPS に届いたらレベルアップ（竜の覚醒）、ほかは警戒度に数えるだけ（案帳 DT-759・DT-758） */
 function queueLevelUp() {
-  const isLevelUp = LEVELUP_AT_STEPS.includes(stageCardLevel);
+  const isLevelUp = levelUpSteps().includes(stageCardLevel);
   if (isLevelUp) { levelUpsSinceEvo++; playerLevel++; }   // ランを通したレベル（案帳 DT-759 から1ステージ2つずつ上がる）
   const cat = rollLevelUpCategory(isLevelUp);
   // 案帳 DT-758: 警戒度は今までどおり段の数で上がる（前は段ごとの竜傑の三択を選んだときに数えていた）。

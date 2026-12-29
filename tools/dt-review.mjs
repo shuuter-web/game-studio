@@ -243,6 +243,8 @@ async function runSoak() {
   const stages = Number(options.stages) || 3;
   for (const species of list(options.species, "fire,whale,ufo,cannon")) {
     await open({ width: 1280, height: 720 });
+    // 無い名前を渡すと、ゲームは黙って火竜で始める＝試したつもりで試せていない（第3回）
+    if (!await evaluate((name) => !!SPECIES_DEFS[name], species)) { report("soak", `竜種「${species}」は無い`); continue; }
     await toTitle("ja"); await startRun(species);
     for (let k = 0; k < stages; k++) {
       await evaluate(() => { autoplayActive = true; });

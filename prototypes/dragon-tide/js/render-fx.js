@@ -145,7 +145,8 @@ function drawAccelDust() {
   ctx.restore();
 }
 
-/** 煙を先に（通常合成）、炎を後に（加算合成）描く。 */
+const ENEMY_EXPL_ALPHA = 0.62;   // 敵の爆発の炎の濃さ（通常合成なので、重なっても紫紅のまま濃くなるだけ）
+/** 煙を先に（通常合成）、炎を後に（竜の炎は加算合成・敵の炎は通常合成）描く。 */
 function drawExplosionFx() {
   if (explCount === 0) return;
   const spr = getExplSprites();
@@ -169,7 +170,9 @@ function drawExplosionFx() {
           // 光る炎（加算）：明るさを保ってから落ちる（1−t³）。明るい色ほど早く引く
           const keep = explCoreKeep(k), fade = explA[k] * (1 - t * t * t);
           if (keep > 0) {
-            ctx.globalAlpha = fade * (1 - t * 0.5) * keep;
+            // 敵の爆発は加算にしない：重なると白く飛び、中の竜も「敵の爆発は紫紅」の色も消えていた
+            ctx.globalCompositeOperation = kind === 1 ? "lighter" : "source-over";
+            ctx.globalAlpha = fade * (1 - t * 0.5) * keep * (kind === 1 ? 1 : ENEMY_EXPL_ALPHA);
             ctx.drawImage(kind === 1 ? spr.fire : spr.efire, explX[k] - rad, explY[k] - rad, rad * 2, rad * 2);
           }
           if (explClear[k] === EXPL_CLEAR_CENTER && keep < 1) drawExplosionRim(spr, k, rad, fade * (1 - keep), t);
@@ -188,6 +191,28 @@ function drawExplosionFx() {
 const CHAIN_FX_DURATION = 0.28;
 const CHAIN_FX_PAL_ENEMY = [[6, "#a0d8ff", 0.30], [2.2, "#eaf6ff", 0.95]];
 
+// 敵の電撃の折れ方：長さ BOLT_STEP ごとに1回、左右へ折る。
+// 雷雲竜の雷には使わない（Shooter「動いているといい感じ。ギザギザはわざとらしい」）。真ん中で一度だけ小さく折る softBolt のまま
+const BOLT_STEP = 20;       // px
+const BOLT_SWAY = 11;       // 折れの幅の最大 px（両端に近いほど小さく、当たった所からずれない）
+/** 1本の区間 [x0, y0, x1, y1] を折れ線の点の並び [x, y, …] にする（見た目だけ。描くたびに形が変わり、瞬いて見える） */
+function jaggedBolt([x0, y0, x1, y1]) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+  const count = Math.max(2, Math.round(len / BOLT_STEP)), out = [x0, y0];
+  for (let k = 1; k < count; k++) {
+    const at = (k + (fxRandom() - 0.5) * 0.8) / count;
+    const sway = (k % 2 ? 1 : -1) * (1.1 * fxRandom() + 0.15) * BOLT_SWAY * Math.min(1, 2.5 * Math.min(at, 1 - at) * len / 60);
+    out.push(x0 + dx * at - dy / len * sway, y0 + dy * at + dx / len * sway);
+  }
+  out.push(x1, y1);
+  return out;
+}
+
+/** 雷雲竜の雷：真ん中で一度だけ小さく折る。重ねる線ごとに折り直すので、動くと震えて見える */
+function softBolt([x0, y0, x1, y1]) {
+  return [x0, y0, (x0 + x1) * 0.5 + (fxRandom() - 0.5) * 9, (y0 + y1) * 0.5 + (fxRandom() - 0.5) * 9, x1, y1];
+}
+
 /** 連鎖電撃。竜から竜へ数珠つなぎの折れ線を描く＝「固めていると全部に通る」が一目で分かる。 */
 function drawChainFx() {
   if (chainFxList.length === 0) return;
@@ -199,18 +224,15 @@ function drawChainFx() {
     const own = fx.pal === THUNDER_FX_PAL && stage > 0;   // 雷雲竜の雷だけ（敵の電撃は変えない）
     const forks = own ? look.forks[stage] : 0;
     const a = Math.max(0, fx.life / CHAIN_FX_DURATION);
+    const enemyBolts = fx.pal === THUNDER_FX_PAL ? null : fx.segs.map(jaggedBolt);   // 敵の電撃は、光の帯と芯を同じ折れ方で重ねる
     for (const [w, col, alpha] of (own ? look.pal[stage] : fx.pal || CHAIN_FX_PAL_ENEMY)) {   // v3.8.0: 雷雲竜の雷は黄色
       ctx.globalAlpha = alpha * a;
       ctx.strokeStyle = col;
       ctx.lineWidth = w;
       ctx.beginPath();
-      for (const sg of fx.segs) {
-        // 稲妻らしく中点を折る（見た目だけの乱数なので fxRandom）
-        const mxs = (sg[0] + sg[2]) * 0.5 + (fxRandom() - 0.5) * 9;
-        const mys = (sg[1] + sg[3]) * 0.5 + (fxRandom() - 0.5) * 9;
-        ctx.moveTo(sg[0], sg[1]);
-        ctx.lineTo(mxs, mys);
-        ctx.lineTo(sg[2], sg[3]);
+      for (const bolt of enemyBolts || fx.segs.map(softBolt)) {
+        ctx.moveTo(bolt[0], bolt[1]);
+        for (let k = 2; k < bolt.length; k += 2) ctx.lineTo(bolt[k], bolt[k + 1]);
       }
       ctx.stroke();
     }
@@ -633,17 +655,17 @@ function drawDiceOnTextLayer() {
   ctx.restore();
 }
 
-const DOWN_FX_SPOKES   = 7;    // 放射する光条の本数
+const DOWN_FX_SHARDS       = 9;    // 飛び散る破片の数
+const DOWN_FX_SHARD_HALF_W = 4.6;  // 破片のいちばん太い所の半分の幅（px）
 // v0.61: やられFXを目立たせる（Shooter指示）。
 // 旧: 0.40秒・半径40の**しぼむ暗いリング**＋灰の火花5〜7個＝画面の中で埋もれていた。
 // 新: **白熱の爆発リングが外へ広がる**＋光条＋赤白の火花＝1体落ちたことが必ず目に入る。
 // 出現FX（金色・弾ける）とは色で対になる（やられ＝白→赤）。
-const DOWN_FX_RING_MAX = 62;   // 広がりきったときの半径
+const DOWN_FX_RING_MAX = 62;   // 飛び散る距離（論理px）
 
 /**
- * やられリングを描画する。カメラ変換内（ワールド座標系）で呼ぶこと。
- * 出現FXとは逆に「しぼむ」ように内側に向かって半径が縮まる演出。
- * 色は暗赤〜灰系で「失った」感を出す。
+ * やられた竜の飛び散りを描画する。カメラ変換内（ワールド座標系）で呼ぶこと。
+ * 出現FX（金色の輪）とは形と色で対になる：白から赤の破片が外へ飛び散って消える。
  */
 function drawDownEffects() {
   for (let i = 0; i < MAX_DOWN_FX; i++) {
@@ -654,44 +676,33 @@ function drawDownEffects() {
 
     ctx.save();
 
-    // --- (1) 白熱の爆発リング: 外へ広がりながら消える（v0.61の主役）---
-    // 旧FXは「しぼむ暗いリング」で、群れの中で落ちると全く見えなかった。
-    // 広がる明るい輪にすると、周りの竜より外側へ抜けるので必ず視界に入る。
+    // --- (1) 白熱の破片: 中心から外へ飛び散り、根元から消える（主役）---
+    // 広がる白と赤の輪だったが、着弾予定の輪と同じ形・同じ大きさで、群れが大きいほど「もう終わったこと」が
+    // 「これから落ちる所」に見えていた。輪は危ない範囲だけに使い、やられたことは飛び散る形で見せる。
+    // 届く距離・色（白→赤）・長さは輪のときのまま＝周りの竜の外側まで抜けるので必ず目に入る
     {
-      const p = Math.min(1, progress / 0.75);            // 0.75 まで広がりきる
-      const r = DOWN_FX_RING_MAX * (0.18 + p * 0.82);
-      const a = Math.max(0, 1 - p * p);
-      ctx.globalAlpha = a * 0.95;
-      ctx.strokeStyle = "#fff2e8";
-      ctx.lineWidth   = Math.max(0.6, 4.2 * (1 - p));
-      ctx.beginPath();
-      ctx.arc(wx, wy, Math.max(0.5, r), 0, Math.PI * 2);
-      ctx.stroke();
-      // 少し遅れる赤い輪（白の外側に残光を作る）
-      ctx.globalAlpha = a * 0.65;
-      ctx.strokeStyle = "#ff4020";
-      ctx.lineWidth   = Math.max(0.5, 6.0 * (1 - p));
-      ctx.beginPath();
-      ctx.arc(wx, wy, Math.max(0.5, r * 0.82), 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // --- (2) 放射する光条: 最初の 0.25 だけ。爆ぜた向きを作る ---
-    if (progress < 0.25) {
-      const p = progress / 0.25;
-      const inner = DOWN_FX_RING_MAX * 0.20;
-      const outer = DOWN_FX_RING_MAX * (0.55 + p * 0.75);
-      ctx.globalAlpha = (1 - p) * 0.85;
-      ctx.strokeStyle = "#ffd9c0";
-      ctx.lineWidth   = 2.0;
-      ctx.beginPath();
-      for (let k = 0; k < DOWN_FX_SPOKES; k++) {
-        const a = (k / DOWN_FX_SPOKES) * Math.PI * 2 + wx * 0.01;
-        const c = Math.cos(a), sn = Math.sin(a);
-        ctx.moveTo(wx + c * inner, wy + sn * inner);
-        ctx.lineTo(wx + c * outer, wy + sn * outer);
+      const p = Math.min(1, progress / 0.8);
+      const head = DOWN_FX_RING_MAX * (1 - (1 - p) * (1 - p) * (1 - p));   // 先は一気に広がって止まる
+      const root = head * Math.min(0.92, 0.1 + p * 0.95);                  // 根元が追いついて短くなる
+      const fade = Math.max(0, 1 - p * p);
+      for (let layer = 0; layer < 2; layer++) {
+        ctx.globalAlpha = fade * (layer === 0 ? 0.9 : 1);
+        ctx.fillStyle = layer === 0 ? "#ff3a20" : "#fff2e8";
+        const half = (layer === 0 ? DOWN_FX_SHARD_HALF_W : DOWN_FX_SHARD_HALF_W * 0.45) * (1 - p * 0.6);
+        ctx.beginPath();
+        for (let k = 0; k < DOWN_FX_SHARDS; k++) {
+          const a = (k + 0.32 * Math.sin(k * 2.7 + wx)) / DOWN_FX_SHARDS * Math.PI * 2 + wx * 0.01;
+          const reach = 0.72 + 0.28 * Math.sin(k * 4.1 + wy);              // 長短をばらして輪に見せない
+          const c = Math.cos(a), sn = Math.sin(a);
+          const tip = head * reach, back = root * reach, wide = back + (tip - back) * 0.7;
+          ctx.moveTo(wx + c * tip, wy + sn * tip);
+          ctx.lineTo(wx + c * wide - sn * half, wy + sn * wide + c * half);
+          ctx.lineTo(wx + c * back, wy + sn * back);
+          ctx.lineTo(wx + c * wide + sn * half, wy + sn * wide - c * half);
+          ctx.closePath();
+        }
+        ctx.fill();
       }
-      ctx.stroke();
     }
 
     // --- (3) 中心の閃光: ごく短く、真っ白に飛ばす ---
@@ -702,17 +713,6 @@ function drawDownEffects() {
       ctx.beginPath();
       ctx.arc(wx, wy, Math.max(0.5, 13 * (1 - p)), 0, Math.PI * 2);
       ctx.fill();
-    }
-
-    // --- (4) しぼむ暗い輪: 旧FXの「力が抜ける」読み味を残す ---
-    if (progress > 0.15) {
-      const p = (progress - 0.15) / 0.85;
-      ctx.globalAlpha = Math.max(0, 1 - p) * 0.5;
-      ctx.strokeStyle = "#802018";
-      ctx.lineWidth   = Math.max(0.5, 2.0 * (1 - p));
-      ctx.beginPath();
-      ctx.arc(wx, wy, Math.max(0.5, DOWN_FX_RING_MAX * 0.5 * (1 - p * 0.7)), 0, Math.PI * 2);
-      ctx.stroke();
     }
 
     ctx.restore();
@@ -962,8 +962,12 @@ function drawParticles() {
 
 function drawFlash() {
   if (flashTimer <= 0) return;
+  // 出た瞬間がいちばん強く、すぐ薄れて戦場が見える。同じ濃さのまま最後に切ると、色の板が画面を覆ってから消えたように見えていた
+  const left = Math.min(1, flashTimer / flashDuration);
+  ctx.globalAlpha = left * left;
   ctx.fillStyle = flashColor;
   ctx.fillRect(0, 0, viewW, viewH);
+  ctx.globalAlpha = 1;
 }
 
 // ---- 案帳 DT-713: 首都陥落の演出（動きと時刻は fx-capital-fall.js）----

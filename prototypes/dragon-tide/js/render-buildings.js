@@ -216,8 +216,10 @@ function groundShadowOf(img) {
 const _tintedBuildingCache = new Map();
 
 // 建物色はshadeColorの±15ゆらぎで建物ごとに微妙に違う。そのままキャッシュキーに
-// すると数百枚のティントcanvas（数十MB）になるため、RGB各24刻みに量子化して
+// すると数百枚のティントcanvas（数十MB）になるため、RGB各16刻みに量子化して
 // 色数を数十種に抑える（見た目の差はほぼ分からない）。
+const TINT_LIFT_BELOW = 115;   // この明るさ（0〜255）より暗い建物の色を持ち上げる
+const TINT_LIFT_KEEP  = 0.55;   // 元の暗さの差をどれだけ残すか（0＝全部同じ明るさ 1＝元のまま）
 function quantizeTintColor(color) {
   let r = 128, g = 128, b = 128;
   if (color.startsWith("#") && color.length >= 7) {
@@ -228,7 +230,14 @@ function quantizeTintColor(color) {
     const m = color.match(/rgb\((\d+),(\d+),(\d+)\)/);
     if (m) { r = +m[1]; g = +m[2]; b = +m[3]; }
   }
-  const q = (v) => Math.min(255, Math.round(v / 24) * 24);
+  // 絵は無彩色の陰影なので、掛けると色はさらに半分以下の明るさになる。近世・工業・大戦・終末の時代は元の色が暗く、
+  // 建物が地面と同じ暗さに沈んで、輪と旗だけが並んで見えていた。色合いはそのままに、暗い色ほど強く持ち上げる
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (luma < TINT_LIFT_BELOW) {
+    const lift = (TINT_LIFT_BELOW - (TINT_LIFT_BELOW - luma) * TINT_LIFT_KEEP) / Math.max(1, luma);
+    r *= lift; g *= lift; b *= lift;
+  }
+  const q = (v) => Math.min(255, Math.round(v / 16) * 16);
   return `rgb(${q(r)},${q(g)},${q(b)})`;
 }
 

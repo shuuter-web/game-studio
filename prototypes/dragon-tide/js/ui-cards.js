@@ -58,6 +58,7 @@ function openNextPerkOffer() {
   const isSpecialOffer = (kind === "special" || kind === "heroEgg") && picks.some(d => d.specialJoin !== undefined || d.evo);
   // v3.109.0（DT-502）: 種類の札の下地の色（追加＝緑・進化＝紫・合成と突然変異＝金）
   const spOptionKindClass = (def) => def.specialJoin !== undefined ? "kind-join" : (def.tag === "fuse" || def.tag === "cross") ? "kind-fuse" : "kind-evo";
+  stopHeroDemos();
   perkOfferCardsEl.replaceChildren(...picks.map((def) => {
     const spDef = def.specialJoin !== undefined || def.evo;   // 特殊個体の加入・分岐・合成
     const text = spDef ? (STRINGS.cards[def.id] || { name: def.id, desc: "" }) : perkCardText(def.id);
@@ -85,6 +86,7 @@ function openNextPerkOffer() {
         cv.getContext("2d").drawImage(thumb, m, m, thumb.width - 2 * m, thumb.height - 2 * m, 0, 0, PERK_SP_THUMB_PX, PERK_SP_THUMB_PX);
         btn.querySelector(".fo-icon").replaceChildren(cv);
       }
+      addHeroDemo(btn, def);   // 竜傑の動く見本に差し替える（ui-hero-demo.js）
     }
     // v3.47.0（案帳 DT-128・Shooter指摘「止めた直後に選択画面なので誤タップが頻発」）:
     // 押した瞬間ではなく、カードの上で押して離したときに選ぶ。押し始めがカードの上でないもの

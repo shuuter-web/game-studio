@@ -1,8 +1,9 @@
 // -----------------------------------------------------------------
 // Dragon Tide のヘッドレス再生（同じシード・同じ時計で決定的に回す）
 //
-//   node tools/dt-headless.mjs [--seed 12345] [--ticks 20000] [--species fire] [--every 500] [--advance-every 0] [--file prototypes/dragon-tide/index.html] [--render]
+//   node tools/dt-headless.mjs [--seed 12345] [--ticks 20000] [--species fire] [--every 500] [--advance-every 0] [--file prototypes/dragon-tide/index.html] [--render] [--returning]
 //
+// 既定は保存なしの起動＝初めてのラン（1ステージ目の家並み・覚醒の早さなどが特別）。--returning で2回目以降のランとして回す。
 // DT-615: 既定では画面を描かずに、報告・警戒度を進める歩の間をまとめて進める（描くより8〜10倍速い）。
 // --species は未解放の竜種でもその竜種で回る（random ならオートプレイが解放済みから選ぶ）。報告の行に実際の竜種が出る（DT-841）。
 // --render で描きながら1歩ずつ回す（描画の中で状態が変わっていないかを確かめるときや --profile で描画も測るとき）。
@@ -44,6 +45,7 @@ const { browser, page, errors } = await openGame({ file, seed, noRender: !withRe
 
 // DT-841: 指定した竜種で直接ランを始める（dt-probe.mjs・dt-run-stats.mjs と同じ）。オートプレイの竜種選びは解放済みの竜種からしか選ばず、
 // 未解放の竜種を指定すると黙って別の竜種で回るため。random だけはオートプレイに選ばせる
+if (args.includes("--returning")) await page.evaluate(() => { profile.runsStarted = 1; });
 const speciesKnown = await page.evaluate((sp) => {
   const known = SPECIES_CHOICES.some((choice) => choice.species === sp);
   if (known || sp === AUTO_SPECIES_RANDOM) { startAutoplay(sp); if (known) beginRun(sp); return true; }

@@ -60,6 +60,7 @@ function render(now) {
   drawTiledLayer(ctx, groundTiledLayer);
   drawForestGround();   // v3.19.0: 巨大樹の根（地面の上・建物の下）
   drawTiledLayer(ctx, buildingTiledLayer);
+  drawBurnDowns();     // 壊れた建物が焦げて沈む（fx-burn-down.js）
 
   drawAsteroids();     // v1.5.0: 小惑星帯の岩塊とその上の町（動くので毎フレーム描く）
   drawBeachCrabs();    // v3.169.0（案帳 DT-293）: ヤドカリと背の家・城ヤドカリの体（城の絵は次の drawBossCitadel）
@@ -139,6 +140,7 @@ function render(now) {
   drawMistClouds();          // v3.172.0（DT-290）: 屍竜の紫の霧（建物・地上の敵の上、竜の下）
   }
   drawHazards();             // v0.42: 持続する範囲攻撃（地面に敷く＝竜より下）
+  if (!captureHidden("enemyShots")) drawLandingZones();        // 着弾弾・主砲弾の落下点の塗り（竜より下。縁の輪は drawEnemyWarnings で竜の上）
   drawLaserStrikes();        // v0.48: 極太レーザー（予兆＋照射）
   drawTierRushWorld();       // v3.16.0: 流星・一斉射撃の予告線・火の輪
   drawHarpoonTethers();      // v3.51.0: 竜狩りの騎士の綱
@@ -212,7 +214,7 @@ function render(now) {
   drawDownEffects();    // 変更2(追加): 竜やられリングエフェクト（ワールド座標系）
   drawEnemyWarnings();  // 案帳 DT-825: 着弾予定の輪・即死弾の赤い印（竜の群れと味方の演出より手前、文字・引いた線・HUD より奥）
   if (!autoplayHidesUi() && !captureHidden("text")) drawWorldTextFx();    // v3.121.0: オートプレイは文字を出さない。 v0.79/81: 陥落・逃走の表示（建物の上・竜の下）
-  if (!captureHidden("text")) drawDiceOnTextLayer(); // v3.117.0（DT-172 手直し）: 陥落のダイスは陥落の文字と同じ層に、文字に重ならないよう下に並べる
+  if (!titleBgRun && !captureHidden("text")) drawDiceOnTextLayer(); // v3.117.0（DT-172 手直し）: 陥落のダイスは陥落の文字と同じ層に、文字に重ならないよう下に並べる
 
   // 軌跡はワールド座標で保持しているのでカメラ変換の内側で描く。
   // これでドラゴンが実際に追う経路と一致し、地面に固定されたまま流れる。
@@ -230,6 +232,7 @@ function render(now) {
   drawTierRushScreen();      // v3.16.0: 暗夜・猛進の赤い縁・風の筋・予告の矢印（画面座標）
   // 指先リングはスクリーン座標（指の現在位置）なのでカメラ変換の外で描く。
   if (!autoplayHidesUi() && !captureHidden("trail")) drawTouchRing();
+  drawTownGlow(now);         // 初めてのランだけ：画面に何も無いとき、近い町の火明かりを縁に漏らす（render-town-glow.js）
   drawDrawHint(now);         // 初めてのランだけ：線をなぞる見本（ui-draw-hint.js）
   drawFlockMetricsPanel();   // v0.86: 計測値の数字パネル（スクリーン座標）
   drawBoneToll();            // 案帳 DT-821: 屍竜の画面の外の戦果（髑髏の印と件数）
@@ -464,11 +467,20 @@ function getViewBoundsWorld(margin) {
 // （v0.14: drawSettlementRanges＝建物の攻撃射程リング描画は視覚ノイズのため削除）
 
 // HP バーのみ動的に描画（建物形状はオフスクリーンに焼き付け済み）
+/** ふつうの家と城壁（役割・砲・大きい建物・花火・卵持ちでないもの） */
+function isPlainTownBuilding(s) {
+  if (s._isWall) return true;
+  return (s.size === "tiny" || s.size === "small" || s.size === "medium") &&
+    !s._townRole && !s._emplacement && !s._landmark && !s.isFirework && !s.isEggBearer && !s._heroEgg;
+}
+// 全体レビュー（2026-12-28「混戦の見やすさ」）: 群れが大きいと、少し傷ついただけの家の緑の棒が何十本も並び、炎や竜より目立っていた。
+// 竜の棒（render-dragons.js）と同じく、群れが20匹を超えたら、ふつうの家と城壁は半分を切ったものだけに出す
 function drawSettlementHPBars() {
   // ビューポートカリング: ボスのグロー外輪(radius*2.5)を余白として使う
   const HP_MARGIN = Math.ceil(BOSS_RADIUS * 2.5) + 4;
   const bounds = getViewBoundsWorld(HP_MARGIN);
 
+  const crowded = countAliveBoids() > HP_BAR_CROWD_FLOCK;
   ctx.globalAlpha = 0.85;
   for (let s = 0; s < settlements.length; s++) {
     const settlement = settlements[s];
@@ -486,6 +498,7 @@ function drawSettlementHPBars() {
       // 通常建物: 満タンはバーを描かない（節約）
       if (settlement.hp >= settlement.maxHp) continue;
       const hpRatio = Math.max(0, settlement.hp / settlement.maxHp);
+      if (crowded && hpRatio > HP_BAR_CROWD_BELOW && isPlainTownBuilding(settlement)) continue;
       const barW = settlement.radius * 2;
       const barX = settlement.wx - settlement.radius;
       const barY = settlement.wy - settlement.radius - 8;

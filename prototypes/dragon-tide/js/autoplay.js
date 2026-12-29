@@ -296,7 +296,7 @@ function resumeAutoplay() {
   lastTickTs = performance.now();   // 止めていた間の時間を次の1歩に持ち込まない
 }
 
-function stopAutoplay() {
+function stopAutoplay(keepTitleWorld = false) {
   if (!autoplayActive) return;
   autoplayActive = false;
   valhalla.active = false; valhalla.entry = null; valhalla.manual = false;   // v3.229.0（DT-642 2回目）
@@ -314,7 +314,7 @@ function stopAutoplay() {
   dismissSpeciesSelect();
   // オートプレイ中に変わったプロファイル（竜晶・解放・ラン数）はメモリの上だけ。保存済みのものへ戻す
   profile = loadProfile();
-  if (gameState !== "title") returnToTitle();
+  if (gameState !== "title") returnToTitle({ keepWorld: keepTitleWorld });
   else { refreshTitleBest(); refreshTitleMenu(); titleOverlayEl.classList.add("visible"); }
 }
 
@@ -555,7 +555,7 @@ function autoplayPlan(c) {
     ax += dx * w; ay += dy * w;
   }
   // v3.241.0（案帳 DT-646 手直し・Shooter「離れる動きの判定に即死の弾丸も含めて。わざわざ突っ込んでいくのは納得しづらい」）:
-  // ふつうの竜を一発で落とす弾（赤丸の付く弾）からも離れる。着弾弾は飛んでいる弾ではなく落下点（予告円）から離れる。
+  // ふつうの竜を一発で落とす弾（赤く光る弾）からも離れる。着弾弾は飛んでいる弾ではなく落下点（予告円）から離れる。
   // 一発で落ちる体力は描画の最初にしか出していないので、描かずに回しても同じ判断になるようここで出し直す
   refreshOneShotHp();
   for (let i = 0; i < MAX_PROJECTILES; i++) {

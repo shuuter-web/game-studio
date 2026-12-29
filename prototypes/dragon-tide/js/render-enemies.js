@@ -602,6 +602,8 @@ function drawSmokeHaze() {
   ctx.restore();
 }
 
+const HAZARD_RING_LINE = 2.6;          // 危険地帯の縁の輪の太さ
+const HAZARD_WARN_FILL_ALPHA = 0.28;   // 予告の塗りの濃さ
 /** 危険地帯の描画。カメラ変換の内側（ワールド座標）で呼ぶ。 */
 function drawHazards() {
   if (hazards.length === 0) return;
@@ -612,31 +614,31 @@ function drawHazards() {
     const warn  = age < HAZARD_WARN_TIME;
     // 消える間際は薄くなる＝「もう抜けていい」が読める
     const fade  = Math.min(1, h.life / 0.6);
+    // 縁は敵の爆発と同じ紫紅の輪で、竜の上に描く。中の色（毒の緑・火の橙）だけだと、緑の霧は味方の回復に、
+    // 橙の円は飾りに見えて、中にいると削られ続けることが伝わらなかった
     if (warn) {
-      // 予告: 輪だけが点滅する（まだ安全）
-      queueEnemyWarning(() => {   // 案帳 DT-825
-        ctx.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(age * 14));
-        ctx.strokeStyle = h.color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
-        ctx.stroke();
-      });
+      // 予告（まだ安全）: 着弾の予告と同じく、中心から満ちていって縁に届いた瞬間から焼ける
+      const t = age / HAZARD_WARN_TIME;
+      ctx.globalAlpha = HAZARD_WARN_FILL_ALPHA;
+      ctx.fillStyle = HAZARD_RING_COLOR;
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, rNow * t, 0, Math.PI * 2);
+      ctx.fill();
+      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, t, HAZARD_RING_LINE, HAZARD_RING_COLOR));   // 案帳 DT-825
     } else {
       ctx.globalAlpha = 0.16 * fade;
       ctx.fillStyle = h.color;
       ctx.beginPath();
       ctx.arc(h.x, h.y, rNow, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 0.5 * fade;
-      ctx.strokeStyle = h.color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
       // 内側で揺らめく小さな輪（静止画に見せない）
       ctx.globalAlpha = 0.22 * fade;
+      ctx.strokeStyle = h.color;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(h.x, h.y, rNow * (0.45 + 0.12 * Math.sin(age * 5)), 0, Math.PI * 2);
       ctx.stroke();
+      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, fade, HAZARD_RING_LINE, HAZARD_RING_COLOR));
     }
   }
   ctx.globalAlpha = 1;
@@ -1942,6 +1944,19 @@ function drawMoverBlobShadow(x, y, radius) {
 
 const MOVER_CULL_RADIUS_MULT = 4;     // 案帳 DT-745: 画面の外の敵を描かない余白（敵の半径に掛ける）
 const MOVER_CULL_PAD         = 80;    // 同じく、半径によらず足す余白（ワールド px。影のずれ・持ち上げの拡大のぶん）
+const MOVER_GLOW_R = 1.9, MOVER_GLOW_R_BIG = 2.4;             // 動く敵の光の広さ（敵の半径の何倍で消えるか。BIG＝精鋭・財宝馬車）
+const MOVER_GLOW_ALPHA = 0.55, MOVER_GLOW_ALPHA_BIG = 0.8;    // 光の濃さ
+const moverGlowSprites = new Map();   // 色 → 光の絵
+function moverGlowSprite(color) {
+  let sprite = moverGlowSprites.get(color);
+  if (!sprite) {
+    const rgb = (parseColorRGB(color) || [255, 255, 255]).join(",");
+    sprite = makeSoftDot([[0, `rgba(${rgb},0.8)`], [0.45, `rgba(${rgb},0.7)`], [0.7, `rgba(${rgb},0.25)`], [1, `rgba(${rgb},0)`]]);
+    moverGlowSprites.set(color, sprite);
+  }
+  return sprite;
+}
+
 function drawMovers() {
   if (skyCarrierFalls.length > 0) drawSkyCarrierFalls();   // v3.87.0: 落ちていく浮き砦（甲板の敵より下）
   // v3.23.0: 大都会は車が数千台あるので、画面の外の車・戦車・ヘリは描かない
@@ -2065,11 +2080,10 @@ function drawMovers() {
 
     // 外周グロー（存在感。v0.24: エリートは赤／財宝馬車は金の、大きく明るいオーラで際立たせる）
     const bigGlow = def.elite || def.treasure;
-    ctx.globalAlpha = bigGlow ? 0.35 : 0.20;
-    ctx.fillStyle = def.glowColor;
-    ctx.beginPath();
-    ctx.arc(0, 0, def.radius * (bigGlow ? 1.9 : 1.5), 0, Math.PI * 2);
-    ctx.fill();
+    // 縁のはっきりした円は「攻撃の範囲」「盾」に見えるので、体から外へ消えていく光にする（縁のある円は危ない範囲だけに使う）
+    ctx.globalAlpha = bigGlow ? MOVER_GLOW_ALPHA_BIG : MOVER_GLOW_ALPHA;
+    const glowR = def.radius * (bigGlow ? MOVER_GLOW_R_BIG : MOVER_GLOW_R);
+    ctx.drawImage(moverGlowSprite(def.glowColor), -glowR, -glowR, glowR * 2, glowR * 2);
     ctx.globalAlpha = 1.0;
 
     // v0.7: Gemini生成スプライトがあれば画像描画（実測ピボット・前方方向補正つき）。

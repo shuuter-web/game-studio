@@ -2920,16 +2920,48 @@ function dragonPartLoads(look, load) {
     .map((part) => load(DRAGON_PART_SPRITES[look][part], (img) => { loaded[part] = img; }).then((ok) => ({ ok, loaded })));
 }
 
-/** 覚醒した後の竜の絵を後から読む。届いた絵から順に、代わりの絵で焼いた列を捨てて焼き直させる */
-function loadAwakenedDragonImages() {
-  return Promise.all([...AWAKENED_LOOK_FALLBACK.keys()].map(async (look) => {
+/**
+ * 初めて遊ぶ人の起動で待つ絵：タイトルの見本の群れ（火竜・極光・穿つ楔）と、初めてのランの最初の数分（火竜・最初の時代）の分だけ。
+ * ほかの竜種・竜傑・敵・後の時代の建物の絵はタイトルを出してから読む。初めての人は端末に何も残っておらず、全部を待つと遅い回線で10秒を超えるため。
+ * 2回目からの人は、つづきのランやヴァルハラの群れがどの竜種でもありえるので、これまでどおり全部待つ（絵は端末に残っていて速い）
+ */
+const FIRST_BOOT_LOOKS = new Set(["fire", "fire_rough", "rainbow", "wedge"]);
+// 最初の時代に出る敵と、その部品・突進の光（タイトルと初めてのランの約5分で実際に使われた絵。漏れても届くまで仮の絵になるだけ）
+const FIRST_BOOT_ENEMIES = /^(titan_leg|behemoth_link|walker_turret|railgun_turret|clubmen|human_guard|human_harpoon|shieldman|raider|lurker|(mammoth|mammoth_lord|shockman)(_.*)?|fx_charge_pierce_.)$/;
+const LATER_ERA_BUILDING = /^e[2-9]_/;
+let lateDragonLooks = [];   // 起動で待たなかった、覚醒前の竜の絵
+let lateSceneImages = [];   // 起動で待たなかった、敵と建物の絵 [置き場, 名前, 元の絵]
+/** 待たなかった敵と建物の絵を読む（どちらも描くたびに置き場を見るので、届けばそのまま絵になる） */
+function loadLateSceneImages() {
+  return Promise.all(lateSceneImages.map(([images, name, src]) => loadGameImage(src, (img) => { images[name] = img; })));
+}
+/** 待たなかった絵を読む。届く前に描いた仮の絵（ベクター描画）は、火竜のほかは捨てて焼き直させる */
+function loadLateDragonImages() {
+  return Promise.all(lateDragonLooks.map(async (look) => {
     const parts = await Promise.all(dragonPartLoads(look, loadGameImage));
     dragonPartImages[look] = parts[0].loaded;
-    for (const key of [...spriteCache.keys()]) if (key.split("@")[1]?.split("#")[0] === look) spriteCache.delete(key);
-  })).then(() => {
+    for (const cache of [spriteCache, tintedSpriteCache]) {
+      for (const key of [...cache.keys()]) if (!/^(base:)?fire(?![a-z])/.test(key)) cache.delete(key);
+    }
+  }));
+}
+
+/** 覚醒した後の竜の絵を後から読む。届いた絵から順に、代わりの絵で焼いた列を捨てて焼き直させる */
+function loadAwakenedDragonImages() {
+  // 頼んだ順に届くので、タイトルの見本とランの初めに使う火竜の分を先に、次に待たなかった敵・建物・覚醒前の竜の絵、残りの覚醒後の絵の順で頼む
+  const awakened = [...AWAKENED_LOOK_FALLBACK.keys()], isBootLook = (look) => FIRST_BOOT_LOOKS.has(AWAKENED_LOOK_FALLBACK.get(look));
+  return Promise.all([loadAwakenedLooks(awakened.filter(isBootLook)), loadLateSceneImages(), loadLateDragonImages(),
+    loadAwakenedLooks(awakened.filter((look) => !isBootLook(look)))]).then(() => {
     // 図鑑は開いたときに1度だけ絵を描くので、読んでいる間に開いていたら描き直す
     if (codexOverlayEl.classList.contains("visible")) renderCodex();
   });
+}
+function loadAwakenedLooks(looks) {
+  return Promise.all(looks.map(async (look) => {
+    const parts = await Promise.all(dragonPartLoads(look, loadGameImage));
+    dragonPartImages[look] = parts[0].loaded;
+    for (const key of [...spriteCache.keys()]) if (key.split("@")[1]?.split("#")[0] === look) spriteCache.delete(key);
+  }));
 }
 
 function preloadDragonImages() {
@@ -2941,7 +2973,10 @@ function preloadDragonImages() {
     requested++;
     return loadGameImage(src, onSuccess).then((ok) => { noteFinished(); return ok; });
   };
-  const looksNow = Object.keys(DRAGON_PART_SPRITES).filter((look) => !AWAKENED_LOOK_FALLBACK.has(look));
+  const looksBeforeAwakening = Object.keys(DRAGON_PART_SPRITES).filter((look) => !AWAKENED_LOOK_FALLBACK.has(look));
+  const firstBoot = isFirstEverRun();
+  const looksNow = firstBoot ? looksBeforeAwakening.filter((look) => FIRST_BOOT_LOOKS.has(look)) : looksBeforeAwakening;
+  lateDragonLooks = looksBeforeAwakening.filter((look) => !looksNow.includes(look));
 
   const tasks = [
     ...Object.keys(DRAGON_IMAGE_SOURCES).map((element) =>
@@ -2955,11 +2990,16 @@ function preloadDragonImages() {
 
   // v0.7: 敵スプライトも並行ロード。失敗しても全体を失敗扱いにしない
   // （enemyImages に入らなかった敵だけベクター描画へ個別フォールバック）。
-  const enemyTasks = Object.keys(ENEMY_IMAGE_SOURCES).map((name) =>
+  lateSceneImages = !firstBoot ? [] : [
+    ...Object.keys(ENEMY_IMAGE_SOURCES).filter((name) => !FIRST_BOOT_ENEMIES.test(name)).map((name) => [enemyImages, name, ENEMY_IMAGE_SOURCES[name]]),
+    ...Object.keys(BUILDING_IMAGE_SOURCES).filter((name) => LATER_ERA_BUILDING.test(name)).map((name) => [buildingImages, name, BUILDING_IMAGE_SOURCES[name]]),
+  ];
+  const lateNames = new Set(lateSceneImages.map(([images, name]) => (images === enemyImages ? "敵/" : "建物/") + name));
+  const enemyTasks = Object.keys(ENEMY_IMAGE_SOURCES).filter((name) => !lateNames.has("敵/" + name)).map((name) =>
     loadOne(ENEMY_IMAGE_SOURCES[name], (img) => { enemyImages[name] = img; }));
 
   // v0.9: 建物スプライト＋地面タイル（失敗した分だけベクター/単色にフォールバック）
-  const buildingTasks = Object.keys(BUILDING_IMAGE_SOURCES).map((size) =>
+  const buildingTasks = Object.keys(BUILDING_IMAGE_SOURCES).filter((size) => !lateNames.has("建物/" + size)).map((size) =>
     loadOne(BUILDING_IMAGE_SOURCES[size], (img) => { buildingImages[size] = img; }));
   const groundTask = loadOne(GROUND_TILE_SOURCE, (img) => { groundTileImage = img; });
 

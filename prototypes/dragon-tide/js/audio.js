@@ -460,6 +460,7 @@ function soundVoiceAllowed(prio) {
   return soundVoices.length < (soundMusic.voiceLimit[prio] || 0);
 }
 function sfxPlay(prio, inst, midi, t, gain, opts) {
+  if (titleBgRun) return;   // タイトルの裏のランの戦いの音は鳴らさない（曲だけ）
   const end = soundPlay(soundNodes.seBus, inst, midi, t, gain, opts);
   if (end) soundVoices.push({ end, prio });
 }

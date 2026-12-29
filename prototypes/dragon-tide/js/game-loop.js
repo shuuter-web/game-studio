@@ -123,6 +123,7 @@ function tick() {
     updateXpGems(wdt);            // v0.6: XPジェムの飛散・吸引・回収
     updateClawFx(wdt);            // 案帳 DT-754: 爪痕（v0.8 の斬閃を置き換えた）
     updateFires(wdt);             // v0.10: 燃える建物の火の粉・煙柱
+    updateBurnDowns(wdt);
     updateCanopy(wdt);            // v3.17.0: 大樹海の樹冠の延焼
     updateBeamTowers(wdt);        // v3.34.0: 光線の高原の塔と光線
     updateFlameTowers(wdt);       // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の火炎台・首都の回る火炎
@@ -156,6 +157,7 @@ function tick() {
     updateAppearEffects(dt);
     updateDownEffects(dt);
     updateFires(dt);
+    updateBurnDowns(dt);
     updateFallFx(dt);
     updateBoneToll(dt);           // 案帳 DT-821
     updateWorldTextFx(dt);
@@ -173,6 +175,7 @@ function tick() {
     updateDownEffects(dt);
     updateXpGems(dt);             // v0.6: ボスのXPジェムをクリア演出中に吸収させる
     updateFires(dt);              // v0.10: クリア演出中も街は燃え続ける
+    updateBurnDowns(dt);
     updateChainFx(dt);            // 案帳 DT-744: 雷の線・斬閃をクリアの画面に焼き付けたまま残さない
     updateClawFx(dt);
     // （撤去済み: 時代遷移は "playing" のまま進む）
@@ -199,7 +202,9 @@ function tick() {
   const introView = applyRunIntroView();
   const fallView = applyCapitalFallView();   // 案帳 DT-713: 描く間だけ首都へ寄せる
   const evoView = applyEvoShowView();         // 案帳 DT-723: 描く間だけ群れへ少し寄せる（進化の見せ場）
+  const titleView = applyTitleBgView();   // タイトルの裏の群れを、ロゴとメニューの陰から出して描く
   if (!overlayCoversGame()) render(now);   // 案帳 DT-742: 世界図が画面を覆っている間は描かない（地図の絵を捨ててメモリを空けておくため）
+  if (titleView) restoreTitleBgView();
   if (evoView) restoreEvoShowView();
   if (fallView) restoreCapitalFallView();
   if (introView) restoreRunIntroView();   // 描き終えたらロジックのカメラに戻す（地図・入力・ロジックはふだんの見え方のまま）
@@ -214,6 +219,8 @@ function tick() {
   if (!onTitle && !overlayCoversGame()) drawMinimap();   // 隠れている地図は描かない
   if (scatterView) restoreFlockScatterView();   // 地図の視野の枠も映っている広さで描いてから戻す
   updateSpeciesDemo(dt);   // 案帳 DT-813: 竜種選択の実演（開いている間だけ・実時間）
+  updateEvoDemos(dt);
+  updateHeroDemos(dt);
   updateHUD();
   updateScreenAwake(now);
   updateGamepad(now);
@@ -245,12 +252,7 @@ async function boot() {
   createDragonSprites();
   createBuildingLayer();
   applyWorldShape(SHAPE_CONTINENT);   // v1.2.0: タイトル背景はいつも大陸
-  settlements = generateStageLayout(0);
-  recomputeTownRoles();   // v0.78: 役割を持つ建物（鐘楼・兵舎）の索引を作る
-  rebuildBuildingGrid();
-  rebuildGroundLayer();   // v0.11.3: 地面レイヤーの初回生成
-  rebuildBuildingLayer();
-  cacheBossIndex();
+  // 町・地面はここでは作らない：すぐ後のタイトルの裏のラン（startTitleBgRun）が自分の世界を作るので、作っても見えないまま捨てることになる
   beginTier(0);   // v0.56: タイトル背景のワールドも段階0として確定させる
   // 変更1: initBoids で配列を確保してから resetBoidsForStageStart で初期状態を作る。
   // initBoids は配列アロケーションのみ担い、resetBoidsForStageStart が
@@ -270,10 +272,25 @@ async function boot() {
   titleOverlayEl.classList.add("visible");
   migrateSpeciesSorties();   // 案帳 DT-835: 竜種ごとの出撃の記録を作る（1回だけ）
   migrateValhallaAiToFlocks();   // v3.271.0（DT-642 5回目）: AI の値を群れごとへ（1回だけ）
-  // v3.274.0（DT-642 6回目）: URL で共有された戦場（?vh=）があれば、タイトルの代わりにそれを眺める
-  if (!startSharedValhallaFromUrl()) startTitleBgRun();   // v3.271.0: 最後にヴァルハラで選んだ群れがいれば、タイトルの裏でランを回す
-  setInterval(tick, BASE_CFG.fixedStepMs);
+  bootWorldPending = true;
+  if (readSharedValhalla()) { finishBoot(); hideBootSplash(); return; }
+  // 街と群れを作るのには時間がかかる（スマホで数秒）。作り終わるまで幕で待たせず、先にロゴとボタンを出して、幕が消えてから後ろに作る
+  document.body.classList.add("title-world-pending", "on-title");   // HUD を隠す印はふだん tick が付けるので、最初の tick までの分を先に付ける
+  hudHiddenForTitle = true;
   hideBootSplash();
+  setTimeout(finishBoot, BOOT_SPLASH_FADE_MS + BOOT_WORLD_GAP_MS);
+}
+const BOOT_WORLD_GAP_MS = 60;       // 幕が消えきってから世界を作り始めるまで（幕の動きの途中で止まって見えないように）
+let bootWorldPending = false;       // タイトルは出たが、後ろの世界とゲームループがまだか
+/** 起動の後半：タイトルの後ろの世界を作り、ゲームループを回し始める */
+function finishBoot() {
+  if (!bootWorldPending) return;
+  bootWorldPending = false;
+  // v3.274.0（DT-642 6回目）: URL で共有された戦場（?vh=）があれば、タイトルの代わりにそれを眺める
+  if (!startSharedValhallaFromUrl()) startTitleBgRun();   // v3.271.0: タイトルの裏でランを回す（最後にヴァルハラで選んだ群れ。無ければ見本の群れ）
+  setInterval(tick, BASE_CFG.fixedStepMs);
+  // 最初の1枚を描き終わるまでは地の色のまま（先に外すと、その間が真っ黒に見える）
+  setTimeout(() => document.body.classList.remove("title-world-pending"), BASE_CFG.fixedStepMs * 2);
 }
 
 /** v3.240.0（案帳 DT-647）: 起動の幕を薄くして消す。起動が途中で落ちたときも幕で画面を隠したままにしない（不具合が見えるように） */
@@ -282,7 +299,30 @@ function hideBootSplash() {
   const el = document.getElementById("boot-splash");
   if (!el || el.classList.contains("gone")) return;
   el.classList.add("gone");
-  setTimeout(() => el.remove(), BOOT_SPLASH_FADE_MS);
+  moveSplashLogoToTitle(el);
+  setTimeout(() => { el.remove(); document.body.classList.remove("logo-arriving"); }, BOOT_SPLASH_FADE_MS);
+}
+/** 幕の「竜潮」とタイトルのロゴは高さが違い、薄れる間は上下にずれて2つ見えていた。幕の文字の方をタイトルの場所まで動かして1つに見せる */
+function moveSplashLogoToTitle(el) {
+  const pairs = [[".bs-logo", "title-logo"], [".bs-sub", "title-sub"]].map(([from, to]) => {
+    const a = textRectOf(el.querySelector(from)), b = textRectOf(document.getElementById(to));
+    return a && b && a.width > 0 && b.width > 0 ? { node: el.querySelector(from), a, b } : null;
+  });
+  if (pairs.includes(null)) return;   // 共有の戦場など、タイトルを出さない始まり方では、今までどおり薄れるだけ
+  document.body.classList.add("logo-arriving");
+  el.classList.add("to-title");
+  for (const { node, a, b } of pairs) {
+    const box = node.getBoundingClientRect(), scale = b.height / a.height;
+    node.style.transformOrigin = `${(a.left + a.right) / 2 - box.left}px ${(a.top + a.bottom) / 2 - box.top}px`;
+    node.style.transform = `translate(${(b.left + b.right - a.left - a.right) / 2}px, ${(b.top + b.bottom - a.top - a.bottom) / 2}px) scale(${scale})`;
+  }
+}
+/** 文字の並びだけの四角（箱の幅ではなく） */
+function textRectOf(node) {
+  if (!node || !node.firstChild) return null;
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect();
 }
 
 function bootSafely() {

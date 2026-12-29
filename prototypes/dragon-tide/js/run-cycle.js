@@ -499,8 +499,18 @@ function restoreCapitalHp(ratio) {
   if (boss && ratio > 0 && ratio < 1) boss.hp = boss.maxHp * ratio;
 }
 
+/**
+ * ラン・ステージの経過時間を数える時刻。一時停止・報告の窓で止めている間は、止めた時刻のまま。
+ * 止めたまま裏へ回ったり閉じたりしても保存は書くので、今の時刻で数えると、止めていた時間が丸ごとランの時間に入っていた
+ */
+function runClockNow() {
+  if (autoplayPaused) return autoplayPausedAt;
+  return reportPaused ? reportPausedAt : performance.now();
+}
+
 /** 途中のランを保存する。書けたら true */
 function snapshotRunSave() {
+  const clockNow = runClockNow();
   const saved = saveRunSave({
     // v0.56: 保存するのは「警戒度」と「ランの時代」。旧セーブとの互換のため
     // キー名は stage / startEra のまま（読み込み側でクランプする）。
@@ -523,7 +533,7 @@ function snapshotRunSave() {
     runTownsFallen, runBestStageMs, stageByHand, siegeCrisisSurvived,
     runMaxFlock,
     runTotalXp,
-    elapsedMs:     performance.now() - runStartTime,
+    elapsedMs:     clockNow - runStartTime,
     // v3.0.0: 8ステージ構成
     runStageIndex,
     runSeedBase,
@@ -535,7 +545,7 @@ function snapshotRunSave() {
     fallMonologue: fallMonologueForSave(),   // 案帳 DT-863: まだ見ていないモノローグと、このランで出した文
     stageClearArtifactPending,   // DT-742 手直し: ステージクリアのアーティファクトをまだ選んでいない
     runHistory:    runHistory.map(h => ({ shape: h.shape, stars: h.stars, byHand: h.byHand })),   // v3.12.0
-    stageElapsedMs: performance.now() - stageStartTime,
+    stageElapsedMs: clockNow - stageStartTime,
     lastStageTimeMs: Number.isFinite(lastStageTimeMs) ? lastStageTimeMs : null,
     runRoyalRerollsLeft, runHeroRerollsLeft,   // 案帳 DT-763
     // v3.5.0: 進化の形態
@@ -553,7 +563,8 @@ function snapshotRunSave() {
     stageShards, stageCardXp, stageCardLevel, stageXpAtStart,   // v3.56.0: 経験値の強化カードの進み
     stageLevelUps, levelUpCats: levelUpCats.slice(), levelUpsSinceEvo,   // v3.65.0
     stageArtifactsGiven,   // DT-593
-    heroEggsTaken, heroEggChoicesDone, heroEggChoicesOwed,   // 案帳 DT-758: 竜傑の卵
+    heroEggsTaken, heroEggChoicesDone,   // 案帳 DT-758: 竜傑の卵
+    heroEggChoicesOwed: heroEggChoicesOwed + heroEggCarryPending,   // 次のステージの始めに出して、まだ選んでいない分も残す
   });
   runSaveLastMs = performance.now();
   return saved;
@@ -702,6 +713,9 @@ function resumeRun() {
   hapticPulse(30);
   // v3.11.7: 選び終えていないレベルアップがあれば開き直す（以前は次のレベルアップまで出なかった）
   if (pendingCards > 0) maybeShowLevelUp();
+  // 前のステージの取り逃しの竜傑の卵を、このステージの始めに選びきる前に閉じていたら、残りを出し直す
+  heroEggChoicesOwed = Math.max(0, save.heroEggChoicesOwed | 0);
+  grantOwedHeroEggsAtStageStart();
 }
 
 /** 途中セーブから、ランを通して持つ強化カード（アーティファクトも）とレベルアップの待ちを戻す（ステージの途中・世界図の両方の再開で使う。DT-742 手直しで分けた） */
@@ -861,7 +875,12 @@ function returnToTitle(opts = {}) {
   // v3.271.0（DT-642 5回目）: keepValhalla＝ヴァルハラのリスタート。世界をタイトルの状態へ戻すだけで、ヴァルハラは出ずタイトルも出さない（すぐ次のランを始める）
   const keepValhalla = opts.keepValhalla === true;
   // nextRun＝「もう一度」。すぐに beginRun が世界を作り直すので、見えないまま捨てるタイトルの背景の世界は作らない（待ち時間の約6割がこれだった）
-  const buildTitleWorld = opts.nextRun !== true;
+  // keepWorld＝タイトルの裏のランを止めるだけのとき。世界は作り直さず、群れもその場に残す（メニューを開くたび・始めるたびに世界を作る待ちを無くす）
+  // タイトルの裏のランがこのあとすぐ始まるときも、その世界を作るので、タイトルの背景の世界は作らない
+  const keepWorld = opts.keepWorld === true;
+  const nextRun = opts.nextRun === true;
+  if (!keepWorld && !nextRun) titleShowcaseUsed = false;   // ランから戻ってきたら、見本の群れをまた見せる
+  const buildTitleWorld = !nextRun && !keepWorld && !titleBgRunWillStart(keepValhalla);
   crashLogNoteTitleReturn();   // 案帳 DT-672: わざと戻したときは、どこから戻したかを残す（急に戻った原因の見分け）
   if (valhalla.active && !autoplayActive && !keepValhalla) leaveManualValhalla();   // v3.236.0（DT-642 3回目）: 自分で操作していたヴァルハラを出る
   if (!keepValhalla) closeValhallaMenu();   // v3.271.0
@@ -920,14 +939,14 @@ function returnToTitle(opts = {}) {
     cacheBossIndex();
   }
 
-  resetBoidsForStageStart();
-  resetLeader();
+  if (keepWorld) settleTitleFlock();
+  else { resetBoidsForStageStart(); resetLeader(); }
   resetProgression();
   beginTier(0);   // v0.56: タイトル背景も段階0として確定（HUDと群れ上限の係数を揃える）
   updateHUDEggs();
 
-  if (!buildTitleWorld) closeToasts();   // 前のランの結果に出た札（群れをヴァルハラに残した など）を、次のランの画面に重ねない
-  if (keepValhalla || !buildTitleWorld) return;   // 「もう一度」ではタイトルを出さず、裏のランも始めない
+  if (nextRun) closeToasts();   // 前のランの結果に出た札（群れをヴァルハラに残した など）を、次のランの画面に重ねない
+  if (keepValhalla || nextRun) return;   // 「もう一度」ではタイトルを出さず、裏のランも始めない
   if (titleBgRun) profile = loadProfile();   // v3.271.0: タイトルの裏のランの世界と世界の間。ランで入った竜晶などをタイトルのボタンに出さない
   refreshTitleBest();
   refreshTitleMenu();

@@ -11,6 +11,9 @@
 const TOWN_DENSITY_FACTOR = 1.25;
 
 const WASTELAND_STRONG_RADIUS     = 1500;   // 首都からこの距離の町が要塞都市（大陸は BOSS_STRONG_RADIUS 2600）
+// 宿借りの浜も狭くする。町を置けるのが砂浜の上だけで34しかなく、大陸と同じ2600だと首都のまわりに寄って
+// 3分の1（12）が要塞都市になり、ほかの地域より全滅が目立って多かった（2026-12-29 に測った。いまは要塞5）
+const BEACH_STRONG_RADIUS         = 1700;
 
 // 隣の町と重ならない帯の長さ: 最も詰まったときの町の間隔 × これ
 const STRIP_GAP_SHARE     = 0.48;
@@ -951,7 +954,7 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
    * DT-590 手直し2（Shooter「道沿いの家は全部一列だと整然としすぎ。所々厚みや間隔を変えて」）:
    * 道に沿ってゆっくり変わる濃さで、家の間隔（詰まる・空く）・途切れ・列の数（1〜3列）を決める
    */
-  const roadHouses = (pts) => {
+  const roadHouses = (pts, floor = 0) => {
     const segLen = [];
     let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); segLen.push(l); total += l; }
@@ -968,7 +971,7 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
         const x0 = a.x + (b.x - a.x) * t, y0 = a.y + (b.y - a.y) * t;
         // 濃さ＝両脇共通のむら＋片側だけのむら。首都へ近づくほど上げる（案4）
         const raw = shared(d) * FILLER.roadNoiseShared + own(d) * (1 - FILLER.roadNoiseShared);
-        const n = Math.min(1, raw * (0.75 + 0.25 * density(x0, y0)));
+        const n = Math.max(floor, Math.min(1, raw * (0.75 + 0.25 * density(x0, y0))));
         const step = FILLER.roadStepSparse + (FILLER.roadStepDense - FILLER.roadStepSparse) * Math.min(1, Math.max(0, (n - FILLER.roadGapBelow) / (1 - FILLER.roadGapBelow)));
         d += step * randRange(0.8, 1.2);
         if (n < FILLER.roadGapBelow) continue;
@@ -990,7 +993,21 @@ function generateFillerBuildings(existing, roadEdges, townMetas, boss, config, k
       }
     }
   };
-  for (const pts of highways) roadHouses(pts);
+  // 初めてのランの1ステージ目だけ：開始地点から最初の町、その先の町まで、家並みを途切れさせない（map-first-run.js）
+  const trail = isFirstRunIntroStage() ? firstRunTrail(townMetas, roadEdges, highways) : null;
+  if (trail && trail.lane.length > 2) {
+    const before = result.length;
+    roadHouses(trail.lane, FIRST_RUN_TRAIL.densityFloor);
+    for (let k = before + FIRST_RUN_TRAIL.eggEvery - 1; k < result.length; k += FIRST_RUN_TRAIL.eggEvery) result[k].isEggBearer = true;
+    // 川の上には野道を描かない
+    let dry = [];
+    for (const p of [...trail.lane, null]) {
+      if (p && groundOk(p.x, p.y, COUNTRY_LANE_W)) { dry.push(p); continue; }
+      if (dry.length > 2) countryLanes.push(dry);
+      dry = [];
+    }
+  }
+  for (const pts of highways) roadHouses(pts, trail && trail.roads.includes(pts) ? FIRST_RUN_TRAIL.densityFloor : 0);
 
   // 2. 郊外の通り：町から外へ伸びる野道の両脇に家（町のそばほど詰まる）
   const laneHalf = COUNTRY_LANE_W / 2 + tinyR + 3;
@@ -1457,7 +1474,7 @@ function generateStageLayout(stageIndex) {
   const byBossDist = townCenters
     .map((c, idx) => ({ idx, d2: dist2(c.x, c.y, boss.wx, boss.wy) }))
     .sort((a, b) => a.d2 - b.d2);
-  const strongR2 = (worldShape === SHAPE_WASTELAND ? WASTELAND_STRONG_RADIUS : BOSS_STRONG_RADIUS) ** 2;   // v3.85.0: 荒地は首都のそばだけ
+  const strongR2 = (worldShape === SHAPE_BEACH ? BEACH_STRONG_RADIUS : worldShape === SHAPE_WASTELAND ? WASTELAND_STRONG_RADIUS : BOSS_STRONG_RADIUS) ** 2;   // v3.85.0: 荒地は首都のそばだけ
   // v1.2.0: 城塞都市は距離ではなく**環**で決める。内環＝要塞都市、中環＝格上の街、外環＝素の街。
   // 外から一枚ずつ剥いでいくほど相手が固くなる＝同心円の形そのものが難度の勾配になる。
   // v1.4.0: 形ごとの配置関数が c.fortified / c.tierOffset を決めていればそれに従う（抽選しない）。
@@ -1608,6 +1625,7 @@ function generateStageLayout(stageIndex) {
     for (const w of generateFrontlineWalls(frontlinePlan)) result.push(w);
   }
   resetHeroLand();   // v3.35.0: 英雄の国の英雄（出てくるのはステージが始まってから）
+  clearBurnDowns();
   fallFx.length = 0;   // v3.36.0: 前のステージの陥落の演出を残さない
   // v3.34.0: 光線の高原の塔（町の外の野）
   beamTowers = [];
@@ -2896,8 +2914,10 @@ const SANCTUARY_TOWN_SPACING    = 640;    // 同じ側での門前町の間隔�
 const SANCTUARY_TOWN_OFFSET     = 430;    // 参道の中心線から門前町の中心まで
 const SANCTUARY_TOWN_JITTER     = 40;
 const SANCTUARY_CARDINAL_R      = 2100;   // 参道と参道の間（上下左右）に置く町の距離
-const SANCTUARY_FORT_R          = 1500;   // これより内側の門前町は要塞都市
-const SANCTUARY_ADVANCED_R      = 2100;   // これより内側は格上の町
+// 強い町は首都のすぐ外側だけにする。町が24しかない狭い地図なので、前の広さ（要塞1500・格上2100＝要塞8・格上2）だと
+// 3分の1が要塞都市になり、オートプレイで何も持たずに始めた9ランの全部で全滅した（2026-12-28。いまは要塞4・格上4）
+const SANCTUARY_FORT_R          = 1200;   // これより内側の門前町は要塞都市
+const SANCTUARY_ADVANCED_R      = 1800;   // これより内側は格上の町
 const SANCTUARY_SHRINE_R        = 2950;   // 祠の距離（参道の突き当たり）
 const SANCTUARY_SHRINE_HP_MULT  = 5.0;    // 祠のHP（large 建物基準の倍率）
 const SANCTUARY_SHRINE_RADIUS   = 36;

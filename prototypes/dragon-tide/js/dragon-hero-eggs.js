@@ -63,7 +63,11 @@ function assignHeroEggs(buildings, townCenters) {
       if (placed >= HERO_EGGS_PER_STAGE) break;
       const pool = byTown.get(t).filter(b => !b._heroEgg);
       if (pool.length === 0) continue;
-      pool[Math.floor(random() * pool.length)]._heroEgg = true;
+      // 初めてのランの1ステージ目は、近い街では開始地点の側の端の建物に置く（街に着いてすぐ見つかる。map-first-run.js）
+      const chosen = isFirstRunIntroStage() && early.includes(t)
+        ? pool.reduce((a, b) => dist2(a.wx, a.wy, START_X, START_Y) <= dist2(b.wx, b.wy, START_X, START_Y) ? a : b)
+        : pool[Math.floor(random() * pool.length)];
+      chosen._heroEgg = true;
       placed++; placedThisRound++;
     }
     if (placedThisRound === 0) break;
@@ -101,7 +105,8 @@ function heroEggFallback() {
 
 /** ステージクリアの時：取り逃した数を決める（結果の画面に出し、結果の後に三択を出す） */
 function settleHeroEggsAtStageClear() {
-  heroEggChoicesOwed = Math.max(0, HERO_EGGS_PER_STAGE - heroEggChoicesDone);
+  // 前のステージから持ち越した三択を選ばないまま首都を落としたときは、その分もここで受け取る
+  heroEggChoicesOwed = Math.max(0, HERO_EGGS_PER_STAGE - heroEggChoicesDone) + heroEggCarryPending;
   heroEggCarryPending = 0;
 }
 /**

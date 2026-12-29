@@ -151,14 +151,18 @@ const DEMO_LETS = [
   [() => wisp, v => { wisp = v; }, () => null],
   [() => specialMarksDrawnWithBoids, v => { specialMarksDrawnWithBoids = v; }, () => false],
   [() => satellitesDrawnWithBoids, v => { satellitesDrawnWithBoids = v; }, () => false],
+  [() => runSpeciesBranch, v => { runSpeciesBranch = v; }, () => ({})], [() => evoStackCache, v => { evoStackCache = v; }, () => null],   // 覚醒の見本（ui-evo-demo.js）は分岐入りで回す
   [() => ctx, v => { ctx = v; }, () => null], [() => viewW, v => { viewW = v; }, () => 0], [() => viewH, v => { viewH = v; }, () => 0],
   [() => nextLogicRandom, v => { nextLogicRandom = v; }, () => makeRandomGenerator(DEMO_SEED)],
   [() => nextFxRandom, v => { nextFxRandom = v; }, () => makeRandomGenerator(DEMO_SEED + 1)],
 ];
 
+/** 差し替える let の一覧（竜傑の見本のときは、竜傑の分も） */
+function demoLets() { return speciesDemo.hero ? DEMO_LETS.concat(HERO_DEMO_LETS) : DEMO_LETS; }
 /** 入れ物ごと差し替えられない const のもの（中身を入れ替える）。竜種の攻撃と演出が書き込む配列・Map・まとめの値 */
 function demoContainers() {
-  return [
+  const own = speciesDemo.hero ? heroDemoContainers() : [];
+  return [...own,
     neckAngle, neckSpeed, neckGoal, neckClock, dprojMouthX, dprojMouthY, fbMouthX, fbMouthY, bldMouthX, bldMouthY,   // 案帳 DT-843
     activeBreaths, breathPuffStreams, motherBreathFx, bombList, tongueFxList, slamFxList, slamWaveFxList, shellHitFx, fireHitFx,
     cannonShells, cannonBullets, cannonBlasts, cannonMuzzles, rayBolts, rayHitPoints, homingLasers, homingLaserGhosts,
@@ -213,33 +217,36 @@ const DEMO_FUNCTIONS = {
   pathGet: (k) => (k === 0 ? speciesDemo.pullFrom : speciesDemo.finger),   // 蛙竜の引き（drawSlingBand が読む）
 };
 
-const speciesDemo = {
-  canvas: null, g: null, species: null, broken: false, pool: null, poolAt: 0,
+const newDemoState = () => ({
+  canvas: null, g: null, species: null, branch: null, hero: 0, scene: null,   // hero・scene は竜傑の見本（ui-hero-demo.js）だけが使う
+  broken: false, pool: null, poolAt: 0,
   time: 0, lag: 0, arc: 0, face: 0, eventAt: 0, touch: false, tap: null,
   finger: { x: 0, y: 0 }, fingerDown: false, trace: [], pullFrom: { x: 0, y: 0 },
   lets: null, boxes: null,
   /** たたく操作：印を出して、その場所で fn を呼ぶ */
   tapAt(x, y, fn) { this.tap = { x: DEMO_ORIGIN + x, y: DEMO_ORIGIN + y, t: 0 }; fn(this.tap.x, this.tap.y); },
-};
+});
+let speciesDemo = newDemoState();   // いま回している実演。覚醒の見本（ui-evo-demo.js）は、自分の分をここに差して回し、必ず戻す
 
 /** 実演用の中身に差し替えて fn を動かし、必ず元へ戻す */
 function withDemoWorld(fn) {
-  const d = speciesDemo, boxes = demoContainers();
-  const keepLets = DEMO_LETS.map(([get]) => get());
+  const d = speciesDemo, boxes = demoContainers(), lets = demoLets();
+  const keepLets = lets.map(([get]) => get());
   const keepBoxes = boxes.map(demoCopyContents);
   const keepFunctions = {};
   for (const name of Object.keys(DEMO_FUNCTIONS)) keepFunctions[name] = window[name];
   try {
-    DEMO_LETS.forEach(([, set], k) => set(d.lets[k]));
+    lets.forEach(([, set], k) => set(d.lets[k]));
     boxes.forEach((box, k) => demoPutContents(box, d.boxes[k]));
     Object.assign(window, DEMO_FUNCTIONS);
+    if (d.hero) window.updateSpecials = keepFunctions.updateSpecials;   // 竜傑の見本では、竜傑の技を本物で回す
     fn();
-    d.lets = DEMO_LETS.map(([get]) => get());
+    d.lets = lets.map(([get]) => get());
     d.boxes = boxes.map(demoCopyContents);
   } finally {
     Object.assign(window, keepFunctions);
     boxes.forEach((box, k) => demoPutContents(box, keepBoxes[k]));
-    DEMO_LETS.forEach(([, set], k) => set(keepLets[k]));
+    lets.forEach(([, set], k) => set(keepLets[k]));
   }
 }
 
@@ -260,7 +267,7 @@ function demoHitBuilding(index, hit, fromX, fromY) {
   spawnExplosionFx(st.wx, st.wy, st.radius * 1.3, { fire: 0.3, dust: true });
 }
 function demoLoopLength() { return demoScene().loop || DEMO_LOOP_S; }
-function demoScene() { return SPECIES_DEMO_SCENES[speciesDemo.species] || SPECIES_DEMO_SCENES.default; }
+function demoScene() { return speciesDemo.scene || SPECIES_DEMO_SCENES[speciesDemo.species] || SPECIES_DEMO_SCENES.default; }
 /** 折れ線の始めから arc だけ進んだ所 */
 function demoLinePoint(scene, arc) {
   let a = scene.start, left = arc;
@@ -276,6 +283,8 @@ function demoResetScene() {
   const d = speciesDemo, scene = demoScene();
   d.time = 0; d.lag = 0; d.arc = 0; d.eventAt = 0; d.touch = false; d.tap = null; d.trace.length = 0;
   flockSpecies = d.species;
+  runSpeciesBranch = d.branch ? { [d.species]: { ...d.branch } } : {};
+  invalidateEvo();
   flockWeapon = ATTACK_DEFS[SPECIES_DEFS[d.species].attack].kind;
   const next = demoLinePoint(scene, 1);
   leader.x = DEMO_ORIGIN + scene.start[0]; leader.y = DEMO_ORIGIN + scene.start[1];
@@ -296,6 +305,7 @@ function demoResetScene() {
     wx: DEMO_ORIGIN + x, wy: DEMO_ORIGIN + y, size, radius: DEMO_HOUSE_RADIUS[size], color: DEMO_HOUSE_COLOR, shape: "square",
     hp: DEMO_HOUSE_HP[size] * hpMult, fallen: false, _townIndex: town, _faceAngle: 0, _breathParticleTimer: 0,
   }));
+  if (d.hero) heroDemoReset();
 }
 /** 竜 i が隊列の中で居たい所 */
 function demoSlot(i) {
@@ -417,12 +427,13 @@ function demoStep(dt) {
   updateExplosionFx(dt); updateAccelDust(dt); updateParticles(dt); updateClawFx(dt); updateChainFx(dt); updateFallFx(dt);
   for (const f of shockwaveFxList.splice(0)) { f.life -= dt; if (f.life > 0) shockwaveFxList.push(f); }
   if (d.tap) { d.tap.t += dt; if (d.tap.t > 0.5) d.tap = null; }
+  if (d.hero) heroDemoStep(dt);
   if (d.fingerDown && !scene.sling) { d.trace.push(d.finger); if (d.trace.length > DEMO_TRACE_POINTS) d.trace.shift(); } else d.trace.shift();
 }
 /** 実演の中身を空にする（次に差し替えるときからではなく、いま差し替わっている中身を空にする） */
 function demoClearWorld() {
   const keep = { ctx, viewW, viewH, camNow: { ...cam } };
-  for (const [, set, init] of DEMO_LETS) set(init());
+  for (const [, set, init] of demoLets()) set(init());
   for (const box of demoContainers()) demoPutContents(box, demoEmptyContents(box));
   ctx = keep.ctx; viewW = keep.viewW; viewH = keep.viewH; Object.assign(cam, keep.camNow);
   speciesDemo.time = 0;
@@ -455,7 +466,7 @@ function demoDraw(dpr) {
   const now = performance.now();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = stageBgColor(STAGE_CONFIGS[0]);
+  ctx.fillStyle = speciesDemo.hero ? HERO_DEMO_GROUND : stageBgColor(STAGE_CONFIGS[0]);
   ctx.fillRect(0, 0, viewW, viewH);
   ctx.save();
   ctx.translate(viewW / 2, viewH / 2); ctx.scale(cam.scale, cam.scale); ctx.translate(-cam.x, -cam.y);
@@ -466,12 +477,14 @@ function demoDraw(dpr) {
   drawDragonProjectiles(); drawBoulders(); drawFireballs(); drawCannon(); drawRayBolts(); drawHomingLasers(); drawMistClouds();
   drawAccelDust(); drawBombs(); drawExplosionFx(); drawChargeFx(); drawSlamFx();
   drawMoleCracks(); drawTwinArcs(); drawWhaleWater(); drawChainBalls(); drawMagnetShards(); drawRollBall();
+  if (speciesDemo.hero) heroDemoDrawUnder();
   drawMovers();   // 敵はいないので、落下叩きつけの輪だけ
   if (N > 0) drawBoids();
   drawCannonShellsAir(); drawChargeHitFx(); drawClawFx(); drawPsiHitFx();
   drawSatellites(); drawChainFx(); drawTongueFx(); drawParticles(); drawRayHitPoints();
+  if (speciesDemo.hero) heroDemoDrawOver();
   if (slingAiming) drawSlingAim();
-  demoDrawFinger();
+  if (!speciesDemo.hero || speciesDemo.scene.release) demoDrawFinger();   // 竜傑の見本は、指で狙う竜傑のときだけ指を出す
   ctx.restore();
   const t = speciesDemo.time, veil = Math.max(1 - t / DEMO_FADE_S, 1 - (demoLoopLength() - t) / DEMO_FADE_S);
   if (veil > 0) { ctx.globalAlpha = Math.min(1, veil); ctx.fillStyle = "#0a0f18"; ctx.fillRect(0, 0, viewW, viewH); ctx.globalAlpha = 1; }
@@ -486,7 +499,7 @@ function setSpeciesDemo(canvasEl, species) {
   d.poolAt = 0;
   d.species = d.pool ? d.pool[0] : species;
   d.time = 0; d.lag = 0; d.broken = false;
-  d.lets = DEMO_LETS.map(([, , init]) => init());
+  d.lets = demoLets().map(([, , init]) => init());
   d.boxes = demoContainers().map(demoEmptyContents);
 }
 /** 止める（画面を閉じたとき・出撃したとき）。覚えていた中身も捨てる */
@@ -497,8 +510,12 @@ function stopSpeciesDemo() {
 }
 /** tick から毎フレーム。竜種選択を開いている間だけ動く */
 function updateSpeciesDemo(dt) {
+  if (speciesSelecting) runSpeciesDemoFrame(dt);
+}
+/** いまの speciesDemo を dt だけ進めて描く */
+function runSpeciesDemoFrame(dt) {
   const d = speciesDemo;
-  if (!d.species || d.broken || !speciesSelecting) return;
+  if (!d.species || d.broken) return;
   const cssW = d.canvas.clientWidth, cssH = d.canvas.clientHeight;
   if (cssW < 2 || cssH < 2) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2) * uiScale;   // 横画面では窓ごと uiScale 倍に拡大されるので、その分も細かく描く
@@ -513,7 +530,7 @@ function updateSpeciesDemo(dt) {
   try {
     withDemoWorld(() => {
       ctx = d.g; viewW = cssW; viewH = cssH;
-      cam.x = DEMO_ORIGIN; cam.y = DEMO_ORIGIN; cam.scale = cssW / (demoScene().view || DEMO_VIEW_W);
+      cam.x = DEMO_ORIGIN + (demoScene().camX || 0); cam.y = DEMO_ORIGIN; cam.scale = cssW / (demoScene().view || DEMO_VIEW_W);
       for (let k = 0; k < Math.max(1, steps); k++) demoStep(DEMO_STEP_S);
       cam.scale = cssW / (demoScene().view || DEMO_VIEW_W);
       demoDraw(ratio);
