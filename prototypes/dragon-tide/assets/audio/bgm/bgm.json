@@ -47,6 +47,31 @@
       "gain": 0.42,
       "loopStart": 38.96107,
       "loopEnd": 115.75834
+    },
+    "stageclear": {
+      "file": "stageclear.mp3",
+      "gain": 0.466,
+      "loopStart": 15.55494,
+      "loopEnd": 60.28433,
+      "fadeIn": 0
+    },
+    "swordway": {
+      "file": "swordway.mp3",
+      "gain": 0.387,
+      "loopStart": 46.46946,
+      "loopEnd": 121.52184
+    },
+    "serpent": {
+      "file": "serpent.mp3",
+      "gain": 0.383,
+      "loopStart": 13.0519,
+      "loopEnd": 120.71732
+    },
+    "flowergarden": {
+      "file": "flowergarden.mp3",
+      "gain": 0.425,
+      "loopStart": 12.24685,
+      "loopEnd": 128.71939
     }
   }
 }
