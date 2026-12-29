@@ -467,6 +467,9 @@ const BUILDING_IMAGE_SOURCES = {
   flak:                "assets/building_emp_flak.png",
   prism:               "assets/building_emp_prism.png",
   concussionBattery:   "assets/building_emp_concussion.png",
+  // 案帳 DT-740: 破裂砲の台と砲（砲口が画像の上）。砲は狙う向きへ回す（drawBurstCannonBarrel）
+  burstCannonBase: "assets/building_burst_cannon_base.png",
+  burstCannonGun:  "assets/building_burst_cannon_gun.png",
 
   // v0.78: **役割を持つ建物**（Shooter指示「どれから倒すかを選べるように」）。
   // 時代ごとではなく**機能ごとに1枚**（時代兵器と同じ扱い）。

@@ -24,6 +24,8 @@ const WEBP_IMAGES = {
   "beach_deco_tidepool": "83fce38737",
   "boss_citadel": "806d84296a",
   "bridge": "fb4475c3c2",
+  "building_burst_cannon_base": "8db1e6fd9a",
+  "building_burst_cannon_gun": "e78177de83",
   "building_e1_hamlet": "601bb060d2",
   "building_e1_large": "464e960b72",
   "building_e1_medium": "d6cf875c7f",

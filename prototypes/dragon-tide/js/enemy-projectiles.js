@@ -134,11 +134,22 @@ const BURST_CANNON_HIT_R  = 11;     // 当たり判定の半径
 const BURST_CANNON_BURST_R = 90;    // 破裂して押す半径（DT-717「半径約90」）
 const BURST_CANNON_PUSH   = 90;     // 押し返す距離（px）。巨弾（70）・衝撃弾の着弾（52）より大きい
 const BURST_CANNON_COLOR  = "#ffd84a";
+// 砲の絵の大きさと、弾の出る砲口の位置。弾と絵が同じ値を使うので、どの向き・どの大きさの砲でも弾は砲口から出る
+const BURST_GUN_LEN      = 2.9;     // 砲の絵の長さ（建物の半径に対する倍率。当たりの大きさは変えない）
+const BURST_GUN_PIVOT_Y  = 0.62;    // 回す軸（絵の上端から。台の真ん中に重ねる所）
+const BURST_GUN_MUZZLE_Y = 0.225;   // 砲口の真ん中（絵の上端から。絵を測った）
 
-/** 破裂弾を1発、角度 angle へまっすぐ撃つ */
-function spawnBurstShell(fromWx, fromWy, angle) {
+/** 破裂砲の真ん中から砲口までの長さ */
+function burstCannonMuzzleDist(radius) { return radius * BURST_GUN_LEN * (BURST_GUN_PIVOT_Y - BURST_GUN_MUZZLE_Y); }
+
+/**
+ * 破裂弾を1発、角度 angle へまっすぐ撃つ。(gunWx, gunWy) は砲の真ん中で、弾はそこから muzzleDist 先の砲口に出る。
+ * 飛ぶ距離から砲口までの分を引く＝砲の真ん中から測った届く距離は BURST_CANNON_REACH のまま
+ */
+function spawnBurstShell(gunWx, gunWy, angle, muzzleDist) {
   const slot = takeProjectileSlot();
   if (slot < 0) return;
+  const fromWx = gunWx + Math.cos(angle) * muzzleDist, fromWy = gunWy + Math.sin(angle) * muzzleDist;
   projActive[slot]    = 1;
   projWx[slot]        = fromWx;   projWy[slot]      = fromWy;
   projTailX[slot]     = fromWx;   projTailY[slot]   = fromWy;
@@ -152,7 +163,7 @@ function spawnBurstShell(fromWx, fromWy, angle) {
   projColor[slot]     = BURST_CANNON_COLOR;
   projKind[slot]      = 7;
   projStyle[slot]     = eraShotStyle();
-  projRange[slot]     = BURST_CANNON_REACH;
+  projRange[slot]     = BURST_CANNON_REACH - muzzleDist;
   projKnockR[slot]    = 0;
 }
 
@@ -653,7 +664,8 @@ function fireEmplacement(s, targetIdx) {
   } else if (key === "burstCannon") {
     // 案帳 DT-740: 最寄りの竜の今の位置へまっすぐ1発（予告なし・先読みなし）。BURST_CANNON_VOLLEY 発続けたら間を置く
     s._gunAim = base; s._gunAimAt = breathTime;
-    spawnBurstShell(s.wx, s.wy, base);
+    // 竜が砲口より手前（砲の真上）にいるときは、その竜の所に出す（砲口から出すと飛び越えて当たらない）
+    spawnBurstShell(s.wx, s.wy, base, Math.min(burstCannonMuzzleDist(s.radius), Math.hypot(tx - s.wx, ty - s.wy)));
     s._burstLeft = (s._burstLeft > 0 ? s._burstLeft : BURST_CANNON_VOLLEY) - 1;
     s.attackTimer = s._burstLeft > 0 ? BURST_CANNON_GAP : def.interval;
   } else if (key === "heavyCannon") {

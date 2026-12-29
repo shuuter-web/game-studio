@@ -301,6 +301,7 @@ function settlementLayerPadding(settlement) {
   if (settlement.isBoss) return settlement.radius * 2.5;
   if (settlement._isWall) return WALL_LAYER_PADDING;
   if (settlement._fortified) return Math.max(settlement.radius * 1.55, settlement.radius + 14);
+  if (settlement._emplacement === "burstCannon") return settlement.radius * 1.7;   // 案帳 DT-740: 台の絵と影が当たりより大きい
   return settlement.radius * 1.3 + 4;
 }
 

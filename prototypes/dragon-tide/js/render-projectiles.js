@@ -8,6 +8,7 @@
 
 const HEAVY_CANNON_DRAW_R  = 10;      // 弾の絵の半径（赤丸・尾の大きさの目安）
 const BURST_SHELL_DRAW_R   = 7;       // 案帳 DT-740: 破裂弾の絵の半径
+const BURST_SHELL_TAIL     = 22;      // 破裂弾の尾の長さ
 // DT-112 手直し（v3.161.0）: 巨弾も時代ごとの弾の絵で描く（石器なら石つぶて、最終ならプラズマ球）。
 // 回転砲塔の弾（kind=1 で 1.55 倍）よりさらに大きく描き、「重い1発」だと形で読ませる
 const HEAVY_CANNON_SHOT_SCALE = 2.6;
@@ -276,7 +277,9 @@ function drawProjectileShots(oneShots) {
       ctx.save();
       ctx.globalAlpha = 0.35;
       ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(projWx[i] - ux * 22, projWy[i] - uy * 22); ctx.lineTo(projWx[i], projWy[i]); ctx.stroke();
+      // 尾は砲口より後ろへは伸ばさない（出た直後に砲身の上へ重なるため）
+      const tail = Math.min(BURST_SHELL_TAIL, Math.sqrt(dist2(projWx[i], projWy[i], projStartWx[i], projStartWy[i])));
+      ctx.beginPath(); ctx.moveTo(projWx[i] - ux * tail, projWy[i] - uy * tail); ctx.lineTo(projWx[i], projWy[i]); ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.fillStyle = "#232a33";
       ctx.beginPath(); ctx.arc(projWx[i], projWy[i], BURST_SHELL_DRAW_R, 0, Math.PI * 2); ctx.fill();

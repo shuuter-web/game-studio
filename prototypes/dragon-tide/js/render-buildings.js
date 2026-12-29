@@ -279,7 +279,7 @@ function getTintedBuildingSprite(sizeKey, rawColor) {
 function buildingSpriteKeyFor(settlement) {
   if (settlement._isWall || settlement.isBoss) return null;
   if (settlement._stone) return null;   // 案帳 DT-739: 石の街の石造りの建物は絵を使わず描く（drawStoneBuildingOnCtx）
-  if (TOWN_WEAPON_BODY_KEYS[settlement._emplacement]) return null;   // 案帳 DT-740: 煙幕櫓・破裂砲も絵を使わず描く（drawTownWeaponBodyOnCtx）
+  if (TOWN_WEAPON_BODY_KEYS[settlement._emplacement]) return null;   // 案帳 DT-740: 煙幕櫓・破裂砲は色を付けず専用に描く（drawTownWeaponBodyOnCtx）
   // v0.70: 時代兵器は**機能ごとの専用の絵**（どの文明でも同じ）。
   if (settlement._emplacement && buildingImages[settlement._emplacement]) {
     return settlement._emplacement;
@@ -763,7 +763,7 @@ function drawStarOnCtx(c, wx, wy, r, color, spikes) {
 }
 
 // ---- 案帳 DT-740: 煙幕櫓・破裂砲の台（建物の層に焼く。破裂砲の砲身は向きが変わるので drawEmplacements が上に描く）----
-// 形は DT-717 の絵のとおり：煙幕櫓＝煙突の付いた太い四角の櫓（暗い茶灰）、破裂砲＝大きな丸い砲台（青灰）
+// 形は DT-717 の絵のとおり：煙幕櫓＝煙突の付いた太い四角の櫓（暗い茶灰）、破裂砲＝赤い輪の入った鋼の丸い台（12/29 に絵へ）
 const TOWN_WEAPON_BODY_KEYS = { smokeTower: true, burstCannon: true, windmill: true, netTower: true };
 // 案帳 DT-741: 風車塔＝白っぽい石積みの丸い塔（羽根は向きが変わるので drawWindmillBlades が上に描く）、投網塔＝木の櫓に緑の網の束
 const WINDMILL_BODY      = "#d8d2c4";
@@ -775,9 +775,7 @@ const NET_TOWER_MESH     = "#9fd8b8";
 const SMOKE_TOWER_BODY   = "#5c5650";
 const SMOKE_TOWER_EDGE   = "#c8c0b6";
 const SMOKE_TOWER_FLUE   = "#2a2624";
-const BURST_CANNON_BODY  = "#6f7c8e";
-const BURST_CANNON_EDGE  = "#d8e4ff";
-const BURST_CANNON_INNER = "#4e5966";
+const BURST_CANNON_BASE_SIZE = 2.7;   // 破裂砲の台の絵の直径（半径に対する倍率。目立つよう当たりより一回り大きい）
 function drawTownWeaponBodyOnCtx(c, key, x, y, r) {
   c.save();
   if (key === "smokeTower") {
@@ -829,17 +827,15 @@ function drawTownWeaponBodyOnCtx(c, key, x, y, r) {
     for (let k = -1; k <= 1; k++) { c.moveTo(x + k * nr * 0.5, y - nr * 0.85); c.lineTo(x + k * nr * 0.5, y + nr * 0.85); c.moveTo(x - nr * 0.85, y + k * nr * 0.5); c.lineTo(x + nr * 0.85, y + k * nr * 0.5); }
     c.stroke();
   } else if (key === "burstCannon") {
-    const R = r * 1.05;
-    c.fillStyle = BURST_CANNON_BODY;
-    c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = BURST_CANNON_EDGE; c.lineWidth = Math.max(1.2, r * 0.1); c.stroke();
-    c.strokeStyle = BURST_CANNON_INNER; c.lineWidth = Math.max(1, r * 0.12);
-    c.beginPath(); c.arc(x, y, R * 0.68, 0, Math.PI * 2); c.stroke();
-    // 台のリベット
-    c.fillStyle = BURST_CANNON_EDGE;
-    for (let k = 0; k < 8; k++) {
-      const a = k * Math.PI / 4;
-      c.beginPath(); c.arc(x + Math.cos(a) * R * 0.84, y + Math.sin(a) * R * 0.84, Math.max(0.8, r * 0.06), 0, Math.PI * 2); c.fill();
+    const base = buildingImages.burstCannonBase;
+    const size = r * BURST_CANNON_BASE_SIZE;
+    if (base) {
+      const shadowSize = size * GROUND_SHADOW_GROW;
+      const alpha = c.globalAlpha;
+      c.globalAlpha = alpha * GROUND_SHADOW_ALPHA;
+      c.drawImage(groundShadowOf(base), x + r * GROUND_SHADOW_SHIFT_X - shadowSize / 2, y + r * GROUND_SHADOW_SHIFT_Y - shadowSize / 2, shadowSize, shadowSize);
+      c.globalAlpha = alpha;
+      drawImageMip(c, base, x - size / 2, y - size / 2, size, size);
     }
   }
   c.restore();

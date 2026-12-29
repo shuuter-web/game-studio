@@ -328,7 +328,8 @@ function drawEmplacements() {
     ctx.strokeStyle = def.ring;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(s.wx, s.wy, s.radius + 6 + pulse * 4, 0, Math.PI * 2);
+    const bodyR = def.burst ? s.radius * BURST_CANNON_BASE_SIZE / 2 : s.radius;   // 破裂砲は台の絵が当たりより大きいので、その外に輪を出す
+    ctx.arc(s.wx, s.wy, bodyR + 6 + pulse * 4, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = def.ring;
@@ -354,7 +355,7 @@ function drawEmplacements() {
       ctx.strokeStyle = def.ring; ctx.lineWidth = 2; ctx.stroke();
       ctx.lineCap = "butt";
     }
-    // 案帳 DT-740: 破裂砲は丸い台の上に太く短い砲身と丸い砲口を、最後に撃った向きで描く（向きが無いうちは町の外向き）
+    // 案帳 DT-740: 破裂砲は丸い台の上に赤い極太の砲を、最後に撃った向きで描く（向きが無いうちは町の外向き）
     if (def.burst) drawBurstCannonBarrel(ctx, s);
     // 案帳 DT-741: 風車塔は羽根の扇の風（流れる筋）と回る羽根、投網塔は網を投げる腕を最後に投げた向きで描く
     if (def.wind) { if (!s.fallen && !isTownSurrendered(s._townIndex)) drawWindmillFan(ctx, s); drawWindmillBlades(ctx, s); }
@@ -541,28 +542,22 @@ function drawNetHolds() {
   ctx.restore();
 }
 
-/** 案帳 DT-740: 破裂砲の砲身（図鑑の絵も同じ関数で描く） */
+/** 案帳 DT-740: 破裂砲の砲。台の真ん中を軸に、最後に撃った向きへ回して描く（図鑑の絵も同じ関数で描く） */
 function drawBurstCannonBarrel(c, s) {
-  const ang = s._gunAim ?? s._faceAngle ?? 0, r = s.radius, len = r + 10;
-  const since = s._gunAimAt !== undefined ? breathTime - s._gunAimAt : 1;
-  const kick = since >= 0 && since < 0.15 ? (0.15 - since) / 0.15 * r * 0.25 : 0;   // 撃った直後は少し下がる
-  const ux = Math.cos(ang), uy = Math.sin(ang);
-  const bx = s.wx - ux * kick, by = s.wy - uy * kick;
+  const gun = buildingImages.burstCannonGun;
+  if (!gun) return;
+  const since = s._gunAimAt !== undefined ? breathTime - s._gunAimAt : Infinity;
+  const kick = since >= 0 && since < BURST_GUN_KICK_S ? (1 - since / BURST_GUN_KICK_S) * s.radius * BURST_GUN_KICK : 0;   // 撃った直後は少し下がる
+  const h = s.radius * BURST_GUN_LEN, w = h * gun.naturalWidth / gun.naturalHeight;
   c.save();
   c.globalAlpha = 1;
-  c.lineCap = "round";
-  c.strokeStyle = "#232a33"; c.lineWidth = r * 0.78;
-  c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + ux * len, by + uy * len); c.stroke();
-  c.strokeStyle = BURST_CANNON_BODY; c.lineWidth = r * 0.55; c.stroke();
-  c.fillStyle = "#232a33";
-  c.beginPath(); c.arc(bx + ux * len, by + uy * len, r * 0.46, 0, Math.PI * 2); c.fill();
-  c.fillStyle = BURST_CANNON_COLOR;
-  c.beginPath(); c.arc(bx + ux * len, by + uy * len, r * 0.22, 0, Math.PI * 2); c.fill();
-  c.fillStyle = BURST_CANNON_INNER;
-  c.beginPath(); c.arc(bx, by, r * 0.5, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = BURST_CANNON_EDGE; c.lineWidth = 1.5; c.stroke();
+  c.translate(s.wx, s.wy);
+  c.rotate((s._gunAim ?? s._faceAngle ?? 0) + Math.PI / 2);   // 絵は砲口が上
+  c.drawImage(gun, -w / 2, -h * BURST_GUN_PIVOT_Y + kick, w, h);
   c.restore();
 }
+const BURST_GUN_KICK_S = 0.15;   // 反動で下がっている秒数
+const BURST_GUN_KICK   = 0.25;   // 下がる長さ（半径に対する倍率）
 
 // 案帳 DT-740: 煙幕櫓の煙。いくつかの丸い煙の塊がゆっくり回る（決まった並び＝乱数を使わない）。
 // 手直し（12/23 Shooter「煙の中でも竜のシルエットは見えて」「爪牙や衝撃のエフェクトも…見えるように」）: 濃い煙は竜と衝撃・爆発の印の下に敷き、
