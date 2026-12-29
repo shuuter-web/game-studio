@@ -6,6 +6,9 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
+// 案帳 DT-887: 光の筋の出どころ＝塔のてっぺんの金の宝珠。絵の真ん中より上にあるぶんのずれ（祠の半径に掛ける。上が負）
+const SHRINE_JEWEL_OFFSET_Y = -0.39;
+
 /** v1.4.0: 聖地の結界。立っている祠から首都へ光の筋を引き、首都を金の輪で包む（祠が減るほど薄く）。 */
 function drawSanctuaryWard() {
   if (sanctuaryShrines.length === 0) return;
@@ -24,7 +27,7 @@ function drawSanctuaryWard() {
     ctx.strokeStyle = `rgba(255, 214, 110, ${0.10 + 0.08 * pulse})`;
     ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.moveTo(sh.wx, sh.wy);
+    ctx.moveTo(sh.wx, sh.wy + sh.radius * SHRINE_JEWEL_OFFSET_Y);
     ctx.lineTo(boss.wx, boss.wy);
     ctx.stroke();
     ctx.strokeStyle = `rgba(255, 240, 190, ${0.22 + 0.12 * pulse})`;

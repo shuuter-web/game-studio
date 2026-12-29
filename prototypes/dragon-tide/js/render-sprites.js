@@ -390,6 +390,10 @@ const BUILDING_IMAGE_SOURCES = {
   // v0.11.2: ?v=2 はキャッシュバスター。旧PNG（半透明のもや入り）が端末キャッシュに
   // 残ったまま新コードで表示される事故を防ぐ（アセットを差し替えたらこの番号を上げる）
   ruin:     "assets/building_ruin.png?v=3", // v0.9.1: 陥落後の廃墟（全サイズ共通・スケール描画）。案帳 DT-749: v3 で色を抜いた
+  // 案帳 DT-887（12/29 Shooter「明らかな宗教施設にはしたくないのでcがいいです」）: 四方の祠の結界の祠（八角二重の塔）と、その壊れた姿。
+  // 色の付いた絵なので、街の色を掛けずに描く（UNTINTED_BUILDING_KEYS）
+  sanctuaryShrine:     "assets/sanctuary_shrine.png",
+  sanctuaryShrineRuin: "assets/sanctuary_shrine_ruin.png",
   temple:   "assets/building_temple.png",   // v0.10: 町の中心広場のランドマーク
   windmill: "assets/building_windmill.png", // v0.10: 村のランドマーク（偶数町で交互）
   bridge:   "assets/bridge.png",            // v0.10: 川と街道の交差点に架かる橋

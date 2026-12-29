@@ -1322,7 +1322,14 @@ function terrainMarks(regionKey, cellIndex) {
       out += `<rect x="${cx - r}" y="${cy - r + 4}" width="${r * 2}" height="${r * 2 - 8}" fill="none" stroke="#7a5a9a" stroke-width="1" stroke-dasharray="2 2"/>`;
       [[-r, -r + 4], [r, -r + 4], [-r, r - 4], [r, r - 4]].forEach(([dx, dy]) => {
         const x = cx + dx, y = cy + dy;
-        out += `<path d="M${x - 4},${y - 3} h8 M${x - 3},${y - 1.5} h6 M${x - 2.4},${y - 1.5} v5 M${x + 2.4},${y - 1.5} v5" stroke="#9a2a1a" stroke-width="1.1" stroke-linecap="round"/>`;
+// 案帳 DT-887: 祠はゲームの中の絵に合わせて、八角の屋根が2段の塔を真上から見た形（前は鳥居）
+        const octagon = (radius) => [...Array(8)].map((_, k) => {
+          const a = Math.PI / 8 + k * Math.PI / 4;
+          return `${(x + Math.cos(a) * radius).toFixed(1)},${(y + Math.sin(a) * radius).toFixed(1)}`;
+        }).join(" ");
+        out += `<polygon points="${octagon(5)}" fill="#483040" stroke="${INK}" stroke-width="0.6"/>` +
+               `<polygon points="${octagon(2.9)}" fill="#5a4252" stroke="#c03a24" stroke-width="0.8"/>` +
+               `<circle cx="${x}" cy="${y}" r="1.2" fill="#e8b030"/>`;
       });
       each(5, (x, y) => `<path d="M${x - 4},${y + 3} l4,-7 l4,7Z" fill="#9a8fa8" stroke="${INK}" stroke-width="0.6"/>`);
       break;

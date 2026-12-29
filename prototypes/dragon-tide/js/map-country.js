@@ -2975,7 +2975,9 @@ function placeSanctuaryShrines(boss, config) {
     const sh = makeBuilding(x, y, "large", "#e8c860", bLarge, hp);
     sh._shrine    = true;
     sh._landmark  = "temple";
-    sh._faceAngle = a + Math.PI / 2;
+    // 案帳 DT-887: 祠の絵は首都の絵と同じく正面が少し見える描き方なので、回さず・左右反転せず、正面を画面の下に向ける
+    sh._faceAngle = 0;
+    sh._noFlip    = true;
     sh.radius     = SANCTUARY_SHRINE_RADIUS;
     sh._fixedTier = maxPowerTier();
     out.push(sh);

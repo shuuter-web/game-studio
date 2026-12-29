@@ -243,8 +243,12 @@ function quantizeTintColor(color) {
 
 const TINT_CANVAS_MAX = 256;   // 色を付けた建物の絵の長辺の上限（元の絵はほとんど 160px・大きいもので 256px）
 
+// 案帳 DT-887: 絵そのものに色が付いている建物。白を掛ける＝元の色のまま（壊れる演出や飛ぶかけらも同じ関数を通るので、ここで決める）
+const UNTINTED_BUILDING_KEYS = new Set(["sanctuaryShrine"]);
+const UNTINTED_COLOR = "#ffffff";
+
 function getTintedBuildingSprite(sizeKey, rawColor) {
-  const color = quantizeTintColor(rawColor);
+  const color = UNTINTED_BUILDING_KEYS.has(sizeKey) ? UNTINTED_COLOR : quantizeTintColor(rawColor);
   const cacheKey = sizeKey + "_" + color;
   const cached = _tintedBuildingCache.get(cacheKey);
   if (cached) return cached;
@@ -293,6 +297,8 @@ function buildingSpriteKeyFor(settlement) {
   if (settlement._townRole && buildingImages["role_" + settlement._townRole]) {
     return "role_" + settlement._townRole;
   }
+  // 案帳 DT-887: 四方の祠の結界の祠は専用の絵（読めなかったときは、これまでの時代ごとの神殿の絵）
+  if (settlement._shrine && buildingImages.sanctuaryShrine) return "sanctuaryShrine";
   // v0.10: temple / windmill。v0.71: その文明の絵があればそちらを使う
   if (settlement._landmark) {
     const lmKey = "e" + (currentStage + 1) + "_" + settlement._landmark;
@@ -365,7 +371,15 @@ function drawSettlementOnLayer(bctx, settlement) {
   // 案帳 DT-680: 陥落した首都は、その地域の首都が崩れた絵（あれば）。立っていたときと同じ大きさ・向きで描く
   const capitalRuinImg = (settlement.fallen && settlement.isBoss) ? regionCapitalImage("ruin") : null;
 
-  if (capitalRuinImg) {
+  // 案帳 DT-887: 壊れた祠も首都と同じく専用の廃墟の絵。立っていたときと同じ幅で描く（石の台座の大きさがそろう）
+  const shrineRuinImg = (settlement.fallen && settlement._shrine) ? buildingImages.sanctuaryShrineRuin : null;
+
+  if (shrineRuinImg) {
+    const drawW = buildingSpriteDrawWidth(settlement, null);
+    const drawH = drawW * shrineRuinImg.naturalHeight / shrineRuinImg.naturalWidth;
+    bctx.globalAlpha = 1;
+    drawImageMip(bctx, shrineRuinImg, settlement.wx - drawW / 2, settlement.wy - drawH / 2, drawW, drawH);
+  } else if (capitalRuinImg) {
     const drawW = settlement.radius * CAPITAL_DRAW_SCALE;
     const drawH = drawW * capitalRuinImg.naturalHeight / capitalRuinImg.naturalWidth;
     bctx.globalAlpha = 1;

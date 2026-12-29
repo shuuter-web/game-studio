@@ -587,6 +587,8 @@ const WEBP_IMAGES = {
   "mover_war_elephant_C": "b1f61cef04",
   "mover_warlord": "aeb0111e01",
   "royal_egg": "0737a149a6",
+  "sanctuary_shrine": "2f62a446d0",
+  "sanctuary_shrine_ruin": "4711369acd",
   "sky_carrier_gun": "3ffe249cdb",
   "sky_carrier_hull": "cc0fe5c347",
   "sky_carrier_keep": "d8bba3eede",
