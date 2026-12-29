@@ -41,7 +41,7 @@ async function render(songId, mode = "mix", duration = 12, duck = false) {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.evaluate(({ duration, mode }) => {
-    window.profile = { options: { sound: mode !== "silent", seVolume: mode === "bgm" ? 0 : mode === "stress" ? 100 : 40, bgmVolume: mode === "se" ? 0 : mode === "stress" ? 100 : 50 } };
+    window.playerOptions = { sound: mode !== "silent", seVolume: mode === "bgm" ? 0 : mode === "stress" ? 100 : 40, bgmVolume: mode === "se" ? 0 : mode === "stress" ? 100 : 50 };
     Object.assign(window, { gameState: "title", settlements: [], worldShape: 0, STAGE_SHAPES: [], powerTier: 4, upgradeCardsVisible: false, perkOfferArtifact: false, currentStage: 0, viewW: 390, cam: { x: 0, scale: 1 } });
     window.onTitleBgRun = () => false;
     window.saveProfile = () => {};

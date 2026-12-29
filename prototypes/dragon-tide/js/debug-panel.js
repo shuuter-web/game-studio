@@ -100,9 +100,11 @@ function debugDownAll() {
 function debugResetProfile() {
   try {
     localStorage.removeItem(PROFILE_KEY);
+    localStorage.removeItem(OPTIONS_KEY);
     localStorage.removeItem(RUN_SAVE_KEY);
   } catch (_) {}
   profile = loadProfile();
+  playerOptions = loadPlayerOptions();
   migrateSpeciesSorties();   // 案帳 DT-835: 起動し直したときと同じ状態にする
   recomputePermaBuff();
   if (gameState === "playing") returnToTitle();

@@ -1590,7 +1590,7 @@ const STRINGS_JA = Object.fromEntries(Object.keys(STRINGS_EN).map((k) => [k, STR
 let currentLang = "ja";
 /** 選んだ言語（まだ選んでいなければ null） */
 function langChosen() {
-  const l = profile && profile.options && profile.options.lang;
+  const l = playerOptions.lang;
   return LANGS.includes(l) ? l : null;
 }
 /** 表や計算の途中に日英を並べて書くときの選び分け */
@@ -1605,9 +1605,7 @@ function applyLanguage(lang) {
   if (pauseBtn) pauseBtn.textContent = STRINGS.pauseBtn;
 }
 function setLanguage(lang) {
-  if (!profile.options) profile.options = {};
-  profile.options.lang = lang;
-  saveProfile();
+  setPlayerOption("lang", lang);
   applyLanguage(lang);
   refreshLanguageLeftovers();
 }

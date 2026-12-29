@@ -36,11 +36,13 @@ const titleCrashEl = document.getElementById("title-crash");   // 案帳 DT-672 
 const TITLE_BUBBLE_KEYS = ["start", "tree"];
 function titleBubbleSeen(key) { return !!(profile && profile.titleBubbleSeen && profile.titleBubbleSeen[key]); }
 function markTitleBubbleSeen(key) {
+  leaveTitleBgRun();   // 裏のランの間は記録を保存せず、止めると読み直すので、印を付ける前に止める（案帳 DT-891）
   if (!profile || titleBubbleSeen(key)) return;
   if (!profile.titleBubbleSeen || typeof profile.titleBubbleSeen !== "object") profile.titleBubbleSeen = {};
   profile.titleBubbleSeen[key] = true;
   saveProfile();
 }
+let titleAsksLanguage = false;   // タイトルに言語を選ぶ2つのボタンが出ているか
 /** タイトルのメニューの直前のボタンの下に、上向きの吹き出しを付ける（その項目をまだ選んでいなければ） */
 function appendTitleBubble(key, text) {
   if (!TITLE_BUBBLE_KEYS.includes(key) || titleBubbleSeen(key)) return;
@@ -81,6 +83,7 @@ function refreshTitleMenu() {
   // 初めて遊ぶときは言語を選ぶ2つのボタンだけを出し、押したほうの言語で最初のランを始める。
   // 言語を選ぶまでは背景をたたいても始めない（どちらかを選んでもらうため）
   const askLang = first && !langChosen();
+  titleAsksLanguage = askLang;
   titleHintEl.style.display = first && !askLang ? "" : "none";
   titleBestEl.style.visibility = askLang ? "hidden" : "";   // 言語を選ぶ前は「記録なし」を出さない（読めない言葉かもしれない。場所は取っておく）
   if (askLang) {
@@ -126,7 +129,7 @@ function refreshTitleMenu() {
   const startBtn = document.createElement("button");
   startBtn.className = "title-btn title-btn-start";
   startBtn.textContent = STRINGS.startRun;
-  uiTap(startBtn, (e) => { markTitleBubbleSeen("start"); onTitleStart(); });
+  uiTap(startBtn, (e) => { startFromTitleMenu(); });
   titleMenuEl.appendChild(startBtn);
   appendTitleBubble("start", STRINGS.titleBubbleStart);
   // 吹き出し（案内）を読み終えた人には、代わりに次のランで狙うものを1行で出す
@@ -195,6 +198,17 @@ function stageStartFlockCount() {
  */
 function titleWaitsFirstTap() {
   return (gameState === "title" || titleBgRun) && titleOverlayEl.classList.contains("visible") && titleHintEl.style.display !== "none" && langChosen() !== null;
+}
+/** Enter・Space で「はじめる」と同じことをしてよいタイトルか。裏でランが回っている間は gameState がそのランのものなので、画面で見る */
+function titleTakesStartKey() {
+  if (!titleOverlayEl.classList.contains("visible") || titleAsksLanguage) return false;
+  return titleBgRun || gameState === "title" && !speciesSelecting && !regionPicking;
+}
+/** 「はじめる」のボタンと、タイトルの Enter・Space */
+function startFromTitleMenu() {
+  leaveTitleBgRun();   // 先に止めないと、下の「初めてか」が裏のランの記録を見てしまう
+  if (!isFirstEverRun()) markTitleBubbleSeen("start");
+  onTitleStart();
 }
 // タイトルのタップ／「はじめる」の入口。
 // v3.0.0: 1ラン＝8ステージ。竜種を選んでから、ステージごとに地域を3択で選ぶ（Shooter指示）。

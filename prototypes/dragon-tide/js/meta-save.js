@@ -28,6 +28,7 @@ const titleOverlayEl = document.getElementById("title-overlay");
 // localStorage を「ベスト2キー」から2つの JSON blob に再編：
 //   dragonTide_profile … 永続メタ（竜晶・チャレンジ・ツリー・ベスト・累計）
 //   dragonTide_run     … 進行中ランの再開チェックポイント（ステージ開始位置）
+// 設定（言語・音・画質など）は dragonTide_options に分けてある（meta-options.js・案帳 DT-891）
 // 旧 dragonTide_bestTimeMs / _bestKills は初回読込で profile.best へ移行する。
 // -----------------------------------------------------------------
 const BEST_TIME_KEY  = "dragonTide_bestTimeMs";   // 旧キー（移行元としてのみ参照）
@@ -57,10 +58,6 @@ function defaultProfile() {
     fireworksDestroyed: 0, // 花火要塞の累計破壊数
     // v0.55: 解放済みの大陸（開始時代）の数。1 = 大陸I のみ。クリアで1つ増える。
     unlockedContinents: 1,
-    // v0.99.1: 遊び方の好みで切り替える設定。**既定値はここが唯一の定義**。
-    // 増やすときは OPTION_DEFS にも1行足す（画面はそれを見て作られる）。
-    // 揺れ・光は、端末の「視差効果を減らす」を入れている人には最初から切っておく
-    options: { damageNumbers: true, dragonDamageNumbers: true, screenShake: !prefersReducedMotion(), screenFlash: !prefersReducedMotion(), haptics: true },
     // v0.99.8: 時代ごとのクリア評価（★1〜5）の自己ベスト。key = 時代の添字。
     // v1.2.0: 大陸以外の列は "時代:列" を key にする（panelKey）。
     eraStars: {},
@@ -119,8 +116,6 @@ function loadProfile() {
     p.best = Object.assign({ timeMs: 0, kills: 0 }, p.best || {});
     p.challenges = p.challenges || {};
     p.tree = p.tree || {};
-    // v0.99.1: 設定は項目が増えても古いプロファイルが壊れないよう既定で補完する
-    p.options = Object.assign(defaultProfile().options, p.options || {});
     p.eraStars = p.eraStars || {};
     p.unlocks = Object.assign({ species: {}, specials: {}, regions: {} }, p.unlocks || {});
     p.evoSeen = p.evoSeen || {};

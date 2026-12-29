@@ -12,7 +12,7 @@ const SAVE_BACKUP_FORMAT  = "dragon-tide-save";
 const SAVE_BACKUP_VERSION = 1;
 const SAVE_BACKUP_MAX_BYTES = 5 * 1024 * 1024;   // ブラウザの保存の上限（約5MB）より大きいものは、この記録ではない
 /** 書き出す保存の名前。読み込むときも、ここに無い名前は無視する */
-function saveBackupKeys() { return [PROFILE_KEY, RUN_SAVE_KEY, VALHALLA_KEY, VALHALLA_PREFS_KEY]; }
+function saveBackupKeys() { return [PROFILE_KEY, OPTIONS_KEY, RUN_SAVE_KEY, VALHALLA_KEY, VALHALLA_PREFS_KEY]; }
 
 let saveBackupPending = null;   // 読み込んだが、まだ入れ替えていない記録 { data, summary }
 let saveBackupMessage = "";     // 読み込めなかったときの知らせ
@@ -28,6 +28,7 @@ function buildSaveBackupText() {
 
 function downloadSaveBackup() {
   saveProfile();   // まだ書いていない変更があれば先に残す
+  savePlayerOptions();   // 設定を一度も変えていなくても入れる（入っていないと、読み込んだ端末の設定が既定に戻る）
   let text;
   try { text = buildSaveBackupText(); } catch (_) { saveBackupMessage = STRINGS.backupExportFailed; renderOptions(); return; }
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));

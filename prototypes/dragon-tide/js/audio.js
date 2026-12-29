@@ -197,7 +197,7 @@ function soundFadeBgm() {
     voice.source.stop(voice.start > now ? now : now + duration);
   }
 }
-function soundOptions() { return (profile && profile.options) || {}; }
+function soundOptions() { return playerOptions; }
 /** 音を鳴らすか（既定は鳴らす）。 */
 function soundOn() { return soundOptions().sound !== false; }
 function soundSeVolume() { const v = soundOptions().seVolume; return typeof v === "number" ? v : SOUND_DEFAULT_SE; }
@@ -265,9 +265,7 @@ function soundApplyBgmEq() {
   node.gain.setTargetAtTime(eq ? eq.gainDb : 0, t, 0.05);
 }
 function soundSetOption(key, value) {
-  if (!profile.options) profile.options = {};
-  profile.options[key] = value;
-  saveProfile();
+  setPlayerOption(key, value);
   soundApplyVolume();
 }
 function soundApplyVolume() {

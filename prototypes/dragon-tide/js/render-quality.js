@@ -54,13 +54,11 @@ const gfxAuto = {
 };
 
 function gfxMode() {
-  const m = profile && profile.options && profile.options.gfx;
+  const m = playerOptions.gfx;
   return GFX_MODES.includes(m) ? m : "auto";
 }
 function gfxSetMode(mode) {
-  if (!profile.options) profile.options = {};
-  profile.options.gfx = mode;
-  saveProfile();
+  setPlayerOption("gfx", mode);
   gfxResetAuto();
 }
 function gfxResetAuto() {

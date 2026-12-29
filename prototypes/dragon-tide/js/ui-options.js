@@ -9,7 +9,7 @@
 // -----------------------------------------------------------------
 // v0.99.1: オプション画面
 // -----------------------------------------------------------------
-// 設定は profile.options に持って localStorage に残す。
+// 設定は playerOptions に持ち、記録とは別の保存に残す（meta-options.js）。
 // **項目を増やすときはこの配列に1行足すだけ**（画面も保存もここから作られる）。
 const OPTION_DEFS = [
   {
@@ -28,22 +28,14 @@ const OPTION_DEFS = [
   { key: "haptics",     nameKey: "optHapticsName",     descKey: "optHapticsDesc", available: () => typeof navigator.vibrate === "function" },   // iPhone など振動できない端末には出さない
 ];
 
-/** 設定値を読む（プロファイルがまだ無い瞬間でも落ちないようにする）。 */
-function optGet(key) {
-  const o = profile && profile.options;
-  return o ? !!o[key] : true;
-}
-function optSet(key, value) {
-  if (!profile.options) profile.options = {};
-  profile.options[key] = !!value;
-  saveProfile();
-}
+function optGet(key) { return !!playerOptions[key]; }
+function optSet(key, value) { setPlayerOption(key, !!value); }
 /** ダメージ数字を出すか。描画と計上の両方がここを見る。 */
 function optDamageNumbers() { return optGet("damageNumbers"); }
 /** v2.11.0: 竜の被ダメージの数字を出すか。 */
 function optDragonDamageNumbers() { return optGet("dragonDamageNumbers"); }
 
-function openOptions()  { leaveTitleBgRun(); renderOptions(); optionsOverlayEl.classList.add("visible"); }   // v3.271.0: 裏のランを止めてから（保存が効くように）
+function openOptions()  { leaveTitleBgRun(); renderOptions(); optionsOverlayEl.classList.add("visible"); }   // v3.271.0: 裏のランを止めてから（記録の書き出し・読み込みはタイトルでだけ出すので）
 function closeOptions() {
   forgetSaveBackup();
   optionsOverlayEl.classList.remove("visible");

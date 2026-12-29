@@ -1005,7 +1005,7 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === " " || e.key === "Enter") {
     // 図鑑やオプションを開いている間に押すと、その裏で出撃が始まっていた。ボタンに合わせて押したときは、そのボタンの仕事だけにする
     if (topOpenMenu() || (e.target instanceof Element && e.target.closest("button, input, select, textarea"))) return;
-    if (titleWaitsFirstTap() || gameState === "title" && !speciesSelecting && !regionPicking) { e.preventDefault(); onTitleStart(); }   // preventDefault：出てきたモノローグがこの Enter を受けない印（案帳 DT-863）
+    if (titleTakesStartKey()) { e.preventDefault(); startFromTitleMenu(); }   // preventDefault：出てきたモノローグがこの Enter を受けない印（案帳 DT-863）
     // 結果の画面の Enter は「もう一度」。戦っている間の押しすぎで始まらないよう、ボタンが出そろうまでと押しっぱなしは数えず、戦いで使う Space も除く
     else if (e.key === "Enter" && !e.repeat && !endingShowing && retryBtn.classList.contains("visible")) { e.preventDefault(); startSameDragonAgain(); }
   }
