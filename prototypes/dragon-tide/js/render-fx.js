@@ -191,7 +191,8 @@ function drawExplosionFx() {
 const CHAIN_FX_DURATION = 0.28;
 const CHAIN_FX_PAL_ENEMY = [[6, "#a0d8ff", 0.30], [2.2, "#eaf6ff", 0.95]];
 
-// 稲妻の折れ方：長さ BOLT_STEP ごとに1回、左右へ折る。まっすぐな光線（極光・光線竜）と形で見分けるため
+// 敵の電撃の折れ方：長さ BOLT_STEP ごとに1回、左右へ折る。
+// 雷雲竜の雷には使わない（Shooter「動いているといい感じ。ギザギザはわざとらしい」）。真ん中で一度だけ小さく折る softBolt のまま
 const BOLT_STEP = 20;       // px
 const BOLT_SWAY = 11;       // 折れの幅の最大 px（両端に近いほど小さく、当たった所からずれない）
 /** 1本の区間 [x0, y0, x1, y1] を折れ線の点の並び [x, y, …] にする（見た目だけ。描くたびに形が変わり、瞬いて見える） */
@@ -207,6 +208,11 @@ function jaggedBolt([x0, y0, x1, y1]) {
   return out;
 }
 
+/** 雷雲竜の雷：真ん中で一度だけ小さく折る。重ねる線ごとに折り直すので、動くと震えて見える */
+function softBolt([x0, y0, x1, y1]) {
+  return [x0, y0, (x0 + x1) * 0.5 + (fxRandom() - 0.5) * 9, (y0 + y1) * 0.5 + (fxRandom() - 0.5) * 9, x1, y1];
+}
+
 /** 連鎖電撃。竜から竜へ数珠つなぎの折れ線を描く＝「固めていると全部に通る」が一目で分かる。 */
 function drawChainFx() {
   if (chainFxList.length === 0) return;
@@ -218,13 +224,13 @@ function drawChainFx() {
     const own = fx.pal === THUNDER_FX_PAL && stage > 0;   // 雷雲竜の雷だけ（敵の電撃は変えない）
     const forks = own ? look.forks[stage] : 0;
     const a = Math.max(0, fx.life / CHAIN_FX_DURATION);
-    const bolts = fx.segs.map(jaggedBolt);   // 光の帯と芯は同じ折れ方で重ねる（別々に折ると、ぼやけた太い線に見える）
+    const enemyBolts = fx.pal === THUNDER_FX_PAL ? null : fx.segs.map(jaggedBolt);   // 敵の電撃は、光の帯と芯を同じ折れ方で重ねる
     for (const [w, col, alpha] of (own ? look.pal[stage] : fx.pal || CHAIN_FX_PAL_ENEMY)) {   // v3.8.0: 雷雲竜の雷は黄色
       ctx.globalAlpha = alpha * a;
       ctx.strokeStyle = col;
       ctx.lineWidth = w;
       ctx.beginPath();
-      for (const bolt of bolts) {
+      for (const bolt of enemyBolts || fx.segs.map(softBolt)) {
         ctx.moveTo(bolt[0], bolt[1]);
         for (let k = 2; k < bolt.length; k += 2) ctx.lineTo(bolt[k], bolt[k + 1]);
       }
