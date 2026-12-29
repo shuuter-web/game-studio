@@ -16,6 +16,8 @@
 - `loopStart` / `loopEnd`: 繰り返す区間（秒）。省略すると曲全体。Suno の曲は終わりがあるので、区間を指定するとつなぎ目が目立たない
 - 場面の名前: `title` と、`music.json` の `songs` の名前（`continent`・`riverline`・`citadel` …）
 - タイトル画面では、背景に映っている地域の曲が鳴る（DT-864）。`title` は地図が無いときだけの控え
+- `fadeIn`: 入りにかける秒数（省略すると 1 秒）。0 にすると1音目からそのままの大きさで始まる
+- `stageclear`: 首都のとどめで戦闘の曲を消し、「首都陥落」の見出しから世界図で次の国を選ぶまで鳴る（DT-865）。譜面は無い
 - 曲ファイルが鳴る間、譜面の出来事の旋律（主題）も聞こえなくなる
 
 ## Suno で作るとき
@@ -40,6 +42,10 @@
 | sanctuary | sanctuary.mp3 | https://suno.com/song/be0a11c0-feab-4411-896e-95792edec8f6 |
 | asteroids | asteroids.mp3 | https://suno.com/song/c41a9f48-1f1d-4088-8458-bd18ff2dd145 |
 | railway | railway.mp3 | https://suno.com/song/d319c2ab-e7a9-43e9-9cc3-8a4ece4a7e30 |
+| swordway | swordway.mp3 | https://suno.com/song/d8a17bd9-1ad1-4c74-88a9-19e3b2d4c8e1 |
+| serpent | serpent.mp3 | https://suno.com/song/e5038328-0629-4ef0-b2d9-38cf7e50b378 |
+| flowergarden | flowergarden.mp3 | https://suno.com/song/9184dc8f-96a1-48fa-815d-fd2f086fcf6b |
+| stageclear（ステージクリア） | stageclear.mp3 | https://suno.com/song/dc29bdbd-a0db-432c-ab78-9651ed829b12 |
 
 方針（Shooter）: 8bit ゲーム機風の音源、戦闘中の曲は速い BPM。Style にループを意識した指定（seamless loop など）は入れない（単調になる）。
 

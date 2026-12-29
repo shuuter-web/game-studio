@@ -62,6 +62,7 @@ const SOUND_SCHEDULE_MS     = 25;     // トラッカーが先読みし直す間
 const SOUND_LOOKAHEAD       = 0.12;   // 何秒先まで予約するか
 const SOUND_GRID_SAFETY     = 0.012;  // 格子に寄せるとき、これより近い格子は間に合わないので次へ
 const SOUND_MENU_LEVEL      = 0.45;   // メニュー・カード選びの間の BGM の大きさ（プレイ中＝1）
+const SOUND_CLEAR_LEVEL     = 0.75;   // ステージクリアの曲の大きさ（DT-865。画面が主役の間に聞く曲なので、裏で鳴らすだけの SOUND_MENU_LEVEL より大きく）
 const SOUND_LEVEL_SMOOTH    = 0.6;    // 場面で BGM の大きさを変えるときの追いつき（秒）
 const SOUND_MELODY_STAGE_OPEN = 99;   // ステージの頭の印（主題を弾かなかったフレーズの数をこの値にしておくと、頭のフレーズで主題を弾く）
 const SOUND_FIRE_SMOOTH     = 0.12;   // ブレスの火の音の大きさの追いつき（秒）
@@ -111,9 +112,11 @@ const soundRun = {              // 続けて鳴らす効果音の今の位置（
 const SOUND_FILE_DIR          = SOUND_DIR + "bgm/";
 const SOUND_FILE_TABLE        = "bgm.json";
 const SOUND_FILE_FADE_SECONDS = 1.0;   // 曲ファイルの出入りにかける時間
-let soundFileTracks = {};              // 場面 id → { file, gain?, loopStart?, loopEnd? }
+let soundFileTracks = {};              // 場面 id → { file, gain?, loopStart?, loopEnd?, fadeIn? }
 let soundFileVoice = null;             // いま鳴っている曲ファイル { source, gain }
 let soundFileWanted = null;            // いま鳴らしたい場面（読み込み中に場面が替わったら捨てる）
+let soundFilePending = false;          // 曲ファイルを読んでいる途中（この間に譜面の演奏が一瞬聞こえないようにする）
+let soundFilePreload = null;           // 先に読んでおいた曲 { id, buffer（Promise） }。次に鳴らす1曲だけ
 
 async function soundLoadFileTable() {
   try {
@@ -132,29 +135,46 @@ function soundStopFile() {
   source.stop(now + SOUND_FILE_FADE_SECONDS);
   soundFileVoice = null;
 }
+async function soundFetchFile(track) {
+  const res = await fetch(SOUND_FILE_DIR + track.file);
+  if (!res.ok) throw new Error(track.file + " HTTP " + res.status);
+  return soundDecode(await res.arrayBuffer());
+}
+/** すぐ後に決まった瞬間で鳴らす曲を、先に読んでおく（DT-865: 読む時間のぶん、勝利のフレーズが見出しに遅れないように） */
+function soundPreloadFile(id) {
+  const track = soundFileTracks[id];
+  if (!track) return;
+  const buffer = soundFetchFile(track);
+  buffer.catch(() => {});   // 失敗は鳴らすときに扱う
+  soundFilePreload = { id, buffer };
+}
 /** 場面 id の曲ファイルがあれば鳴らす。長い曲は展開すると大きいので、鳴らす1曲だけを持つ */
 async function soundPlayFile(id) {
   soundFileWanted = id;
   soundStopFile();
   soundSceneLevel = -1;   // 譜面の演奏の大きさを決め直す
   const track = soundFileTracks[id];
+  const preloaded = soundFilePreload && soundFilePreload.id === id ? soundFilePreload.buffer : null;
+  soundFilePreload = null;
+  soundFilePending = !!track;
   if (!track) return;
   try {
-    const res = await fetch(SOUND_FILE_DIR + track.file);
-    if (!res.ok) throw new Error(track.file + " HTTP " + res.status);
-    const buffer = await soundDecode(await res.arrayBuffer());
+    const buffer = await (preloaded || soundFetchFile(track));
     if (soundFileWanted !== id || soundFileVoice) return;
     const source = soundCtx.createBufferSource(); source.buffer = buffer; source.loop = true;
     source.loopStart = track.loopStart || 0;
     source.loopEnd = track.loopEnd || buffer.duration;
-    const gain = soundCtx.createGain(); gain.gain.value = 0;
-    gain.gain.setTargetAtTime(track.gain ?? 1, soundCtx.currentTime, SOUND_FILE_FADE_SECONDS / 4);
+    const fadeIn = track.fadeIn ?? SOUND_FILE_FADE_SECONDS;
+    const gain = soundCtx.createGain(); gain.gain.value = fadeIn > 0 ? 0 : (track.gain ?? 1);   // 0＝頭の1音目からそのままの大きさ
+    if (fadeIn > 0) gain.gain.setTargetAtTime(track.gain ?? 1, soundCtx.currentTime, fadeIn / 4);
     source.connect(gain); gain.connect(soundNodes.bgmFile);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start();
     soundFileVoice = { source, gain };
+    soundFilePending = false;
     soundSceneLevel = -1;   // 曲ファイルが鳴り始めたら譜面の演奏を下げる
   } catch (error) {
+    if (soundFileWanted === id) { soundFilePending = false; soundSceneLevel = -1; }
     console.warn("[sound] 曲ファイルを鳴らせないので、譜面の演奏にします", error);
   }
 }
@@ -188,8 +208,22 @@ function soundBgmVolume() { const v = soundOptions().bgmVolume; return typeof v 
 const SOUND_TITLE_SONG = "title";
 // 曲を持たず、ほかの地域の曲を借りる地域（v3.401.0・DT-613: トロッコの走る鉱山の谷は中身が大陸と同じなので大陸の曲）
 const SOUND_SONG_OF_REGION = { mine: "continent" };
+// 案帳 DT-865（Shooter「ステージクリア時のBGMが欲しい」）: とどめの瞬間に戦闘の曲を消し、「首都陥落」の見出しで勝利の曲を頭から鳴らし、
+// 結果〜世界図で次の国を選ぶまで続ける。曲は bgm.json の stageclear（譜面は無い）
+const SOUND_CLEAR_SONG = "stageclear";
+const SOUND_HUSH_SONG  = "hush";   // 曲を鳴らさない間の印（とどめから見出しまで）
+/** 国を滅ぼしてから次の国へ行くまでの間なら、その場面の曲の id。ほかは null */
+function soundClearSongId() {
+  if (titleBgRun || !soundFileTracks[SOUND_CLEAR_SONG]) return null;   // タイトルの裏のランでは、背景の地域の曲のまま（DT-864）
+  if (gameState === "capital-fall") return capitalFallShow && !capitalFallShow.finalDone ? SOUND_HUSH_SONG : SOUND_CLEAR_SONG;
+  if (gameState === "stage-clear") return SOUND_CLEAR_SONG;
+  if (gameState === "all-clear") return WORLD_MAP.world && WORLD_MAP.world.done ? SOUND_CLEAR_SONG : null;   // 全滅の結果では鳴らさない
+  return worldMapPending && (regionPicking || stageClearResumePick) ? SOUND_CLEAR_SONG : null;   // 世界図の途中から「つづきから」で再開したとき
+}
 /** いま鳴らすべき曲の id（地図があって地域が決まっていればその地域の曲） */
 function soundWantedSongId() {
+  const clearSong = soundClearSongId();
+  if (clearSong) return clearSong;
   if (!settlements.length) return SOUND_TITLE_SONG;   // DT-864（Shooter）: タイトル画面でも、背景に映っている地域の曲を鳴らす
   const shape = STAGE_SHAPES[worldShape];
   const id = shape ? (SOUND_SONG_OF_REGION[shape.id] || shape.id) : null;
@@ -217,6 +251,7 @@ function soundApplySong(id) {
   soundRun.phraseIdx = -1; soundRun.phraseSide = "civ"; soundRun.sideCount = { civ: 0, dragon: 0 }; soundRun.shareAcc = 0;
   soundRun.sectionCount = 0; soundRun.tempoMul = 1;
   soundPlayFile(id);
+  if (id === SOUND_HUSH_SONG) soundPreloadFile(SOUND_CLEAR_SONG);
 }
 /** DT-766: BGM だけにかける山の形のイコライザ（music.json の bgmEq。曲の側で 1〜4kHz を下げ、壊れる音・卵の音の帯域を空ける） */
 function soundApplyBgmEq() {
@@ -454,6 +489,8 @@ function sfxDuck(t) {
 // --- トラッカー（曲） ---
 /** いまの場面の大きさ：プレイ中は 1、メニュー・カード選び・タイトルは SOUND_MENU_LEVEL */
 function soundSceneTarget() {
+  if (soundSongId === SOUND_HUSH_SONG) return 0;
+  if (soundSongId === SOUND_CLEAR_SONG) return SOUND_CLEAR_LEVEL;
   const playing = gameState === "playing" && !upgradeCardsVisible && !perkOfferArtifact;
   return playing ? 1 : SOUND_MENU_LEVEL;
 }
@@ -464,8 +501,8 @@ function soundSchedule() {
   const level = soundSceneTarget();
   if (level !== soundSceneLevel) {
     const smooth = soundSceneLevel < 0 ? 0.05 : SOUND_LEVEL_SMOOTH;
-    soundNodes.bgmBus.gain.setTargetAtTime(soundFileVoice ? 0 : level, now, smooth);   // 曲ファイルが鳴る間、譜面の演奏は聞こえなくする
-    soundNodes.bgmFile.gain.setTargetAtTime(level, now, smooth);
+    soundNodes.bgmBus.gain.setTargetAtTime(soundFileVoice || soundFilePending ? 0 : level, now, smooth);   // 曲ファイルが鳴る間、譜面の演奏は聞こえなくする
+    if (soundSongId !== SOUND_HUSH_SONG) soundNodes.bgmFile.gain.setTargetAtTime(level, now, smooth);   // 消す間は曲ファイル自身のフェードに任せる（ここで下げるとぶつ切りになる）
     soundSceneLevel = level;
   }
   // 息（ブレスが建物に当たった数）は少しずつならして、火の音の大きさにする
@@ -701,7 +738,8 @@ function sfxShot(prio, def, shift = 0, opts) {
 /** 町・首都の陥落：大きな崩落の音（首都はもっと低く長い） */
 function sfxTownFall(capital) {
   if (!soundCtx || !soundLive() || !soundVoiceAllowed("fall")) return;
-  sfxDuck(sfxShot("fall", soundMusic.sfx[capital ? "capitalFall" : "townFall"]));
+  const at = sfxShot("fall", soundMusic.sfx[capital ? "capitalFall" : "townFall"]);
+  if (soundSongId !== SOUND_HUSH_SONG) sfxDuck(at);   // DT-865: 同じ瞬間に始まる勝利の曲の頭を下げない
   if (capital) soundMelodyEvent("capitalFall");   // DT-624 手直し
 }
 /** 卵：殻が割れて弾む音。続けて拾うほど少しずつ高くなり、途切れると戻る（曲の音階は使わない） */

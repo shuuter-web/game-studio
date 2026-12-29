@@ -6,7 +6,7 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-const SKY_GRASS_COLOR       = "#69985a";
+const SKY_GRASS_COLOR       = "#5d7941";   // 島の地面の絵（sky_isle_top_A.png）の平均の色。町の下地・道の色の元にもなる（DT-886）
 const SKY_GRASS_RIM         = "#a9cf8a";
 const SKY_CLIFF_LIGHT       = "#9a7a56";
 const SKY_CLIFF_DARK        = "#64482f";
@@ -18,6 +18,30 @@ const SKY_CLIFF_DEPTH       = 16;          // 島の下の岩肌の厚み（真�
 const SKY_RIM_WIDTH         = 5;
 const SKY_STONE_COLOR       = "#cfd3d6";   // 天空城の石の台座
 const SKY_STONE_EDGE        = "#8d949c";
+// 案帳 DT-886（A）: 島を絵で組むときの置き方。長さはどれもワールドの px。島の形（lobes）と当たり判定には触れない
+const SKY_ISLE_ART = {
+  salt: 0x886A,
+  smallBound: 260,               // 広がりがこれ未満の島は、縁の茂み・崖・雲を小さくする（縁だけで埋まらないように）
+  outline: "#2c3a1c", outlineShift: 1.5, outlineGrow: 3,   // 地面の下に少しだけ見せる縁の線
+  rimStep: 25, rimStepSmall: 30,              // 縁の茂みの間隔
+  rimR: [12, 23], rimRBig: [25, 35], rimRSmall: [9, 19], rimBigShare: 0.22,   // 茂みの半径
+  rimMinR: 8, rimSkip: 0.08, rimGrassShare: 0.6, rimInset: 0.15, rimHide: 9, rimDrawScale: 2.1,
+  townPad: 60, townClear: 0.9,   // 茂みは建物の半径×townClear まで近づかない
+  cliffH: 58, cliffHSmall: 40,   // 崖の高さ
+  cliffUnder: 12, cliffExtra: 10,             // 地面の下へ隠して始める分と、その埋め合わせ
+  cliffBackK: 1.55, cliffBackShift: 137, cliffBackTint: "rgba(26,22,24,0.52)",   // 奥の一段暗い崖（高さの倍率・帯のずらし）
+  cliffTaper: 0.45,              // 島の左右の端での崖の高さの割合（真ん中で1）
+  cliffGap: 30,                  // 円どうしの縦の隙間がこれ以下なら崖を出さず、つながった地面とみなす
+  columnW: 1.5, columnWideW: 2.5, columnFlat: 0.8,   // 崖の帯の幅（1px おき。少し重ねて細い隙間を出さない）。縁の傾きが columnFlat 未満の平らな所は2px おきにして、タイルを焼く時間を減らす（急な所まで2px にすると縁がぎざぎざに見える）
+  cloudEvery: 210, cloudMin: 2, cloudDrop: 96, cloudDropSmall: 62, cloudDropJitter: 26,
+  cloudW: [120, 230], cloudSmallK: 0.6, cloudPuffK: 0.55, cloudBankShare: 0.65, cloudAlpha: 0.88,
+  seaEvery: 5, seaAlpha: 0.62, seaPuffW: [90, 0.25], seaBankW: [170, 0.55], seaReach: 260,   // 雲海に散らす雲（むら5つに1つ。幅＝元の値＋むらの半径×倍率）
+  treeScale: 1.7, treeShadowAlpha: 0.3, treeTurn: 40,   // 木は terrain_forest.png（ほかの地域と同じ絵）
+  shadowDrop: 40,                // 崖が高くなったぶん、雲海の影を下へ離す
+  reach: 170, reachDown: 50,     // 島の広がりに足す、絵の届く範囲（タイルに掛かるかの判定）
+  plazaInset: 28, plazaEdge: 8, plazaEdgeColor: "#6f7880", plazaRingColor: "rgba(90,98,106,0.55)",
+};
+const SKY_PLAZA_RINGS = [150, 260, 360];   // 首都の石畳に引く輪の半径
 
 const SKY_SHADOW_SPRITE     = 160;         // 雲の影の絵のサイズ
 
@@ -342,6 +366,7 @@ function drawSkyCloudSea(bctx, bounds) {
     bctx.beginPath(); bctx.arc(0, 0, p.rx, 0, Math.PI * 2); bctx.fill();
     bctx.restore();
   }
+  drawSkySeaClouds(bctx, bounds);
   bctx.fillStyle = "rgba(255,255,255,0.45)";   // 雲のちぎれ（細かい白の横長）
   for (let k = 0; k < groundDetailSpeckles.length; k++) {
     const s = groundDetailSpeckles[k];
@@ -350,8 +375,177 @@ function drawSkyCloudSea(bctx, bounds) {
   }
 }
 
-/** 浮島を地面レイヤーに焼く：影（雲海に落ちる）→ 岩肌 → 芝の縁 → 芝 → むら・木。天空城の島には石の台座。 */
+/** 横長の絵を、中心と幅で置く。 */
+function skyDrawCentered(bctx, img, x, y, w) {
+  const h = w * img.height / img.width;
+  bctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+}
+
+/** 雲海に散らす雲の絵（DT-886）。場所は雲のむらを間引いて使う。 */
+function drawSkySeaClouds(bctx, bounds) {
+  const A = SKY_ISLE_ART, bank = terrainImages.skyCloudBank, puff = terrainImages.skyCloudPuff;
+  if (!bank || !puff) return;
+  bctx.save();
+  bctx.globalAlpha = A.seaAlpha;
+  for (let k = 0; k < groundDetailPatches.length; k += A.seaEvery) {
+    const p = groundDetailPatches[k];
+    if (!layerBoundsHitCircle(bounds, p.x, p.y, A.seaReach)) continue;
+    const isPuff = k % 3 === 0, [base, grow] = isPuff ? A.seaPuffW : A.seaBankW;
+    skyDrawCentered(bctx, isPuff ? puff : bank, p.x, p.y, base + p.rx * grow);
+  }
+  bctx.restore();
+}
+
+/** 島1つの絵の並べ方（縁の茂み・崖の下端・雲・木）。島ごとに1回だけ、見た目専用の乱数で決めて覚える（地面はタイルごとに焼くため）。 */
+const skyIslePlans = new WeakMap();
+function skyIslePlan(isl) {
+  let plan = skyIslePlans.get(isl);
+  if (plan) return plan;
+  const A = SKY_ISLE_ART, rng = makeVisualRng(terrainPartsSeed(isl.cx, isl.cy, A.salt));
+  const range = (lo, hi) => lo + rng() * (hi - lo);
+  const lobes = isl.lobes, small = isl.bound < A.smallBound;
+  const near = settlements.filter(b => b && Math.hypot(b.wx - isl.cx, b.wy - isl.cy) < isl.bound + A.townPad);
+  const rims = [];
+  for (const lobe of lobes) {
+    const count = Math.max(6, Math.round(Math.PI * 2 * lobe.r / (small ? A.rimStepSmall : A.rimStep))), turn = rng() * Math.PI * 2;
+    for (let k = 0; k < count; k++) {
+      const a = turn + (k + range(-0.3, 0.3)) / count * Math.PI * 2;
+      let r = small ? range(...A.rimRSmall) : (rng() < A.rimBigShare ? range(...A.rimRBig) : range(...A.rimR));
+      const x = lobe.x + Math.cos(a) * (lobe.r - r * A.rimInset), y = lobe.y + Math.sin(a) * (lobe.r - r * A.rimInset);
+      const grass = rng() < A.rimGrassShare, rot = rng() * Math.PI * 2, skip = rng() < A.rimSkip;
+      if (lobes.some(o => o !== lobe && Math.hypot(o.x - x, o.y - y) < o.r - A.rimHide)) continue;   // ほかの円の内側＝島の縁ではない
+      for (const b of near) r = Math.min(r, Math.max(0, Math.hypot(b.wx - x, b.wy - y) - (b.radius || 0) * A.townClear));
+      if (r >= A.rimMinR && !skip) rims.push({ x, y, r, rot, grass });
+    }
+  }
+  rims.sort((p, q) => p.y - q.y);
+
+  // 崖：1px ごとに島の下の縁を探す。縦に離れた縁（入り江の上側）にも崖を出す
+  const x0 = Math.min(...lobes.map(l => l.x - l.r)), x1 = Math.max(...lobes.map(l => l.x + l.r));
+  const columns = [];
+  let previous = [];   // 1つ左の x に置いた帯（広げて済ませるなら、この x には置かない）
+  for (let x = Math.floor(x0); x < x1; x++) {
+    const spans = [];
+    for (const l of lobes) {
+      const d = l.r * l.r - (x - l.x) ** 2;
+      if (d > 0) spans.push([l.y - Math.sqrt(d), l.y + Math.sqrt(d)]);
+    }
+    spans.sort((p, q) => p[0] - q[0]);
+    const merged = [];
+    for (const span of spans) {
+      const last = merged[merged.length - 1];
+      if (last && span[0] <= last[1] + A.cliffGap) last[1] = Math.max(last[1], span[1]); else merged.push(span);
+    }
+    const u = (x - (x0 + x1) / 2) / ((x1 - x0) / 2);
+    const taper = A.cliffTaper + (1 - A.cliffTaper) * Math.sqrt(Math.max(0, 1 - u * u));
+    const placed = [];
+    for (const span of merged) {
+      const flat = previous.find(c => c.w === A.columnW && Math.abs(c.y - span[1]) < A.columnFlat);
+      if (flat) { flat.w = A.columnWideW; continue; }
+      const column = { x, y: span[1], taper, w: A.columnW };
+      columns.push(column); placed.push(column);
+    }
+    previous = placed;
+  }
+
+  const clouds = [], cloudCount = Math.max(A.cloudMin, Math.round((x1 - x0) / A.cloudEvery));
+  for (let k = 0; k < cloudCount && columns.length; k++) {
+    const c = columns[Math.floor((k + range(0.1, 0.9)) / cloudCount * columns.length)];
+    const y = c.y + (small ? A.cloudDropSmall : A.cloudDrop) + range(0, A.cloudDropJitter);
+    const bank = rng() < A.cloudBankShare, w = range(...A.cloudW) * (small ? A.cloudSmallK : 1) * (bank ? 1 : A.cloudPuffK);
+    clouds.push({ x: c.x, y, w, bank, flip: rng() < 0.5 });
+  }
+  const trees = isl.trees.map(t => ({ x: t.x, y: t.y, r: t.r * A.treeScale, rot: t.shade * A.treeTurn })).sort((p, q) => p.y - q.y);
+  plan = { rims, columns, clouds, trees, cliffH: small ? A.cliffHSmall : A.cliffH, cliffShift: rng() * 400 };
+  skyIslePlans.set(isl, plan);
+  return plan;
+}
+
+/** 奥に見せる一段暗い崖の絵（1回だけ作る）。暗くて細部が読めないので半分の大きさにし、焼く時間を減らす。 */
+let skyDarkCliff = null;
+function skyDarkCliffCanvas(img) {
+  if (skyDarkCliff) return skyDarkCliff;
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(img.width / 2); cv.height = Math.round(img.height / 2);
+  const c = cv.getContext("2d");
+  c.imageSmoothingQuality = "high";
+  c.drawImage(img, 0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = "source-atop";
+  c.fillStyle = SKY_ISLE_ART.cliffBackTint;
+  c.fillRect(0, 0, cv.width, cv.height);
+  skyDarkCliff = cv;
+  return cv;
+}
+
+/** 崖の帯を縦に細く切って、島の下の縁に沿って垂らす。タイルに掛かる列だけ。 */
+function drawSkyCliff(bctx, bounds, img, plan, height, shift) {
+  const A = SKY_ISLE_ART, k = height / img.height, W = img.width;
+  for (const c of plan.columns) {
+    if (bounds && (c.x + c.w < bounds.x0 || c.x > bounds.x1 || c.y - A.cliffUnder > bounds.y1 || c.y + height + A.cliffExtra < bounds.y0)) continue;
+    const sx = (((c.x + plan.cliffShift + shift) / k) % W + W) % W;
+    bctx.drawImage(img, sx, 0, Math.min(c.w / k, W - sx), img.height, c.x, c.y - A.cliffUnder, c.w, height * c.taper + A.cliffExtra);
+  }
+}
+
+/**
+ * 浮島を地面レイヤーに焼く（案帳 DT-886・A 緑の草原と土の崖）：雲海の影 → 崖 → 崖の下の雲 → 地面 → 縁の茂み → 木 → 首都の石畳。
+ * 絵が1枚でも読めなかったら、絵を使わない描き方（drawSkyIslandsPlain）にする。
+ */
 function drawSkyIslands(bctx, bounds) {
+  const A = SKY_ISLE_ART, I = terrainImages;
+  if (![I.skyTop, I.skyCliff, I.skyRimGrass, I.skyRimBush, I.skyCloudBank, I.skyCloudPuff, I.skyPlaza, I.forest].every(Boolean)) {
+    drawSkyIslandsPlain(bctx, bounds);
+    return;
+  }
+  const shown = skyIslands.filter(isl => layerBoundsHitCircle(bounds, isl.cx, isl.cy + A.reachDown, isl.bound + A.reach));
+  if (shown.length === 0) return;
+  for (const isl of shown) {   // 影は先に全部敷く（隣の島の上に落ちないように）
+    skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY + A.shadowDrop, 14, SKY_SHADOW_SOFT_COLOR);
+    skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY + A.shadowDrop, 0, SKY_SHADOW_COLOR);
+  }
+  const grass = bctx.createPattern(I.skyTop, "repeat");
+  for (const isl of shown) {
+    const plan = skyIslePlan(isl);
+    drawSkyCliff(bctx, bounds, skyDarkCliffCanvas(I.skyCliff), plan, plan.cliffH * A.cliffBackK, A.cliffBackShift);
+    drawSkyCliff(bctx, bounds, I.skyCliff, plan, plan.cliffH, 0);
+    for (const c of plan.clouds) {
+      if (!layerBoundsHitCircle(bounds, c.x, c.y, c.w)) continue;
+      bctx.save();
+      bctx.globalAlpha = A.cloudAlpha;
+      bctx.translate(c.x, c.y);
+      if (c.flip) bctx.scale(-1, 1);
+      skyDrawCentered(bctx, c.bank ? I.skyCloudBank : I.skyCloudPuff, 0, 0, c.w);
+      bctx.restore();
+    }
+    skyFillLobes(bctx, isl, 0, A.outlineShift, A.outlineGrow, A.outline);
+    skyFillLobes(bctx, isl, 0, 0, 0, grass);
+    for (const r of plan.rims) {
+      if (!layerBoundsHitCircle(bounds, r.x, r.y, r.r * A.rimDrawScale)) continue;
+      bctx.save();
+      bctx.translate(r.x, r.y); bctx.rotate(r.rot);
+      skyDrawCentered(bctx, r.grass ? I.skyRimGrass : I.skyRimBush, 0, 0, r.r * A.rimDrawScale);
+      bctx.restore();
+    }
+    const trees = plan.trees.filter(t => layerBoundsHitCircle(bounds, t.x, t.y, t.r * TERRAIN_PARTS_DRAW.partSpriteScale));
+    if (trees.length) {
+      bctx.save();
+      bctx.globalAlpha = A.treeShadowAlpha; bctx.fillStyle = "#000000";
+      bctx.beginPath(); addTerrainPartShadows(bctx, trees); bctx.fill();
+      drawTerrainPartSprites(bctx, I.forest, trees, 1);
+      bctx.restore();
+    }
+    if (isl.kind === "capital") {   // 天空城：石畳の台座（城壁の輪の内側）
+      const R = WALL_OUTER_RING_RADIUS - A.plazaInset;
+      bctx.fillStyle = A.plazaEdgeColor; bctx.beginPath(); bctx.arc(isl.cx, isl.cy, R, 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = bctx.createPattern(I.skyPlaza, "repeat"); bctx.beginPath(); bctx.arc(isl.cx, isl.cy, R - A.plazaEdge, 0, Math.PI * 2); bctx.fill();
+      bctx.strokeStyle = A.plazaRingColor; bctx.lineWidth = 3;
+      for (const r of SKY_PLAZA_RINGS) { bctx.beginPath(); bctx.arc(isl.cx, isl.cy, r, 0, Math.PI * 2); bctx.stroke(); }
+    }
+  }
+}
+
+/** 絵が読めなかったときの浮島：影（雲海に落ちる）→ 岩肌 → 芝の縁 → 芝 → むら・木。天空城の島には石の台座。 */
+function drawSkyIslandsPlain(bctx, bounds) {
   for (const isl of skyIslands) {
     if (!layerBoundsHitCircle(bounds, isl.cx + SKY_SHADOW_DX * 0.5, isl.cy + SKY_SHADOW_DY * 0.5,
                               isl.bound + SKY_SHADOW_DY + SKY_CLIFF_DEPTH + SKY_RIM_WIDTH)) continue;
@@ -377,7 +571,7 @@ function drawSkyIslands(bctx, bounds) {
       bctx.fillStyle = SKY_STONE_EDGE; bctx.beginPath(); bctx.arc(isl.cx, isl.cy, WALL_OUTER_RING_RADIUS - 28, 0, Math.PI * 2); bctx.fill();
       bctx.fillStyle = SKY_STONE_COLOR; bctx.beginPath(); bctx.arc(isl.cx, isl.cy, WALL_OUTER_RING_RADIUS - 40, 0, Math.PI * 2); bctx.fill();
       bctx.strokeStyle = "rgba(120,128,136,0.45)"; bctx.lineWidth = 3;
-      for (const r of [150, 260, 360]) { bctx.beginPath(); bctx.arc(isl.cx, isl.cy, r, 0, Math.PI * 2); bctx.stroke(); }
+      for (const r of SKY_PLAZA_RINGS) { bctx.beginPath(); bctx.arc(isl.cx, isl.cy, r, 0, Math.PI * 2); bctx.stroke(); }
     }
   }
 }
