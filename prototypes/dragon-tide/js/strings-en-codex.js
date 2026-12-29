@@ -503,7 +503,7 @@ const CODEX_EN = {
   "または、立っている竜が#匹未満で、大きい動く敵（マンモスなど）が#px以内": "Or: fewer than # dragons are standing and a big moving foe (such as a Mammoth) is within #px",
   "はい": "Yes",
   "退く": "Retreat",
-  "#px以内の撃ってくる建物・敵・即死の弾（赤丸の付く弾と、赤く点滅する着弾の円）から離れる向き（首都は重く数える）へ#pxまっすぐ": "{2}px straight away from firing buildings, foes and deadly shots (red-ringed shots, blinking red impact circles) within {1}px (the capital counts for more)",
+  "#px以内の撃ってくる建物・敵・即死の弾（赤く光る弾と、赤く点滅する着弾の円）から離れる向き（首都は重く数える）へ#pxまっすぐ": "{2}px straight away from firing buildings, foes and deadly shots (red-glowing shots, blinking red impact circles) within {1}px (the capital counts for more)",
   "↓ いいえ": "↓ No",
   "首都を狙ってよい？": "Can it go for the capital?",
   "首都が残っていて、次のどれか：立っている竜＋上限超えの竜が#匹（群れの上限が小さい竜種は上限の#%）以上": "The capital stands and any of these is true: standing dragons + extra dragons are # or more (#% of the limit for species with a small flock limit)",

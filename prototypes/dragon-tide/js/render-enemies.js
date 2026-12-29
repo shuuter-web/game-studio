@@ -614,17 +614,17 @@ function drawHazards() {
     const warn  = age < HAZARD_WARN_TIME;
     // 消える間際は薄くなる＝「もう抜けていい」が読める
     const fade  = Math.min(1, h.life / 0.6);
-    // 縁は着弾の予告と同じ紫紅の輪で、竜の上に描く。中の色（毒の緑・火の橙）だけだと、緑の霧は味方の回復に、
+    // 縁は敵の爆発と同じ紫紅の輪で、竜の上に描く。中の色（毒の緑・火の橙）だけだと、緑の霧は味方の回復に、
     // 橙の円は飾りに見えて、中にいると削られ続けることが伝わらなかった
     if (warn) {
       // 予告（まだ安全）: 着弾の予告と同じく、中心から満ちていって縁に届いた瞬間から焼ける
       const t = age / HAZARD_WARN_TIME;
       ctx.globalAlpha = HAZARD_WARN_FILL_ALPHA;
-      ctx.fillStyle = `rgb(${LANDING_WARN_RGB})`;
+      ctx.fillStyle = HAZARD_RING_COLOR;
       ctx.beginPath();
       ctx.arc(h.x, h.y, rNow * t, 0, Math.PI * 2);
       ctx.fill();
-      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, t, HAZARD_RING_LINE));   // 案帳 DT-825
+      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, t, HAZARD_RING_LINE, HAZARD_RING_COLOR));   // 案帳 DT-825
     } else {
       ctx.globalAlpha = 0.16 * fade;
       ctx.fillStyle = h.color;
@@ -638,7 +638,7 @@ function drawHazards() {
       ctx.beginPath();
       ctx.arc(h.x, h.y, rNow * (0.45 + 0.12 * Math.sin(age * 5)), 0, Math.PI * 2);
       ctx.stroke();
-      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, fade, HAZARD_RING_LINE));
+      queueEnemyWarning(() => drawLandingRing(h.x, h.y, rNow, fade, HAZARD_RING_LINE, HAZARD_RING_COLOR));
     }
   }
   ctx.globalAlpha = 1;
