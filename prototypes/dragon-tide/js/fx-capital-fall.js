@@ -45,25 +45,6 @@ const CAPITAL_FALL_VIEW_IN_S    = 0.6;    // カメラが首都へ寄るまで
 const CAPITAL_FALL_VIEW_OUT_S   = 0.8;    // 終わった後、群れのカメラへ戻るまで（ステージクリアの画面の裏で戻す）
 const CAPITAL_FALL_VIEW_ZOOM    = 0.18;   // 寄ったときに足す倍率（ふだんの cam.scale に対して）
 
-// 群れが大きいと、首都も爆発も竜の下に全部隠れて、いちばんの見せ場が見えなかった。見せ場の間だけ、竜を首都のまわりへ
-// 押し広げて描く（首都の真ん中からの距離 d を √(d²＋穴²) に変える。竜どうしの混み具合は変わらず、真ん中に穴だけが開く）
-const CAPITAL_FALL_PART_R       = 1.9;    // 連鎖の爆発の間に開ける穴の半径（首都の半径に対して）
-const CAPITAL_FALL_PART_R_MAX   = 170;    // 穴の半径の上限 px（大きな首都で、群れが画面の外へ出ないように）
-const CAPITAL_FALL_PART_FROM    = 0.3;    // 開き始め（最初の連鎖の爆発と同時）
-const CAPITAL_FALL_PART_IN_S    = 0.55;   // 開ききるまで
-const CAPITAL_FALL_PART_BLAST   = 0.4;    // 最後の大爆発で、さらに押し広げる割合
-const CAPITAL_FALL_PART_BLAST_S = 0.22;   // その勢いが頂点になるまで
-
-// 最後の大爆発の輪が通った順に、首都のまわりの街も崩れて見える（絵だけ。建物は落ちた扱いにしない：経験値・残りの数・竜傑の卵は変わらない）
-const CAPITAL_SHOCK_R           = 440;    // 街が崩れる範囲 px（首都の真ん中から）
-const CAPITAL_SHOCK_S           = 0.85;   // 端まで届く秒数
-const CAPITAL_SHOCK_PER_STEP    = 14;     // 1歩に崩す数の上限（描き直しをまとめて重くしない）
-const CAPITAL_SHOCK_DUST_EVERY  = 5;      // 何棟に1つ、土煙を上げるか
-let capitalShockQueue = [];   // [{ st, d }] 近い順
-
-let capitalFallPart = 0;      // いま開いている穴の大きさ（1＝CAPITAL_FALL_PART_R）
-let capitalFallPartR = 0;     // 穴の半径（capitalFallPart が 1 のとき）
-let capitalFallPartSaved = null;
 let capitalFallShow = null;   // { t, x, y, r, chainNext, finalDone, startMs, onDone }
 const capitalFallRings = [];  // { x, y, maxR, t, life, width }
 let capitalFallBannerT = -1;  // 「首都陥落」の見出しが出てからの秒数（-1＝出していない）
@@ -79,8 +60,6 @@ function startCapitalFallShow(capital, onDone) {
   capitalFallRings.length = 0;
   capitalFallBannerT = -1;
   capitalFallViewX = x; capitalFallViewY = y;
-  capitalFallPart = 0;
-  capitalFallPartR = Math.min(CAPITAL_FALL_PART_R_MAX, r * CAPITAL_FALL_PART_R);
   clearDragonAttackShots();   // 案帳 DT-744: ブレスの線・竜の弾を見せ場とクリアの画面に残さない（残ると線が伸び続け、弾が宙で固まる）
   clearEvoShow();   // 案帳 DT-723: 進化の見せ場の途中なら畳む（姿はもう替わっている。スロー・寄り・見出しを陥落の見せ場に重ねない）
   gameState = "capital-fall";
@@ -125,14 +104,12 @@ function updateCapitalFallShow(dt) {
       capitalFallRings.push({ x: s.x, y: s.y, maxR: s.r * spec.reach, t: -spec.delay, life: spec.life, width: spec.width });
     }
     spawnCapitalFallSparks(s.x, s.y, s.r);
-    queueCapitalShock(s.x, s.y);
     triggerFlash(CAPITAL_FALL_FINAL_FLASH, 0.3);
     triggerShake(CAPITAL_FALL_FINAL_SHAKE, CAPITAL_FALL_FINAL_SHAKE_S);
     sfxTownFall(true);   // 陥落の和音は最後の大爆発に合わせて鳴らす（とどめの瞬間には建物の崩れる音が鳴っている）
     capitalFallBannerT = 0;
     hapticPulse(260);
   }
-  if (s.finalDone) stepCapitalShock(s.t - CAPITAL_FALL_FINAL_T);
   if (s.t >= CAPITAL_FALL_SHOW_S) {
     // 見せ場のぶんはステージ・ランの時間に数えない（クリアの時間は首都が落ちた時点のまま。5分以内などの条件をずらさない）
     const showMs = performance.now() - s.startMs;
@@ -141,30 +118,6 @@ function updateCapitalFallShow(dt) {
     capitalFallShow = null;
     s.onDone();
   }
-}
-
-/** 輪が届く範囲に立っている建物を、近い順に並べる */
-function queueCapitalShock(x, y) {
-  capitalShockQueue = [];
-  for (const st of settlements) {
-    if (!st || st.fallen || st.isBoss || st._isWall || isMovingBuilding(st)) continue;
-    const d = Math.hypot(st.wx - x, st.wy - y);
-    if (d < CAPITAL_SHOCK_R) capitalShockQueue.push({ st, d });
-  }
-  capitalShockQueue.sort((a, b) => a.d - b.d);
-}
-/** 大爆発から t 秒で輪が通った所までを崩す */
-function stepCapitalShock(t) {
-  const u = Math.min(1, t / CAPITAL_SHOCK_S), front = CAPITAL_SHOCK_R * (1 - (1 - u) * (1 - u));
-  let count = 0;
-  while (count < capitalShockQueue.length && count < CAPITAL_SHOCK_PER_STEP && capitalShockQueue[count].d <= front) {
-    const { st } = capitalShockQueue[count];
-    st._shocked = true;
-    queueBuildingLayerRepaint(st);
-    if ((capitalShockQueue.length - count) % CAPITAL_SHOCK_DUST_EVERY === 0) spawnExplosionFx(st.wx, st.wy, st.radius * 1.6, { dust: true, fire: 0.3 });
-    count++;
-  }
-  capitalShockQueue.splice(0, count);
 }
 
 /** 最後の大爆発の火の粉（白熱→赤。竜のやられと同じ粒） */
@@ -196,46 +149,8 @@ function updateCapitalFallFx(dt) {
     capitalFallBannerT += dt;
     if (capitalFallBannerT >= capitalFallBannerLife()) capitalFallBannerT = -1;
   }
-  if (capitalFallShow) {
-    capitalFallViewW = Math.min(1, capitalFallViewW + dt / CAPITAL_FALL_VIEW_IN_S);
-    capitalFallPart = capitalFallPartAt(capitalFallShow.t);
-  } else {
-    capitalFallViewW = Math.max(0, capitalFallViewW - dt / CAPITAL_FALL_VIEW_OUT_S);
-    capitalFallPart = Math.min(capitalFallPart, capitalFallViewW * (1 + CAPITAL_FALL_PART_BLAST * 0.5));   // カメラと一緒に閉じる
-  }
-}
-
-/** 見せ場の t 秒での穴の大きさ：連鎖の爆発の始まりで開き、最後の大爆発でぐっと広がって少し戻る */
-function capitalFallPartAt(t) {
-  const open = Math.min(1, Math.max(0, (t - CAPITAL_FALL_PART_FROM) / CAPITAL_FALL_PART_IN_S));
-  const after = (t - CAPITAL_FALL_FINAL_T) / CAPITAL_FALL_PART_BLAST_S;
-  const blast = after <= 0 ? 0 : after < 1 ? 1 - (1 - after) * (1 - after) : 0.5 + 0.5 * Math.exp(-(after - 1) * 0.6);
-  return open * open * (3 - 2 * open) + CAPITAL_FALL_PART_BLAST * blast;
-}
-/** 描く間だけ、竜（と突進の尾）の位置を首都のまわりへ押し広げた写しに差し替える。差し替えたら true（描き終えたら restore で戻す） */
-function applyCapitalFallParting() {
-  const hole = capitalFallPart * capitalFallPartR;
-  if (hole < 1 || N === 0) return false;
-  capitalFallPartSaved = { px, py, ghostX: chargeGhostX, ghostY: chargeGhostY };
-  [px, py] = partedFromCapital(px, py, hole);
-  if (chargeGhostX) [chargeGhostX, chargeGhostY] = partedFromCapital(chargeGhostX, chargeGhostY, hole);
-  return true;
-}
-function partedFromCapital(xs, ys, hole) {
-  const outX = xs.slice(), outY = ys.slice();
-  for (let i = 0; i < xs.length; i++) {
-    let dx = xs[i] - capitalFallViewX, dy = ys[i] - capitalFallViewY;
-    let d = Math.hypot(dx, dy);
-    if (d < 1) { dx = Math.cos(i); dy = Math.sin(i); d = 1; }   // 真ん中ちょうどの竜は番号で散らす
-    const k = Math.sqrt(d * d + hole * hole) / d;
-    outX[i] = capitalFallViewX + dx * k; outY[i] = capitalFallViewY + dy * k;
-  }
-  return [outX, outY];
-}
-function restoreCapitalFallParting() {
-  if (!capitalFallPartSaved) return;
-  ({ px, py, ghostX: chargeGhostX, ghostY: chargeGhostY } = capitalFallPartSaved);
-  capitalFallPartSaved = null;
+  if (capitalFallShow) capitalFallViewW = Math.min(1, capitalFallViewW + dt / CAPITAL_FALL_VIEW_IN_S);
+  else capitalFallViewW = Math.max(0, capitalFallViewW - dt / CAPITAL_FALL_VIEW_OUT_S);
 }
 
 /** 見出しを出しておく秒数（最後の大爆発から見せ場の終わりまで＋消えていく間） */
@@ -247,8 +162,6 @@ function clearCapitalFallShow() {
   capitalFallRings.length = 0;
   capitalFallBannerT = -1;
   capitalFallViewW = 0;
-  capitalFallPart = 0;
-  capitalShockQueue = [];
 }
 
 /** 描く間だけカメラを首都へ寄せる（ロジックの cam は描き終えたら戻す）。寄せたら true */

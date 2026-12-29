@@ -17,7 +17,7 @@ function collectFrameMarkedSettlements() {
   f.eggBearers.length = 0; f.heroEggs.length = 0; f.granaries.length = 0; f.fireworks.length = 0;
   f.emplacements.length = 0; f.ramparts.length = 0; f.dams.length = 0;
   for (const st of settlements) {
-    if (!st || st.fallen || st._shocked) continue;   // _shocked: 首都陥落の輪で崩れた街（fx-capital-fall.js）
+    if (!st || st.fallen) continue;
     if (st.isEggBearer) f.eggBearers.push(st);
     if (st._heroEgg) f.heroEggs.push(st);   // 案帳 DT-758
     if (st._townRole === "granary" || (st._townRole === "dragonCage" && !st._cageOpened)) f.granaries.push(st);   // v3.175.0: 竜檻も屋根に卵の印
@@ -484,7 +484,7 @@ function drawSettlementHPBars() {
   ctx.globalAlpha = 0.85;
   for (let s = 0; s < settlements.length; s++) {
     const settlement = settlements[s];
-    if (settlement.fallen || settlement._shocked) continue;
+    if (settlement.fallen) continue;
     if (settlement._crabSub) continue;   // v3.169.0（案帳 DT-293）: 潜っている城ヤドカリ
 
     // ビューポート外の建物はスキップ
