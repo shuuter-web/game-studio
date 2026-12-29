@@ -189,13 +189,20 @@ function stageStartFlockCount() {
   return base + heroes + permaBuff.startFlock;   // v0.20: 恒常ツリーで初期数を底上げ
 }
 
+/**
+ * まだ一度も遊んでいない人の「タップで始める」のタイトルか。言語を選んだ後、始めのモノローグの間に閉じて開き直すとここへ来る（案帳 DT-863）。
+ * 裏で見本のランが回っていると gameState も profile もそのランのものなので、画面に案内が出ているかで見る
+ */
+function titleWaitsFirstTap() {
+  return (gameState === "title" || titleBgRun) && titleOverlayEl.classList.contains("visible") && titleHintEl.style.display !== "none" && langChosen() !== null;
+}
 // タイトルのタップ／「はじめる」の入口。
 // v3.0.0: 1ラン＝8ステージ。竜種を選んでから、ステージごとに地域を3択で選ぶ（Shooter指示）。
 // 初回だけは竜種も地域も選ばせず、火竜×大陸で即開始する。
 function onTitleStart() {
   leaveTitleBgRun();   // v3.271.0（DT-642 5回目）: タイトルの裏のランを止めてから
   if (gameState !== "title") return;
-  if (isFirstEverRun()) beginRun("fire");
+  if (isFirstEverRun()) startOpeningMonologue("fire");   // 案帳 DT-863
   else showSpeciesSelect();
 }
 
@@ -211,7 +218,7 @@ function readProfileRaw() {
   try { return localStorage.getItem(PROFILE_KEY); } catch (_) { return null; }
 }
 function adoptProfileFromOtherTab() {
-  const onTitleScreen = titleOverlayEl.classList.contains("visible") || speciesSelecting;   // つづきからの世界図も gameState は title
+  const onTitleScreen = titleOverlayEl.classList.contains("visible") || speciesSelecting || openingMonologueSpecies !== null;   // つづきからの世界図も gameState は title
   // タイトルの裏のランは、止めるときに保存済みの記録を読み直すので、ここでは触らない
   if (gameState !== "title" || !onTitleScreen || autoplayActive || inValhalla()) return;
   if (speciesSelecting) cancelSpeciesSelect();

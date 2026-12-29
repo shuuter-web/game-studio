@@ -266,6 +266,14 @@ const STRINGS = {
     "兵器は沈黙し、奪い合いは終わった。",
     "最後の文明もまた、{dragon}の怒りの前に崩れ落ちた。",
   ],
+  // 案帳 DT-863: ランの始め、出撃の前のモノローグ。この後のステージ開始の一文（storyStageStart）が「取り戻せ」と続ける
+  openingMonologue: [
+    "人間たちは{egg}に眠る力を知り、奪いはじめた。",
+    "その力は夜を照らし、冬の寒さを退け、人間たちは栄えた。",
+    "だが、どれだけ得ても満ち足りず、{dragon}は卵を奪われ続けた。",
+    "そしてついに王なる卵まで奪われた日、{dragon}の怒りが空を覆った。",
+  ],
+  openingMonologueNext: "タップで出撃",
   // 案帳 DT-863: 国を滅ぼした後、世界図の前のモノローグ（滅んだ瞬間は上の storyEraFall、その後の年月はこちら）。
   // First＝ランの1つ目の国の後（いつも同じ）、Eras＝2つ目から（滅ぼした国の時代ごと）
   fallMonologueFirst: [
@@ -1274,6 +1282,13 @@ const STRINGS_EN = {
     "The weapons fell silent, and the struggle for the eggs was over.",
     "The last civilization, too, crumbled before the wrath of {dragon}.",
   ],
+  openingMonologue: [
+    "Humans learned of the power asleep in the {egg}s, and began to steal them.",
+    "That power lit their nights and drove back the winter cold, and they flourished.",
+    "But it was never enough, and egg after egg was taken from {dragon}.",
+    "Then even the Royal Egg was stolen, and the wrath of {dragon} filled the sky.",
+  ],
+  openingMonologueNext: "Tap to launch",
   fallMonologueFirst: [
     "Seeing the land burned by the wrath of {dragon}, humankind trembled in fear.",
     "Never touch a {egg} again, parents taught their children.",

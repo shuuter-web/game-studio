@@ -163,6 +163,9 @@ async function runScreens() {
       await evaluate(() => { resumeAutoplay(); triggerRunDefeat(); }); await step(300); await look("defeat");
       await toTitle(language); await startRun("fire");
       await evaluate(() => { awardCrystals(1240); gameState = "all-clear"; showRunCompleteResult([], 3, true, 3900000); }); await step(300); await look("complete");
+      // ランの始めのモノローグ（案帳 DT-863）
+      await toTitle(language);
+      await evaluate(() => { leaveTitleBgRun(); startOpeningMonologue("fire"); completeFallMonologue(); }); await step(5); await look("opening", "#fall-monologue");
       // 国を滅ぼした後のモノローグ（案帳 DT-863）。いちばん長い、時代3の文
       await toTitle(language); await startRun("fire");
       await evaluate(() => { gameState = "stage-clear"; fallMonologuePending = { era: 2, first: false }; showRegionPick(); completeFallMonologue(); }); await step(5); await look("monologue", "#fall-monologue");
@@ -183,6 +186,8 @@ async function runKeys() {
   if (!(await evaluate(() => speciesSelecting))) { await press("ArrowDown"); await press("Enter"); await step(20); }
   await expect("Enter で竜選びが開く", () => speciesSelecting);
   await press("ArrowRight"); await press("Enter", 2); await step(60);
+  await expect("出撃の前にモノローグが出る", () => fallMonologueShowing && gameState === "title");   // 案帳 DT-863
+  await press("Enter", 2); await step(60);
   await expect("Enter で出撃する", () => gameState === "playing" && !titleBgRun);
   const before = await evaluate(() => calcFriendlyCentroid().x);
   await page.keyboard.down("ArrowRight"); await step(150); await page.keyboard.up("ArrowRight");

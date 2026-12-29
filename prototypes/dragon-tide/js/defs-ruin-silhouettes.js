@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の焼け跡の街並みの影（時代ごとに1枚・計8枚。国を滅ぼした後のモノローグの背景。案帳 DT-863）
+// Dragon Tide のモノローグの背景の影（国を滅ぼした後の焼け跡が時代ごとに1枚・計8枚と、ランの始めの卵を運び去る人間たち1枚。案帳 DT-863）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -107,22 +107,66 @@ const RUIN_SILHOUETTES = [
   },
 ];
 
+/** 卵の形（下ぶくれ）。(cx, cy) が真ん中、r が横の半径 */
+function silhouetteEgg(cx, cy, r) {
+  return `M${cx} ${cy - 1.35 * r}C${cx + 0.75 * r} ${cy - 1.35 * r} ${cx + r} ${cy - 0.2 * r} ${cx + r} ${cy + 0.2 * r}` +
+    `A${r} ${r} 0 0 1 ${cx - r} ${cy + 0.2 * r}C${cx - r} ${cy - 0.2 * r} ${cx - 0.75 * r} ${cy - 1.35 * r} ${cx} ${cy - 1.35 * r}z`;
+}
+/** 左へ歩く人間の胴。(x, y) が足元。頭と手足は silhouetteWalkerLimbs と wheels（丸）で描く */
+function silhouetteWalkerBody(x, y) { return `M${x - 5} ${y - 21}l8-1 3 13-8 1z`; }
+function silhouetteWalkerLimbs(x, y, armX, armY) {
+  return `M${x} ${y - 10}l-6 5 0 5M${x + 1} ${y - 10}l4 5 5 4M${x - 1} ${y - 20}L${armX} ${armY}`;
+}
+
+/** 遠くの空からそれを見ている群れ。竜（右を向く）か、円盤 */
+const OPENING_SKY_DRAGON = "M120 74C134 72 146 66 156 62C150 48 138 36 116 28C136 24 160 32 172 52C176 34 192 20 216 18C202 30 196 44 192 57C202 56 210 52 217 45L222 39 224 44 235 48 233 52 224 53C216 62 204 69 190 71C182 78 172 78 164 73C150 78 134 78 120 74z";
+const OPENING_SKY_SAUCER = "M140 54C152 46 160 45 162 44C164 32 194 32 196 44C198 45 206 46 218 54C206 64 152 64 140 54z";
+/** ランの始めのモノローグの影：岩山の巣から、人間たちが竜卵を抱えて運び去る。先頭の輿に載るのが王なる卵 */
+const OPENING_SILHOUETTE = {
+  far: "M0 180V160L34 142 62 154 104 120 128 138 158 126 196 152 232 132 262 158 300 180z",
+  near: "M268 180L280 150 292 142 298 116 310 106 316 88H384L388 104 400 112V180z",
+  // 重なると形がくり抜かれてしまうので、1つずつ別の形として描く
+  parts: [
+    "M308 90L302 80 318 84 326 78 338 84 350 78 362 84 374 78 382 84 398 78 390 92z",
+    "M52 141h62v4h-62z",
+    silhouetteWalkerBody(48, 178), silhouetteWalkerBody(70, 178), silhouetteWalkerBody(98, 178), silhouetteWalkerBody(120, 178),
+    silhouetteWalkerBody(162, 178), silhouetteWalkerBody(202, 178), silhouetteWalkerBody(242, 178),
+  ],
+  lines: "M34 143H134" +
+    silhouetteWalkerLimbs(48, 178, 42, 144) + silhouetteWalkerLimbs(70, 178, 64, 144) + silhouetteWalkerLimbs(98, 178, 92, 144) + silhouetteWalkerLimbs(120, 178, 114, 144) +
+    silhouetteWalkerLimbs(162, 178, 152, 164) + silhouetteWalkerLimbs(202, 178, 192, 164) + silhouetteWalkerLimbs(242, 178, 232, 164),
+  wheels: [[47, 153, 4], [69, 153, 4], [97, 153, 4], [119, 153, 4], [159, 153, 4], [199, 153, 4], [239, 153, 4]],
+  eggs: [[83, 126, 13], [150, 161, 6], [190, 161, 6], [230, 161, 6], [334, 76, 7], [364, 76, 7]],
+};
+
+/** 影の SVG（speciesId＝これから出撃する竜種） */
+function openingSilhouetteSvg(speciesId) {
+  const sky = speciesId === "ufo" ? OPENING_SKY_SAUCER : OPENING_SKY_DRAGON;
+  return silhouetteSvg(Object.assign({}, OPENING_SILHOUETTE, { far: OPENING_SILHOUETTE.far + sky }));
+}
+
 /** 1枚分の中身（SVG の部品の文字列） */
 function ruinSilhouetteMarkup(ruin) {
   const stroke = (path, width) => path ? `<path class="ruin-line" stroke-width="${width}" d="${path}"/>` : "";
   return `<path class="ruin-far" d="${ruin.far}"/>` +
     stroke(ruin.lines, 2.6) + stroke(ruin.lamps, 2.6) + stroke(ruin.wire, 1.4) + stroke(ruin.heavy, 7) + stroke(ruin.ring, 9) +
     `<path class="ruin-near" d="${ruin.near}"/>` +
+    (ruin.eggs || []).map(([x, y, r]) => `<path class="ruin-egg" d="${silhouetteEgg(x, y, r)}"/>`).join("") +
+    (ruin.parts || []).map(path => `<path class="ruin-near" d="${path}"/>`).join("") +
     (ruin.wheels || []).map(([x, y, r]) => `<circle class="ruin-near" cx="${x}" cy="${y}" r="${r}"/>`).join("") +
     `<path class="ruin-near" d="${RUIN_GROUND}"/>`;
 }
 
+/** 時代 eraIndex（0〜7）の焼け跡の影の SVG */
+function ruinSilhouetteSvg(eraIndex) {
+  return silhouetteSvg(RUIN_SILHOUETTES[Math.max(0, Math.min(RUIN_SILHOUETTES.length - 1, eraIndex | 0))]);
+}
 /**
- * 時代 eraIndex（0〜7）の焼け跡の影の SVG。1枚を真ん中に置き、左右へ裏返しながらつなげる（横長の画面でも端が切れない）。
+ * 影の SVG。1枚を真ん中に置き、左右へ裏返しながらつなげる（横長の画面でも端が切れない）。
  * 画面からはみ出した分は SVG の枠で隠れる
  */
-function ruinSilhouetteSvg(eraIndex) {
-  const tile = ruinSilhouetteMarkup(RUIN_SILHOUETTES[Math.max(0, Math.min(RUIN_SILHOUETTES.length - 1, eraIndex | 0))]);
+function silhouetteSvg(silhouette) {
+  const tile = ruinSilhouetteMarkup(silhouette);
   let tiles = "";
   for (let k = -RUIN_SIDE_TILES; k <= RUIN_SIDE_TILES; k++) {
     const mirrored = k % 2 !== 0;

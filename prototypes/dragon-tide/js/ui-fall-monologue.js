@@ -1,13 +1,15 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の画面：国を滅ぼした後のモノローグ（世界図の前に、4行の文で年月の流れを見せる。案帳 DT-863）
+// Dragon Tide の画面：モノローグ（国を滅ぼした後・世界図の前の年月の流れと、ランの始めの竜の怒りのいきさつ。どちらも4行の文。案帳 DT-863）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
 // 順番は、結果 → 竜傑の卵 → 王なる卵 → モノローグ → 世界図（showRegionPick の入口で割り込む）。
 // 最後の国を滅ぼしたときは締めの演出があるので出さない。ヴァルハラとオートプレイ（眺めるだけのもの・ランの中の「オート」の両方）でも出さない。
+// ランの始めのもの（startOpeningMonologue）は、出撃を押してからランを作る（beginRun）までの間に出す。まだランが無いので、
+// 時間も乱数も途中セーブも動かない。道具・オートプレイ・ヴァルハラ・つづきからは beginRun・resumeRun を直に呼ぶので出ない。
 // 時間は setTimeout（見せるだけでゲームの状態・乱数には触らない）
 const FALL_MONOLOGUE_LINE_FIRST_MS = 500;    // 最初の行が浮かび始めるまで
 const FALL_MONOLOGUE_LINE_GAP_MS   = 1400;   // 行と行の間
@@ -21,6 +23,7 @@ let fallMonologueShown = [];       // このランで出した時代の文（0�
 const fallMonologueEl = document.getElementById("fall-monologue");
 let fallMonologueShowing = false;
 let fallMonologueTimer = 0;
+let openingMonologueSpecies = null;   // ランの始めのモノローグを出している間、この後に出撃する竜種。出していなければ null
 
 function resetFallMonologue() {
   hideFallMonologue();
@@ -58,15 +61,28 @@ function startFallMonologue() {
   if (!fallMonologuePending) return false;
   if (autoPicksCards() || inValhalla()) { fallMonologuePending = null; snapshotRunSave(); return false; }
   const { era, first } = fallMonologuePending;
-  const lines = (first ? STRINGS.fallMonologueFirst : STRINGS.fallMonologueEras[fallMonologueTextEra(era)]).map(storyEgg);
+  const lines = first ? STRINGS.fallMonologueFirst : STRINGS.fallMonologueEras[fallMonologueTextEra(era)];
+  showMonologueScreen(ruinSilhouetteSvg(era), lines.map(line => storyEgg(line)), STRINGS.fallMonologueNext);
+  return true;
+}
+/** ランの始め：竜卵が奪われ続けて竜が怒るまでを見せてから、その竜種で出撃する */
+function startOpeningMonologue(speciesId) {
+  if (gameState !== "title" || fallMonologueShowing) return;
+  if (autoPicksCards() || inValhalla()) { beginRun(speciesId); return; }
+  dismissSpeciesSelect();
+  openingMonologueSpecies = speciesId;
+  showMonologueScreen(openingSilhouetteSvg(speciesId), STRINGS.openingMonologue.map(line => storyEggFor(line, speciesId)), STRINGS.openingMonologueNext);
+}
+/** モノローグの画面を出す（国を滅ぼした後・ランの始めで共通） */
+function showMonologueScreen(silhouetteHtml, lines, nextLabel) {
   regionPicking = true;   // 国選びの一部として扱う（HUD を隠す・タイトルの Enter を働かせない）
   fallMonologueShowing = true;
   dismissLevelUpCards();
   document.body.classList.add("region-picking");
-  fallMonologueEl.innerHTML = ruinSilhouetteSvg(era) +
+  fallMonologueEl.innerHTML = silhouetteHtml +
     `<div class="fm-lines">${lines.map((line, k) =>
       `<p style="animation-delay:${FALL_MONOLOGUE_LINE_FIRST_MS + k * FALL_MONOLOGUE_LINE_GAP_MS}ms;animation-duration:${FALL_MONOLOGUE_LINE_FADE_MS}ms">${fallMonologueLineHtml(line)}</p>`).join("")}</div>` +
-    `<button type="button" class="fm-next">${STRINGS.fallMonologueNext}</button>`;
+    `<button type="button" class="fm-next">${nextLabel}</button>`;
   titleOverlayEl.classList.remove("visible");
   overlayEl.classList.remove("visible");
   levelupOverlayEl.classList.remove("visible");
@@ -75,21 +91,28 @@ function startFallMonologue() {
   releaseWorldForWorldMap();
   fallMonologueTimer = setTimeout(completeFallMonologue,
     FALL_MONOLOGUE_LINE_FIRST_MS + (lines.length - 1) * FALL_MONOLOGUE_LINE_GAP_MS + FALL_MONOLOGUE_LINE_FADE_MS);
-  return true;
 }
 /** 全部の行を出しきる（時間が来た・途中でタップした） */
 function completeFallMonologue() {
   clearTimeout(fallMonologueTimer);
   fallMonologueEl.classList.add("complete");
 }
-/** タップ：途中なら全部の行を出し、出そろっていれば世界図へ */
+/** タップ：途中なら全部の行を出し、出そろっていれば次（世界図・出撃）へ */
 function advanceFallMonologue() {
   if (!fallMonologueShowing) return;
   if (fallMonologueEl.classList.contains("complete")) finishFallMonologue();
   else completeFallMonologue();
 }
-/** 見終えた：出した文を覚えて保存し（つづきからで繰り返さない）、世界図へ */
+/** 見終えた：ランの始めなら出撃する。国を滅ぼした後なら、出した文を覚えて保存し（つづきからで繰り返さない）、世界図へ */
 function finishFallMonologue() {
+  if (openingMonologueSpecies !== null) {
+    const speciesId = openingMonologueSpecies;
+    hideFallMonologue();
+    regionPicking = false;
+    document.body.classList.remove("region-picking");
+    beginRun(speciesId);
+    return;
+  }
   const { era, first } = fallMonologuePending;
   if (!first) fallMonologueShown.push(fallMonologueTextEra(era));
   fallMonologuePending = null;
@@ -101,6 +124,7 @@ function finishFallMonologue() {
 function hideFallMonologue() {
   if (!fallMonologueShowing) return;
   fallMonologueShowing = false;
+  openingMonologueSpecies = null;
   clearTimeout(fallMonologueTimer);
   fallMonologueEl.classList.remove("visible", "complete");
   fallMonologueEl.innerHTML = "";
@@ -120,7 +144,8 @@ function restoreFallMonologue(saved) {
 uiTap(fallMonologueEl, advanceFallMonologue);
 // キーボード：枠を出していなくても、Enter・Space はタップと同じ（枠を出しているときは input-gamepad.js が先に受ける）
 document.addEventListener("keydown", (e) => {
-  if (!fallMonologueShowing || e.repeat || (e.key !== "Enter" && e.key !== " ") || topOpenMenu() || isTypingTarget(e.target)) return;
+  // defaultPrevented：この画面を出した Enter そのもの（run-cycle.js が先に受ける）で、1回目のタップまで済ませない
+  if (!fallMonologueShowing || e.defaultPrevented || e.repeat || (e.key !== "Enter" && e.key !== " ") || topOpenMenu() || isTypingTarget(e.target)) return;
   e.preventDefault();   // 前の画面で押したボタンに残っている合わせ（フォーカス）を押さない
   advanceFallMonologue();
 });

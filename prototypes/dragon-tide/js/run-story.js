@@ -11,9 +11,11 @@
 // =====================================================================
 
 /** 物語の文の {egg}・{dragon} を、今の群れに合った呼び名にする（UFO だけ別の呼び名）。 */
-function storyEgg(line) {
-  const word = flockSpecies === "ufo" ? STRINGS.storyEggWordUfo : STRINGS.storyEggWord;
-  const dragon = flockSpecies === "ufo" ? STRINGS.storyDragonWordUfo : STRINGS.storyDragonWord;
+function storyEgg(line) { return storyEggFor(line, flockSpecies); }
+/** 同じ言い換えを、これから出撃する竜種で（まだ群れが無いとき） */
+function storyEggFor(line, species) {
+  const word = species === "ufo" ? STRINGS.storyEggWordUfo : STRINGS.storyEggWord;
+  const dragon = species === "ufo" ? STRINGS.storyDragonWordUfo : STRINGS.storyDragonWord;
   return line.replaceAll("{egg}", word).replaceAll("{dragon}", dragon);
 }
 

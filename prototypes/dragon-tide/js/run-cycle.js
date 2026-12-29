@@ -986,13 +986,13 @@ function startSameDragonAgain() {
   const species = runAgainSpecies;   // returnToTitle が群れの竜種を戻すので、先に控える
   returnToTitle({ nextRun: true });
   leaveTitleBgRun();                 // タイトルの裏のランが始まっていたら止めてから（onTitleStart と同じ）
-  beginRun(species);
+  startOpeningMonologue(species);    // 案帳 DT-863
 }
 
 // タイトル背景タップ：初回ランのみ即開始（2回目以降はメニューボタンで操作）。
 titleOverlayEl.addEventListener("pointerdown", (e) => {
   e.stopPropagation();
-  if (gameState === "title" && isFirstEverRun() && langChosen()) onTitleStart();   // v3.226.0（DT-633）: 言語を選ぶまでは始めない
+  if (titleWaitsFirstTap()) onTitleStart();   // v3.226.0（DT-633）: 言語を選ぶまでは始めない
 });
 
 document.addEventListener("keydown", (e) => {
@@ -1005,9 +1005,9 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === " " || e.key === "Enter") {
     // 図鑑やオプションを開いている間に押すと、その裏で出撃が始まっていた。ボタンに合わせて押したときは、そのボタンの仕事だけにする
     if (topOpenMenu() || (e.target instanceof Element && e.target.closest("button, input, select, textarea"))) return;
-    if (gameState === "title" && !speciesSelecting && !regionPicking) onTitleStart();
+    if (titleWaitsFirstTap() || gameState === "title" && !speciesSelecting && !regionPicking) { e.preventDefault(); onTitleStart(); }   // preventDefault：出てきたモノローグがこの Enter を受けない印（案帳 DT-863）
     // 結果の画面の Enter は「もう一度」。戦っている間の押しすぎで始まらないよう、ボタンが出そろうまでと押しっぱなしは数えず、戦いで使う Space も除く
-    else if (e.key === "Enter" && !e.repeat && !endingShowing && retryBtn.classList.contains("visible")) startSameDragonAgain();
+    else if (e.key === "Enter" && !e.repeat && !endingShowing && retryBtn.classList.contains("visible")) { e.preventDefault(); startSameDragonAgain(); }
   }
 });
 

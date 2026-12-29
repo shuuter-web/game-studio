@@ -272,10 +272,10 @@ function tapSpeciesCard(id) { if (speciesPicked === id) launchPickedSpecies(); e
 function launchPickedSpecies() {
   const isRandom = speciesPicked === SPECIES_PICK_RANDOM;
   if (speciesSelectForAutoplay) { startAutoplay(isRandom ? AUTO_SPECIES_RANDOM : speciesPicked); return; }   // v3.123.0: おまかせはランのたびにランダム
-  if (!isRandom) { beginRun(speciesPicked); return; }   // DT-503
+  if (!isRandom) { startOpeningMonologue(speciesPicked); return; }   // DT-503・案帳 DT-863
   const choices = unlockedSpeciesChoices();
   // ランの乱数は beginRun で引き直すので、ここで random() を1回使っても後の展開には響かない
-  beginRun(choices[Math.floor(random() * choices.length)]);
+  startOpeningMonologue(choices[Math.floor(random() * choices.length)]);
 }
 /** 実演の窓を一覧の上に置く（初めて開いたときに1回だけ作る） */
 function ensureSpeciesDemoPanel() {

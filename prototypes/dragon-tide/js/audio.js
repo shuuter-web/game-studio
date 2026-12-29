@@ -224,6 +224,7 @@ function soundClearSongId() {
 function soundWantedSongId() {
   const clearSong = soundClearSongId();
   if (clearSong) return clearSong;
+  if (openingMonologueSpecies !== null && soundSongId) return soundSongId;   // 案帳 DT-863: ランの始めのモノローグの間は曲を替えない（出撃したらその地域の曲へ）
   if (!settlements.length) return SOUND_TITLE_SONG;   // DT-864（Shooter）: タイトル画面でも、背景に映っている地域の曲を鳴らす
   const shape = STAGE_SHAPES[worldShape];
   const id = shape ? (SOUND_SONG_OF_REGION[shape.id] || shape.id) : null;
