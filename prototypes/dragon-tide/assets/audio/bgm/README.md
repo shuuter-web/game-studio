@@ -47,6 +47,13 @@
 | serpent | serpent.mp3 | https://suno.com/song/e5038328-0629-4ef0-b2d9-38cf7e50b378 |
 | flowergarden | flowergarden.mp3 | https://suno.com/song/9184dc8f-96a1-48fa-815d-fd2f086fcf6b |
 | mine | mine.mp3 | https://suno.com/song/c41bfbc9-85a9-4e19-8fd0-aa26c31459c1 |
+| bombland | bombland.mp3 | https://suno.com/song/7dfb8c60-dfa6-44b3-b780-85e9bab8ff25 |
+| metro | metro.mp3 | https://suno.com/song/4a0a23bf-9909-4c5c-aa15-07e82bd1088e |
+| mushroom | mushroom.mp3 | https://suno.com/song/6ce1155d-e895-4e43-8a57-1dfb9a24f9a9 |
+| plateau | plateau.mp3 | https://suno.com/song/c3e20db8-0449-44d1-b6a9-91cd7c0a10bf |
+| heroland | heroland.mp3 | https://suno.com/song/d4ad9431-0de6-4172-be35-a617d79236e7 |
+| wasteland | wasteland.mp3 | https://suno.com/song/9e165774-410a-43e9-ae65-2f3e6ebc8254 |
+| skyland | skyland.mp3 | https://suno.com/song/cab0599f-f77a-41d1-9e07-08a536e93719 |
 | title（タイトル画面） | title.mp3 | https://suno.com/song/1d9d4c50-00ea-4bc5-b794-5ef73157b800 |
 | ending（完走の締め） | ending.mp3 | https://suno.com/song/6cae1138-63b0-47d2-a88f-ebf5c8690011 |
 | stageclear（ステージクリア） | stageclear.mp3 | https://suno.com/song/dc29bdbd-a0db-432c-ab78-9651ed829b12 |
