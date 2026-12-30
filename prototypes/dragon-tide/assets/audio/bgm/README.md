@@ -54,6 +54,8 @@
 | heroland | heroland.mp3 | https://suno.com/song/d4ad9431-0de6-4172-be35-a617d79236e7 |
 | wasteland | wasteland.mp3 | https://suno.com/song/9e165774-410a-43e9-ae65-2f3e6ebc8254 |
 | skyland | skyland.mp3 | https://suno.com/song/cab0599f-f77a-41d1-9e07-08a536e93719 |
+| beach | beach.mp3 | https://suno.com/song/c1a519db-8bc5-4056-895b-dedd8f7e3713 |
+| beacon | beacon.mp3 | https://suno.com/song/39dfd80b-66c1-47e8-8f28-f7ae14546933 |
 | title（タイトル画面） | title.mp3 | https://suno.com/song/1d9d4c50-00ea-4bc5-b794-5ef73157b800 |
 | ending（完走の締め） | ending.mp3 | https://suno.com/song/6cae1138-63b0-47d2-a88f-ebf5c8690011 |
 | stageclear（ステージクリア） | stageclear.mp3 | https://suno.com/song/dc29bdbd-a0db-432c-ab78-9651ed829b12 |
