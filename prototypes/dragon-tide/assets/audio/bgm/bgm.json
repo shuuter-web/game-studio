@@ -91,6 +91,48 @@
       "loopStart": 18.29041,
       "loopEnd": 136.26408,
       "fadeIn": 0
+    },
+    "bombland": {
+      "file": "bombland.mp3",
+      "gain": 0.435,
+      "loopStart": 20.38744,
+      "loopEnd": 117.98415
+    },
+    "metro": {
+      "file": "metro.mp3",
+      "gain": 0.45,
+      "loopStart": 9.83503,
+      "loopEnd": 117.34701
+    },
+    "mushroom": {
+      "file": "mushroom.mp3",
+      "gain": 0.44,
+      "loopStart": 11.60415,
+      "loopEnd": 90.14803
+    },
+    "plateau": {
+      "file": "plateau.mp3",
+      "gain": 0.41,
+      "loopStart": 24.36354,
+      "loopEnd": 119.39193
+    },
+    "heroland": {
+      "file": "heroland.mp3",
+      "gain": 0.406,
+      "loopStart": 43.68501,
+      "loopEnd": 127.16
+    },
+    "wasteland": {
+      "file": "wasteland.mp3",
+      "gain": 0.401,
+      "loopStart": 23.86261,
+      "loopEnd": 100.22474
+    },
+    "skyland": {
+      "file": "skyland.mp3",
+      "gain": 0.43,
+      "loopStart": 35.73871,
+      "loopEnd": 122.19526
     }
   }
 }
