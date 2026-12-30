@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dragon Tide · GPU</title>
+<style>
+body{background:#0b1922;color:#eeddb4;font:16px/1.55 system-ui;margin:18px auto;width:min(94vw,520px)}
+h1{font-size:23px} button,select,a{background:#f5c36b;color:#10202b;padding:12px;border:0;border-radius:6px;font:inherit}
+button:disabled{opacity:.5} iframe{border:none;pointer-events:none;transform-origin:0 0}
+#stage{overflow:hidden}textarea{width:95%;height:130px}pre{white-space:pre-wrap}
+</style>
+<h1>Dragon Tide · GPU</h1>
+<p id="guide"></p>
+<select id="time"><option value="60000">1 min</option><option value="300000">5 min</option></select>
+<button id="start"></button>
+<pre id="progress"></pre><div id="stage"></div>
+<div id="results" hidden><a id="download" download="dt-gpu.json"></a> <button id="copy"></button>
+<p><textarea readonly id="data"></textarea></p></div>
+<script src="test.js"></script></html>
