@@ -264,7 +264,7 @@ function quitManualRunToTitle() {
   resumeAutoplay();   // 先に戻して、止めていた間を時間から除いてから書く
   if (gameState === "playing") snapshotRunSave();
   inputEnd();
-  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferSlowmo = 0; perkOfferEl.classList.remove("visible", "artifact");
+  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferEl.classList.remove("visible", "artifact");
   dismissLevelUpCards();
   returnToTitle();
 }
@@ -308,7 +308,7 @@ function stopAutoplay(keepTitleWorld = false) {
   document.body.classList.remove("autoplay", "autoplay-paused", "autoplay-ui");
   lastTickTs = performance.now();
   inputEnd();
-  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferSlowmo = 0; perkOfferEl.classList.remove("visible", "artifact");
+  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferEl.classList.remove("visible", "artifact");
   dismissLevelUpCards();
   dismissRegionPick();
   dismissSpeciesSelect();

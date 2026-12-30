@@ -6,7 +6,7 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-const SLOWMO_SCALE    = 0.25;  // カード表示中のワールド速度倍率
+const SLOWMO_SCALE    = 0.25;  // 時代遷移のスローの間のワールド速度倍率
 
 const SLOWMO_EASE     = 8;     // timeScale の追従速さ（急停止感を出さないためのイージング）
 
@@ -39,18 +39,16 @@ function tick() {
   // v3.50.0: レベルアップは時間を止めて画面の中央に出す（進化ツリーを見て選ぶ）
   if (autoplayPaused || reportPaused) {   // v3.132.0（DT-553）: 報告の窓を出している間も止める
     // v3.121.0（DT-538 手直し）: オートプレイの一時停止。どの場面でも世界を止める（描画だけは下で続く）
-  } else if (gameState === "playing" && (upgradeCardsVisible || (perkOfferVisible && perkOfferArtifact))) {
-    // 止める（描画だけは下で続く）。v3.124.0（DT-539）: アーティファクトの三択も止める
+  } else if (gameState === "playing" && (upgradeCardsVisible || perkOfferVisible)) {
+    // 止める（描画だけは下で続く）。v3.124.0（DT-539）: アーティファクトの三択も止める。
+    // 案帳 DT-894（Shooter「見本の窓をじっくり見たい」）: 竜傑の三択もスローから一時停止に
   } else if (gameState === "playing") {
-    // v0.6.1: カード表示中はスローモー（強化カード・特殊個体の三択。竜の覚醒・アーティファクトは上で止めている）。
     // timeScale はイージングで目標値に寄せ、急停止・急再開のカクつきを防ぐ。
-    // v0.51: 時代遷移も同じスローモー枠を使う（プレイは止めない。
+    // v0.51: 時代遷移はスローモーにする（プレイは止めない。
     // ラン中に3回起きるので、止めるとテンポを殺すため）。
-    const cardSlowmo = (upgradeCardsVisible && slowmoTimer > 0) || (perkOfferVisible && perkOfferSlowmo > 0);
     const eraSlowmo  = tierSlowmoTimer > 0;
-    const targetScale = (cardSlowmo || eraSlowmo) ? SLOWMO_SCALE : 1;
+    const targetScale = eraSlowmo ? SLOWMO_SCALE : 1;
     timeScale += (targetScale - timeScale) * Math.min(1, dt * SLOWMO_EASE);
-    if (cardSlowmo) { if (upgradeCardsVisible) slowmoTimer -= dt; if (perkOfferVisible) perkOfferSlowmo -= dt; }   // 実時間で減衰
     if (eraSlowmo)  tierSlowmoTimer = Math.max(0, tierSlowmoTimer - dt);
     // v3.80.0: 突進のヒットストップ（実時間で減らす）
     const hitStopScale = chargeHitStopTimer > 0 ? CHARGE_HITSTOP_SCALE : 1;

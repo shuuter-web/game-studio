@@ -66,7 +66,7 @@ function startCapitalFallShow(capital, onDone) {
   setTiledLayerKeepTight(true);   // 案帳 DT-742 手直し: ここからステージクリアの画面までは見えている範囲のタイルだけを持つ（canvas-camera.js）
   // 首都を落とした一撃で出た三択・開始の見出しを、見せ場に重ねない（ステージクリアの画面でも同じように畳んでいた）
   dismissLevelUpCards();
-  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferSlowmo = 0; perkOfferEl.classList.remove("visible", "artifact");
+  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferEl.classList.remove("visible", "artifact");
   stageOverlayEl.classList.remove("visible");
   stageIntroShowing = false;
   // とどめの一撃：止まる・白く光る・揺れる

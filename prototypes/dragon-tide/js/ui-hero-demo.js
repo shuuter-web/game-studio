@@ -87,7 +87,7 @@ function addHeroDemo(card, def) {
 }
 function stopHeroDemos() { heroDemos = []; }
 /**
- * tick から毎フレーム。三択の間もゲームは（ゆっくり）動いているので、重くしないよう1フレームに1枚だけ進める
+ * tick から毎フレーム。三択の間もゲームの絵は描き続けているので、重くしないよう1フレームに1枚だけ進める
  * （3枚なら1枚あたり毎秒約20コマ。進む時間は実時間のまま）
  */
 function updateHeroDemos(dt) {

@@ -1678,9 +1678,8 @@ let heatIdle = Infinity;
 const stageCards = {};              // 強化カードの id → このステージで取った枚数
 const PERK_OFFER_ARM_MS = 700;      // v3.47.0: 強化カードが出てから押せるようになるまで（ミリ秒）
 
-let perkOfferVisible = false;       // v3.49.0: 出している間はスロー（止めない）。v3.124.0: アーティファクトの三択だけは止める
-let perkOfferArtifact = false;       // v3.124.0（DT-539）: いま出ているのがアーティファクトの三択か（時間を止める）
-let perkOfferSlowmo = 0;            // スローが続く残り秒数（実時間。過ぎたら通常速度でカードだけ残る）
+let perkOfferVisible = false;       // 案帳 DT-894: 出している間は、どの三択もゲームを止める（前は竜傑の三択だけスロー）
+let perkOfferArtifact = false;       // v3.124.0（DT-539）: いま出ているのがアーティファクトの三択か（画面の中央に出す）
 
 // ---- ランの中の進化の状態（セーブする）----
 let runSpeciesBranch = {};   // 竜種 -> { t10: "A"|"B", t20: "A1"|"A2"|... }（行き来しても覚えている）
@@ -1707,19 +1706,14 @@ let levelUpsSinceEvo = 0;    // 最後に竜が進化してからのレベルア
 let stageLevelUps = 0;       // このステージで取ったレベルアップ。警戒度はこれを見る
 
 // -----------------------------------------------------------------
-// v0.6.1: レベルアップ3択カードUI（非モーダル・スローモー方式）
-// カード表示中はワールドを SLOWMO_SCALE 倍速で進める。線描画は継続でき、
-// SLOWMO_DURATION 秒たつと通常速度に戻る（カードは選ぶまで残る）。
-// v3.124.1（DT-539 手直し）時点の止め方：スロー＝強化カード・特殊個体の三択（#perk-offer）。
-// 時間を止める＝竜の覚醒の画面（この #levelup-overlay の .lv-center）とアーティファクトの三択（#perk-offer.artifact）。
-// スロー・止めるの切り替えは tick の先頭で行う
+// カードを選ぶ画面。竜の覚醒の画面（この #levelup-overlay の .lv-center）も三択（#perk-offer。竜傑・アーティファクト）も、
+// 出ている間は時間を止める（止めるのは tick の先頭。竜傑の三択は案帳 DT-894 でスローから一時停止にした）
 // -----------------------------------------------------------------
 const levelupOverlayEl = document.getElementById("levelup-overlay");
 
 const levelupDragonEl  = document.getElementById("levelup-dragon");   // v3.11.1
 
 let upgradeCardsVisible = false;
-let slowmoTimer = 0;
 
 let chargeHitStopTimer = 0;
 let chargeHitStopGap   = 0;

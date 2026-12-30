@@ -495,7 +495,7 @@ function sfxDuck(t) {
 function soundSceneTarget() {
   if (soundSongId === SOUND_HUSH_SONG) return 0;
   if (soundSongId === SOUND_CLEAR_SONG || soundSongId === SOUND_ENDING_SONG || soundSongId === SOUND_TITLE_SONG) return SOUND_CLEAR_LEVEL;
-  const playing = gameState === "playing" && !upgradeCardsVisible && !perkOfferArtifact;
+  const playing = gameState === "playing" && !upgradeCardsVisible && !perkOfferVisible;
   return playing ? 1 : SOUND_MENU_LEVEL;
 }
 function soundSchedule() {

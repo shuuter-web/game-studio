@@ -280,11 +280,11 @@
   #stagecard-list .sl-row .sl-name { font-weight: 700; white-space: nowrap; }
   #stagecard-list .sl-row .sl-desc { color: rgba(230,225,210,0.8); font-size: 10px; }
   /* v3.43.0: 強化カードの三択（v3.43.0 は町の陥落で選んでいた。v3.56.0 から経験値のレベルアップ・竜玉の町で出す） */
-  /* v3.49.0（案帳 DT-238）: 止めずにスロー。画面下に縦の3択。暗幕は無く、カードの外は線を描ける。
-     v3.124.1（DT-539 手直し）: 強化カード・特殊個体の三択はこのまま。アーティファクトの三択だけ下の .artifact で時間を止めて中央に出す */
-  #perk-offer { position: fixed; left: 0; right: 0; bottom: 0; display: none; flex-direction: column; align-items: center;
+  /* 画面下に縦の3択。出ている間はゲームを止める（案帳 DT-894）ので、画面全体を覆ってカードの外でも線を引かせない。
+     アーティファクトの三択だけは下の .artifact で中央に出す */
+  #perk-offer { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-end;
     z-index: 46; font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 0 max(10px, var(--edge-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, var(--edge-left));
-    pointer-events: none; background: linear-gradient(to top, rgba(4,6,12,0.78), rgba(4,6,12,0)); }
+    background: linear-gradient(to top, rgba(4,6,12,0.78), rgba(4,6,12,0.3)); }
   #perk-offer.visible { display: flex; }
   #perk-offer .fo-title { font-size: 16px; font-weight: 700; color: #ffe08a; letter-spacing: 0.06em; text-shadow: 0 0 12px rgba(255,190,90,0.7); }
   #perk-offer.rare .fo-title { color: #c8f0ff; text-shadow: 0 0 14px rgba(120,200,255,0.8); }
@@ -307,7 +307,7 @@
   .fo-card.artifact .fo-rare { color: #ffd060; }
   /* v3.124.0（案帳 DT-539・Shooter「三択表示の際は時間を止めて画面中央に出して」）: アーティファクトの三択は時間を止めて画面の中央。
      暗幕で画面を覆い（止まっている間は線を引かせない）、金の縁の大きめのカードを並べる */
-  #perk-offer.artifact { top: 0; justify-content: center; pointer-events: auto; background: rgba(4,6,12,0.72); padding-top: env(safe-area-inset-top); }
+  #perk-offer.artifact { justify-content: center; background: rgba(4,6,12,0.72); padding-top: env(safe-area-inset-top); }
   /* 案帳 DT-742 手直し: つづきから出し直したアーティファクトの三択は、裏にゲームの世界が無いので世界図と同じ不透明な下地で覆う */
   #perk-offer.artifact.resume-cover { background: radial-gradient(ellipse at 50% 20%, #2a2118 0%, #14110d 70%); background-color: #14110d; }
   #perk-offer.artifact .fo-title { font-size: 22px; color: #ffd060; text-shadow: 0 0 18px rgba(255,200,80,0.85); margin-bottom: 12px; }
@@ -580,7 +580,7 @@
 
   /* v0.6.1: レベルアップ3択カード（非モーダル・画面下部）の器。下部だけを覆い、pointer-events:none で背後のcanvasへ線描画を通す。
      v3.124.1（DT-539 手直し）: いまのレベルアップで使うのは竜の進化（Lv20/40/60）だけで、必ず下の .lv-center（時間を止めて中央）で出す。
-     強化カード・特殊個体の三択は #perk-offer（スロー）。ステージの間の地域の三択も .region-mode で中央に出すので、この下部の置き方はいまは素の形として残っているだけ */
+     強化カード・特殊個体の三択は #perk-offer（時間を止める）。ステージの間の地域の三択も .region-mode で中央に出すので、この下部の置き方はいまは素の形として残っているだけ */
   #levelup-overlay {
     position: fixed;
     left: 0; right: 0; bottom: 0;
@@ -2233,7 +2233,7 @@ window.addEventListener("error", function () { var el = document.getElementById(
 // -----------------------------------------------------------------
 // バージョン定数（ここだけ更新すれば画面に反映される）
 // -----------------------------------------------------------------
-const GAME_VERSION = "v3.496.0";
+const GAME_VERSION = "v3.497.0";
 document.getElementById("hud-version").textContent = GAME_VERSION;
 
 // -----------------------------------------------------------------
@@ -2253,159 +2253,159 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 
 </script>
 <!-- DT-639: ゲームの本体は js/ のファイルに分けてある（竜潮 / Dragon Tide — Stage Edition v3）。読む順が動く順なので並びを変えない -->
-<script src="js/crash-log.js?v=v3.496.0"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
-<script src="js/random.js?v=v3.496.0"></script>
-<script src="js/world-seed.js?v=v3.496.0"></script>
-<script src="js/util.js?v=v3.496.0"></script>
-<script src="js/debug-panel.js?v=v3.496.0"></script>
-<script src="js/defs-webp.js?v=v3.496.0"></script>
-<script src="js/defs-world-dragons.js?v=v3.496.0"></script>
-<script src="js/defs-specials.js?v=v3.496.0"></script>
-<script src="js/defs-cards.js?v=v3.496.0"></script>
-<script src="js/defs-stages.js?v=v3.496.0"></script>
-<script src="js/defs-ruin-silhouettes.js?v=v3.496.0"></script>
-<script src="js/canvas-camera.js?v=v3.496.0"></script>
-<script src="js/map-settlements.js?v=v3.496.0"></script>
-<script src="js/map-country.js?v=v3.496.0"></script>
-<script src="js/map-town-kinds.js?v=v3.496.0"></script>
-<script src="js/map-strong-towns.js?v=v3.496.0"></script>
-<script src="js/map-first-run.js?v=v3.496.0"></script>
-<script src="js/map-regions.js?v=v3.496.0"></script>
-<script src="js/map-enemies.js?v=v3.496.0"></script>
-<script src="js/towns.js?v=v3.496.0"></script>
-<script src="js/combat.js?v=v3.496.0"></script>
-<script src="js/enemy-movers.js?v=v3.496.0"></script>
-<script src="js/enemy-projectiles.js?v=v3.496.0"></script>
-<script src="js/enemy-walker-rail.js?v=v3.496.0"></script>
-<script src="js/enemy-giant-arm.js?v=v3.496.0"></script>
-<script src="js/enemy-bosses.js?v=v3.496.0"></script>
-<script src="js/enemy-rush.js?v=v3.496.0"></script>
-<script src="js/region-plateau.js?v=v3.496.0"></script>
-<script src="js/region-hills.js?v=v3.496.0"></script>
-<script src="js/region-mine.js?v=v3.496.0"></script>
-<script src="js/region-rail.js?v=v3.496.0"></script>
-<script src="js/region-asteroid.js?v=v3.496.0"></script>
-<script src="js/region-skyland.js?v=v3.496.0"></script>
-<script src="js/region-serpent.js?v=v3.496.0"></script>
-<script src="js/region-sword.js?v=v3.496.0"></script>
-<script src="js/region-flower.js?v=v3.496.0"></script>
-<script src="js/region-beach.js?v=v3.496.0"></script>
-<script src="js/region-bomb.js?v=v3.496.0"></script>
-<script src="js/region-mushroom.js?v=v3.496.0"></script>
-<script src="js/region-forest.js?v=v3.496.0"></script>
-<script src="js/region-metro.js?v=v3.496.0"></script>
-<script src="js/region-wasteland.js?v=v3.496.0"></script>
-<script src="js/region-heroland.js?v=v3.496.0"></script>
-<script src="js/region-flood.js?v=v3.496.0"></script>
-<script src="js/region-sanctuary.js?v=v3.496.0"></script>
-<script src="js/fx.js?v=v3.496.0"></script>
-<script src="js/fx-capital-fall.js?v=v3.496.0"></script>
-<script src="js/fx-burn-down.js?v=v3.496.0"></script>
-<script src="js/fx-evo-show.js?v=v3.496.0"></script>
-<script src="js/fx-flock-crisis.js?v=v3.496.0"></script>
-<script src="js/fx-flock-scatter.js?v=v3.496.0"></script>
-<script src="js/dragon-flock.js?v=v3.496.0"></script>
-<script src="js/dragon-charge.js?v=v3.496.0"></script>
-<script src="js/dragon-attacks.js?v=v3.496.0"></script>
-<script src="js/dragon-weapons.js?v=v3.496.0"></script>
-<script src="js/dragon-species.js?v=v3.496.0"></script>
-<script src="js/dragon-specials.js?v=v3.496.0"></script>
-<script src="js/strings.js?v=v3.496.0"></script>
-<script src="js/strings-en-defs.js?v=v3.496.0"></script>
-<script src="js/strings-en-codex.js?v=v3.496.0"></script>
-<script src="js/evolution.js?v=v3.496.0"></script>
-<script src="js/progression.js?v=v3.496.0"></script>
-<script src="js/cards.js?v=v3.496.0"></script>
-<script src="js/dragon-hero-eggs.js?v=v3.496.0"></script>
-<script src="js/meta-save.js?v=v3.496.0"></script>
-<script src="js/meta-options.js?v=v3.496.0"></script>
-<script src="js/meta-tree.js?v=v3.496.0"></script>
-<script src="js/meta-challenges.js?v=v3.496.0"></script>
-<script src="js/meta-unlocks.js?v=v3.496.0"></script>
-<script src="js/meta-records.js?v=v3.496.0"></script>
-<script src="js/meta-goals.js?v=v3.496.0"></script>
-<script src="js/audio.js?v=v3.496.0"></script>
-<script src="js/run-world-map.js?v=v3.496.0"></script>
-<script src="js/run-cycle.js?v=v3.496.0"></script>
-<script src="js/run-story.js?v=v3.496.0"></script>
-<script src="js/run-era.js?v=v3.496.0"></script>
-<script src="js/input.js?v=v3.496.0"></script>
-<script src="js/autoplay.js?v=v3.496.0"></script>
-<script src="js/valhalla.js?v=v3.496.0"></script>
-<script src="js/ui-title-showcase.js?v=v3.496.0"></script>
-<script src="js/render-ground.js?v=v3.496.0"></script>
-<script src="js/render-buildings.js?v=v3.496.0"></script>
-<script src="js/render-walls.js?v=v3.496.0"></script>
-<script src="js/render-strong-towns.js?v=v3.496.0"></script>
-<script src="js/render-town-glow.js?v=v3.496.0"></script>
-<script src="js/render-world.js?v=v3.496.0"></script>
-<script src="js/render-enemies.js?v=v3.496.0"></script>
-<script src="js/render-era-enemies.js?v=v3.496.0"></script>
-<script src="js/render-projectiles.js?v=v3.496.0"></script>
-<script src="js/render-rush.js?v=v3.496.0"></script>
-<script src="js/render-region-plateau.js?v=v3.496.0"></script>
-<script src="js/render-region-hills.js?v=v3.496.0"></script>
-<script src="js/render-region-mine.js?v=v3.496.0"></script>
-<script src="js/render-region-rail.js?v=v3.496.0"></script>
-<script src="js/render-region-asteroid.js?v=v3.496.0"></script>
-<script src="js/render-region-skyland.js?v=v3.496.0"></script>
-<script src="js/render-region-serpent.js?v=v3.496.0"></script>
-<script src="js/render-region-sword.js?v=v3.496.0"></script>
-<script src="js/render-region-flower.js?v=v3.496.0"></script>
-<script src="js/render-region-beach.js?v=v3.496.0"></script>
-<script src="js/render-region-bomb.js?v=v3.496.0"></script>
-<script src="js/render-region-mushroom.js?v=v3.496.0"></script>
-<script src="js/render-region-forest.js?v=v3.496.0"></script>
-<script src="js/render-region-metro.js?v=v3.496.0"></script>
-<script src="js/render-region-wasteland.js?v=v3.496.0"></script>
-<script src="js/render-region-heroland.js?v=v3.496.0"></script>
-<script src="js/render-region-flood.js?v=v3.496.0"></script>
-<script src="js/render-region-sanctuary.js?v=v3.496.0"></script>
-<script src="js/render-breath-stage.js?v=v3.496.0"></script>
-<script src="js/render-breath-puffs.js?v=v3.496.0"></script>
-<script src="js/render-neck-bend.js?v=v3.496.0"></script>
-<script src="js/render-art-release.js?v=v3.496.0"></script>
-<script src="js/render-dragons.js?v=v3.496.0"></script>
-<script src="js/render-dragon-attacks.js?v=v3.496.0"></script>
-<script src="js/render-dragon-species.js?v=v3.496.0"></script>
-<script src="js/render-flail-ball.js?v=v3.496.0"></script>
-<script src="js/render-whale-water.js?v=v3.496.0"></script>
-<script src="js/render-specials.js?v=v3.496.0"></script>
-<script src="js/render-dragon-fx.js?v=v3.496.0"></script>
-<script src="js/render-fx.js?v=v3.496.0"></script>
-<script src="js/render-evo-show.js?v=v3.496.0"></script>
-<script src="js/render-flock-crisis.js?v=v3.496.0"></script>
-<script src="js/render-minimap.js?v=v3.496.0"></script>
-<script src="js/render-sprites.js?v=v3.496.0"></script>
-<script src="js/render-quality.js?v=v3.496.0"></script>
-<script src="js/render-postfx.js?v=v3.496.0"></script>
-<script src="js/ui-notices.js?v=v3.496.0"></script>
-<script src="js/ui-flock-milestone.js?v=v3.496.0"></script>
-<script src="js/ui-hud.js?v=v3.496.0"></script>
-<script src="js/ui-draw-hint.js?v=v3.496.0"></script>
-<script src="js/ui-screen-awake.js?v=v3.496.0"></script>
-<script src="js/input-gamepad.js?v=v3.496.0"></script>
-<script src="js/input-keys.js?v=v3.496.0"></script>
-<script src="js/ui-boss-hud.js?v=v3.496.0"></script>
-<script src="js/ui-bone-toll.js?v=v3.496.0"></script>
-<script src="js/ui-levelup.js?v=v3.496.0"></script>
-<script src="js/ui-goals.js?v=v3.496.0"></script>
-<script src="js/ui-cards.js?v=v3.496.0"></script>
-<script src="js/ui-meta-tree.js?v=v3.496.0"></script>
-<script src="js/ui-challenges.js?v=v3.496.0"></script>
-<script src="js/ui-codex.js?v=v3.496.0"></script>
-<script src="js/ui-options.js?v=v3.496.0"></script>
-<script src="js/ui-save-backup.js?v=v3.496.0"></script>
-<script src="js/ui-title.js?v=v3.496.0"></script>
-<script src="js/ui-species-demo.js?v=v3.496.0"></script>
-<script src="js/ui-evo-demo.js?v=v3.496.0"></script>
-<script src="js/ui-hero-demo.js?v=v3.496.0"></script>
-<script src="js/ui-run-screens.js?v=v3.496.0"></script>
-<script src="js/ui-shop.js?v=v3.496.0"></script>
-<script src="js/ui-ending.js?v=v3.496.0"></script>
-<script src="js/ui-fall-monologue.js?v=v3.496.0"></script>
-<script src="js/ui-valhalla.js?v=v3.496.0"></script>
-<script src="js/report.js?v=v3.496.0"></script>
-<script src="js/game-loop.js?v=v3.496.0"></script>
+<script src="js/crash-log.js?v=v3.497.0"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
+<script src="js/random.js?v=v3.497.0"></script>
+<script src="js/world-seed.js?v=v3.497.0"></script>
+<script src="js/util.js?v=v3.497.0"></script>
+<script src="js/debug-panel.js?v=v3.497.0"></script>
+<script src="js/defs-webp.js?v=v3.497.0"></script>
+<script src="js/defs-world-dragons.js?v=v3.497.0"></script>
+<script src="js/defs-specials.js?v=v3.497.0"></script>
+<script src="js/defs-cards.js?v=v3.497.0"></script>
+<script src="js/defs-stages.js?v=v3.497.0"></script>
+<script src="js/defs-ruin-silhouettes.js?v=v3.497.0"></script>
+<script src="js/canvas-camera.js?v=v3.497.0"></script>
+<script src="js/map-settlements.js?v=v3.497.0"></script>
+<script src="js/map-country.js?v=v3.497.0"></script>
+<script src="js/map-town-kinds.js?v=v3.497.0"></script>
+<script src="js/map-strong-towns.js?v=v3.497.0"></script>
+<script src="js/map-first-run.js?v=v3.497.0"></script>
+<script src="js/map-regions.js?v=v3.497.0"></script>
+<script src="js/map-enemies.js?v=v3.497.0"></script>
+<script src="js/towns.js?v=v3.497.0"></script>
+<script src="js/combat.js?v=v3.497.0"></script>
+<script src="js/enemy-movers.js?v=v3.497.0"></script>
+<script src="js/enemy-projectiles.js?v=v3.497.0"></script>
+<script src="js/enemy-walker-rail.js?v=v3.497.0"></script>
+<script src="js/enemy-giant-arm.js?v=v3.497.0"></script>
+<script src="js/enemy-bosses.js?v=v3.497.0"></script>
+<script src="js/enemy-rush.js?v=v3.497.0"></script>
+<script src="js/region-plateau.js?v=v3.497.0"></script>
+<script src="js/region-hills.js?v=v3.497.0"></script>
+<script src="js/region-mine.js?v=v3.497.0"></script>
+<script src="js/region-rail.js?v=v3.497.0"></script>
+<script src="js/region-asteroid.js?v=v3.497.0"></script>
+<script src="js/region-skyland.js?v=v3.497.0"></script>
+<script src="js/region-serpent.js?v=v3.497.0"></script>
+<script src="js/region-sword.js?v=v3.497.0"></script>
+<script src="js/region-flower.js?v=v3.497.0"></script>
+<script src="js/region-beach.js?v=v3.497.0"></script>
+<script src="js/region-bomb.js?v=v3.497.0"></script>
+<script src="js/region-mushroom.js?v=v3.497.0"></script>
+<script src="js/region-forest.js?v=v3.497.0"></script>
+<script src="js/region-metro.js?v=v3.497.0"></script>
+<script src="js/region-wasteland.js?v=v3.497.0"></script>
+<script src="js/region-heroland.js?v=v3.497.0"></script>
+<script src="js/region-flood.js?v=v3.497.0"></script>
+<script src="js/region-sanctuary.js?v=v3.497.0"></script>
+<script src="js/fx.js?v=v3.497.0"></script>
+<script src="js/fx-capital-fall.js?v=v3.497.0"></script>
+<script src="js/fx-burn-down.js?v=v3.497.0"></script>
+<script src="js/fx-evo-show.js?v=v3.497.0"></script>
+<script src="js/fx-flock-crisis.js?v=v3.497.0"></script>
+<script src="js/fx-flock-scatter.js?v=v3.497.0"></script>
+<script src="js/dragon-flock.js?v=v3.497.0"></script>
+<script src="js/dragon-charge.js?v=v3.497.0"></script>
+<script src="js/dragon-attacks.js?v=v3.497.0"></script>
+<script src="js/dragon-weapons.js?v=v3.497.0"></script>
+<script src="js/dragon-species.js?v=v3.497.0"></script>
+<script src="js/dragon-specials.js?v=v3.497.0"></script>
+<script src="js/strings.js?v=v3.497.0"></script>
+<script src="js/strings-en-defs.js?v=v3.497.0"></script>
+<script src="js/strings-en-codex.js?v=v3.497.0"></script>
+<script src="js/evolution.js?v=v3.497.0"></script>
+<script src="js/progression.js?v=v3.497.0"></script>
+<script src="js/cards.js?v=v3.497.0"></script>
+<script src="js/dragon-hero-eggs.js?v=v3.497.0"></script>
+<script src="js/meta-save.js?v=v3.497.0"></script>
+<script src="js/meta-options.js?v=v3.497.0"></script>
+<script src="js/meta-tree.js?v=v3.497.0"></script>
+<script src="js/meta-challenges.js?v=v3.497.0"></script>
+<script src="js/meta-unlocks.js?v=v3.497.0"></script>
+<script src="js/meta-records.js?v=v3.497.0"></script>
+<script src="js/meta-goals.js?v=v3.497.0"></script>
+<script src="js/audio.js?v=v3.497.0"></script>
+<script src="js/run-world-map.js?v=v3.497.0"></script>
+<script src="js/run-cycle.js?v=v3.497.0"></script>
+<script src="js/run-story.js?v=v3.497.0"></script>
+<script src="js/run-era.js?v=v3.497.0"></script>
+<script src="js/input.js?v=v3.497.0"></script>
+<script src="js/autoplay.js?v=v3.497.0"></script>
+<script src="js/valhalla.js?v=v3.497.0"></script>
+<script src="js/ui-title-showcase.js?v=v3.497.0"></script>
+<script src="js/render-ground.js?v=v3.497.0"></script>
+<script src="js/render-buildings.js?v=v3.497.0"></script>
+<script src="js/render-walls.js?v=v3.497.0"></script>
+<script src="js/render-strong-towns.js?v=v3.497.0"></script>
+<script src="js/render-town-glow.js?v=v3.497.0"></script>
+<script src="js/render-world.js?v=v3.497.0"></script>
+<script src="js/render-enemies.js?v=v3.497.0"></script>
+<script src="js/render-era-enemies.js?v=v3.497.0"></script>
+<script src="js/render-projectiles.js?v=v3.497.0"></script>
+<script src="js/render-rush.js?v=v3.497.0"></script>
+<script src="js/render-region-plateau.js?v=v3.497.0"></script>
+<script src="js/render-region-hills.js?v=v3.497.0"></script>
+<script src="js/render-region-mine.js?v=v3.497.0"></script>
+<script src="js/render-region-rail.js?v=v3.497.0"></script>
+<script src="js/render-region-asteroid.js?v=v3.497.0"></script>
+<script src="js/render-region-skyland.js?v=v3.497.0"></script>
+<script src="js/render-region-serpent.js?v=v3.497.0"></script>
+<script src="js/render-region-sword.js?v=v3.497.0"></script>
+<script src="js/render-region-flower.js?v=v3.497.0"></script>
+<script src="js/render-region-beach.js?v=v3.497.0"></script>
+<script src="js/render-region-bomb.js?v=v3.497.0"></script>
+<script src="js/render-region-mushroom.js?v=v3.497.0"></script>
+<script src="js/render-region-forest.js?v=v3.497.0"></script>
+<script src="js/render-region-metro.js?v=v3.497.0"></script>
+<script src="js/render-region-wasteland.js?v=v3.497.0"></script>
+<script src="js/render-region-heroland.js?v=v3.497.0"></script>
+<script src="js/render-region-flood.js?v=v3.497.0"></script>
+<script src="js/render-region-sanctuary.js?v=v3.497.0"></script>
+<script src="js/render-breath-stage.js?v=v3.497.0"></script>
+<script src="js/render-breath-puffs.js?v=v3.497.0"></script>
+<script src="js/render-neck-bend.js?v=v3.497.0"></script>
+<script src="js/render-art-release.js?v=v3.497.0"></script>
+<script src="js/render-dragons.js?v=v3.497.0"></script>
+<script src="js/render-dragon-attacks.js?v=v3.497.0"></script>
+<script src="js/render-dragon-species.js?v=v3.497.0"></script>
+<script src="js/render-flail-ball.js?v=v3.497.0"></script>
+<script src="js/render-whale-water.js?v=v3.497.0"></script>
+<script src="js/render-specials.js?v=v3.497.0"></script>
+<script src="js/render-dragon-fx.js?v=v3.497.0"></script>
+<script src="js/render-fx.js?v=v3.497.0"></script>
+<script src="js/render-evo-show.js?v=v3.497.0"></script>
+<script src="js/render-flock-crisis.js?v=v3.497.0"></script>
+<script src="js/render-minimap.js?v=v3.497.0"></script>
+<script src="js/render-sprites.js?v=v3.497.0"></script>
+<script src="js/render-quality.js?v=v3.497.0"></script>
+<script src="js/render-postfx.js?v=v3.497.0"></script>
+<script src="js/ui-notices.js?v=v3.497.0"></script>
+<script src="js/ui-flock-milestone.js?v=v3.497.0"></script>
+<script src="js/ui-hud.js?v=v3.497.0"></script>
+<script src="js/ui-draw-hint.js?v=v3.497.0"></script>
+<script src="js/ui-screen-awake.js?v=v3.497.0"></script>
+<script src="js/input-gamepad.js?v=v3.497.0"></script>
+<script src="js/input-keys.js?v=v3.497.0"></script>
+<script src="js/ui-boss-hud.js?v=v3.497.0"></script>
+<script src="js/ui-bone-toll.js?v=v3.497.0"></script>
+<script src="js/ui-levelup.js?v=v3.497.0"></script>
+<script src="js/ui-goals.js?v=v3.497.0"></script>
+<script src="js/ui-cards.js?v=v3.497.0"></script>
+<script src="js/ui-meta-tree.js?v=v3.497.0"></script>
+<script src="js/ui-challenges.js?v=v3.497.0"></script>
+<script src="js/ui-codex.js?v=v3.497.0"></script>
+<script src="js/ui-options.js?v=v3.497.0"></script>
+<script src="js/ui-save-backup.js?v=v3.497.0"></script>
+<script src="js/ui-title.js?v=v3.497.0"></script>
+<script src="js/ui-species-demo.js?v=v3.497.0"></script>
+<script src="js/ui-evo-demo.js?v=v3.497.0"></script>
+<script src="js/ui-hero-demo.js?v=v3.497.0"></script>
+<script src="js/ui-run-screens.js?v=v3.497.0"></script>
+<script src="js/ui-shop.js?v=v3.497.0"></script>
+<script src="js/ui-ending.js?v=v3.497.0"></script>
+<script src="js/ui-fall-monologue.js?v=v3.497.0"></script>
+<script src="js/ui-valhalla.js?v=v3.497.0"></script>
+<script src="js/report.js?v=v3.497.0"></script>
+<script src="js/game-loop.js?v=v3.497.0"></script>
 </body>
 </html>

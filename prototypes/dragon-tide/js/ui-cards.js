@@ -6,8 +6,6 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-const SLOWMO_DURATION = 7.0;   // スローが持続する秒数（実時間。以降は通常速度でカードだけ残る）
-
 // v3.152.0（DT-584）: 特殊個体のカードの絵。追加＝その特殊個体、分岐＝分岐の色を乗せた絵、合成・突然変異＝なった先の特殊個体
 const PERK_SP_THUMB_PX = 96;   // カードに置く canvas の画素（CSS で 48px に縮める）
 const PERK_SP_THUMB_CROP = 0.2;   // 絵の四辺から落とす余白の割合
@@ -37,7 +35,7 @@ function openNextPerkOffer() {
   perkOfferCurrent = offer;
   const exclude = perkOfferExclude;   // 案帳 DT-763: 引き直しのときだけ。いま出していたカードを後回しにする
   perkOfferExclude = null;
-  // v3.66.0（DT-497・Shooter指示「特殊個体の加入はスローでツリー表示なしのメニューに戻す」）: 特殊個体のレベルアップもこの下の三択で出す
+  // v3.66.0（DT-497・Shooter指示「特殊個体の加入はスローでツリー表示なしのメニューに戻す」）: 特殊個体のレベルアップもこの下の三択で出す（スローは案帳 DT-894 で一時停止に変えた）
   let picks;
   perkOfferHeroEgg = kind === "heroEgg";   // 案帳 DT-758: 竜傑の卵の三択（中身は今までの竜傑の三択と同じ）
   if (kind === "special" || kind === "heroEgg") {
@@ -95,11 +93,10 @@ function openNextPerkOffer() {
     return btn;
   }));
   perkOfferVisible = true;
-  // v3.124.0（DT-539・Shooter「三択表示の際は時間を止めて画面中央に出して」）: アーティファクトは竜の覚醒と同じく時間を止める（tick が止める）。
-  // ほかの三択は v3.49.0 のとおり止めずにスロー
+  // v3.124.0（DT-539・Shooter「三択表示の際は時間を止めて画面中央に出して」）: アーティファクトは画面の中央に出す。
+  // 時間は、竜の覚醒と同じくどの三択でも止める（tick が止める。案帳 DT-894）
   perkOfferArtifact = !!artifact && picks.every(d => d.artifact);
   if (perkOfferArtifact) sfxChime();   // v3.176.0（DT-075）: アーティファクトの三択
-  perkOfferSlowmo = perkOfferArtifact ? 0 : SLOWMO_DURATION;
   perkOfferEl.querySelector(".fo-title").textContent = isSpecialOffer ? STRINGS.levelUpSpecial : perkOfferArtifact ? STRINGS.perkOfferTitleArtifact : rare ? STRINGS.perkOfferTitleRare : STRINGS.perkOfferTitleShard;
   perkOfferEl.querySelector(".fo-sub").textContent = isSpecialOffer ? STRINGS.levelUpSpecialSub : perkOfferArtifact ? STRINGS.perkOfferSubArtifact : STRINGS.perkOfferSub;   // DT-755: 王なる卵の三択だけ一文を添える
   perkOfferEl.classList.toggle("rare", rare);
@@ -165,7 +162,6 @@ function closePerkOffer() {
   perkOfferToolsEl.replaceChildren();
   perkOfferHeroEgg = false;
   perkOfferArtifact = false;
-  perkOfferSlowmo = 0;
   perkOfferEl.classList.remove("visible", "artifact");
   openNextPerkOffer();
   if (!perkOfferVisible) maybeShowLevelUp();   // 待っていたレベルアップを出す

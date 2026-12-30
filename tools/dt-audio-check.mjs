@@ -58,7 +58,7 @@ async function render(songId, mode = "mix", duration = 12, duck = false) {
   await page.goto(`http://127.0.0.1:${server.address().port}/${mode === "file" ? "?files=1" : ""}`);
   await page.evaluate(({ duration, mode }) => {
     window.playerOptions = { sound: mode !== "silent", seVolume: mode === "bgm" || mode === "file" ? 0 : mode === "stress" ? 100 : 40, bgmVolume: mode === "se" ? 0 : mode === "stress" ? 100 : 50 };
-    Object.assign(window, { gameState: "title", settlements: [], worldShape: 0, STAGE_SHAPES: [], powerTier: 4, upgradeCardsVisible: false, perkOfferArtifact: false, currentStage: 0, viewW: 390, cam: { x: 0, scale: 1 },
+    Object.assign(window, { gameState: "title", settlements: [], worldShape: 0, STAGE_SHAPES: [], powerTier: 4, upgradeCardsVisible: false, perkOfferVisible: false, currentStage: 0, viewW: 390, cam: { x: 0, scale: 1 },
       // 曲を選ぶ所（soundWantedSongId）が見る、場面の状態。どれも「何も起きていない」値
       titleBgRun: false, openingMonologueSpecies: null, capitalFallShow: null, triggerRunComplete: null, WORLD_MAP: { world: null },
       worldMapPending: false, regionPicking: false, stageClearResumePick: false });

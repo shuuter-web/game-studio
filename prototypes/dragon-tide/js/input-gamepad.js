@@ -58,7 +58,7 @@ function activeGamepad() {
 
 /** いま群れを導ける場面か（それ以外の場面では、左スティックもメニューの選択に使う） */
 function padCanSteer() {
-  return gameState === "playing" && !titleBgRun && !autoplayPaused && !reportPaused && !autoplayActive && !topOpenMenu() && !upgradeCardsVisible && !(perkOfferVisible && perkOfferArtifact);
+  return gameState === "playing" && !titleBgRun && !autoplayPaused && !reportPaused && !autoplayActive && !topOpenMenu() && !upgradeCardsVisible && !perkOfferVisible;
 }
 
 // ---- メニューの枠 ----

@@ -214,7 +214,7 @@ function triggerStageCleared() {
   snapshotRunSave();
   dismissLevelUpCards();
   // v3.58.2: 首都を落とした一撃で出た強化カードが、クリアとリザルトの画面に重なって残らないように畳む
-  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferSlowmo = 0; perkOfferEl.classList.remove("visible", "artifact");
+  perkOfferQueue.length = 0; perkOfferVisible = false; perkOfferArtifact = false; perkOfferEl.classList.remove("visible", "artifact");
   stageOverlayEl.classList.remove("visible");   // v3.14.0: 開始の見出しが残っていたら下げる
   clearEpitaphAfterFade();
 

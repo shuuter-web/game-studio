@@ -335,13 +335,12 @@ function chooseCard(def) {
   hapticPulse(30);
 
   upgradeCardsVisible = false;
-  slowmoTimer = 0;
   levelupOverlayEl.classList.remove("visible", "lv-center", "armed");
   cardListEl.classList.remove("tree-choice");
   levelupDragonEl.className = "";
   lastTickTs = performance.now();   // v3.50.0: 止めていた間の時間を次の1歩に持ち込まない
   if (pendingCards <= 0) { for (; saluteAfterEvo > 0; saluteAfterEvo--) fireSalute(); }   // 案帳 DT-400
-  // 連続レベルアップが残っていれば続けて開く（スロー時間もリフレッシュされる）
+  // 連続レベルアップが残っていれば続けて開く
   if (pendingCards > 0) maybeShowLevelUp();
   else openNextPerkOffer();   // v3.49.0: 待っていた強化カード
 }
@@ -350,7 +349,6 @@ function chooseCard(def) {
 function dismissLevelUpCards() {
   upgradeCardsVisible = false;
   saluteAfterEvo = 0;
-  slowmoTimer = 0;
   timeScale   = 1;
   chargeHitStopTimer = 0; chargeHitStopGap = 0;
   levelupOverlayEl.classList.remove("visible", "lv-center", "armed");

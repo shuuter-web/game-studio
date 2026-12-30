@@ -79,7 +79,7 @@ function endNoticeAt(index) {
 
 /** 世界が止まっているか（ゲームループの「止める」枝と同じ条件） */
 function noticeWorldFrozen() {
-  return autoplayPaused || reportPaused || upgradeCardsVisible || (perkOfferVisible && perkOfferArtifact);
+  return autoplayPaused || reportPaused || upgradeCardsVisible || perkOfferVisible;
 }
 
 function noticeOutranks(a, b) {

@@ -94,7 +94,7 @@ function pickUpHeroEgg(x, y) {
   spawnDragonAppearEffect(x, y);
   sfxChime();
   hapticPulse(HERO_EGG_HAPTIC_MS);
-  queuePerkOffer(-1, false, "heroEgg");   // 今までのレベルアップの竜傑の三択と同じ下の三択（スロー）
+  queuePerkOffer(-1, false, "heroEgg");   // 今までのレベルアップの竜傑の三択と同じ下の三択（ゲームは止まる）
 }
 
 /** 竜傑の卵の三択で、選べる竜傑が無かった（枠がいっぱいで進化・合成も済んでいる）。レベルアップと同じ ジェム。警戒度には数えない */

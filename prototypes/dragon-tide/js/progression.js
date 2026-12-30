@@ -567,7 +567,6 @@ function maybeShowLevelUp() {
   if (perkOfferVisible) return;   // v3.49.0: 強化カードを選んでいる間は待つ
   if (evoShowHoldsLevelUp()) return;   // 案帳 DT-723 手直し: 進化の見せ場の最中・特殊個体を選んだ直後は待つ（ゲームループが毎歩呼び直す）
   upgradeCardsVisible = true;
-  slowmoTimer = 0;   // v3.50.0: レベルアップは時間を止める（tick が止める）
   levelupTitleEl.textContent = STRINGS.levelUp;  // 竜種選択で書き換わったタイトルを戻す
   // v3.50.0（案帳 DT-238・Shooter指示）: 竜のレベルは自動で上げない（選択肢の1つ）。代わりに進化ツリーを見せる
   // v3.65.0（DT-497）: 種類ごとに選択肢を出す。選べるものが無くなっていたら、強化カードの三択に回す
