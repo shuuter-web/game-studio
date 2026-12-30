@@ -30,9 +30,9 @@
 
 ## 検証方法
 
-`node tools/dt-audio-check.mjs --variant after` は Chromium の実 Web Audio グラフへ実際の47素材を読み込む。Playwright Core と対応する Chromium が必要。非標準のインストール先では `NODE_PATH` と `PLAYWRIGHT_BROWSERS_PATH` を指定する。
+`node tools/dt-audio-check.mjs --variant after` は Chromium の実 Web Audio グラフへ実際の素材を読み込む。`audio.js` が見るゲームの変数は道具の中で代わりの値を置いている。`audio.js` に新しい変数が増えて足りなくなると、その変数の名前を出してすぐ止まるので、代わりの値に足す。Playwright Core と対応する Chromium が必要。非標準のインストール先では `NODE_PATH` と `PLAYWRIGHT_BROWSERS_PATH` を指定する。
 
-全曲で32小節の発音を予約し、タイトル・大陸・大都会は12秒、その他は4秒の音声を検査する。別途、大陸は32小節と余韻4秒を音量100%で書き出し、A/Bの繰り返し境界を含めて検査する。`--controls-only` はミュート・SE分離・最大音量の検査だけを実行する。
+全曲で32小節の発音を予約し、タイトル・大陸・大都会は12秒、その他は4秒の音声を検査する。別途、大陸は32小節と余韻4秒を音量100%で書き出し、A/Bの繰り返し境界を含めて検査する。`bgm.json` に書いた曲ファイル（実際のゲームで鳴る曲）も、読み込めるか・繰り返しの範囲が曲の長さに収まるか・無音や音割れが無いかを1曲ずつ検査する（案帳 DT-891）。`--controls-only` はミュート・SE分離・最大音量の検査だけを実行する。
 
 SEのみの波形をダッキング有無で比較する際は、Chromiumの畳み込みの丸め誤差として16bit PCMの1単位まで許容する。これは音量が下がることを許容する設定ではない。
 

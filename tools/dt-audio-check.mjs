@@ -23,11 +23,20 @@ for (const [songId, song] of Object.entries(music.songs)) {
   for (const track of song.tracks) if (track.inst) assert(music.instruments[track.inst], `${songId}: missing ${track.inst}`);
   for (const side of song.sections || ["civ", "dragon"]) assert(music.instruments[song[side].lead], `${songId}.${side}: missing lead`);
 }
+// 実際に鳴る曲ファイル（bgm.json）。譜面の検査では空の表を返し、譜面の演奏だけを書き出す
+const bgmDirectory = join(audioDirectory, "bgm");
+const bgmText = readFileSync(join(bgmDirectory, "bgm.json"), "utf8");
+const fileTracks = variant === "after" ? JSON.parse(bgmText).tracks : {};
+for (const [trackId, track] of Object.entries(fileTracks)) assert(existsSync(join(bgmDirectory, track.file)), `Missing BGM file ${trackId}: ${track.file}`);
+const PARALLEL_PAGES = 3;   // 同時に書き出す曲の数
+const LOAD_TIMEOUT_MS = 30000;
 const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
   if (path === "/") { response.end("<!doctype html><title>Dragon Tide audio check</title>"); return; }
   if (path === "/assets/audio/music.json") { response.setHeader("Content-Type", "application/json"); response.end(musicText); return; }
   const name = path.split("/").pop();
+  if (path === "/assets/audio/bgm/bgm.json") { response.setHeader("Content-Type", "application/json"); response.end(request.headers.referer?.includes("files=1") ? bgmText : '{"tracks":{}}'); return; }
+  if (path.startsWith("/assets/audio/bgm/") && existsSync(join(bgmDirectory, name))) { response.end(readFileSync(join(bgmDirectory, name))); return; }
   if (path.startsWith("/assets/audio/") && extname(name) === ".wav" && existsSync(join(audioDirectory, name))) { response.end(readFileSync(join(audioDirectory, name))); return; }
   response.statusCode = 404; response.end();
 });
@@ -39,35 +48,67 @@ async function render(songId, mode = "mix", duration = 12, duck = false) {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  // audio.js は読み込みの失敗を握りつぶして警告だけ出す。待ち続けずに、その理由で止める
+  let failLoad;
+  const loadFailure = new Promise((resolve, reject) => { failLoad = reject; });
+  loadFailure.catch(() => {});
+  page.on("console", message => {
+    if (message.text().startsWith("[sound]")) failLoad(new Error(`${songId}/${mode}: ${message.text()}\n(「… is not defined」なら、audio.js が新しく見るようになったゲームの変数を、この道具の代わりの値に足す)`));
+  });
+  await page.goto(`http://127.0.0.1:${server.address().port}/${mode === "file" ? "?files=1" : ""}`);
   await page.evaluate(({ duration, mode }) => {
-    window.playerOptions = { sound: mode !== "silent", seVolume: mode === "bgm" ? 0 : mode === "stress" ? 100 : 40, bgmVolume: mode === "se" ? 0 : mode === "stress" ? 100 : 50 };
-    Object.assign(window, { gameState: "title", settlements: [], worldShape: 0, STAGE_SHAPES: [], powerTier: 4, upgradeCardsVisible: false, perkOfferArtifact: false, currentStage: 0, viewW: 390, cam: { x: 0, scale: 1 } });
-    window.onTitleBgRun = () => false;
+    window.playerOptions = { sound: mode !== "silent", seVolume: mode === "bgm" || mode === "file" ? 0 : mode === "stress" ? 100 : 40, bgmVolume: mode === "se" ? 0 : mode === "stress" ? 100 : 50 };
+    Object.assign(window, { gameState: "title", settlements: [], worldShape: 0, STAGE_SHAPES: [], powerTier: 4, upgradeCardsVisible: false, perkOfferArtifact: false, currentStage: 0, viewW: 390, cam: { x: 0, scale: 1 },
+      // 曲を選ぶ所（soundWantedSongId）が見る、場面の状態。どれも「何も起きていない」値
+      titleBgRun: false, openingMonologueSpecies: null, capitalFallShow: null, triggerRunComplete: null, WORLD_MAP: { world: null },
+      worldMapPending: false, regionPicking: false, stageClearResumePick: false });
     window.saveProfile = () => {};
     let randomState = 4242;
     window.fxRandom = () => { randomState = (Math.imul(randomState, 1664525) + 1013904223) >>> 0; return randomState / 4294967296; };
     window.setInterval = () => 0;
     window.AudioContext = function () {
       const context = new OfflineAudioContext(2, 44100 * duration, 44100);
+      window.__continueRendering = context.resume.bind(context);
       context.resume = async () => {};
       return context;
     };
   }, { duration, mode });
   await page.addScriptTag({ content: source + "\nwindow.__audioReady = () => soundReady; soundInit();" });
-  await page.waitForFunction(() => window.__audioReady(), { timeout: 15000 });
+  await Promise.race([page.waitForFunction(() => window.__audioReady(), null, { timeout: LOAD_TIMEOUT_MS }), loadFailure]);
+  if (mode === "file") {
+    await page.evaluate(songId => { soundApplySong(songId); }, songId);
+    await Promise.race([page.waitForFunction(() => soundFileVoice, null, { timeout: LOAD_TIMEOUT_MS }), loadFailure]);
+    const loop = await page.evaluate(() => ({ start: soundFileVoice.source.loopStart, end: soundFileVoice.source.loopEnd, duration: soundFileVoice.source.buffer.duration }));
+    assert(loop.start >= 0 && loop.start < loop.end && loop.end <= loop.duration, `${songId}: loop ${loop.start}-${loop.end} is outside the ${loop.duration}s file`);
+  }
   const result = await page.evaluate(async ({ songId, mode, duck }) => {
-    soundApplySong(songId);
+    if (mode !== "file") soundApplySong(songId);
     soundStageStart();
     soundSongStart = 0.1;
     soundRun.band = 4;
     soundRun.destroyLevel = 1;
     soundRun.forceDragon = 8;
-    soundNodes.bgmBus.gain.cancelScheduledValues(0);
-    soundNodes.bgmBus.gain.setValueAtTime(1, 0);
+    const musicBus = mode === "file" ? soundNodes.bgmFile : soundNodes.bgmBus;
+    musicBus.gain.cancelScheduledValues(0);
+    musicBus.gain.setValueAtTime(1, 0);
     // A/B, main melody and all alert/progression layers are scheduled, including loop boundaries.
-    if (mode !== "se") for (let step = 0; step < soundMusic.stepsPerBar * 32; step++) soundPlayStep(step, soundStepTime(step));
-    if (mode !== "bgm") {
+    // 先の音まで一度に予約すると、鳴る前の音も毎回計算されて書き出しが何倍も遅くなる。ゲームと同じく少し先までだけを、書き出しを止めながら予約する。
+    // 書き出す長さより後の小節は波形に出ないので、書き出した後に組み立てて、エラーが出ないかだけを見る。
+    const lastStep = mode !== "se" && mode !== "file" ? soundMusic.stepsPerBar * 32 : 0;
+    const renderSeconds = soundCtx.length / soundCtx.sampleRate;
+    let nextStep = 0;
+    const scheduleUntil = seconds => { for (; nextStep < lastStep && soundStepTime(nextStep) < seconds; nextStep++) soundPlayStep(nextStep, soundStepTime(nextStep)); };
+    const CHUNK_SECONDS = 2, LOOKAHEAD_SECONDS = 1;
+    scheduleUntil(Math.min(renderSeconds, CHUNK_SECONDS + LOOKAHEAD_SECONDS));
+    let scheduleError = null;
+    if (lastStep) for (let at = CHUNK_SECONDS; at < renderSeconds; at += CHUNK_SECONDS) {
+      soundCtx.suspend(at).then(() => {
+        try { scheduleUntil(Math.min(renderSeconds, at + CHUNK_SECONDS + LOOKAHEAD_SECONDS)); }
+        catch (error) { scheduleError = scheduleError || error; }
+        return __continueRendering();
+      });
+    }
+    if (mode !== "bgm" && mode !== "file") {
       const collapse = soundMusic.sfx.collapse;
       for (let index = 0; index < 28; index++) {
         const instrument = `smash_${["wood", "stone", "metal"][index % 3]}_${index % 4 ? "s" : "l"}`;
@@ -82,6 +123,8 @@ async function render(songId, mode = "mix", duration = 12, duck = false) {
       if (duck) sfxDuck(6.9);
     }
     const buffer = await soundCtx.startRendering();
+    if (scheduleError) throw scheduleError;
+    scheduleUntil(Infinity);
     let peak = 0, sum = 0, clipped = 0, nonfinite = 0;
     const samples = new Int16Array(buffer.length * 2);
     for (let channel = 0; channel < 2; channel++) {
@@ -121,12 +164,19 @@ async function render(songId, mode = "mix", duration = 12, duck = false) {
 try {
   const selected = argument("--song", "all");
   const stressOnly = process.argv.includes("--stress-only");
-  const songIds = stressOnly || process.argv.includes("--controls-only") ? [] : selected === "all" ? Object.keys(music.songs) : selected.split(",");
+  const songIds = stressOnly || process.argv.includes("--controls-only") ? [] : selected === "all" ? [...new Set([...Object.keys(music.songs), ...Object.keys(fileTracks)])] : selected.split(",");
+  const jobs = [];
   for (const songId of songIds) {
-    assert(music.songs[songId], `Unknown song ${songId}`);
-    await render(songId, "mix", ["title", "continent", "metro"].includes(songId) ? 12 : 4, true);
-    console.log(`PASS ${variant} ${songId}`);
+    assert(music.songs[songId] || fileTracks[songId], `Unknown song ${songId}`);
+    if (music.songs[songId]) jobs.push({ songId, mode: "mix", duration: ["title", "continent", "metro"].includes(songId) ? 12 : 4, duck: true });
+    if (fileTracks[songId]) jobs.push({ songId, mode: "file", duration: 4, duck: false });
   }
+  await Promise.all(Array.from({ length: PARALLEL_PAGES }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      await render(job.songId, job.mode, job.duration, job.duck);
+      console.log(`PASS ${variant} ${job.songId} ${job.mode}`);
+    }
+  }));
   if (!stressOnly) {
     await render("continent", "bgm");
     const drySe = await render("continent", "se");
@@ -146,7 +196,7 @@ try {
   // A 32-bar render includes both A/B sections twice and their actual audio boundaries.
   await render("continent", "stress", Math.ceil(32 * 4 * 60 / music.songs.continent.tempo + 4), true);
   writeFileSync(join(output, `${variant}${stressOnly ? "-stress" : ""}-metrics.json`), JSON.stringify({ variant, songs: songIds.length, instruments: Object.keys(music.instruments).length, results }, null, 2));
-  console.log(`PASS ${songIds.length} songs; ${Object.keys(music.instruments).length} assets; mute; envelopes; ${variant === "after" ? "SE duck isolation; " : ""}finite unclipped output`);
+  console.log(`PASS ${songIds.length} songs; ${results.filter(result => result.mode === "file").length} BGM files; ${Object.keys(music.instruments).length} assets; mute; envelopes; ${variant === "after" ? "SE duck isolation; " : ""}finite unclipped output`);
 } finally {
   await browser.close();
   server.close();

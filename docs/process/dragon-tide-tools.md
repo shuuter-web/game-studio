@@ -111,6 +111,8 @@ v3.316.0（読み方が変わった版）から DT-848 までに `dt-bench`・`d
 
 **Dragon Tide の名前の表**（DT-635〜）: `node tools/dt-names.mjs` は、ゲームを開いて竜種・竜傑・敵・強化カード・アーティファクト・地域の内部の名前・画面の名前・図鑑に載っているかを `docs/narrative/dragon-tide-names.md` に書き出し、図鑑の抜けとデバッグの名札のずれを一覧にする。名前を足す・変えたら作り直す。2回目（v3.280.0）から、改名した名前の古い呼び名（道具の中の `OLD_NAMES`）が画面の文・図鑑・js/ のコメントに残っていないかと、英語の名前も並べる。**名前を変えたら `OLD_NAMES` に1行足す**。
 
+**Dragon Tide の音の自動検査**（DT-891）: `node tools/dt-audio-check.mjs`（約50秒）は、実際の音の回路で全曲の譜面と `bgm.json` の曲ファイルを書き出し、読み込めるか・無音・音割れ・ミュート・効果音の独立を調べる。`js/audio.js`・`music.json`・曲ファイルを変えたら回す。1曲だけなら `--song metro`。好みの良し悪しは分からない。「… is not defined」で止まったら、その変数を道具の中の代わりの値に足す。
+
 **クラウド（定時チェック）からの画像生成**（DT-579〜）: `python3 tools/gen_sprite_cloud.py <out.png> "<描写>" [長辺px]`
 （生成→緑抜き→余白詰め→縮小。`pip` が要るときは `python3 -m pip install numpy pillow`）。`tools/gen_*_sprite.sh` は手元の Windows 用でクラウドでは動かない。
 
