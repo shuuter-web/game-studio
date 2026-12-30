@@ -203,32 +203,37 @@ function soundOn() { return soundOptions().sound !== false; }
 function soundSeVolume() { const v = soundOptions().seVolume; return typeof v === "number" ? v : SOUND_DEFAULT_SE; }
 function soundBgmVolume() { const v = soundOptions().bgmVolume; return typeof v === "number" ? v : SOUND_DEFAULT_BGM; }
 // v3.245.0（案帳 DT-624 手直し8・11/27 Shooter「BGM は地域ごと、を基本に」「一度全部作り直して」）:
-// 曲は地域ごとに1曲（music.json の songs。キーは STAGE_SHAPES の id）。title は地図が無いときの控え（DT-864 でタイトル画面も背景の地域の曲にした）。
+// 曲は地域ごとに1曲（music.json の songs。キーは STAGE_SHAPES の id）。title はタイトル画面の曲（DT-884）。
 // オプションの「BGM の曲」（標準・ループ・ジャズ…）と「文明の音楽」はやめた（「収拾がつかなそうなのでやめましょう」）
 const SOUND_TITLE_SONG = "title";
-// 曲を持たず、ほかの地域の曲を借りる地域（v3.401.0・DT-613: トロッコの走る鉱山の谷は中身が大陸と同じなので大陸の曲）
-const SOUND_SONG_OF_REGION = { mine: "continent" };
+// 譜面を持たず、ほかの地域の譜面を借りる地域（v3.401.0・DT-613）。曲ファイルはその地域のものがある（DT-882）ので、読めなかったときだけ聞こえる
+const SOUND_SCORE_OF_REGION = { mine: "continent" };
 // 案帳 DT-865（Shooter「ステージクリア時のBGMが欲しい」）: とどめの瞬間に戦闘の曲を消し、「首都陥落」の見出しで勝利の曲を頭から鳴らし、
 // 結果〜世界図で次の国を選ぶまで続ける。曲は bgm.json の stageclear（譜面は無い）
 const SOUND_CLEAR_SONG = "stageclear";
+// 案帳 DT-884（Shooter「Aをタイトル曲に、Bをエンディング曲に」）: 最後の国を滅ぼしたランの締めと結果の曲。曲は bgm.json の ending（譜面は無い）
+const SOUND_ENDING_SONG = "ending";
 const SOUND_HUSH_SONG  = "hush";   // 曲を鳴らさない間の印（とどめから見出しまで）
+/** いまの首都陥落の見せ場が、最後の国のものか（終わったらステージクリアではなく締めへ進む） */
+function soundFallEndsRun() { return !!capitalFallShow && capitalFallShow.onDone === triggerRunComplete; }
 /** 国を滅ぼしてから次の国へ行くまでの間なら、その場面の曲の id。ほかは null */
 function soundClearSongId() {
-  if (titleBgRun || !soundFileTracks[SOUND_CLEAR_SONG]) return null;   // タイトルの裏のランでは、背景の地域の曲のまま（DT-864）
-  if (gameState === "capital-fall") return capitalFallShow && !capitalFallShow.finalDone ? SOUND_HUSH_SONG : SOUND_CLEAR_SONG;
+  if (titleBgRun || !soundFileTracks[SOUND_CLEAR_SONG]) return null;   // タイトルの裏のランでは、タイトルの曲のまま（DT-884）
+  // 最後の国では、見出しから締めまでが1秒ほどしかない。勝利の曲を途中で切らないように、締めまで無音で待って ending を頭から鳴らす
+  if (gameState === "capital-fall") return capitalFallShow && (!capitalFallShow.finalDone || soundFallEndsRun()) ? SOUND_HUSH_SONG : SOUND_CLEAR_SONG;
   if (gameState === "stage-clear") return SOUND_CLEAR_SONG;
-  if (gameState === "all-clear") return WORLD_MAP.world && WORLD_MAP.world.done ? SOUND_CLEAR_SONG : null;   // 全滅の結果では鳴らさない
-  return worldMapPending && (regionPicking || stageClearResumePick) ? SOUND_CLEAR_SONG : null;   // 世界図の途中から「つづきから」で再開したとき
+  if (gameState === "all-clear") return WORLD_MAP.world && WORLD_MAP.world.done ? SOUND_ENDING_SONG : null;   // 全滅の結果では鳴らさない
+  return worldMapPending && openingMonologueSpecies === null && (regionPicking || stageClearResumePick) ? SOUND_CLEAR_SONG : null;   // 世界図の途中から「つづきから」で再開したとき
 }
 /** いま鳴らすべき曲の id（地図があって地域が決まっていればその地域の曲） */
 function soundWantedSongId() {
   const clearSong = soundClearSongId();
   if (clearSong) return clearSong;
-  if (openingMonologueSpecies !== null && soundSongId) return soundSongId;   // 案帳 DT-863: ランの始めのモノローグの間は曲を替えない（出撃したらその地域の曲へ）
-  if (!settlements.length) return SOUND_TITLE_SONG;   // DT-864（Shooter）: タイトル画面でも、背景に映っている地域の曲を鳴らす
+  if (openingMonologueSpecies !== null && soundSongId && soundSongId !== SOUND_ENDING_SONG) return soundSongId;   // 案帳 DT-863: ランの始めのモノローグの間は曲を替えない（出撃したらその地域の曲へ）。締めの曲だけは次のランへ持ち越さない（DT-884）
+  if (gameState === "title" || titleBgRun || !settlements.length) return SOUND_TITLE_SONG;   // DT-884（Shooter）: タイトル画面はタイトルの曲（背景の地域が替わっても続ける）
   const shape = STAGE_SHAPES[worldShape];
-  const id = shape ? (SOUND_SONG_OF_REGION[shape.id] || shape.id) : null;
-  return id && soundMusicBase && soundMusicBase.songs[id] ? id : SOUND_TITLE_SONG;
+  const id = shape ? shape.id : null;
+  return id && soundMusicBase && (soundMusicBase.songs[id] || SOUND_SCORE_OF_REGION[id]) ? id : SOUND_TITLE_SONG;
 }
 /** 曲 id を共通の項目に重ねて soundMusic にする。曲の頭から始め直す（テンポも調も曲ごとに違うので、途中からはつなげない） */
 function soundApplySong(id) {
@@ -236,7 +241,7 @@ function soundApplySong(id) {
   soundFadeBgm();
   soundRun.tempoMul = 1;
   soundRun.duckUntilStep = -1;
-  const song = soundMusicBase.songs[id] || soundMusicBase.songs[SOUND_TITLE_SONG];
+  const song = soundMusicBase.songs[id] || soundMusicBase.songs[SOUND_SCORE_OF_REGION[id]] || soundMusicBase.songs[SOUND_TITLE_SONG];
   soundMusic = Object.assign({}, soundMusicBase, song);
   soundSongId = id;
   if (soundNodes) {
@@ -252,7 +257,7 @@ function soundApplySong(id) {
   soundRun.phraseIdx = -1; soundRun.phraseSide = "civ"; soundRun.sideCount = { civ: 0, dragon: 0 }; soundRun.shareAcc = 0;
   soundRun.sectionCount = 0; soundRun.tempoMul = 1;
   soundPlayFile(id);
-  if (id === SOUND_HUSH_SONG) soundPreloadFile(SOUND_CLEAR_SONG);
+  if (id === SOUND_HUSH_SONG) soundPreloadFile(soundFallEndsRun() ? SOUND_ENDING_SONG : SOUND_CLEAR_SONG);
 }
 /** DT-766: BGM だけにかける山の形のイコライザ（music.json の bgmEq。曲の側で 1〜4kHz を下げ、壊れる音・卵の音の帯域を空ける） */
 function soundApplyBgmEq() {
@@ -486,10 +491,10 @@ function sfxDuck(t) {
 }
 
 // --- トラッカー（曲） ---
-/** いまの場面の大きさ：プレイ中は 1、メニュー・カード選び・タイトルは SOUND_MENU_LEVEL */
+/** いまの場面の大きさ：プレイ中は 1、メニュー・カード選びは SOUND_MENU_LEVEL、画面が主役の曲（タイトル・ステージクリア・締め）は SOUND_CLEAR_LEVEL */
 function soundSceneTarget() {
   if (soundSongId === SOUND_HUSH_SONG) return 0;
-  if (soundSongId === SOUND_CLEAR_SONG) return SOUND_CLEAR_LEVEL;
+  if (soundSongId === SOUND_CLEAR_SONG || soundSongId === SOUND_ENDING_SONG || soundSongId === SOUND_TITLE_SONG) return SOUND_CLEAR_LEVEL;
   const playing = gameState === "playing" && !upgradeCardsVisible && !perkOfferArtifact;
   return playing ? 1 : SOUND_MENU_LEVEL;
 }
