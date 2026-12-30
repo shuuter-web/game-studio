@@ -22,7 +22,7 @@ const SKY_STONE_EDGE        = "#8d949c";
 const SKY_ISLE_ART = {
   salt: 0x886A,
   smallBound: 260,               // 広がりがこれ未満の島は、縁の茂み・崖・雲を小さくする（縁だけで埋まらないように）
-  outline: "#2c3a1c", outlineShift: 1.5, outlineGrow: 3,   // 地面の下に少しだけ見せる縁の線
+  outline: "#2c3a1c", outlineShift: 0.5, outlineGrow: 1,   // 地面の下に少しだけ見せる縁の線。下の縁で2つの和の太さになる（12/31 Shooter「太い線は目立つのでもっと細く」で 4.5 → 1.5）
   // 手直し（12/30 Shooter「縁の低木や草がうるさい・陸地の緑や模様もうるさい。背景なので主張を減らして」）：
   // 絵に1色を重ねて、鮮やかさと模様の濃淡をまとめて落とす。alpha を上げるほど静かになる
   groundCalm: { color: "#4c5c42", alpha: 0.62 }, rimCalm: { color: "#4b5c42", alpha: 0.6 }, treeCalm: { color: "#46573f", alpha: 0.4 },
@@ -371,12 +371,6 @@ function drawSkyCloudSea(bctx, bounds) {
     bctx.restore();
   }
   drawSkySeaClouds(bctx, bounds);
-  bctx.fillStyle = "rgba(255,255,255,0.45)";   // 雲のちぎれ（細かい白の横長）
-  for (let k = 0; k < groundDetailSpeckles.length; k++) {
-    const s = groundDetailSpeckles[k];
-    if (!s.light || !layerBoundsHitCircle(bounds, s.x, s.y, 20)) continue;
-    bctx.beginPath(); bctx.ellipse(s.x, s.y, s.size * 7, s.size * 2.2, 0, 0, Math.PI * 2); bctx.fill();
-  }
 }
 
 /** 横長の絵を、中心と幅で置く。 */
