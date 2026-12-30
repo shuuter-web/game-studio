@@ -133,6 +133,18 @@
       "gain": 0.43,
       "loopStart": 35.73871,
       "loopEnd": 122.19526
+    },
+    "beach": {
+      "file": "beach.mp3",
+      "gain": 0.387,
+      "loopStart": 12.60925,
+      "loopEnd": 115.99109
+    },
+    "beacon": {
+      "file": "beacon.mp3",
+      "gain": 0.383,
+      "loopStart": 43.65141,
+      "loopEnd": 120.77837
     }
   }
 }
