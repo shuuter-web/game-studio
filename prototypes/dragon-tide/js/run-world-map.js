@@ -40,7 +40,7 @@ const STRINGS = {
     sanctuary: "四方の祠の結界", beach: "宿借りの浜",
     plateau: "光線の塔が立つ高原", skyland: "雲海に浮かぶ浮き城の空", heroland: "英雄が守る王国", swordway: "剣の道の国",
     // 8回目で新しく足した地域（光線の塔に変わる元）
-    beacon: "烽火の連なる丘陵",   // v3.273.0（案帳 DT-612）: 雲を突く峰の国は没にした
+    beacon: "烽火の連なる高原",   // v3.273.0（案帳 DT-612）: 雲を突く峰の国は没にした
     // 9回目で新しく足した地域（ゲーム本体にはまだ無い。無人列車の走る軌道に変わる元）
     mine: "トロッコの走る鉱山の谷",
   },
@@ -49,7 +49,7 @@ const STRINGS = {
     continent: "平原", riverline: "大河", citadel: "城塞都市", frontline: "長城", forest: "大樹海", badlands: "荒地",
     serpent: "蛇神の密林", mushroom: "キノコの里", flower: "花の園", metro: "大都会", railway: "軌道", bomb: "爆弾玉の国", asteroids: "小惑星帯",
     sanctuary: "祠の結界", beach: "宿借りの浜", plateau: "光線の高原", skyland: "浮き城", heroland: "英雄の王国", swordway: "剣の道",
-    beacon: "烽火の丘", mine: "鉱山の谷",
+    beacon: "烽火の高原", mine: "鉱山の谷",
   },
   // 地図のひな形の名前（サンプルの設定に出すだけ）
   templateNames: { broad: "横に広い大陸", isthmus: "地峡でつながる二つの大陸", slant: "斜めにのびる島", tall: "縦に長い大陸", round: "丸みのある大きな島" },
@@ -185,10 +185,10 @@ const STRINGS = {
     ],
     // 8回目で新しく足した地域
     beacon: [
-      { title: "のろしの丘", lore: "{egg}の火で烽火を焚き、近づく竜を追い払う。" },
+      { title: "のろしの高原", lore: "{egg}の火で烽火を焚き、近づく竜を追い払う。" },
       { title: "烽火台の国", lore: "{egg}を火炎台に据え、ふもとへ火を浴びせて町を守る。" },
-      { title: "炉の砲台の丘陵", lore: "{egg}を炉に据え、白く熱い火を吐く砲台にした。" },
-      { title: "光の丘陵", lore: "{egg}の火は光に変わり、丘の台は光の塔になりかけている。" },
+      { title: "炉の砲台の高原", lore: "{egg}を炉に据え、白く熱い火を吐く砲台にした。" },
+      { title: "光の高原", lore: "{egg}の火は光に変わり、丘の台は光の塔になりかけている。" },
     ],
     // 9回目で新しく足した地域
     mine: [
@@ -203,7 +203,7 @@ const STRINGS = {
   grewInto: (toName) => `栄えるにつれて、${toName}へと姿を変えた。`,
   // 地域ごとの変わり方の文（無い地域は grewInto / absorbedChanged の決まった文）。7回目で足した
   grewIntoSpecial: {
-    plateau: "烽火台に火の代わりの光が灯り、丘は光線の塔が立つ高原になった。",
+    plateau: "烽火台に火の代わりの光が灯り、やがて光線の塔が立つ高原になった。",
     railway: "トロッコのレールは谷を出て国じゅうに延び、やがて人の乗らない列車が走り出した。",
   },
   absorbedChangedSpecial: {},
@@ -255,13 +255,13 @@ const WORLD_STRINGS_EN = {
     continent: "Plains", riverline: "River", citadel: "Citadel", frontline: "Great Wall", forest: "Forest Sea", badlands: "Wasteland",
     serpent: "Serpent Jungle", mushroom: "Mushrooms", flower: "Garden", metro: "Metropolis", railway: "Railway", bomb: "Bomb Balls", asteroids: "Asteroids",
     sanctuary: "Shrines", beach: "Crab Beach", plateau: "Beam Towers", skyland: "Sky Castles", heroland: "Kingdom", swordway: "Sword Road",
-    beacon: "Beacon Hills", mine: "Mines",
+    beacon: "Highlands", mine: "Mines",
   },
   mapTitle: "WORLD MAP",
   difficultyLabel: "Difficulty",
   grewInto: (toName) => `As it prospered, it grew into the ${toName}.`,
   grewIntoSpecial: {
-    plateau: "Light replaced the fire on the beacons, and the hills became the Plateau of Beam Towers.",
+    plateau: "Light replaced the fire on the beacons, and the highlands became the Plateau of Beam Towers.",
     railway: "The minecart rails ran out of the valley and across the land, until trains began to run with no one aboard.",
   },
   absorbedChanged: (otherName, toName) => `It swallowed the neighboring ${otherName} and, still surging, became the ${toName}.`,
@@ -887,7 +887,7 @@ const REGION_NAMES_EN = {
   metro: "Gridlocked Metropolis", railway: "Ghost Train Railway", bomb: "Land of Bomb Balls", asteroids: "Drifting Asteroid Belt",
   sanctuary: "Ward of the Four Shrines", beach: "Hermit Crab Beach",
   plateau: "Plateau of Beam Towers", skyland: "Sky of Floating Castles", heroland: "Hero's Kingdom", swordway: "Land of the Sword Road",
-  beacon: "Beacon Hills", mine: "Minecart Mining Valley",
+  beacon: "Beacon Highlands", mine: "Minecart Mining Valley",
 };
 function regionName(region) {
   if (typeof currentLang === "string" && currentLang === "en" && REGION_NAMES_EN[region]) return REGION_NAMES_EN[region];
@@ -1816,7 +1816,7 @@ const REGION_CHOICE_COUNT = 3;
 const INITIAL_REGIONS     = [SHAPE_CONTINENT, SHAPE_RIVERLINE, SHAPE_CITADEL, SHAPE_FRONTLINE, SHAPE_SANCTUARY, SHAPE_ASTEROIDS,
                              SHAPE_FOREST, SHAPE_METRO, SHAPE_PLATEAU, SHAPE_HEROLAND, SHAPE_WASTELAND,
                              SHAPE_SKYLAND, SHAPE_SERPENT, SHAPE_SWORD, SHAPE_MUSHROOM, SHAPE_BOMB, SHAPE_FLOWER, SHAPE_BEACH, SHAPE_HILLS, SHAPE_MINE,
-                             ];   // v3.401.0: トロッコの走る鉱山の谷も最初から（案帳 DT-613）   // v3.193.0: 烽火の連なる丘陵も最初から（案帳 DT-611）   // v3.169.0: 宿借りの浜も最初から（案帳 DT-293）   // v3.147.0: 竜食い花の園も最初から（案帳 DT-339）   // v3.146.0: 爆弾玉の国も最初から（案帳 DT-333）   // v3.130.0: 増えるキノコの里も最初から（案帳 DT-551）   // v3.122.0: 剣の道の国も最初から（案帳 DT-535）   // v3.102.0: 蛇神の国も最初から（案帳 DT-180）   // v3.78.0: 浮き城の空も最初から（案帳 DT-124）   // v3.77.0: 巨岩信仰の荒地も最初から（案帳 DT-509）／v3.34.0: 光線の高原も最初から／v3.35.0: 英雄の国も   // v3.22.0: 大都会も最初から   // v3.17.0: 大樹海も最初から（列車以外は最初から全部の方針どおり）
+                             ];   // v3.401.0: トロッコの走る鉱山の谷も最初から（案帳 DT-613）   // v3.193.0: 烽火の連なる高原も最初から（案帳 DT-611）   // v3.169.0: 宿借りの浜も最初から（案帳 DT-293）   // v3.147.0: 竜食い花の園も最初から（案帳 DT-339）   // v3.146.0: 爆弾玉の国も最初から（案帳 DT-333）   // v3.130.0: 増えるキノコの里も最初から（案帳 DT-551）   // v3.122.0: 剣の道の国も最初から（案帳 DT-535）   // v3.102.0: 蛇神の国も最初から（案帳 DT-180）   // v3.78.0: 浮き城の空も最初から（案帳 DT-124）   // v3.77.0: 巨岩信仰の荒地も最初から（案帳 DT-509）／v3.34.0: 光線の高原も最初から／v3.35.0: 英雄の国も   // v3.22.0: 大都会も最初から   // v3.17.0: 大樹海も最初から（列車以外は最初から全部の方針どおり）
 
 let runStageIndex  = 0;          // 0..RUN_STAGES-1（＝時代）。v3.185.0（DT-610）: 選んだ国の時代（ステージの番号とは別）
 

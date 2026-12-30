@@ -373,7 +373,7 @@ function paintGroundTile(bctx, bounds) {
   // v0.8: 地面のディテール（土のパッチ＋スペックル）を最背面に焼く
   drawGroundDetailOnLayer(bctx, bounds);
   drawBeachOnLayer(bctx, bounds);   // v3.169.0（案帳 DT-293）: 海・波打ち際・岩場
-  drawHillsOnLayer(bctx, bounds);   // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の丘
+  drawHillsOnLayer(bctx, bounds);   // v3.193.0（案帳 DT-611）: 烽火の連なる高原の丘
 
   // v0.10: 川（街道より下に敷き、橋は街道の後で川の上に架ける）
   drawRiverOnLayer(bctx, bounds);

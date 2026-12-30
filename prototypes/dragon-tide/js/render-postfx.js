@@ -42,7 +42,7 @@ const POSTFX_GRADES = {
   default:      { color: "#ffa080", alpha: 0.14, vignette: 1.0 },
   asteroids:    { color: "#7090ff", alpha: 0.22, vignette: 1.0 },   // 宇宙は冷たく
   skyland:      { color: "#ffd8a0", alpha: 0.14, vignette: 0.6 },   // 雲海は明るいので減光を弱く
-  beacon:       { color: "#ff7040", alpha: 0.26, vignette: 1.0 },   // 烽火の連なる丘陵は赤く
+  beacon:       { color: "#ff7040", alpha: 0.26, vignette: 1.0 },   // 烽火の連なる高原は赤く
   wasteland:    { color: "#ff9a50", alpha: 0.22, vignette: 1.0 },
   beach:        { color: "#ffd090", alpha: 0.14, vignette: 0.7 },   // 明るい砂浜は弱く
   mushroom:     { color: "#c080ff", alpha: 0.20, vignette: 1.0 },

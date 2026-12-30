@@ -120,7 +120,7 @@ function render(now) {
   drawBeachOverheadDecor();  // v3.212.0（DT-293 手直し）: 宿借りの浜の椰子（家・地上の敵の上、竜の下）
   drawSkylandCloudShadows(); // v3.78.0: 浮き城の空の雲の影（町・地面・地上の敵の上、竜の下）
   drawBeams(now);            // v3.34.0: 光線の高原の光線・塔のレンズ・プリズム（竜の下）
-  drawFlames(now);           // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の火炎と炉（竜の下）
+  drawFlames(now);           // v3.193.0（案帳 DT-611）: 烽火の連なる高原の火炎と炉（竜の下）
   drawMineTrolleys(now);     // v3.401.0（案帳 DT-613）: 鉱山の谷の飾りのトロッコ（当たらない。竜の下）
   drawFallFx();              // v3.36.0: 陥落の輪・煙・逃げる住民・光の粒（竜の下）
   drawCapitalFallFx();       // 案帳 DT-713: 首都陥落の衝撃の輪（竜の下）

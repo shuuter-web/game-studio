@@ -458,7 +458,7 @@ FIELD_NAMES = {"continent": "大陸", "riverline": "大河の線状都市", "cit
                "sanctuary": "四方の祠の結界", "asteroids": "漂う岩塊の小惑星帯", "railway": "無人列車の走る軌道", "forest": "森に覆われた大樹海",
                "metro": "車列の流れる大都会", "plateau": "光線の塔が立つ高原", "heroland": "英雄が守る王国", "wasteland": "巨岩を拝む荒地",
                "skyland": "雲海に浮かぶ浮き城の空", "serpent": "蛇神を祀る密林の国", "swordway": "剣の道の国", "mushroom": "増えるキノコの里",
-               "bombland": "爆弾玉の国", "flowergarden": "竜食い花の園", "beach": "宿借りの浜", "beacon": "烽火の連なる丘陵"}
+               "bombland": "爆弾玉の国", "flowergarden": "竜食い花の園", "beach": "宿借りの浜", "beacon": "烽火の連なる高原"}
 MODE_NAMES = {"aeolian": "エオリア", "dorian": "ドリア", "phrygian": "フリギア", "harmonic": "和声的短音階"}
 
 

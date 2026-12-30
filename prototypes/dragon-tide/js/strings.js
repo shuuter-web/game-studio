@@ -491,8 +491,8 @@ const STRINGS = {
   // v1.2.0: パネルの列（ステージの形）。順番は STAGE_SHAPES と同じ
   shapeNames: ["大陸", "大河の線状都市", "同心円の城塞都市", "長城の防衛線", "四方の祠の結界", "漂う岩塊の小惑星帯",
                "無人列車の走る軌道", "森に覆われた大樹海", "車列の流れる大都会", "光線の塔が立つ高原", "英雄が守る王国", "巨岩を拝む荒地",
-               "雲海に浮かぶ浮き城の空", "蛇神を祀る密林の国", "剣の道の国", "増えるキノコの里", "爆弾玉の国", "竜食い花の園", "宿借りの浜", "烽火の連なる丘陵", "トロッコの走る鉱山の谷"],
-  shapeShortNames: ["大陸", "大河", "城塞", "防衛線", "結界", "岩塊", "軌道", "樹海", "都会", "高原", "王国", "荒地", "浮島", "蛇神", "剣の道", "キノコ", "爆弾玉", "花園", "浜", "丘陵", "鉱山"],
+               "雲海に浮かぶ浮き城の空", "蛇神を祀る密林の国", "剣の道の国", "増えるキノコの里", "爆弾玉の国", "竜食い花の園", "宿借りの浜", "烽火の連なる高原", "トロッコの走る鉱山の谷"],
+  shapeShortNames: ["大陸", "大河", "城塞", "防衛線", "結界", "岩塊", "軌道", "樹海", "都会", "高原", "王国", "荒地", "浮島", "蛇神", "剣の道", "キノコ", "爆弾玉", "花園", "浜", "烽火", "鉱山"],
   wardHud: (n) => `結界${n}`,
   // v1.6.0: 図鑑「地域」タブ。順番は STAGE_SHAPES と同じ
   regionHint: "地域ごとに土地の形と遊び方が変わる。時代（建物・敵・兵器）はどの地域でも同じ。",
@@ -552,7 +552,7 @@ const STRINGS = {
       rule: "竜食い花は口を閉じている間はほぼ攻撃が通らない（傷1/100）。つぼみが震えて（予告1秒。食べる範囲が地面に出る）口が開くと攻撃が通り（傷2倍）、口が閉じる瞬間に範囲にいた竜は飲み込まれる（普通のダウン。時間で戻る）。開いている間に叩いて、閉じる前に範囲を出る。口を閉じたまま蔦を伸ばしてくることもある（帯の予告のあと打つ）。茨の蔓は近い花どうしを結ぶ帯で、上を通ると傷を受けて遅くなる。蔓は壊せず、両端のどちらかの花を倒すと枯れる。町の中にも咲く。紫の花は種を山なりに撃ち、落ちた種は8秒で小さな竜食い花になる（芽のうちに倒す）。黄の花は花粉の雲を吐き、中の竜は半分の速さになる。橙の花は花蜂8匹の巣で、群れが近づくと蜂が追って刺す（巣を倒すと散る）。首都の女王花は花びら12枚が盾で、口が閉じている間はほぼ攻撃が通らない。16秒ごとに花びら全体が震えて地面に渦が出て、口を開いて4秒かけて群れを芯へ吸い寄せる（その間は攻撃が通る）。吸い込みが終わって口が閉じる瞬間に、芯の口にいた竜は飲み込まれる。動く敵はその時代のいつもの敵（花飾り付き）" },
     { route: "左の辺 → 浜の真ん中の城ヤドカリ", play: "上が海、奥（下）が岩場の広い砂浜。人より大きなヤドカリが、貝殻の代わりに人の家を背負って暮らしている。ヤドカリは体の左右（横）にしか歩けないので、横から近づくとまっすぐ逃げられ、前から近づくと横へずれて射線を外される。逃げる向きを読んで線を引く。",
       rule: "家は1軒ずつ小さいヤドカリの背に載っている。格上の街・要塞都市には、ときどき数軒と城壁を背負った大きいヤドカリがいる。群れが近づくと、左右のうち群れから離れる側へ横歩きで逃げる（小さいほど遠くから気づいて速い。向きは変えない）。海に入ったヤドカリは潜って消え、10秒後に浜の別の場所へ上がってくる（削った傷はそのまま）。岩場に追い詰められたヤドカリは家に籠って動かなくなる（受ける傷が減る・もう逃げない）。首都は城を背負った城ヤドカリで、浜の真ん中に構えて、群れが近づくと大きなはさみで半円を薙ぎ払う（地面に赤い半円の予告）。体力が半分を切ると城を背負ったまま海へ歩き出し、海に入ると10秒後に別の浜から上がってくる（上がる場所には先に泡が立つ）。動く敵はその時代のいつもの敵" },
-    { route: "角 → 対角の大きな炉", play: "丘の国。丘の上の火炎台が、近づいた群れへ扇の形の火炎を浴びせる。予告は無く、近づくとすぐ吐く。届く長さは光線の塔よりずっと短く、吐いている間は左右に振れる。町にも小さな火炎の砲がある。",
+    { route: "角 → 対角の大きな炉", play: "丘の点在する高原。丘の上の火炎台が、近づいた群れへ扇の形の火炎を浴びせる。予告は無く、近づくとすぐ吐く。届く長さは光線の塔よりずっと短く、吐いている間は左右に振れる。町にも小さな火炎の砲がある。",
       rule: "火炎は竜だけを焼く。吐き終わると少し休むので、休んでいる間に火炎台を壊すか、輪で丘を回り込む。首都の大きな炉は4本の火炎を出したまま回る。火炎の切れ目に群れを入れる" },
     // v3.401.0（案帳 DT-613 1回目）
     { route: "左端 → 首都はどこか", play: "上下を茶色の崖に挟まれた鉱山の谷。崖には坑道の口が並び、町と町をレールが結んで、鉱石を積んだトロッコが行き来する。地図・町・敵は大陸と同じ。",
@@ -1466,8 +1466,8 @@ const STRINGS_EN = {
   treePick: "Choose this",
   shapeNames: ["Continent", "River Ribbon Towns", "Concentric Citadel", "Great Wall Frontier", "Ward of the Four Shrines", "Drifting Asteroid Belt",
                "Ghost Train Railway", "Great Forest Sea", "Gridlocked Metropolis", "Plateau of Beam Towers", "Hero's Kingdom", "Wasteland of Stone Worship",
-               "Sky of Floating Castles", "Jungle of the Serpent God", "Land of the Sword Road", "Spreading Mushroom Village", "Land of Bomb Balls", "Dragon-Eater Garden", "Hermit Crab Beach", "Beacon Hills", "Minecart Mining Valley"],
-  shapeShortNames: ["Continent", "River", "Citadel", "Wall", "Shrines", "Asteroids", "Railway", "Forest", "Metro", "Plateau", "Kingdom", "Wasteland", "Sky", "Serpent", "Sword Road", "Mushrooms", "Bombs", "Garden", "Beach", "Hills", "Mine"],
+               "Sky of Floating Castles", "Jungle of the Serpent God", "Land of the Sword Road", "Spreading Mushroom Village", "Land of Bomb Balls", "Dragon-Eater Garden", "Hermit Crab Beach", "Beacon Highlands", "Minecart Mining Valley"],
+  shapeShortNames: ["Continent", "River", "Citadel", "Wall", "Shrines", "Asteroids", "Railway", "Forest", "Metro", "Plateau", "Kingdom", "Wasteland", "Sky", "Serpent", "Sword Road", "Mushrooms", "Bombs", "Garden", "Beach", "Beacons", "Mine"],
   wardHud: (n) => `Ward ${n}`,
   worldMapLives: (lives) => `Lifeline ${lives}`,
   challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${GEM_ICON}`,

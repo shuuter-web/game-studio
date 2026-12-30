@@ -126,7 +126,7 @@ function tick() {
     updateBurnDowns(wdt);
     updateCanopy(wdt);            // v3.17.0: 大樹海の樹冠の延焼
     updateBeamTowers(wdt);        // v3.34.0: 光線の高原の塔と光線
-    updateFlameTowers(wdt);       // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の火炎台・首都の回る火炎
+    updateFlameTowers(wdt);       // v3.193.0（案帳 DT-611）: 烽火の連なる高原の火炎台・首都の回る火炎
     updateHeroLand(wdt);          // v3.35.0: 英雄の国（英雄が出てくる・戻ってくる）
     updateKites(wdt);             // v3.61.0: 雷凧の兵の置き場所・流れた凧
     placeRockGiants();            // v3.77.0（案帳 DT-509）: 荒地の岩の巨人を町のそばに置く（町の一覧ができてから1回だけ）

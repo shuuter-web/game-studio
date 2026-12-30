@@ -1632,7 +1632,7 @@ function generateStageLayout(stageIndex) {
   if (worldShape === SHAPE_PLATEAU) {
     for (const t of placeBeamTowers(boss, config, townCenters, result)) { result.push(t); beamTowers.push(t); }
   }
-  // v3.193.0（案帳 DT-611）: 烽火の連なる丘陵の丘と火炎台（町のふもとの丘）
+  // v3.193.0（案帳 DT-611）: 烽火の連なる高原の丘と火炎台（町のふもとの丘）
   flameTowers = []; flameHills = []; flameJets.length = 0; flameTick = 0; flameCapitalAngle = 0;
   if (worldShape === SHAPE_HILLS) {
     for (const t of placeFlameHills(boss, config, townCenters, result)) { result.push(t); flameTowers.push(t); }
