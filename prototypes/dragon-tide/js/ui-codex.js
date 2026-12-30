@@ -2713,19 +2713,13 @@ function codexRegionCanvas(shape) {
     }
     diamond(26, 26, 3.2); dot(4, 48, 2.2, CODEX_RG.start);
   } else if (shape === SHAPE_METRO) {
-    // 案帳 DT-893: 夜の街。暗い碁盤の目の道路の間を、ネオンの縁の建物と、白い窓のオフィス街（真ん中と左下）で埋める。
+    // 案帳 DT-893: 宵の口の街。青い碁盤の目の道路の間を、窓の灯った建物で埋める。
     // 白と赤の点が道路を流れる車列。中心の大きな角が高層ビル
-    const neon = METRO_NIGHT_LOOK.neon.rims;
     for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) {
-      const x = 2 + col * 10, y = 2 + row * 10, office = (row >= 1 && row <= 3 && col >= 1 && col <= 3) || (row >= 3 && col <= 1);
-      c.fillStyle = office ? METRO_COLORS.officeLot : METRO_COLORS.lot; c.fillRect(x, y, 7, 7);
-      if (office) {
-        c.fillStyle = metroRgba(METRO_LIGHT.cool, 0.85);
-        for (let wy = 1; wy < 7; wy += 2) for (let wx = 1; wx < 7; wx += 2) c.fillRect(x + wx, y + wy, 1.2, 0.9);
-      } else {
-        c.strokeStyle = metroRgba(neon[(row * 2 + col) % neon.length], 0.95); c.lineWidth = 0.9; c.strokeRect(x + 0.7, y + 0.7, 5.6, 5.6);
-        c.fillStyle = metroRgba(METRO_LIGHT.warm, 0.9); c.fillRect(x + 2.4, y + 2.4, 1, 1); c.fillRect(x + 4, y + 4, 1, 1);
-      }
+      const x = 2 + col * 10, y = 2 + row * 10;
+      c.fillStyle = METRO_COLORS.walk; c.fillRect(x, y, 7, 7);
+      c.fillStyle = metroRgba(METRO_LIGHT.warm, 0.9);
+      for (let i = 0; i < 4; i++) if (metroHash(col, row, i) % 3) c.fillRect(x + 1.4 + (i % 2) * 3, y + 1.4 + (i >> 1) * 3, 1.2, 1);
     }
     for (const [x, y] of [[10.5, 5], [10.5, 9], [10.5, 13], [24, 40.5], [28, 40.5], [32, 40.5], [40.5, 22], [40.5, 26]]) {
       const vertical = y < 40 ? 1 : 0;

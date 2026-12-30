@@ -7,18 +7,56 @@
 // -----------------------------------------------------------------
 
 // ---- v3.22.0→v3.23.0: 大都会（SHAPE_METRO・案帳 DT-022）（続き。この節の説明は region-metro.js）----
-const METRO_PARK_TREE_STEP = 34;    // 公園の木の間隔
+// 公園の低木（12/31 Shooter「木の表現が丸い図形の仮っぽいままなので、低木などの画像を使って」）。
+// ほかの地域の低木（森・町の裏手の木立）と同じ絵を、同じ大きさで何本かずつ固めて植える
+const METRO_PARK_GROVE = {
+  step: 58,              // 木立を置く升目の一辺
+  empty: 0.22,           // 木立を置かず芝を見せる升目の割合
+  trees: [3, 5],         // 木立1つの木の数
+  spread: 19,            // 木立の広がり
+  treeR: [11, 18],       // 木1本の半径（森・木立と同じ）
+  edge: 22, path: 28,    // 公園の縁と、真ん中の小道から離す距離
+  alpha: 0.92, body: 0.7, blue: [14, 26, 46], artPx: 160,   // artPx＝宵の口の色に替えた写しの幅
+};
 
 const METRO_WALK_W         = 6;     // 歩道の縁の幅
 
-// 案帳 DT-893: 夜景（黒に近い紫紺の地面）。office〜は白い灯りのオフィス街。灯りは render-region-metro-night.js
+// 案帳 DT-893: 宵の口（青い夕闇）。灯りは render-region-metro-night.js
 const METRO_COLORS = {
-  lot: "#130f26", road: "#0b0a18", avenue: "#0a0916", line: "#6d6890", walk: "#4a3a86",
-  officeLot: "#171b2e", officeWalk: "#6b748f",
-  grass: "#0d2128", grassEdge: "#2c2658", tree: "#0c242c", treeLight: "#1b4348", treeShadow: "rgba(0, 0, 0, 0.32)",
+  lot: "#36405f", road: "#272e47", avenue: "#232a42", line: "#a9adb8", walk: "#4c5678",
+  grass: "#27463f", grassEdge: "#47516c",
 };
 
-/** 公園（芝と木）を地面に焼く。木の位置は乱数ではなくブロックの番号から決める（タイルを焼き直しても同じ絵） */
+/** 公園1つの低木（{x, y, r, rot}）。並べ方はブロックの番号から決まる見た目専用の乱数（ゲームの乱数を引かない） */
+function metroParkTreeParts(bx, by, r) {
+  const G = METRO_PARK_GROVE, rng = makeVisualRng(terrainPartsSeed(bx * 131, by * 137, 0x893)), parts = [];
+  const columns = Math.max(1, Math.round((r.x1 - r.x0 - G.edge * 2) / G.step)), rows = Math.max(1, Math.round((r.y1 - r.y0 - G.edge * 2) / G.step));
+  const cellW = (r.x1 - r.x0 - G.edge * 2) / columns, cellH = (r.y1 - r.y0 - G.edge * 2) / rows, middle = (r.y0 + r.y1) / 2;
+  for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
+    if (rng() < G.empty) continue;
+    const gx = r.x0 + G.edge + (column + 0.3 + rng() * 0.4) * cellW, gy = r.y0 + G.edge + (row + 0.3 + rng() * 0.4) * cellH;
+    const trees = G.trees[0] + Math.floor(rng() * (G.trees[1] - G.trees[0] + 1));
+    for (let i = 0; i < trees; i++) {
+      const angle = rng() * Math.PI * 2, distance = i === 0 ? 0 : (0.5 + rng() * 0.5) * G.spread;
+      const x = Math.max(r.x0 + G.edge, Math.min(r.x1 - G.edge, gx + Math.cos(angle) * distance));
+      const y = Math.max(r.y0 + G.edge, Math.min(r.y1 - G.edge, gy + Math.sin(angle) * distance));
+      const treeR = G.treeR[0] + rng() * (G.treeR[1] - G.treeR[0]), rot = rng() * Math.PI * 2;
+      if (Math.abs(y - middle) >= G.path) parts.push({ x, y, r: treeR, rot });   // 小道の上には植えない
+    }
+  }
+  return parts.sort((p, q) => p.y - q.y);
+}
+/** 低木の絵を宵の口の色に替えた小さい写し（元の絵は大きいので、先に縮めておくと縁がギザギザしない） */
+function metroShrubImage() {
+  const G = METRO_PARK_GROVE;
+  return metroNightSprite("shrub", () => {
+    const img = terrainImages.forest, small = metroNightCanvas(G.artPx, Math.round(G.artPx * img.naturalHeight / img.naturalWidth));
+    drawImageMip(small.getContext("2d"), img, 0, 0, small.width, small.height);
+    return metroDarkenedArt(small, G.body, G.blue);
+  });
+}
+
+/** 公園（芝と低木）を地面に焼く。低木の絵が読めないときは芝だけ */
 function drawMetroParksOnLayer(bctx, bounds) {
   const n = metroLines();
   for (let by = 0; by < n; by++) {
@@ -31,24 +69,19 @@ function drawMetroParksOnLayer(bctx, bounds) {
       bctx.fillStyle = METRO_COLORS.grass;
       bctx.fillRect(r.x0 + 6, r.y0 + 6, r.x1 - r.x0 - 12, r.y1 - r.y0 - 12);
       // 真ん中を横切る小道
-      bctx.fillStyle = "rgba(120, 124, 160, 0.35)";
+      bctx.fillStyle = "rgba(150, 156, 184, 0.35)";
       bctx.fillRect(r.x0 + 6, (r.y0 + r.y1) / 2 - 5, r.x1 - r.x0 - 12, 10);
-      const step = METRO_PARK_TREE_STEP;
-      for (let y = r.y0 + 20; y < r.y1 - 16; y += step) {
-        for (let x = r.x0 + 20; x < r.x1 - 16; x += step) {
-          if (Math.abs(y - (r.y0 + r.y1) / 2) < 16) continue;   // 小道の上には植えない
-          const h = metroHash(bx * 131 + Math.round(x), by * 137 + Math.round(y), 7);
-          if (h % 5 === 0) continue;   // ところどころ空けて芝を見せる
-          const tx = x + ((h >>> 3) % 13) - 6, ty = y + ((h >>> 7) % 13) - 6;
-          const tr = 11 + ((h >>> 11) % 7);
-          bctx.fillStyle = METRO_COLORS.treeShadow;
-          bctx.beginPath(); bctx.arc(tx + 4, ty + 5, tr, 0, Math.PI * 2); bctx.fill();
-          bctx.fillStyle = METRO_COLORS.tree;
-          bctx.beginPath(); bctx.arc(tx, ty, tr, 0, Math.PI * 2); bctx.fill();
-          bctx.fillStyle = METRO_COLORS.treeLight;
-          bctx.beginPath(); bctx.arc(tx - tr * 0.3, ty - tr * 0.3, tr * 0.55, 0, Math.PI * 2); bctx.fill();
-        }
-      }
+      if (!terrainImages.forest) continue;
+      const parts = metroParkTreeParts(bx, by, r);
+      bctx.save();
+      // 影を先に全部敷く（隣の木の上に影が乗らないように。森・木立と同じ）
+      bctx.globalAlpha = TERRAIN_PARTS_DRAW.shadowAlpha;
+      bctx.fillStyle = "#000000";
+      bctx.beginPath();
+      addTerrainPartShadows(bctx, parts);
+      bctx.fill();
+      drawTerrainPartSprites(bctx, metroShrubImage(), parts, METRO_PARK_GROVE.alpha);
+      bctx.restore();
     }
   }
 }
@@ -82,7 +115,6 @@ function drawMetroRoadsOnLayer(bctx, bounds) {
     bctx.fillStyle = metroIsAvenue(k) ? METRO_COLORS.avenue : METRO_COLORS.road;
     const r = segRect(v, k, j, 0); bctx.fillRect(r[0], r[1], r[2], r[3]);
   });
-  drawMetroOfficeGround(bctx, bounds);
   // 中央線（破線）。交差点の中は描かない
   bctx.strokeStyle = METRO_COLORS.line;
   bctx.lineWidth = 3;
@@ -178,7 +210,7 @@ function drawMetroTower(boss) {
   if (boss.wx < bounds.minX || boss.wx > bounds.maxX || boss.wy < bounds.minY || boss.wy > bounds.maxY) return true;
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  drawMetroGlow(ctx, METRO_LIGHT.pink, boss.wx, boss.wy, size, METRO_TOWER_HALO_ALPHA);
+  drawMetroGlow(ctx, METRO_LIGHT.warm, boss.wx, boss.wy, size, METRO_TOWER_HALO_ALPHA);
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
   ctx.fillStyle = "rgba(0, 0, 0, 0.35)";   // ビルの影（右下へ）
@@ -187,5 +219,5 @@ function drawMetroTower(boss) {
   ctx.restore();
   return true;
 }
-const METRO_TOWER_HALO_ALPHA = 0.5;   // ビルのまわりの照り返しの濃さ
+const METRO_TOWER_HALO_ALPHA = 0.19;   // ビルのまわりの照り返しの濃さ
 const METRO_TOWER_DRAW_MUL = 4.4;   // 首都の半径に対するビルの屋上の一辺
