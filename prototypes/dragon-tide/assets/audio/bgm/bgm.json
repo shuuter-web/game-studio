@@ -72,6 +72,25 @@
       "gain": 0.425,
       "loopStart": 12.24685,
       "loopEnd": 128.71939
+    },
+    "mine": {
+      "file": "mine.mp3",
+      "gain": 0.406,
+      "loopStart": 48.48342,
+      "loopEnd": 119.72925
+    },
+    "title": {
+      "file": "title.mp3",
+      "gain": 0.388,
+      "loopStart": 32.1137,
+      "loopEnd": 117.03678
+    },
+    "ending": {
+      "file": "ending.mp3",
+      "gain": 0.388,
+      "loopStart": 18.29041,
+      "loopEnd": 136.26408,
+      "fadeIn": 0
     }
   }
 }

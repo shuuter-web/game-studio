@@ -15,7 +15,8 @@
 - `gain`: 曲の大きさ（省略すると 1）。Suno の曲はそのままだと譜面の曲より約7.5 dB 大きいので、0.45 前後にする（v3.453.0 で実測）。曲ごとの差は、-15.5 LUFS の曲を 0.45 として LUFS の差のぶん上下させる
 - `loopStart` / `loopEnd`: 繰り返す区間（秒）。省略すると曲全体。Suno の曲は終わりがあるので、区間を指定するとつなぎ目が目立たない
 - 場面の名前: `title` と、`music.json` の `songs` の名前（`continent`・`riverline`・`citadel` …）
-- タイトル画面では、背景に映っている地域の曲が鳴る（DT-864）。`title` は地図が無いときだけの控え
+- `title`: タイトル画面と竜選びの間、背景の地域が替わっても鳴り続ける（DT-884）
+- `ending`: 最後の国を滅ぼしたランの、締めと結果の画面で鳴る（DT-884）。最後の国ではステージクリアの曲を挟まない。譜面は無い
 - `fadeIn`: 入りにかける秒数（省略すると 1 秒）。0 にすると1音目からそのままの大きさで始まる
 - `stageclear`: 首都のとどめで戦闘の曲を消し、「首都陥落」の見出しから世界図で次の国を選ぶまで鳴る（DT-865）。譜面は無い
 - 曲ファイルが鳴る間、譜面の出来事の旋律（主題）も聞こえなくなる
@@ -34,7 +35,7 @@
 
 | 場面 | ファイル名 | Suno の曲 |
 | --- | --- | --- |
-| continent（mine も同じ曲） | continent.mp3 | https://suno.com/song/d979780a-ccc8-4014-8551-605108bfd788 |
+| continent | continent.mp3 | https://suno.com/song/d979780a-ccc8-4014-8551-605108bfd788 |
 | forest | forest.mp3 | https://suno.com/song/471b7247-a2b4-40ce-bfeb-e66000649acf |
 | riverline | riverline.mp3 | https://suno.com/song/0d9d403d-6058-49d4-962b-4f19c7ac4a43 |
 | citadel | citadel.mp3 | https://suno.com/song/b3262e91-1fd1-4c02-b1b9-76b9ed024569 |
@@ -45,6 +46,9 @@
 | swordway | swordway.mp3 | https://suno.com/song/d8a17bd9-1ad1-4c74-88a9-19e3b2d4c8e1 |
 | serpent | serpent.mp3 | https://suno.com/song/e5038328-0629-4ef0-b2d9-38cf7e50b378 |
 | flowergarden | flowergarden.mp3 | https://suno.com/song/9184dc8f-96a1-48fa-815d-fd2f086fcf6b |
+| mine | mine.mp3 | https://suno.com/song/c41bfbc9-85a9-4e19-8fd0-aa26c31459c1 |
+| title（タイトル画面） | title.mp3 | https://suno.com/song/1d9d4c50-00ea-4bc5-b794-5ef73157b800 |
+| ending（完走の締め） | ending.mp3 | https://suno.com/song/6cae1138-63b0-47d2-a88f-ebf5c8690011 |
 | stageclear（ステージクリア） | stageclear.mp3 | https://suno.com/song/dc29bdbd-a0db-432c-ab78-9651ed829b12 |
 
 方針（Shooter）: 8bit ゲーム機風の音源、戦闘中の曲は速い BPM。Style にループを意識した指定（seamless loop など）は入れない（単調になる）。
