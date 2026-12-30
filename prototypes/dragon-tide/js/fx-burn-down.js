@@ -26,7 +26,7 @@ function burnDownOnBuildingFall(s) {
   if (chainSmashCtx || impactShatterCtx || sp().magnet) return;   // 砕ける（念竜は破片を輪に集める）
   if (s._isWall || s.isBoss || s._rock || s._stone || s._mushGone || isMushroomHouse(s)) return;
   const key = buildingSpriteKeyFor(s);
-  const tinted = key ? getTintedBuildingSprite(key, s.color) : null;
+  const tinted = key ? getTintedBuildingSprite(key, s.color, s) : null;
   if (!tinted) return;
   if (burnDowns.length >= BURN_DOWN.max) burnDowns.shift();
   burnDowns.push({ s, key, tinted, shadow: groundShadowOf(buildingImages[key]), t: 0,

@@ -991,6 +991,19 @@ function codexDrawSerpentCoil(def, kind, width, gap) {
   drawSerpentOne(S, all, enemyImages[SERPENT_KEYS.body], enemyImages[SERPENT_KEYS.head]);
 }
 
+/** 大都会の乗り物1台（前が上） */
+function codexDrawMetroVehicle(def) {
+  const img = enemyImages[def.name], meta = ENEMY_SPRITE_META[def.name];
+  if (!img || (def.metroGun?.turret && !enemyImages.metro_tank_turret)) return false;
+  const w = def.radius * meta.drawScale, h = w * img.naturalHeight / img.naturalWidth, car = metroIsCar(def);
+  const layer = (draw) => { ctx.save(); draw(); ctx.restore(); };
+  if (car) layer(() => drawMetroCarLightsAt(def, true));
+  ctx.drawImage(img, -w * meta.px, -h * meta.py, w, h);
+  if (car) layer(() => drawMetroCarLightsAt(def, false));
+  else drawMetroTurretOrRotor({ def, wx: 0, wy: 0, drawAngle: -Math.PI / 2, turretAngle: -Math.PI / 2, muzzleT: 0 });
+  return true;
+}
+
 /** 鎌付き戦車を count 台、前後に車間をあけて並べる（車列は先頭が上） */
 function codexDrawScytheChariots(def, count) {
   codexFaceUp();
@@ -1005,6 +1018,12 @@ function codexDrawScytheChariots(def, count) {
 
 // span: 絵の届く半分の大きさ（世界の px・多めに）。draw: ctx の原点に描く。false を返すと（絵が読めていない）1枚絵のまま
 const CODEX_GAME_DRAW = {
+  // 案帳 DT-893: 大都会の車は夜の灯りつき。戦車は砲塔、ヘリは回転翼を重ねる（どれもゲームと同じ関数）
+  metro_car:    { span: (def) => def.radius * 2.6, draw: codexDrawMetroVehicle },
+  metro_truck:  { span: (def) => def.radius * 2.6, draw: codexDrawMetroVehicle },
+  metro_police: { span: (def) => def.radius * 2.6, draw: codexDrawMetroVehicle },
+  metro_tank:   { span: (def) => def.radius * 3, draw: codexDrawMetroVehicle },
+  metro_heli:   { span: (def) => def.radius * 3, draw: codexDrawMetroVehicle },
   moving_fortress: {
     span: (def) => def.radius * 1.9,
     draw: (def) => {
@@ -2694,12 +2713,24 @@ function codexRegionCanvas(shape) {
     }
     diamond(26, 26, 3.2); dot(4, 48, 2.2, CODEX_RG.start);
   } else if (shape === SHAPE_METRO) {
-    // 碁盤の目の道路（灰）の間を建物（町の色）で埋める。黄の点が道路を流れる車列。中心の大きな角が高層ビル
-    c.fillStyle = CODEX_RG.town;
-    for (let y = 2; y < S; y += 10) for (let x = 2; x < S; x += 10) c.fillRect(x, y, 7, 7);
-    c.fillStyle = "#ffd060";
+    // 案帳 DT-893: 夜の街。暗い碁盤の目の道路の間を、ネオンの縁の建物と、白い窓のオフィス街（真ん中と左下）で埋める。
+    // 白と赤の点が道路を流れる車列。中心の大きな角が高層ビル
+    const neon = METRO_NIGHT_LOOK.neon.rims;
+    for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) {
+      const x = 2 + col * 10, y = 2 + row * 10, office = (row >= 1 && row <= 3 && col >= 1 && col <= 3) || (row >= 3 && col <= 1);
+      c.fillStyle = office ? METRO_COLORS.officeLot : METRO_COLORS.lot; c.fillRect(x, y, 7, 7);
+      if (office) {
+        c.fillStyle = metroRgba(METRO_LIGHT.cool, 0.85);
+        for (let wy = 1; wy < 7; wy += 2) for (let wx = 1; wx < 7; wx += 2) c.fillRect(x + wx, y + wy, 1.2, 0.9);
+      } else {
+        c.strokeStyle = metroRgba(neon[(row * 2 + col) % neon.length], 0.95); c.lineWidth = 0.9; c.strokeRect(x + 0.7, y + 0.7, 5.6, 5.6);
+        c.fillStyle = metroRgba(METRO_LIGHT.warm, 0.9); c.fillRect(x + 2.4, y + 2.4, 1, 1); c.fillRect(x + 4, y + 4, 1, 1);
+      }
+    }
     for (const [x, y] of [[10.5, 5], [10.5, 9], [10.5, 13], [24, 40.5], [28, 40.5], [32, 40.5], [40.5, 22], [40.5, 26]]) {
-      c.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+      const vertical = y < 40 ? 1 : 0;
+      c.fillStyle = "#ffffff"; c.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
+      c.fillStyle = "#ff4a40"; c.fillRect(x - 0.7 - (vertical ? 0 : 1.6), y - 0.7 + (vertical ? 1.6 : 0), 1.4, 1.4);
     }
     c.fillStyle = CODEX_RG.capital; c.fillRect(21, 21, 10, 10);
     dot(4, 48, 2.2, CODEX_RG.start);

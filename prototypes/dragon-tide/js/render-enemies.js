@@ -1956,6 +1956,7 @@ function drawMovers() {
   if (skyCarrierFalls.length > 0) drawSkyCarrierFalls();   // v3.87.0: 落ちていく浮き砦（甲板の敵より下）
   // v3.23.0: 大都会は車が数千台あるので、画面の外の車・戦車・ヘリは描かない
   const metroVb = worldShape === SHAPE_METRO ? getViewBoundsWorld(140) : null;
+  if (metroVb && gfxLevel <= POSTFX.bloomMaxLevel) drawMetroCarBeams(metroVb);   // 案帳 DT-893: 夜景の車の前の光（車の下）
   const flowerVb = worldShape === SHAPE_FLOWER ? getViewBoundsWorld(140) : null;   // 竜食い花の園は花と蜂が千近くあるので、画面の外は描かない
   // 案帳 DT-745: どの地域でも、画面の外の敵は描かない。終盤は敵が500〜700体に溜まり（宿借りの浜・FINAL DOMINION で実測730体）、
   // 画面に入っているのはその2〜3割なのに、全員の影・体・盾の弧・体力の帯を毎フレーム描いていた（描画の命令の約4割）。
@@ -2445,6 +2446,7 @@ function drawMovers() {
     }
     ctx.restore();
     } // v0.7: 画像/ベクター分岐の閉じ
+    if (metroVb && metroIsCar(def)) drawMetroCarLights(m, false);   // 案帳 DT-893: 前の白い灯と後ろの赤い灯（体力の帯の下）
 
 
     // HPバー（ボスバーの縮小版）。

@@ -247,8 +247,8 @@ const TINT_CANVAS_MAX = 256;   // 色を付けた建物の絵の長辺の上限�
 const UNTINTED_BUILDING_KEYS = new Set(["sanctuaryShrine"]);
 const UNTINTED_COLOR = "#ffffff";
 
-function getTintedBuildingSprite(sizeKey, rawColor) {
-  const color = UNTINTED_BUILDING_KEYS.has(sizeKey) ? UNTINTED_COLOR : quantizeTintColor(rawColor);
+function getTintedBuildingSprite(sizeKey, rawColor, settlement = null) {
+  const color = UNTINTED_BUILDING_KEYS.has(sizeKey) ? UNTINTED_COLOR : metroNightTint(quantizeTintColor(rawColor), settlement);   // 案帳 DT-893: 大都会は夜の色
   const cacheKey = sizeKey + "_" + color;
   const cached = _tintedBuildingCache.get(cacheKey);
   if (cached) return cached;
@@ -348,7 +348,7 @@ function drawSettlementOnLayer(bctx, settlement) {
 
   // v0.9: 建物スプライトが使えるならティントして描画
   const spriteKey  = settlement.fallen ? null : buildingSpriteKeyFor(settlement);
-  const tinted     = spriteKey ? getTintedBuildingSprite(spriteKey, color) : null;
+  const tinted     = spriteKey ? getTintedBuildingSprite(spriteKey, color, settlement) : null;
 
   // v0.8: ドロップシャドウ（立体感）。瓦礫と城壁・ボスには不要
   // v3.313.0（DT-695）: 絵で描く建物は絵の形の影（下の tinted の分かれ道）。楕円は絵の無い図形の建物だけ
@@ -366,7 +366,8 @@ function drawSettlementOnLayer(bctx, settlement) {
   }
 
   // v0.9.1: 陥落建物は廃墟スプライト（城壁セグメントだけは従来の瓦礫ベクター）
-  const ruinImg    = (settlement.fallen && !settlement._isWall) ? buildingImages.ruin : null;
+  const ruinArt    = (settlement.fallen && !settlement._isWall) ? buildingImages.ruin : null;
+  const ruinImg    = ruinArt && worldShape === SHAPE_METRO ? metroNightRuinImage(ruinArt) : ruinArt;
   const usedSprite = !!tinted || !!ruinImg;
   // 案帳 DT-680: 陥落した首都は、その地域の首都が崩れた絵（あれば）。立っていたときと同じ大きさ・向きで描く
   const capitalRuinImg = (settlement.fallen && settlement.isBoss) ? regionCapitalImage("ruin") : null;
@@ -399,7 +400,7 @@ function drawSettlementOnLayer(bctx, settlement) {
     bctx.translate(settlement.wx, settlement.wy);
     bctx.rotate((seed % 4) * Math.PI / 2);
     bctx.scale(seed % 2 === 0 ? 1 : -1, 1);
-    bctx.drawImage(ruinImg, -drawW / 2, -drawH / 2, drawW, drawH);
+    drawImageMip(bctx, ruinImg, -drawW / 2, -drawH / 2, drawW, drawH);
     bctx.restore();
   } else if (tinted) {
     const drawW = buildingSpriteDrawWidth(settlement, spriteKey);
@@ -411,6 +412,8 @@ function drawSettlementOnLayer(bctx, settlement) {
       : ((Math.floor(settlement.wx * 7 + settlement.wy * 13) % 2 === 0) ? 1 : -1);
     // v3.313.0（DT-695）: 絵の形の影を右下へずらして先に敷く（ずらす向きは回す前の地面の向き）
     const shadow = groundShadowOf(buildingImages[spriteKey]);
+    const metroNight = worldShape === SHAPE_METRO;   // 案帳 DT-893: 灯りは立っている建物だけ（壊れると消える）
+    if (metroNight) drawMetroBuildingHalo(bctx, settlement);
     if (shadow) {
       bctx.save();
       bctx.globalAlpha = alpha * GROUND_SHADOW_ALPHA;
@@ -428,6 +431,7 @@ function drawSettlementOnLayer(bctx, settlement) {
     // v3.316.0（案帳 DT-698）: 色を付けた絵（長辺 160px 前後）を 14〜64px に縮めて焼くので、半分ずつ縮めた段（描く大きさの1〜2倍）から描く。
     // そのまま 5〜9分の1に縮めると、近くの数画素しか混ぜないので屋根の線や縁がギザギザ・まだらになっていた
     drawImageMip(bctx, tinted, -drawW / 2, -drawH / 2, drawW, drawH);
+    if (metroNight) drawMetroBuildingLights(bctx, settlement, spriteKey, drawW);
     bctx.restore();
   } else if (settlement._stone) {
     drawStoneBuildingOnCtx(bctx, settlement, color);

@@ -300,6 +300,7 @@ const WALL_LAYER_PADDING = 54;   // 壁1枚の絵の届く範囲（端の塔の�
 function settlementLayerPadding(settlement) {
   if (settlement.isBoss) return settlement.radius * 2.5;
   if (settlement._isWall) return WALL_LAYER_PADDING;
+  if (worldShape === SHAPE_METRO) return Math.max(settlement.radius * METRO_LIGHT_LAYER_PAD, settlement.radius + 14);   // 案帳 DT-893: 夜景の灯りの届く範囲
   if (settlement._fortified) return Math.max(settlement.radius * 1.55, settlement.radius + 14);
   if (settlement._emplacement === "burstCannon") return settlement.radius * 1.7;   // 案帳 DT-740: 台の絵と影が当たりより大きい
   return settlement.radius * 1.3 + 4;

@@ -48,6 +48,7 @@ const POSTFX_GRADES = {
   mushroom:     { color: "#c080ff", alpha: 0.20, vignette: 1.0 },
   flowergarden: { color: "#ffa0c0", alpha: 0.16, vignette: 0.9 },
   serpent:      { color: "#90e0a0", alpha: 0.16, vignette: 1.0 },
+  metro:        { color: "#a080ff", alpha: 0.12, vignette: 0.8 },   // 案帳 DT-893: 大都会の夜景は紫に
   mine:         { color: "#ffb070", alpha: 0.18, vignette: 1.0 },   // v3.401.0（DT-613）: 鉱山の谷は少し土色に温かく
 };
 

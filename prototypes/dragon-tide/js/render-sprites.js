@@ -2940,7 +2940,7 @@ let lateDragonLooks = [];   // 起動で待たなかった、覚醒前の竜の�
 let lateSceneImages = [];   // 起動で待たなかった、敵と建物の絵 [置き場, 名前, 元の絵]
 /** 待たなかった敵と建物の絵を読む（どちらも描くたびに置き場を見るので、届けばそのまま絵になる） */
 function loadLateSceneImages() {
-  return Promise.all(lateSceneImages.map(([images, name, src]) => loadGameImage(src, (img) => { images[name] = img; })));
+  return Promise.all(lateSceneImages.map(([images, name, src]) => loadGameImage(src, (img) => { images[name] = images === enemyImages ? metroNightEnemyImage(name, img) : img; })));
 }
 /** 待たなかった絵を読む。届く前に描いた仮の絵（ベクター描画）は、火竜のほかは捨てて焼き直させる */
 function loadLateDragonImages() {
@@ -3003,7 +3003,7 @@ function preloadDragonImages() {
   ];
   const lateNames = new Set(lateSceneImages.map(([images, name]) => (images === enemyImages ? "敵/" : "建物/") + name));
   const enemyTasks = Object.keys(ENEMY_IMAGE_SOURCES).filter((name) => !lateNames.has("敵/" + name)).map((name) =>
-    loadOne(ENEMY_IMAGE_SOURCES[name], (img) => { enemyImages[name] = img; }));
+    loadOne(ENEMY_IMAGE_SOURCES[name], (img) => { enemyImages[name] = metroNightEnemyImage(name, img); }));
 
   // v0.9: 建物スプライト＋地面タイル（失敗した分だけベクター/単色にフォールバック）
   const buildingTasks = Object.keys(BUILDING_IMAGE_SOURCES).filter((size) => !lateNames.has("建物/" + size)).map((size) =>

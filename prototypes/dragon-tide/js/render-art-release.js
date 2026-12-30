@@ -29,7 +29,7 @@ function releaseStageArt() {
   _groundShadowCache = new WeakMap();
   _eraLitCache = new WeakMap();
   serpentHeadCache = new WeakMap();
-  for (const cache of [_wreckDarkSprites, _wreckArts, _wreckTints, _statueSprites, skyArtShapes, beachSpriteCache]) cache.clear();
+  for (const cache of [_wreckDarkSprites, _wreckArts, _wreckTints, _statueSprites, skyArtShapes, beachSpriteCache, metroNightSprites]) cache.clear();
   // 竜の絵。白く光る絵・首を曲げた絵・半分ずつ縮めた絵は列に付いた WeakMap なので、列と一緒に消える
   dropStaleDragonFrames(spriteCache);
   dropStaleDragonFrames(tintedSpriteCache);

@@ -585,7 +585,7 @@ function shatterBuilding(st, from) {
   const pieces = st._isWall ? CHAIN_WALL_PIECES : (MAG_PIECES[st.size] ?? 2) + 1;
   const sp0 = Math.sqrt(from.vx * from.vx + from.vy * from.vy) || 1;
   const dir = Math.atan2(from.vy, from.vx);
-  const img = key ? getTintedBuildingSprite(key, st.color) : null;
+  const img = key ? getTintedBuildingSprite(key, st.color, st) : null;
   // 建物の描き方（drawSettlementOnLayer の絵の大きさ・向き・左右反転）をそのままなぞる
   let layout = null;
   if (img) {

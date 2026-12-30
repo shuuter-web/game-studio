@@ -61,6 +61,7 @@ function render(now) {
   drawForestGround();   // v3.19.0: 巨大樹の根（地面の上・建物の下）
   drawTiledLayer(ctx, buildingTiledLayer);
   drawBurnDowns();     // 壊れた建物が焦げて沈む（fx-burn-down.js）
+  drawMetroFireGlow();  // 案帳 DT-893: 大都会の夜景。燃えている所の地面の明るさ
 
   drawAsteroids();     // v1.5.0: 小惑星帯の岩塊とその上の町（動くので毎フレーム描く）
   drawBeachCrabs();    // v3.169.0（案帳 DT-293）: ヤドカリと背の家・城ヤドカリの体（城の絵は次の drawBossCitadel）
@@ -179,6 +180,7 @@ function render(now) {
   drawMagnetShards(); // v3.31.0: 念竜の破片
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
   drawFlockCrisisSurvivors();   // 案帳 DT-781: 壊滅寸前の生き残りの光（竜の下）
+  drawMetroUnderDragons();   // 案帳 DT-893: 大都会の夜景。竜の足元の薄明かり
   drawFlockWithEvoShow();   // 案帳 DT-723: ふだんは drawBoids。進化の見せ場で輪の外に前の姿の竜が残っている間は2回に分けて描く
   drawHatchTrails();         // 案帳 DT-725: 孵りたての竜の光の尾（竜の上に重ねる）
   drawSmokeHaze();           // 案帳 DT-740 手直し: 竜の上には薄いもやだけ（煙の中にいると分かる程度。竜の形と爪牙・衝撃の印は見える）
