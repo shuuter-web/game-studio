@@ -6,8 +6,8 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-const SKY_GRASS_COLOR       = "#5d7941";   // 島の地面の絵（sky_isle_top_A.png）の平均の色。町の下地・道の色の元にもなる（DT-886）
-const SKY_GRASS_RIM         = "#a9cf8a";
+const SKY_GRASS_COLOR       = "#526742";   // 島の地面（sky_isle_top_A.png に SKY_ISLE_ART.groundCalm を重ねた後）の平均の色。町の下地・道・図鑑の島の色の元にもなる（DT-886）
+const SKY_GRASS_RIM         = "#7d9468";
 const SKY_CLIFF_LIGHT       = "#9a7a56";
 const SKY_CLIFF_DARK        = "#64482f";
 const SKY_SHADOW_COLOR      = "rgba(64, 92, 132, 0.30)";
@@ -23,8 +23,12 @@ const SKY_ISLE_ART = {
   salt: 0x886A,
   smallBound: 260,               // 広がりがこれ未満の島は、縁の茂み・崖・雲を小さくする（縁だけで埋まらないように）
   outline: "#2c3a1c", outlineShift: 1.5, outlineGrow: 3,   // 地面の下に少しだけ見せる縁の線
-  rimStep: 25, rimStepSmall: 30,              // 縁の茂みの間隔
-  rimR: [12, 23], rimRBig: [25, 35], rimRSmall: [9, 19], rimBigShare: 0.22,   // 茂みの半径
+  // 手直し（12/30 Shooter「縁の低木や草がうるさい・陸地の緑や模様もうるさい。背景なので主張を減らして」）：
+  // 絵に1色を重ねて、鮮やかさと模様の濃淡をまとめて落とす。alpha を上げるほど静かになる
+  groundCalm: { color: "#4c5c42", alpha: 0.62 }, rimCalm: { color: "#4b5c42", alpha: 0.6 }, treeCalm: { color: "#46573f", alpha: 0.4 },
+  bumpStep: 34, bumpR: [16, 34], bumpRSmall: [10, 20], bumpOut: [2, 9], creaseR: 24, creaseSink: 0.85,   // 縁に足す地面のこぶ（間隔・半径・円の外へ出る長さ）と、円と円の継ぎ目のくびれを埋める丸の半径。茂みを減らしても、丸をつなげた形が見えないようにする
+  rimStep: 46, rimStepSmall: 48,              // 縁の茂みの間隔
+  rimR: [11, 20], rimRBig: [21, 28], rimRSmall: [9, 16], rimBigShare: 0.15,   // 茂みの半径
   rimMinR: 8, rimSkip: 0.08, rimGrassShare: 0.6, rimInset: 0.15, rimHide: 9, rimDrawScale: 2.1,
   townPad: 60, townClear: 0.9,   // 茂みは建物の半径×townClear まで近づかない
   cliffH: 58, cliffHSmall: 40,   // 崖の高さ
@@ -419,6 +423,27 @@ function skyIslePlan(isl) {
     }
   }
   rims.sort((p, q) => p.y - q.y);
+  const bumps = [];   // 縁のこぶ。地面と一緒に塗るので、模様も色も地面と続いて見える
+  for (const lobe of lobes) {
+    const count = Math.max(6, Math.round(Math.PI * 2 * lobe.r / A.bumpStep)), turn = rng() * Math.PI * 2;
+    for (let k = 0; k < count; k++) {
+      const a = turn + (k + range(-0.4, 0.4)) / count * Math.PI * 2, r = range(...(small ? A.bumpRSmall : A.bumpR));
+      const d = lobe.r - r + range(...A.bumpOut), x = lobe.x + Math.cos(a) * d, y = lobe.y + Math.sin(a) * d;
+      if (!lobes.some(o => o !== lobe && Math.hypot(o.x - x, o.y - y) < o.r - r)) bumps.push({ x, y, r });
+    }
+  }
+  for (let i = 0; i < lobes.length; i++) for (let j = i + 1; j < lobes.length; j++) {   // 円どうしが交わる点＝鋭いくびれ
+    const p = lobes[i], q = lobes[j], d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d === 0 || d >= p.r + q.r || d <= Math.abs(p.r - q.r)) continue;
+    const along = (d * d + p.r * p.r - q.r * q.r) / (2 * d), side = Math.sqrt(Math.max(0, p.r * p.r - along * along));
+    const ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
+    for (const s of [-side, side]) {
+      const x = p.x + ux * along - uy * s, y = p.y + uy * along + ux * s;
+      const outX = ((x - p.x) / p.r + (x - q.x) / q.r) / 2, outY = ((y - p.y) / p.r + (y - q.y) / q.r) / 2;   // 2つの縁の外向きの平均。なだらかな継ぎ目ほど長い
+      bumps.push({ x: x - outX * A.creaseR * A.creaseSink, y: y - outY * A.creaseR * A.creaseSink, r: A.creaseR });   // なだらかな所では内側へ沈め、丸い出っ張りにしない
+    }
+  }
+  const ground = { lobes: [...lobes, ...bumps] };
 
   // 崖：1px ごとに島の下の縁を探す。縦に離れた縁（入り江の上側）にも崖を出す
   const x0 = Math.min(...lobes.map(l => l.x - l.r)), x1 = Math.max(...lobes.map(l => l.x + l.r));
@@ -456,9 +481,26 @@ function skyIslePlan(isl) {
     clouds.push({ x: c.x, y, w, bank, flip: rng() < 0.5 });
   }
   const trees = isl.trees.map(t => ({ x: t.x, y: t.y, r: t.r * A.treeScale, rot: t.shade * A.treeTurn })).sort((p, q) => p.y - q.y);
-  plan = { rims, columns, clouds, trees, cliffH: small ? A.cliffHSmall : A.cliffH, cliffShift: rng() * 400 };
+  plan = { rims, ground, columns, clouds, trees, cliffH: small ? A.cliffHSmall : A.cliffH, cliffShift: rng() * 400 };
   skyIslePlans.set(isl, plan);
   return plan;
+}
+
+/** 1色を重ねて鮮やかさと濃淡を落とした絵（1回だけ作る。焼くたびに重ねるとタイルを焼く時間が増えるため）。透けた所はそのまま。 */
+const skyCalmCanvases = new Map();
+function skyCalmCanvas(name, calm) {
+  let cv = skyCalmCanvases.get(name);
+  if (cv) return cv;
+  const img = terrainImages[name];
+  cv = document.createElement("canvas");
+  cv.width = img.width; cv.height = img.height;
+  const c = cv.getContext("2d");
+  c.drawImage(img, 0, 0);
+  c.globalCompositeOperation = "source-atop";
+  c.globalAlpha = calm.alpha; c.fillStyle = calm.color;
+  c.fillRect(0, 0, cv.width, cv.height);
+  skyCalmCanvases.set(name, cv);
+  return cv;
 }
 
 /** 奥に見せる一段暗い崖の絵（1回だけ作る）。暗くて細部が読めないので半分の大きさにし、焼く時間を減らす。 */
@@ -503,7 +545,8 @@ function drawSkyIslands(bctx, bounds) {
     skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY + A.shadowDrop, 14, SKY_SHADOW_SOFT_COLOR);
     skyFillLobes(bctx, isl, SKY_SHADOW_DX, SKY_SHADOW_DY + A.shadowDrop, 0, SKY_SHADOW_COLOR);
   }
-  const grass = bctx.createPattern(I.skyTop, "repeat");
+  const grass = bctx.createPattern(skyCalmCanvas("skyTop", A.groundCalm), "repeat");
+  const rimGrass = skyCalmCanvas("skyRimGrass", A.rimCalm), rimBush = skyCalmCanvas("skyRimBush", A.rimCalm), forest = skyCalmCanvas("forest", A.treeCalm);
   for (const isl of shown) {
     const plan = skyIslePlan(isl);
     drawSkyCliff(bctx, bounds, skyDarkCliffCanvas(I.skyCliff), plan, plan.cliffH * A.cliffBackK, A.cliffBackShift);
@@ -517,13 +560,13 @@ function drawSkyIslands(bctx, bounds) {
       skyDrawCentered(bctx, c.bank ? I.skyCloudBank : I.skyCloudPuff, 0, 0, c.w);
       bctx.restore();
     }
-    skyFillLobes(bctx, isl, 0, A.outlineShift, A.outlineGrow, A.outline);
-    skyFillLobes(bctx, isl, 0, 0, 0, grass);
+    skyFillLobes(bctx, plan.ground, 0, A.outlineShift, A.outlineGrow, A.outline);
+    skyFillLobes(bctx, plan.ground, 0, 0, 0, grass);
     for (const r of plan.rims) {
       if (!layerBoundsHitCircle(bounds, r.x, r.y, r.r * A.rimDrawScale)) continue;
       bctx.save();
       bctx.translate(r.x, r.y); bctx.rotate(r.rot);
-      skyDrawCentered(bctx, r.grass ? I.skyRimGrass : I.skyRimBush, 0, 0, r.r * A.rimDrawScale);
+      skyDrawCentered(bctx, r.grass ? rimGrass : rimBush, 0, 0, r.r * A.rimDrawScale);
       bctx.restore();
     }
     const trees = plan.trees.filter(t => layerBoundsHitCircle(bounds, t.x, t.y, t.r * TERRAIN_PARTS_DRAW.partSpriteScale));
@@ -531,7 +574,7 @@ function drawSkyIslands(bctx, bounds) {
       bctx.save();
       bctx.globalAlpha = A.treeShadowAlpha; bctx.fillStyle = "#000000";
       bctx.beginPath(); addTerrainPartShadows(bctx, trees); bctx.fill();
-      drawTerrainPartSprites(bctx, I.forest, trees, 1);
+      drawTerrainPartSprites(bctx, forest, trees, 1);
       bctx.restore();
     }
     if (isl.kind === "capital") {   // 天空城：石畳の台座（城壁の輪の内側）
