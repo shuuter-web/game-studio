@@ -799,9 +799,26 @@ const CAPITAL_POWER_MULT   = 2.6;
 // 「攻撃の強化カード3枚」は v3.161.0 の数え方（stageCards の烈火の喉3枚＝ブレスの威力 +36%）。v3.162.0 から烈火の喉はアーティファクトになり
 // 1回で4枚分（+48%）入るので、いまのプレイで言えば「アーティファクトの烈火の喉1回」に近い（少し弱め）。測り方は tools/dt-capital-bench.mjs の頭に書いた
 // 首都のHPの数値は v3.163.0 から変えていない
-const CAPITAL_ASSUMED_SWARM_HP_MULT = 2.2;
+// DT-895（Shooter「最初のステージ、難易度1の状態では、120体程度で倒せるように」「難易度5で今の300体クリアくらいに段階的に」）:
+// 想定の群れの大きさと首都のHPの倍率を、難しさ★（＝時代の番号）ごとの表にした。★5からは今までと同じ300体・×2.2。
+// ★は必ず「何ステージ目か」以上なので（DT-727）、★1は最初のステージだけ。後のステージはどの選び方でも★に合わせて上がる。
+// 倍率の決め方：首都が撃つ計測（tools/dt-capital-bench.mjs --armed・火竜・強化は上の想定のまま・180秒・シード6つ×分岐2つ）で、
+// その数の群れが首都に入れた傷が300体の何割かを測り、×2.2 に掛けて丸めた（★1 48%。落とせずに終わる回が残ったので 41% まで下げた・★2 75〜82%・★3 83〜89%・★4 96〜98%）。
+// 等間隔でないのは群れの数と傷が比例しないため（150体までは1体ずつ動いて撃ち、151体目からは群れ全体の倍率に換算される）
+const CAPITAL_ASSUMED_SWARM_BY_ERA = [
+  { dragons: 120, hpMult: 0.9 },   // ★1
+  { dragons: 165, hpMult: 1.7 },    // ★2
+  { dragons: 210, hpMult: 1.9 },    // ★3
+  { dragons: 255, hpMult: 2.1 },    // ★4
+  { dragons: 300, hpMult: 2.2 },    // ★5 から上は全部これ
+];
+/** その時代（0始まり＝難しさ★−1）の首都の、想定の群れの大きさとHPの倍率 */
+function capitalAssumedSwarm(eraIdx) {
+  return CAPITAL_ASSUMED_SWARM_BY_ERA[Math.max(0, Math.min(CAPITAL_ASSUMED_SWARM_BY_ERA.length - 1, eraIdx))];
+}
 const CAPITAL_TARGET_SECONDS = 45;          // 想定の群れで首都を落とすまでの目標（撃たれない計測での秒数。実プレイの60〜90秒の読み替え）
 const CAPITAL_TARGET_PLAY_SECONDS = [60, 90];   // 実プレイ（撃たれる）での目安。合意した数字（DT-594）
+// 倍率 ×2.2（★5 から上）の基準になった群れ。強化の数は★によらず同じ想定
 const CAPITAL_ASSUMED_SWARM = { dragons: 300, moving: 150, overflow: 150, attackCards: 3, evo: "分岐1つ", dps: 710,
   armedSeconds: [90, 125] };   // 図鑑の意図の表（DT-595）に出す。armedSeconds＝首都が撃つ計測（--armed）で落とすまでの秒数
 

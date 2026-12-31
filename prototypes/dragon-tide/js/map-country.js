@@ -1419,7 +1419,8 @@ function generateStageLayout(stageIndex) {
   mapFingerprintMark("首", [boss]);   // 案帳 DT-602: 首都の位置
   {
     const tb = FIXED_TIER_BOOST;   // v3.0.1: 警戒度の表とは切り離した「壁」の強さ
-    boss.maxHp = Math.round(boss.maxHp * tb.hp * CAPITAL_POWER_MULT * CAPITAL_ASSUMED_SWARM_HP_MULT);   // DT-594
+    boss._swarmHpMult = capitalAssumedSwarm(stageIndex).hpMult;   // DT-594・DT-895（難しさ★ごと）。巨大樹の灯の硬さを決めるときに外すので残す
+    boss.maxHp = Math.round(boss.maxHp * tb.hp * CAPITAL_POWER_MULT * boss._swarmHpMult);
     boss.hp    = boss.maxHp;
     boss.projectileDamage *= tb.dmg;
   }

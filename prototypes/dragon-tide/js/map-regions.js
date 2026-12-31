@@ -1787,7 +1787,7 @@ function buildWorldTree(result, boss, config) {
   }
   const bConf = config.buildings.large;
   // DT-594: 首都のHPだけを想定の群れに合わせて上げたので、その分は外す（樹の節の硬さは変えない）
-  const nodeHp = Math.max(60, Math.round(boss.maxHp / CAPITAL_ASSUMED_SWARM_HP_MULT * WORLD_TREE_NODE_HP_MULT));
+  const nodeHp = Math.max(60, Math.round(boss.maxHp / boss._swarmHpMult * WORLD_TREE_NODE_HP_MULT));
   const a0 = random() * Math.PI * 2;
   for (let k = 0; k < WORLD_TREE_NODE_COUNT; k++) {
     const a = a0 + (k / WORLD_TREE_NODE_COUNT) * Math.PI * 2 + randRange(-0.25, 0.25);

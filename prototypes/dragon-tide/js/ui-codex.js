@@ -1397,18 +1397,20 @@ function codexIntentHtml() {
   const a = CAPITAL_ASSUMED_SWARM;
   const capRows = [];
   for (let i = 0; i < TOTAL_STAGES; i++) {
-    const hp = calcBossHp(i) * FIXED_TIER_BOOST.hp * CAPITAL_POWER_MULT * CAPITAL_ASSUMED_SWARM_HP_MULT;
-    capRows.push([`${i + 1}`, fmt(hp), `${Math.round(hp / a.dps)}秒`]);
+    const swarm = capitalAssumedSwarm(i);
+    const hp = calcBossHp(i) * FIXED_TIER_BOOST.hp * CAPITAL_POWER_MULT * swarm.hpMult;
+    capRows.push([`${i + 1}`, `${swarm.dragons}体`, `×${swarm.hpMult}`, fmt(hp), `${Math.round(hp / a.dps)}秒`]);
   }
-  html += box("首都と想定の群れ（DT-594）",
-    `想定の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃を上げる王なる卵の力${a.attackCards}つ・竜の覚醒${a.evo}。` +
-    `この群れが時代Iの首都に入れる傷は1秒あたり約${a.dps}（tools/dt-capital-bench.mjs で測った値）。` +
-    `首都のHPは時代ごとの値 × 別格の硬さ×${FIXED_TIER_BOOST.hp} × 首都×${CAPITAL_POWER_MULT} × 想定の群れ合わせ×${CAPITAL_ASSUMED_SWARM_HP_MULT}。` +
+  html += box("首都と想定の群れ（DT-594・DT-895）",
+    `想定の群れの大きさは難しさ★（時代）ごとに下の表のとおり（★1の${capitalAssumedSwarm(0).dragons}体から★${CAPITAL_ASSUMED_SWARM_BY_ERA.length}の${a.dragons}体へ上がり、その先は同じ）。強化の数はどの★でも同じ想定。` +
+    `基準の群れ：${a.dragons}体（動く竜${a.moving}＋上限超えの竜${a.overflow}）・攻撃を上げる王なる卵の力${a.attackCards}つ・竜の覚醒${a.evo}。` +
+    `この群れが首都に入れる傷は1秒あたり約${a.dps}（tools/dt-capital-bench.mjs で測った値）。` +
+    `首都のHPは時代ごとの値 × 別格の硬さ×${FIXED_TIER_BOOST.hp} × 首都×${CAPITAL_POWER_MULT} × 想定の群れ合わせ（下の表）。` +
     `目標は想定の群れで約${CAPITAL_TARGET_SECONDS}秒（首都だけを相手に撃たれずに測った秒数）。` +
     `実プレイでは兵や首都の弾で竜が落ちて傷が減るので長くかかる。撃たれない計測の${CAPITAL_TARGET_SECONDS}秒は、実プレイで${CAPITAL_TARGET_PLAY_SECONDS[0]}〜${CAPITAL_TARGET_PLAY_SECONDS[1]}秒になるための読み替え` +
     `（首都が撃つ計測＝同じ道具の --armed では約${a.armedSeconds[0]}〜${a.armedSeconds[1]}秒）。` +
-    `後の時代は群れもそのぶん育っている想定（下の秒数は時代Iの群れのままで撃たれずに当たった場合）`,
-    table(["時代", "首都のHP", "時代Iの想定の群れで"], capRows));
+    `後の時代は群れもそのぶん育っている想定（下の秒数は基準の群れのままで撃たれずに当たった場合）`,
+    table(["時代（★）", "想定の群れ", "群れ合わせ", "首都のHP", "基準の群れで"], capRows));
 
   // 警戒度とアーティファクト（DT-592・DT-593）
   const total = STAGE_CARD_EXPECTED;   // 案帳 DT-717: 竜玉の町を無くし、経験値のレベルアップだけで数える
@@ -1530,7 +1532,7 @@ function codexMiscHtml() {
         `<li><b>強い町のふつうの民家</b>：格上の街・要塞都市でも、普通の町の民家と同じ強さ。` +
           `上の強さが乗るのは撃つ建物（前哨堡・衝撃砲台など）と役割の建物だけ。` +
           `強い町は前哨堡が多く（${RAMPART_PER_TOWN}→${RAMPART_PER_ADVANCED_TOWN}→${RAMPART_PER_FORTRESS_TOWN}基）、町の縁が赤い（格上＝破線・要塞＝実線）。城壁とかがり火も強い町の印</li>` +
-        `<li><b>首都</b>：別格のさらに ×${CAPITAL_POWER_MULT} の硬さ。HPはさらに ×${CAPITAL_ASSUMED_SWARM_HP_MULT}（${CAPITAL_ASSUMED_SWARM.dragons}体ほどに育った群れで、撃たれなければ約${CAPITAL_TARGET_SECONDS}秒・実プレイで${CAPITAL_TARGET_PLAY_SECONDS[0]}〜${CAPITAL_TARGET_PLAY_SECONDS[1]}秒ほどかかる硬さ）。ラン中ずっと変わらない</li>` +
+        `<li><b>首都</b>：別格のさらに ×${CAPITAL_POWER_MULT} の硬さ。HPはさらに想定の群れに合わせて ×${capitalAssumedSwarm(0).hpMult}〜${capitalAssumedSwarm(TOTAL_STAGES - 1).hpMult}（倒せる群れの目安は、難しさ${CAPITAL_ASSUMED_SWARM_BY_ERA.map((s, i) => `★${i + 1}で${s.dragons}体`).join("・")}、その先も同じ。目安の群れで、撃たれなければ約${CAPITAL_TARGET_SECONDS}秒・実プレイで${CAPITAL_TARGET_PLAY_SECONDS[0]}〜${CAPITAL_TARGET_PLAY_SECONDS[1]}秒ほどかかる硬さ）。ラン中ずっと変わらない</li>` +
       `</ul>` +
     `</div>` +
     codexRushHtml() +
