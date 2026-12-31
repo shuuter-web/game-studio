@@ -83,7 +83,7 @@ function render(now) {
   }
   if (!captureHidden("pickups")) drawEggs(now);
   if (!forestActive && !captureHidden("fire")) drawEmbers();   // v0.10: 燃える建物の火の粉・煙（建物の上・ユニットの下）。大樹海では樹冠の上で描く
-  if (!captureHidden("pickups")) drawXpGems();              // v0.6: XPジェム（青白ダイヤ。金色の卵と区別）
+  if (!captureHidden("pickups")) drawXpGems(false);         // v0.6: XPジェム（青白ダイヤ。金色の卵と区別）
   refreshOneShotHp();        // v3.80.0（DT-513）: 一発で落ちる体力をこのフレームぶん出す
   drawStoneTitanUnder();     // v3.74.0: 岩脚の巨像の岩の山・予告の輪・脚（胴の下に敷く）
   drawRockGiantUnder();      // v3.77.0（案帳 DT-509）: 岩の巨人の足・予告の輪・扇の予告
@@ -181,6 +181,7 @@ function render(now) {
   drawRollBall();     // v3.29.0: 塊竜の玉（竜はこの上に貼り付いて描かれる）
   drawFlockCrisisSurvivors();   // 案帳 DT-781: 壊滅寸前の生き残りの光（竜の下）
   drawFlockWithEvoShow();   // 案帳 DT-723: ふだんは drawBoids。進化の見せ場で輪の外に前の姿の竜が残っている間は2回に分けて描く
+  if (!captureHidden("pickups")) drawXpGems(true);   // 案帳 DT-896: 群れの中心へ飛んでいる粒（竜の上）
   drawHatchTrails();         // 案帳 DT-725: 孵りたての竜の光の尾（竜の上に重ねる）
   drawSmokeHaze();           // 案帳 DT-740 手直し: 竜の上には薄いもやだけ（煙の中にいると分かる程度。竜の形と爪牙・衝撃の印は見える）
   drawNetHolds();            // 案帳 DT-741: 投網塔の網に絡まった竜（竜の上に網の格子）

@@ -307,6 +307,7 @@ function addXp(value) {
     }
   }
   updateXpHud();
+  noteXpGain(value);   // 案帳 DT-896
 }
 
 // ---- ラン開始時の進行完全リセット ----
@@ -374,10 +375,18 @@ const gemVy     = new Float32Array(MAX_GEMS);
 const gemVal    = new Float32Array(MAX_GEMS);
 const gemAge    = new Float32Array(MAX_GEMS);
 const gemActive = new Uint8Array(MAX_GEMS);
+const gemPull   = new Float32Array(MAX_GEMS);   // 群れの中心へ飛び始めてからの秒数。-1＝まだ拾われていない（案帳 DT-896）
 
 const XP_MAGNET_RADIUS_BASE = 120;  // 吸引開始半径（「吸引域」カードで拡大）
 const XP_COLLECT_RADIUS     = 14;   // 回収判定半径
-const XP_ATTRACT_SPEED      = 600;  // 吸引速度（px/s）
+// 案帳 DT-896（Shooter「落ちた粒が入手される際に群れの中心の点まで移動するようにして必ず表示されるように」）:
+// 前はいちばん近い竜に吸い込まれ、壊した建物のそばの竜に一瞬で消えていた。竜が近づいた粒は、いったん外へはじけてから群れの中心へ加速して飛ぶ。
+// 外へはじくのと、XP_PULL_MIN_TIME より早くは拾わないのは、群れの真ん中で出た粒も必ず目に見える時間だけ出すため
+const XP_PULL_KICK          = 260;  // 飛び始めに外へはじく速さ（px/s）
+const XP_PULL_ACCEL         = 1500; // 中心への加速（px/s²）
+const XP_PULL_MAX_SPEED     = 1600; // 速さの上限（px/s）。どの竜種の群れより速いので必ず追いつく
+const XP_PULL_MIN_TIME      = 0.35; // 飛び始めてから拾うまでの最短（秒）。先に中心へ着いた粒は、中心に乗ったまま待つ
+const XP_PULL_SPREAD_ANGLE  = 2.4;  // 中心の真上に重なった粒を散らす角度の刻み（ラジアン。黄金角に近く、続き番号でも偏らない）
 const GEM_SCATTER_DURATION  = 0.22; // 飛散フェーズの長さ（秒）
 
 // 撃破対象のXP基礎値（仕様 §5.1）
@@ -431,6 +440,7 @@ function spawnXpGems(wx, wy, value) {
       gemVy[slot]  = Math.sin(angle) * speed;
       gemVal[slot] = denom;
       gemAge[slot] = 0;
+      gemPull[slot] = -1;
     }
   }
 }
@@ -464,6 +474,7 @@ function mergeXpIntoNearestGem(wx, wy, value) {
   }
   if (target < 0) { addXp(value); return; }   // 満杯なのに粒が無いことは起きないが、経験値は失わない
   gemVal[target] += value;
+  if (gemPull[target] >= 0) return;   // もう群れの中心へ飛んでいる粒は必ず拾われるので、動かさない（DT-896）
   if (nearestDragonDist2(wx, wy) < nearestDragonDist2(gemX[target], gemY[target])) {
     gemX[target] = wx;
     gemY[target] = wy;
@@ -487,11 +498,12 @@ function gemSizeMult(value) {
   return 2 * big;
 }
 
-function clearXpGems() { gemActive.fill(0); }
+function clearXpGems() { gemActive.fill(0); resetXpGain(); }
 
 function updateXpGems(dt) {
   const magnetR2  = effMagnetRadius() * effMagnetRadius();
-  const collectR2 = XP_COLLECT_RADIUS * XP_COLLECT_RADIUS;
+  const center = calcFriendlyCentroid();
+  const flockAlive = nearestDragonDist2(center.x, center.y) < Infinity;
 
   for (let g = 0; g < MAX_GEMS; g++) {
     if (!gemActive[g]) continue;
@@ -506,31 +518,28 @@ function updateXpGems(dt) {
       continue;
     }
 
-    // 吸引フェーズ: 最寄りの有効個体を探して吸い込まれる
-    let nearest = -1;
-    let nearestD2 = magnetR2;
-    for (let i = 0; i < N; i++) {
-      if (boidDead[i] || boidDowned[i]) continue;
-      const dx = px[i] - gemX[g];
-      const dy = py[i] - gemY[g];
-      const d2 = dx * dx + dy * dy;
-      if (d2 < nearestD2) { nearestD2 = d2; nearest = i; }
+    // 拾う前: 竜が近づくのを待つ。範囲に竜が入ったら、そこから群れの中心へ飛び始める
+    if (gemPull[g] < 0) {
+      if (nearestDragonDist2(gemX[g], gemY[g]) >= magnetR2) continue; // 吸引範囲外: その場で待機（消えない）
+      gemPull[g] = 0;
     }
-    if (nearest < 0) continue; // 吸引範囲外: その場で待機（消えない）
+    if (!flockAlive) { gemPull[g] = -1; continue; }   // 全滅中は、復帰地点まで画面を横切らないようその場で待つ
 
-    if (nearestD2 < collectR2) {
+    gemPull[g] += dt;
+    const dx = center.x - gemX[g], dy = center.y - gemY[g];
+    const d  = Math.sqrt(dx * dx + dy * dy);
+    const speed = Math.min(XP_PULL_MAX_SPEED, XP_PULL_ACCEL * gemPull[g] - XP_PULL_KICK);
+    if (speed > 0 && d <= Math.max(XP_COLLECT_RADIUS, speed * dt)) {   // 1歩で中心を通り過ぎて行き来しないよう、届く歩で拾う
+      if (gemPull[g] < XP_PULL_MIN_TIME) { gemX[g] = center.x; gemY[g] = center.y; continue; }
       gemActive[g] = 0;
       addXp(gemVal[g]);
       continue;
     }
-
-    const d  = Math.sqrt(nearestD2) || 1;
-    const nx = (px[nearest] - gemX[g]) / d;
-    const ny = (py[nearest] - gemY[g]) / d;
-    // 近いほど速く吸い込まれる（気持ちいい加速感）
-    const speedScale = 1 + (1 - Math.min(1, d / effMagnetRadius())) * 1.5;
-    gemX[g] += nx * XP_ATTRACT_SPEED * speedScale * dt;
-    gemY[g] += ny * XP_ATTRACT_SPEED * speedScale * dt;
+    // 中心の真上に出た粒は向きが決まらないので、番号で散らした向きへはじく（乱数は使わない）
+    const nx = d > 1 ? dx / d : Math.cos(g * XP_PULL_SPREAD_ANGLE);
+    const ny = d > 1 ? dy / d : Math.sin(g * XP_PULL_SPREAD_ANGLE);
+    gemX[g] += nx * speed * dt;
+    gemY[g] += ny * speed * dt;
   }
 }
 

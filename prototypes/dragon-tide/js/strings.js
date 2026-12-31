@@ -62,6 +62,7 @@ const STRINGS = {
   clearRankByTier: (t) => `警戒度${t}で撃破`,
   hudLevel: (lv) => `Lv.${lv}`,   // v3.67.0: 数字はゲージの上（hudXpGauge）へ移した
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,   // v3.67.0（DT-497）
+  hudXpGain: (sum) => `+${sum.toLocaleString()}`,   // 案帳 DT-896
   hudXpEvolved: (lv) => `Lv.${lv}　✨このステージの覚醒 済み`,   // 案帳 DT-759: このステージのレベルアップ（竜の覚醒1・覚醒2）が済んだ（DT-723: 進化→覚醒）
   hudStarBoost: (mult) => `　⭐強化 ×${mult.toFixed(2)}`,   // v3.68.0（DT-497）: ★4以上で上がる強化倍率
   statStarBoost: "以降の強化倍率",   // 群れの攻撃・HP に掛かる（★4以上で上がる）
@@ -1112,6 +1113,7 @@ const STRINGS_EN = {
   statPlayTime: "Play time",
   clearRankByTier: (t) => `Cleared at alert ${t}`,
   hudXpGauge: (lv, cur, need) => `Lv.${lv}　✨${cur.toLocaleString()} / ${need.toLocaleString()}`,
+  hudXpGain: (sum) => `+${sum.toLocaleString()}`,   // 案帳 DT-896
   hudXpEvolved: (lv) => `Lv.${lv}　✨Fully awakened this stage`,
   hudStarBoost: (mult) => `　⭐Boost ×${mult.toFixed(2)}`,
   statStarBoost: "Boost from now on",

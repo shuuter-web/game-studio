@@ -435,13 +435,15 @@ function drawHeatGlow() {
 /**
  * XPジェムを描画する。カメラ変換内（ワールド座標系）で呼ぶこと。
  * 青白いダイヤ型＝XP。金色の卵と色で明確に区別する。
+ * 案帳 DT-896: 群れの中心へ飛んでいる粒（pulled = true）は、竜に隠れないよう竜の上に別に描く。落ちている粒は今までどおり竜の下
  */
-function drawXpGems() {
+const XP_PULLED_SIZE_MULT = 1.5;   // 飛んでいる粒の大きさ（竜の絵の上でも見分けられるように）
+function drawXpGems(pulled) {
   ctx.save();
   for (let g = 0; g < MAX_GEMS; g++) {
-    if (!gemActive[g]) continue;
+    if (!gemActive[g] || (gemPull[g] >= 0) !== pulled) continue;
     // 額面でサイズを変える: 1→2.5px, 5→3.5px, 25→5px, それより上（DT-734 満杯でまとめた大粒）は最大 10px
-    const r = 2.5 * gemSizeMult(gemVal[g]);
+    const r = 2.5 * gemSizeMult(gemVal[g]) * (pulled ? XP_PULLED_SIZE_MULT : 1);
     const pulse = 0.75 + 0.25 * Math.sin(breathTime * 6 + g * 1.7);
     const wx = gemX[g], wy = gemY[g];
     ctx.globalAlpha = pulse;

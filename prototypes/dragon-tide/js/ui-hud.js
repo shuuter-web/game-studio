@@ -143,10 +143,58 @@ function updateDiceBuffHud() {
 function updateXpHud() {
   // v3.56.0: バーは次の強化カードまで。案帳 DT-759: 次のレベルアップ（竜の覚醒）まで。このステージで済んでいれば満タン
   const gauge = levelUpGauge();
-  const ratio = gauge ? Math.max(0, Math.min(1, gauge.cur / gauge.need)) : 1;
+  const ratio = xpGaugeRatio();
   xpFillEl.style.width = (ratio * 100).toFixed(1) + "%";
   xpFillEl.classList.toggle("near-full", !!gauge && ratio >= 1);
   updateHUDLevel();
+}
+
+// 案帳 DT-896（Shooter「どれくらい入ったか分からない」→ A 案）: 拾った経験値をゲージのすぐ下に「+128」とまとめて出し、増えた所を白く光らせる。
+// 拾い続けている間は足し続け、XP_GAIN_HOLD 秒途切れたら薄くなって消える。表示だけで、入る量は変えない
+const XP_GAIN_HOLD      = 1.0;   // 最後に拾ってから薄くなり始めるまで（秒）
+const XP_GAIN_FADE      = 0.3;   // 薄くなって消えるまで（秒）
+const XP_GAIN_BIG       = 100;   // 短い間にこれ以上入ったら数字を大きくする（首都区画の建物1棟が110）
+const XP_GAIN_BURST_TAU = 0.4;   // 「短い間」の長さ（秒。古い分ほど数えない）
+const XP_GAIN_BIG_HOLD  = 0.6;   // 大きい数字のままにする秒数
+const XP_HOT_CATCHUP    = 1.8;   // 白い所が青になじむ速さ（1秒あたり）
+const xpHotEl  = document.getElementById("xp-hot");
+const xpGainEl = document.getElementById("xp-gain");
+let xpGainSum = 0, xpGainTimer = 0, xpGainBurst = 0, xpGainBigTimer = 0, xpHotFrom = 0;
+function xpGaugeRatio() {
+  const gauge = levelUpGauge();
+  return gauge ? Math.max(0, Math.min(1, gauge.cur / gauge.need)) : 1;
+}
+/** 経験値が value 入った（addXp から）。出すのは戦っている間だけ */
+function noteXpGain(value) {
+  if (gameState !== "playing" || !(value > 0)) return;
+  xpGainSum   += value;
+  xpGainBurst += value;
+  xpGainTimer  = XP_GAIN_HOLD + XP_GAIN_FADE;
+  if (xpGainBurst >= XP_GAIN_BIG) xpGainBigTimer = XP_GAIN_BIG_HOLD;
+}
+function resetXpGain() {
+  xpGainSum = xpGainTimer = xpGainBurst = xpGainBigTimer = 0;
+  xpGainEl.style.opacity = xpHotEl.style.opacity = "0";
+}
+/** 毎フレーム（実時間）。何も拾っていない間は DOM に触らない */
+function updateXpGain(dt) {
+  if (xpGainTimer <= 0) { xpHotFrom = xpGaugeRatio(); return; }
+  xpGainTimer -= dt;
+  if (xpGainTimer <= 0) { resetXpGain(); return; }
+  xpGainBurst    *= Math.exp(-dt / XP_GAIN_BURST_TAU);
+  xpGainBigTimer  = Math.max(0, xpGainBigTimer - dt);
+  const alpha = Math.min(1, xpGainTimer / XP_GAIN_FADE).toFixed(2);
+  const text = STRINGS.hudXpGain(xpGainSum);
+  if (xpGainEl.textContent !== text) xpGainEl.textContent = text;
+  xpGainEl.classList.toggle("big", xpGainBigTimer > 0);
+  xpGainEl.style.opacity = alpha;
+  // 白い所：左の端が今の値へ遅れて追いつく。レベルアップでゲージが戻ったら、そこから数え直す
+  const ratio = xpGaugeRatio();
+  if (xpHotFrom > ratio) xpHotFrom = ratio;
+  xpHotFrom += (ratio - xpHotFrom) * Math.min(1, XP_HOT_CATCHUP * dt);
+  xpHotEl.style.right   = ((1 - ratio) * 100).toFixed(2) + "%";
+  xpHotEl.style.width   = ((ratio - xpHotFrom) * 100).toFixed(2) + "%";
+  xpHotEl.style.opacity = ratio >= 1 ? "0" : alpha;   // 満タン（このステージの覚醒 済み）では光らせない
 }
 
 function updateHUDLevel() {

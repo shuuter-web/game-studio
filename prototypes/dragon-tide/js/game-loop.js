@@ -119,6 +119,7 @@ function tick() {
     updateDownEffects(wdt);       // 変更2(追加): 竜やられエフェクト更新
     collectNearbyEggs(wdt);
     updateXpGems(wdt);            // v0.6: XPジェムの飛散・吸引・回収
+    updateXpGain(dt);             // 案帳 DT-896: 拾った経験値の「+128」とゲージの白い光（表示だけ・実時間）
     updateClawFx(wdt);            // 案帳 DT-754: 爪痕（v0.8 の斬閃を置き換えた）
     updateFires(wdt);             // v0.10: 燃える建物の火の粉・煙柱
     updateBurnDowns(wdt);
