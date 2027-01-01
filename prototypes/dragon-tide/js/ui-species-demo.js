@@ -220,11 +220,11 @@ const DEMO_FUNCTIONS = {
 const newDemoState = () => ({
   canvas: null, g: null, species: null, branch: null, hero: 0, scene: null,   // hero・scene は竜傑の見本（ui-hero-demo.js）だけが使う
   broken: false, pool: null, poolAt: 0,
-  time: 0, lag: 0, arc: 0, face: 0, eventAt: 0, touch: false, tap: null,
+  time: 0, lag: 0, arc: 0, face: 0, eventAt: 0, touch: false,
   finger: { x: 0, y: 0 }, fingerDown: false, trace: [], pullFrom: { x: 0, y: 0 },
   lets: null, boxes: null,
-  /** たたく操作：印を出して、その場所で fn を呼ぶ */
-  tapAt(x, y, fn) { this.tap = { x: DEMO_ORIGIN + x, y: DEMO_ORIGIN + y, t: 0 }; fn(this.tap.x, this.tap.y); },
+  /** たたく操作：場面の中の位置を世界の座標に直して fn を呼ぶ */
+  tapAt(x, y, fn) { fn(DEMO_ORIGIN + x, DEMO_ORIGIN + y); },
 });
 let speciesDemo = newDemoState();   // いま回している実演。覚醒の見本（ui-evo-demo.js）は、自分の分をここに差して回し、必ず戻す
 
@@ -281,7 +281,7 @@ function demoLinePoint(scene, arc) {
 /** 場面を始めの形に置く（差し替えた中で呼ぶ） */
 function demoResetScene() {
   const d = speciesDemo, scene = demoScene();
-  d.time = 0; d.lag = 0; d.arc = 0; d.eventAt = 0; d.touch = false; d.tap = null; d.trace.length = 0;
+  d.time = 0; d.lag = 0; d.arc = 0; d.eventAt = 0; d.touch = false; d.trace.length = 0;
   flockSpecies = d.species;
   runSpeciesBranch = d.branch ? { [d.species]: { ...d.branch } } : {};
   invalidateEvo();
@@ -426,7 +426,6 @@ function demoStep(dt) {
   updateFreeShards(dt); updateShatterDebris(dt); updateFlailHitFx(dt);
   updateExplosionFx(dt); updateAccelDust(dt); updateParticles(dt); updateClawFx(dt); updateChainFx(dt); updateFallFx(dt);
   for (const f of shockwaveFxList.splice(0)) { f.life -= dt; if (f.life > 0) shockwaveFxList.push(f); }
-  if (d.tap) { d.tap.t += dt; if (d.tap.t > 0.5) d.tap = null; }
   if (d.hero) heroDemoStep(dt);
   if (d.fingerDown && !scene.sling) { d.trace.push(d.finger); if (d.trace.length > DEMO_TRACE_POINTS) d.trace.shift(); } else d.trace.shift();
 }
@@ -440,25 +439,14 @@ function demoClearWorld() {
 }
 
 // ---- 描く ----
-/** 指の動き（なぞった跡と指先の丸。たたいたときは広がる輪） */
-function demoDrawFinger() {
+/** 指でなぞった跡の線。指先・たたいた所の丸は、竜と攻撃を見るのに要らないので出さない（案帳 DT-900） */
+function demoDrawTrace() {
   const d = speciesDemo;
+  if (d.trace.length < 2) return;
   ctx.save();
-  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#ffffff"; ctx.fillStyle = "#ffffff";
-  if (d.trace.length > 1) {
-    ctx.globalAlpha = 0.28; ctx.lineWidth = 3;
-    ctx.beginPath(); d.trace.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
-  }
-  const r = 7 / cam.scale;
-  if (d.fingerDown) {
-    ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.arc(d.finger.x, d.finger.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.9; ctx.lineWidth = 1.5 / cam.scale; ctx.stroke();
-  }
-  if (d.tap) {
-    const u = d.tap.t / 0.5;
-    ctx.globalAlpha = 0.9 * (1 - u); ctx.lineWidth = 2 / cam.scale;
-    ctx.beginPath(); ctx.arc(d.tap.x, d.tap.y, r * (1 + 2.5 * u), 0, Math.PI * 2); ctx.stroke();
-  }
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#ffffff";
+  ctx.globalAlpha = 0.28; ctx.lineWidth = 3;
+  ctx.beginPath(); d.trace.forEach((p, k) => (k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
   ctx.restore();
 }
 /** 場面を1枚描く。並びは render-world.js の render と同じ（使わないものは抜いた） */
@@ -484,7 +472,7 @@ function demoDraw(dpr) {
   drawSatellites(); drawChainFx(); drawTongueFx(); drawParticles(); drawRayHitPoints();
   if (speciesDemo.hero) heroDemoDrawOver();
   if (slingAiming) drawSlingAim();
-  if (!speciesDemo.hero || speciesDemo.scene.release) demoDrawFinger();   // 竜傑の見本は、指で狙う竜傑のときだけ指を出す
+  if (!speciesDemo.hero || speciesDemo.scene.release) demoDrawTrace();   // 竜傑の見本は、指で狙う竜傑のときだけ跡を出す
   ctx.restore();
   const t = speciesDemo.time, veil = Math.max(1 - t / DEMO_FADE_S, 1 - (demoLoopLength() - t) / DEMO_FADE_S);
   if (veil > 0) { ctx.globalAlpha = Math.min(1, veil); ctx.fillStyle = "#0a0f18"; ctx.fillRect(0, 0, viewW, viewH); ctx.globalAlpha = 1; }
