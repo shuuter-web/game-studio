@@ -105,7 +105,7 @@ const MOVER_DEFS = {
   stone_titan: {
     name: "stone_titan", hp: 3000, speed: 22, xp: 1500, radius: 64, turnRate: 0.5,
     color: "#8a7e70", glowColor: "#ffb347", moveType: "patrol", showHpBar: true,
-    titan: true, codexSprite: "titan_body", wreckSprite: "titan_body",
+    titan: true, codexSprite: "titan_body", wreckStyle: "rubble",
   },
   // v3.77.0（案帳 DT-509）: 岩の巨人。巨岩信仰の荒地の住人（ラッシュではなく最初から町ごとに立っている）。二足歩行で、左右の足を交互に踏み下ろし、
   // 数歩ごとに止まって両腕を扇に叩きつける。撃たない。体力は基礎値（出すときに時代で伸ばす。巨像より軽い）、卵10個。動きは updateRockGiant
@@ -2345,6 +2345,7 @@ const DEATH_PUSH_CAP   = 560;   // 倒れ込みの押しの上限
 // 最期を持つ敵を半径34以上から**半径26以上の大物全般**へ広げ、倒れ方を2通りにした。
 //   ・燃え尽きる（既定。機械・建造物・石像）… 倒れ込んだあと、ふちから橙に焼ける穴が広がって体が消え、火の粉が上がって灰が少し残る
 //   ・白く光る（def.wreckStyle: "flash"。生き物）… 倒した瞬間に白く光って白い輪が弾け、抑えた暗さの残骸が残る
+//   ・岩に崩れる（def.wreckStyle: "rubble"。岩脚の巨像・案帳 DT-898）… 体の残骸と炎は出さず、自前の岩（crumbleStoneTitan）を残す。倒れ込みの押しは同じ
 // 生き物を焼き尽くして灰にする絵はレーティング（年齢区分）に掛かりやすいので、生き物には焼き尽くしを使わない。
 // どちらが付くかは敵の定義（MOVER_DEFS の wreckStyle）で決める＝新しい敵は定義に書くだけでよい
 const WRECK_MIN_RADIUS   = 26;    // この大きさ以上が最期を持つ（DEATH_MIN_RADIUS は鯨竜の渦・残骸の重さにも使うので分けた）
@@ -2389,14 +2390,14 @@ function moverLeavesWreck(def) {
 /** 最期を始める。多パーツなら手足も一緒に（親へ垂れながら残骸になる）。 */
 function beginMoverDeath(m) {
   if (m.death) return;
-  m.death = { t: 0, popT: 0, slammed: false, drift: null, style: m.def.wreckStyle === "flash" ? "flash" : "burn" };
+  m.death = { t: 0, popT: 0, slammed: false, drift: null, style: m.def.wreckStyle ?? "burn" };
   m.deathTilt = fxRandom() * 0.5 - 0.25;   // 崩れるときの傾き（個体差）
   if (m.death.style === "flash") {
     // DT-712 A: 倒した瞬間に白い輪が弾ける（絵が白く光るのは描画側。moverDeathLook の flash）
     shockwaveFxList.push({ x: m.wx, y: m.wy, maxR: (m.def.radius || 20) * WRECK_FLASH_RING_R,
                            life: WRECK_FLASH_RING_LIFE, color: WRECK_FLASH_RING_COLOR });
     for (let k = 0; k < WRECK_FLASH_SPARKS; k++) spawnHitParticles(m.wx, m.wy);
-  } else {
+  } else if (m.death.style === "burn") {
     // DT-712 C: 焼け穴の種。位置は絵の幅・高さに対する割合（-0.5〜0.5）。真ん中ほど遅く焼け始める＝ふちから焼ける
     const seeds = [];
     for (let k = 0; k < WRECK_BURN_SEEDS; k++) {
@@ -2432,7 +2433,7 @@ function moverDeathSlam(m) {
   const radius  = (m.def.radius || 20) * 4;
   // 燃える（建物の炎をそのまま使う）。FIRE_DURATION 2.4秒 ＜ 残骸が残る5秒なので、
   // 「燃えて → 鎮火して黒い残骸 → 消える」の順に収まる
-  spawnFire(m.wx, m.wy, m.def.radius * 1.3);
+  if (m.def.wreckStyle !== "rubble") spawnFire(m.wx, m.wy, m.def.radius * 1.3);   // 案帳 DT-898: 石の残骸は燃えない
   shockwaveFxList.push({ x: m.wx, y: m.wy, maxR: radius,
                          life: SHOCKWAVE_FX_DURATION, color: "#c8b088" });
   const r2 = radius * radius;
@@ -2445,7 +2446,9 @@ function moverDeathSlam(m) {
     // 中心に近いほど強く押される（端は撫でられる程度）
     hitBoid(i, { impact: impulse * (1 - dd / radius) }, dx / dd, dy / dd);
   }
-  for (let k = 0; k < 10; k++) {
+  // 案帳 DT-898: 石の残骸は火花も出さず、土ぼこりだけ
+  if (m.def.wreckStyle === "rubble") spawnExplosionFx(m.wx, m.wy, radius * 0.5, { dust: true, fire: 0 });
+  else for (let k = 0; k < 10; k++) {
     const a = fxRandom() * Math.PI * 2, r = radius * (0.2 + fxRandom() * 0.5);
     spawnCollisionParticles(m.wx + Math.cos(a) * r, m.wy + Math.sin(a) * r);
   }
@@ -2464,7 +2467,7 @@ function updateMoverDeaths(dt) {
     if (d.t < DEATH_COLLAPSE) {
       // ① 体の上を小爆発が走る
       d.popT -= dt;
-      if (d.popT <= 0) {
+      if (d.popT <= 0 && d.style !== "rubble") {   // 石は小爆発も出さない（案帳 DT-898）
         d.popT = DEATH_POP_GAP;
         const a = fxRandom() * Math.PI * 2;
         const r = fxRandom() * (m.def.radius || 20) * 0.9;

@@ -456,20 +456,95 @@ function updateStoneTitan(m, dt) {
   L.fromX = L.x; L.fromY = L.y; L.toX = to.x; L.toY = to.y; L.lift = 0;
 }
 
-/** 倒れたとき：脚ごと崩れて岩の山になる（見た目だけ。卵と経験値はふつうの撃破で出る） */
+// ---- 案帳 DT-898: 倒れた後の残骸 ----
+// 巨像の本物の絵を石の継ぎ目で切り分けて使う（1/1 Shooter「巨像撃破後に残る破片が仮っぽい」→ A 案「Aで」）。
+// 数字は絵の画素の座標（胴 320×291・脚 83×320）。絵を描き直したらここも継ぎ目に合わせ直す。
+// 輪郭は絵の外へはみ出してよい（絵の透明な所は切り抜いても何も出ない）
+const TITAN_BODY_CENTER = [160, 145.5];
+const TITAN_LEG_ART_W   = 83;        // 脚の絵の幅
+const TITAN_BODY_DISC_R = 54.5;      // 真ん中の丸い石の半径
+const TITAN_HEAD_SHAPE  = [[126, 4], [160, 1], [193, 5], [199, 20], [201, 35], [176, 71], [146, 71], [118, 34], [122, 20]];
+const TITAN_BODY_PIECES = [          // 下に描く順。継ぎ目・ひびに沿って8つ（頭と丸い石は別に抜く）
+  [[160, -5], [70, -5], [40, 55], [50, 60], [64, 86], [77, 98], [112, 118], [160, 145]],                                  // 左前
+  [[160, -5], [250, -5], [292, 82], [284, 84], [262, 94], [243, 99], [208, 118], [160, 145]],                             // 右前
+  [[40, 55], [50, 60], [64, 86], [77, 98], [49, 146], [78, 193], [88, 215], [60, 211], [28, 200], [-5, 146]],             // 左のふち
+  [[292, 82], [284, 84], [262, 94], [243, 99], [270, 146], [257, 170], [270, 198], [275, 228], [330, 146]],               // 右のふち
+  [[77, 98], [49, 146], [78, 193], [112, 172], [160, 145], [112, 118]],                                                   // 左の板
+  [[243, 99], [270, 146], [242, 192], [208, 172], [160, 145], [208, 118]],                                                // 右の板
+  [[78, 193], [88, 215], [60, 211], [28, 200], [70, 297], [160, 297], [160, 286], [167, 272], [180, 245], [160, 243], [160, 145], [112, 172]],   // 左後
+  [[160, 145], [160, 243], [180, 245], [167, 272], [160, 286], [160, 297], [245, 297], [275, 228], [270, 198], [257, 170], [242, 192], [208, 172]],   // 右後
+];
+const TITAN_LEG_PIECES = [           // 付け根の玉は腰の穴に残るので使わない。loose は脇へこぼれる小さい石
+  { shape: [[10, 185], [20, 185], [24, 196], [40, 207], [52, 209], [55, 255], [30, 266], [12, 266], [5, 230]] },          // すね
+  { shape: [[56, 208], [72, 192], [80, 193], [83, 258], [66, 268], [54, 250]], loose: true },
+  { shape: [[54, 125], [80, 130], [83, 175], [74, 178], [70, 158], [54, 154]], loose: true },
+  { shape: [[28, 121], [54, 126], [54, 152], [22, 160], [20, 178], [5, 178], [5, 135]] },
+  { shape: [[28, 156], [64, 154], [75, 172], [73, 194], [60, 205], [40, 208], [21, 192], [18, 170]] },                    // ひざ
+  { shape: [[17, 106], [22, 86], [38, 83], [60, 85], [70, 95], [77, 131], [56, 125], [28, 121], [13, 127]] },
+  { shape: [[-2, -2], [85, -2], [85, 112], [74, 108], [68, 88], [60, 84], [22, 84], [17, 106], [12, 113], [-2, 100]], foot: true },   // 足の平
+];
+const TITAN_CRUMBLE_TIME  = 0.5;     // 割れて広がり切るまで（秒）
+const TITAN_BODY_SPREAD   = 1.32;    // 胴の石が広がる割合（元の位置からの倍率）
+const TITAN_HEAD_SPREAD   = 1.5;     // 頭は少し遠くへ落ちる
+const TITAN_BODY_TILT     = 0.22;    // 胴の石の傾き（±ラジアン）
+const TITAN_LEG_TILT      = 0.65;    // 脚の石の傾き（±ラジアン）
+const TITAN_LEG_SCATTER   = 5;       // 脚の石のずれ（±）。足の平は立っていた所に残す
+const TITAN_LOOSE_SCATTER = 17;      // 脇へこぼれる石が脚から離れる距離
+const TITAN_SMALL_CHIPS   = 10;      // まわりに散る小石の数
+const TITAN_SMALL_SCALE   = 0.38;    // 小石の大きさ（脚の石に対する割合）
+const TITAN_SMALL_PIECES  = [4, 5];  // 小石に使う脚の石（TITAN_LEG_PIECES の番号。細長い石は縮めると黒い筋に見えるので使わない）
+
+/** 倒れたとき：胴は継ぎ目で割れて少し広がり、脚は立っていた所で崩れる（見た目だけ。経験値はふつうの撃破で出る） */
 function crumbleStoneTitan(m) {
-  const T = m._titan;
-  const spots = [{ x: m.wx, y: m.wy, n: 9, r: m.def.radius * 0.9 }];
-  if (T) for (const L of T.legs) spots.push({ x: L.x, y: L.y, n: 3, r: 22 });
-  for (const sp of spots) {
-    spawnExplosionFx(sp.x, sp.y, sp.r, { dust: true });
-    for (let k = 0; k < sp.n; k++) {
-      const a = fxRandom() * Math.PI * 2, d = fxRandom() * sp.r;
-      titanRubble.push({ x: sp.x + Math.cos(a) * d, y: sp.y + Math.sin(a) * d,
-        r: 7 + fxRandom() * 11, rot: fxRandom() * Math.PI, shade: fxRandom() });
-    }
+  const T = m._titan, A = STONE_TITAN_ART, R = m.def.radius;
+  const jitter = (range) => (fxRandom() - 0.5) * 2 * range;
+  const pieces = [];   // 位置は胴の中心からのずれ（ワールドの向き）。from → to へ滑り、rot → rotTo へ傾く
+  const bodyScale = R * A.bodyScale / TITAN_BODY_CENTER[0] / 2, bodyRot = Math.atan2(m.headingY, m.headingX) + Math.PI / 2;
+  const cos = Math.cos(bodyRot), sin = Math.sin(bodyRot);
+  const addBody = (id, center, spread, tilt) => {
+    const lx = (center[0] - TITAN_BODY_CENTER[0]) * bodyScale, ly = (center[1] - TITAN_BODY_CENTER[1]) * bodyScale;
+    const x = lx * cos - ly * sin, y = lx * sin + ly * cos;
+    pieces.push({ part: "body", id, scale: bodyScale, x, y, toX: x * spread + jitter(3), toY: y * spread + jitter(3), rot: bodyRot, rotTo: bodyRot + jitter(tilt) });
+  };
+  TITAN_BODY_PIECES.forEach((shape, id) => addBody(id, titanPieceCenter(shape), TITAN_BODY_SPREAD, TITAN_BODY_TILT));
+  addBody("disc", TITAN_BODY_CENTER, 1, TITAN_BODY_TILT);
+  addBody("head", titanPieceCenter(TITAN_HEAD_SHAPE), TITAN_HEAD_SPREAD, TITAN_BODY_TILT * 2);
+
+  const legH = 1 / A.legAspect, legScale = R * TITAN_LEG_WIDTH;   // 脚の絵は幅1・高さ legH として扱う
+  const feet = [];
+  if (T) T.legs.forEach((L, k) => {
+    const hip = titanHip(m, k);
+    const dx = L.x - hip.x, dy = L.y - hip.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const rot = Math.atan2(dy, dx) + Math.PI / 2;
+    feet.push({ x: L.x - m.wx, y: L.y - m.wy });
+    TITAN_LEG_PIECES.forEach((piece, id) => {
+      const c = titanPieceCenter(piece.shape), artW = TITAN_LEG_ART_W;
+      const along = (A.legBallY - c[1] / artW / legH) / (A.legBallY - A.legFootY) * len;
+      const side = (c[0] / artW - 0.5) * legScale;
+      const x = hip.x - m.wx + ux * along - uy * side, y = hip.y - m.wy + uy * along + ux * side;
+      const out = piece.loose ? (fxRandom() < 0.5 ? -1 : 1) * TITAN_LOOSE_SCATTER * (0.7 + fxRandom() * 0.6) : jitter(TITAN_LEG_SCATTER);
+      const slip = piece.foot ? 0 : jitter(TITAN_LEG_SCATTER);
+      pieces.push({ part: "leg", id, scale: legScale / artW, x, y,
+        toX: x + ux * slip - uy * (piece.foot ? 0 : out), toY: y + uy * slip + ux * (piece.foot ? 0 : out),
+        rot, rotTo: rot + jitter(piece.foot ? TITAN_BODY_TILT : TITAN_LEG_TILT) });
+    });
+  });
+  for (let k = 0; k < TITAN_SMALL_CHIPS; k++) {
+    const a = (k + fxRandom()) / TITAN_SMALL_CHIPS * Math.PI * 2, d = R * (0.5 + fxRandom() * 1.6), id = TITAN_SMALL_PIECES[k % TITAN_SMALL_PIECES.length];
+    pieces.push({ part: "leg", id, scale: legScale / TITAN_LEG_ART_W * TITAN_SMALL_SCALE * (0.7 + fxRandom() * 0.6),
+      x: Math.cos(a) * d * 0.4, y: Math.sin(a) * d * 0.4, toX: Math.cos(a) * d, toY: Math.sin(a) * d, rot: a, rotTo: a + jitter(Math.PI) });
   }
+  titanRubble.push({ kind: "titan", x: m.wx, y: m.wy, radius: R, pieces, feet });
+  // 石が割れるだけなので炎は出さず、土ぼこりだけにする
+  spawnExplosionFx(m.wx, m.wy, R * 1.5, { dust: true, fire: 0 });
+  for (const f of feet) spawnExplosionFx(m.wx + f.x, m.wy + f.y, R * 0.6, { dust: true, fire: 0 });
   triggerShake(TITAN_SHAKE * 2, 0.3);
+}
+
+/** 切り抜く輪郭の外枠の中心（石を回す軸） */
+function titanPieceCenter(shape) {
+  const xs = shape.map((p) => p[0]), ys = shape.map((p) => p[1]);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 }
 
 // -----------------------------------------------------------------

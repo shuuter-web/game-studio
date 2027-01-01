@@ -664,6 +664,90 @@ const TITAN_RUBBLE_FADE   = 2;      // 岩の山が消えるときの薄れる�
 
 const TITAN_LEG_WIDTH     = 0.42;   // 脚の絵の幅＝半径×これ（足が遅れて伸びても太らせない）
 
+// ---- 案帳 DT-898: 巨像の残骸（石の形は enemy-bosses.js の TITAN_BODY_PIECES・TITAN_LEG_PIECES）----
+const TITAN_CUT_LINE      = 5;      // 切り口に引く黒い線の太さ（絵の画素。内側の半分だけ見える）
+const TITAN_CUT_COLOR     = "#17110d";
+const TITAN_SHADOW_X      = 3;      // 石の影のずれ
+const TITAN_SHADOW_Y      = 5;
+const TITAN_SHADOW_ALPHA  = 0.38;
+const TITAN_SOIL_ALPHA    = 0.5;    // 岩の下の土の跡の濃さ
+const TITAN_SOIL_BODY     = 2.0;    // 土の跡の半径（胴＝半径×これ・足＝半径×下）
+const TITAN_SOIL_FOOT     = 0.65;
+const TITAN_SOIL_PX       = 128;
+const _titanPieceArts = new Map();
+let _titanSoil = null;
+
+/** 石を1つ、巨像の絵から切り抜いて焼く（1回だけ）。影の形も一緒に焼く。絵が読めていなければ null */
+function titanPieceArt(part, id) {
+  const key = part + id;
+  const cached = _titanPieceArts.get(key);
+  if (cached) return cached;
+  const img = enemyImages[part === "body" ? "titan_body" : "titan_leg"];
+  if (!img) return null;
+  const shape = part === "leg" ? TITAN_LEG_PIECES[id].shape : id === "head" ? TITAN_HEAD_SHAPE : id === "disc" ? null : TITAN_BODY_PIECES[id];
+  const discPath = (g) => { g.beginPath(); g.arc(TITAN_BODY_CENTER[0], TITAN_BODY_CENTER[1], TITAN_BODY_DISC_R, 0, Math.PI * 2); };
+  const polyPath = (g, points) => { g.beginPath(); for (const [x, y] of points) g.lineTo(x, y); g.closePath(); };
+  const center = shape ? titanPieceCenter(shape) : TITAN_BODY_CENTER;
+  const half = (axis) => shape ? Math.max(...shape.map((p) => Math.abs(p[axis] - center[axis]))) : TITAN_BODY_DISC_R;
+  const w = Math.ceil(half(0) * 2) + 2, h = Math.ceil(half(1) * 2) + 2;
+  const make = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const src = make(), g = src.getContext("2d");
+  g.translate(w / 2 - center[0], h / 2 - center[1]);
+  const outline = () => { if (shape) polyPath(g, shape); else discPath(g); };
+  g.save(); outline(); g.clip(); g.drawImage(img, 0, 0); g.restore();
+  g.strokeStyle = TITAN_CUT_COLOR; g.lineWidth = TITAN_CUT_LINE; g.lineJoin = "round";
+  g.globalCompositeOperation = "source-atop"; outline(); g.stroke();
+  if (part === "body" && typeof id === "number") {
+    // 頭と真ん中の丸い石は別の石なので、胴の石からは抜いて切り口を引く
+    for (const path of [() => discPath(g), () => polyPath(g, TITAN_HEAD_SHAPE)]) {
+      g.globalCompositeOperation = "destination-out"; path(); g.fill();
+      g.globalCompositeOperation = "source-atop"; path(); g.stroke();
+    }
+  }
+  const shadow = make(), sg = shadow.getContext("2d");
+  sg.drawImage(src, 0, 0);
+  sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#000"; sg.fillRect(0, 0, w, h);
+  const art = { src, shadow, w, h };
+  _titanPieceArts.set(key, art);
+  return art;
+}
+
+/** 岩の下の土の跡（ふちのぼけた丸）。1枚だけ焼いて使い回す */
+function titanSoilSprite() {
+  if (_titanSoil) return _titanSoil;
+  const c = document.createElement("canvas"), r = TITAN_SOIL_PX / 2;
+  c.width = c.height = TITAN_SOIL_PX;
+  const g = c.getContext("2d"), grad = g.createRadialGradient(r, r, 0, r, r, r);
+  grad.addColorStop(0, "rgba(44, 32, 20, 1)"); grad.addColorStop(0.55, "rgba(44, 32, 20, 0.7)"); grad.addColorStop(1, "rgba(44, 32, 20, 0)");
+  g.fillStyle = grad; g.fillRect(0, 0, TITAN_SOIL_PX, TITAN_SOIL_PX);
+  return (_titanSoil = c);
+}
+
+/** 巨像の残骸を描く。立っていたときの位置から割れて広がり、そのまま残る（濃さは呼ぶ側の globalAlpha） */
+function drawTitanRuin(r, age) {
+  const t = Math.min(1, age / TITAN_CRUMBLE_TIME), e = 1 - (1 - t) * (1 - t), alpha = ctx.globalAlpha;
+  const soil = titanSoilSprite();
+  ctx.translate(r.x, r.y);
+  ctx.globalAlpha = alpha * TITAN_SOIL_ALPHA * e;
+  const soilAt = (x, y, radius) => ctx.drawImage(soil, x - radius, y - radius, radius * 2, radius * 2);
+  soilAt(0, 0, r.radius * TITAN_SOIL_BODY);
+  for (const f of r.feet) soilAt(f.x, f.y, r.radius * TITAN_SOIL_FOOT);
+  for (const p of r.pieces) {
+    const art = titanPieceArt(p.part, p.id);
+    if (!art) continue;
+    const x = p.x + (p.toX - p.x) * e, y = p.y + (p.toY - p.y) * e, w = art.w * p.scale, h = art.h * p.scale;
+    const rot = p.rot + (p.rotTo - p.rot) * e;
+    for (const shadow of [true, false]) {
+      ctx.save();
+      ctx.translate(x + (shadow ? TITAN_SHADOW_X : 0), y + (shadow ? TITAN_SHADOW_Y : 0));
+      ctx.rotate(rot);
+      ctx.globalAlpha = shadow ? alpha * TITAN_SHADOW_ALPHA : alpha;
+      ctx.drawImage(shadow ? art.shadow : art.src, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+  }
+}
+
 /** 胴の下に敷くもの：崩れた岩の山・予告の輪・脚（敵の下の層）。岩の山の寿命もここで進める（見た目だけなので描画の時計でよい） */
 function drawStoneTitanUnder() {
   const vb = getViewBoundsWorld(220);
@@ -682,6 +766,7 @@ function drawStoneTitanUnder() {
       const t = Math.min(1, age / r.slide), e = 1 - (1 - t) * (1 - t);
       rx = r.fromX + (r.x - r.fromX) * e; ry = r.fromY + (r.y - r.fromY) * e;
     }
+    if (r.kind === "titan") { drawTitanRuin(r, age); ctx.restore(); continue; }
     if (r.kind === "sprite") {
       const img = enemyImages[r.key];
       if (img) {
@@ -1065,7 +1150,7 @@ function drawMoverWrecks() {
   const bounds = getViewBoundsWorld(160);
   for (const m of movers) {
     const d = m.death;
-    if (!d || d.done) continue;
+    if (!d || d.done || d.style === "rubble") continue;   // 案帳 DT-898: 岩脚の巨像の残骸は drawStoneTitanUnder が描く
     if (m.def.part === "arm" || m.def.part === "leg") continue;
     if (m.wx < bounds.minX || m.wx > bounds.maxX ||
         m.wy < bounds.minY || m.wy > bounds.maxY) continue;
