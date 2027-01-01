@@ -697,6 +697,7 @@ function updateHarpoonKnights(dt) {
       // 奪われた：本当に減る（ダウンではない。スロットごと外す）
       boidDead[i] = 1; boidDowned[i] = 0; boidHp[i] = 0;
       spawnDragonDownEffect(px[i], py[i]);
+      sfxDragonDown(px[i]);
       pushWorldText(px[i], py[i] - 20, STRINGS.trHarpoonTaken, "#ff8080");
       hapticPulse(100);
       h.target = -1;
