@@ -37,7 +37,7 @@ function writeWav(name, rate, samples, peak = 0.89) {
   buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34);
   buf.write("data", 36); buf.writeUInt32LE(n * 2, 40);
   for (let i = 0; i < n; i++) buf.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(samples[i] * scale * 32767))), 44 + i * 2);
-  writeFileSync(join(OUT, name), buf);
+  writeFileSync(join(OUTPUT_DIR, name), buf);
   return buf.length;
 }
 
@@ -732,13 +732,21 @@ function addSweep(out, rate, at, sec, amp, hz, env) {
     out[i0 + i] += amp * Math.sin(TAU * phase) * env(t);
   }
 }
-/** 卵を拾う：殻が「パキッ」と割れて「ポコッ」と弾む */
-function eggPop(rate) {
-  const rnd = makeRandom(201), out = new Float32Array(Math.floor(rate * 0.17));
-  addNoiseGrain(out, rate, rnd, 0, 0.55, 2600, 1.1, 150, 0.001);
-  addNoiseGrain(out, rate, rnd, 0.016, 0.35, 3400, 1.3, 190, 0.001);
-  addSweep(out, rate, 0.008, 0.15, 0.75, (t) => 360 + 620 * (1 - Math.exp(-t * 32)), (t) => Math.min(1, t / 0.004) * Math.exp(-t * 30));
-  return fadeEdges(onePoleLow(out, rate, 7000), rate, 0.0005, 0.02);
+/** 卵を拾う：殻が割れて、中身の重みが「コトッ」と乗る。
+ *  2027-01-01 Shooter「ほんの少しだけシリアス寄りに」: 前は高さが 360→980Hz と3倍近く跳ね上がる「ポコッ」が主役で、おどけて聞こえた。
+ *  跳ね上がりの幅を狭めて低くし、殻の割れる音の割合を増やす。popFrom・popRise＝弾みの始めの高さと上がる幅(Hz)、popGain・popDecay＝弾みの大きさと減り、shell＝殻の大きさ、thudGain＝重みの大きさ */
+const EGG_POP_VARIANTS = {
+  A: { popFrom: 330, popRise: 300, popGain: 0.6,  popDecay: 30, shell: 1.25, shellBand: 0.92, thudGain: 0.15 },   // いまの音に近いまま、少しだけ落ち着かせる
+  B: { popFrom: 290, popRise: 150, popGain: 0.5,  popDecay: 30, shell: 1.5,  shellBand: 0.82, thudGain: 0.3 },    // 殻の音が主役
+  C: { popFrom: 380, popRise: -130, popGain: 0.6, popDecay: 24, shell: 1.2,  shellBand: 0.75, thudGain: 0.45 },   // 跳ねずに沈む（いちばん重い）
+};
+function eggPop(rate, variant = "A") {
+  const v = EGG_POP_VARIANTS[variant], rnd = makeRandom(201), out = new Float32Array(Math.floor(rate * 0.2));
+  addNoiseGrain(out, rate, rnd, 0, 0.55 * v.shell, 2600 * v.shellBand, 1.1, 140, 0.001);
+  addNoiseGrain(out, rate, rnd, 0.016, 0.35 * v.shell, 3400 * v.shellBand, 1.3, 180, 0.001);
+  addSweep(out, rate, 0.008, 0.18, v.popGain, (t) => v.popFrom + v.popRise * (1 - Math.exp(-t * 32)), (t) => Math.min(1, t / 0.004) * Math.exp(-t * v.popDecay));
+  addLowBurst(out, rate, rnd, 0.006, v.thudGain, 600, 0.003, 30);
+  return fadeEdges(onePoleLow(out, rate, 6500), rate, 0.0005, 0.03);
 }
 /** 竜の被弾：短くこもった「ドッ」と、鱗が擦れる小さな音 */
 function hurt(rate) {
@@ -748,18 +756,109 @@ function hurt(rate) {
   addNoiseGrain(out, rate, rnd, 0.003, 0.4, 950, 0.8, 70, 0.002);
   return fadeEdges(onePoleLow(out, rate, 4000), rate, 0.0005, 0.04);
 }
-/** 警戒度アップ：低くうなり上がるサイレンが2回 */
-function alarm(rate) {
-  const out = new Float32Array(Math.floor(rate * 1.25)), part = 0.56;
-  let phase = 0;
-  for (let i = 0; i < out.length; i++) {
-    const t = i / rate, k = Math.min(1, Math.floor(t / part)), u = (t - k * part) / part;
-    if (u > 1) { out[i] = 0; continue; }
-    phase += (230 + 250 * Math.sin(Math.PI * Math.min(1, u * 0.9))) / rate;
-    const env = Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.3);
-    out[i] = Math.tanh(sawH(phase, 12) * 1.4) * env * (k ? 0.85 : 1);
+/** 帯域通過（biquad）を音の全体にかけた写しを返す。hz(t) で中心が動く */
+function bandPass(input, rate, hz, q) {
+  const out = new Float32Array(input.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < input.length; i++) {
+    const w = TAU * Math.min(hz(i / rate), rate * 0.45) / rate, alpha = Math.sin(w) / (2 * q), a0 = 1 + alpha;
+    const y = (alpha * input[i] - alpha * x2 + 2 * Math.cos(w) * y1 - (1 - alpha) * y2) / a0;
+    x2 = x1; x1 = input[i]; y2 = y1; y1 = y;
+    out[i] = y;
   }
-  return fadeEdges(onePoleLow(onePoleLow(out, rate, 1900), rate, 2600), rate, 0.004, 0.05);
+  return out;
+}
+/** 警戒度アップ。2027-01-01 Shooter「コミカルに聴こえてゲームと合っていない」: 前は「ウ〜ウ〜」と2回うねる音で、高さの上下がおどけて聞こえた。
+ *  A＝巨大な鉄の門が閉まるような重い一撃と、後に残る低い地鳴り（高さは動かさない）。B＝遠くの手回しサイレンが1回だけ、ゆっくり上がりきる。C＝低く濁った警報が2回、短く */
+function alarmGate(rate) {
+  const rnd = makeRandom(205), out = new Float32Array(Math.floor(rate * 2.2));
+  // 一撃：割れた金属の粒を数ms ずらして重ねる（響かせない＝鐘や銅鑼にしない）＋重い胴
+  [[640, 1.2, 26], [1180, 1.5, 34], [1930, 1.6, 48], [2700, 1.4, 70]].forEach(([hz, q, decay], k) => addNoiseGrain(out, rate, rnd, k * 0.005, 1.7 - k * 0.25, hz, q, decay, 0.003));
+  addLowBurst(out, rate, rnd, 0, 1.1, 620, 0.004, 9);   // 低い所だけだとスマホのスピーカーで聞こえないので、中低域まで含める
+  addSweep(out, rate, 0, 0.9, 0.35, (t) => 78 + 70 * Math.exp(-t * 30), (t) => Math.min(1, t / 0.004) * Math.exp(-t * 6));
+  // 閉まりきった後の、もう一段のきしみと留め金
+  addLowBurst(out, rate, rnd, 0.2, 0.75, 520, 0.004, 15);
+  addNoiseGrain(out, rate, rnd, 0.2, 0.9, 900, 1.3, 40, 0.003);
+  addNoiseGrain(out, rate, rnd, 0.212, 0.3, 1700, 1.5, 60, 0.002);
+  // 地鳴り：濁った低い唸りがふくらんで消える。高さを動かさず、近い2つの高さのうなりで不穏にする
+  const growl = new Float32Array(out.length);
+  let p1 = 0, p2 = 0;
+  for (let i = 0; i < growl.length; i++) {
+    const t = i / rate, env = Math.min(1, t / 0.45) * Math.pow(Math.max(0, 1 - t / 2.15), 1.4);
+    p1 += 82 / rate; p2 += 87.5 / rate;
+    growl[i] = (sawH(p1, 10) + sawH(p2, 10) + (rnd() * 2 - 1) * 0.9) * env;
+  }
+  for (const [hz, gain] of [[330, 1.1], [610, 0.7]]) { const band = bandPass(growl, rate, () => hz, 1.2); for (let i = 0; i < out.length; i++) out[i] += band[i] * gain * 0.5; }   // 低い唸りの中身（倍音）を聞こえる高さに残す
+  onePoleLow(onePoleLow(growl, rate, 520), rate, 700);
+  for (let i = 0; i < out.length; i++) out[i] = Math.tanh((out[i] + growl[i] * 0.16) * 1.2);
+  return fadeEdges(out, rate, 0.0005, 0.2);
+}
+function alarmSiren(rate) {
+  const rnd = makeRandom(206), sec = 2.5, out = new Float32Array(Math.floor(rate * sec));
+  let p1 = 0, p2 = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / rate, rise = 1 - Math.exp(-t * 2.2), hz = 120 + 210 * rise - 26 * Math.max(0, t - 1.7);
+    p1 += hz / rate; p2 += hz * 1.19 / rate;   // 回る羽根の2列の穴のずれ（濁り）
+    const env = Math.min(1, t / 0.35) * Math.min(1, (sec - t) / 0.8);
+    out[i] = Math.tanh((sawH(p1, 10) + 0.7 * sawH(p2, 10)) * 0.7 + (rnd() * 2 - 1) * 0.18) * env;
+  }
+  onePoleLow(onePoleLow(out, rate, 950), rate, 1300);   // 遠くで鳴っているように高い所を落とす
+  addLowBurst(out, rate, rnd, 0, 0.5, 260, 0.01, 7);
+  return fadeEdges(out, rate, 0.004, 0.1);
+}
+function alarmBlare(rate) {
+  const rnd = makeRandom(207), out = new Float32Array(Math.floor(rate * 1.35)), starts = [0, 0.5], length = [0.34, 0.7];
+  starts.forEach((at, k) => {
+    const i0 = Math.floor(at * rate), n = Math.floor(length[k] * rate);
+    let p1 = 0, p2 = 0;
+    for (let i = 0; i < n && i0 + i < out.length; i++) {
+      const t = i / rate; p1 += 116 / rate; p2 += 123.5 / rate;
+      const env = Math.min(1, t / 0.012) * Math.min(1, (length[k] - t) / (k ? 0.45 : 0.08));
+      out[i0 + i] += Math.tanh((sawH(p1, 16) + sawH(p2, 16)) * 1.1 + (rnd() * 2 - 1) * 0.15) * env;
+    }
+    addLowBurst(out, rate, rnd, at, 0.7, 400, 0.004, 16);
+  });
+  return fadeEdges(onePoleLow(onePoleLow(out, rate, 2200), rate, 2600), rate, 0.002, 0.05);
+}
+const ALARM_VARIANTS = { A: alarmGate, B: alarmSiren, C: alarmBlare };
+
+/** 竜がやられた（ダウン）。2027-01-01 Shooter の依頼で追加。
+ *  A＝短い断末魔の唸りと、体が落ちる「ドサッ」。B＝声なし。翼が力を失って地面に落ちる音。C＝低い唸りが長めに消えていく（落ちる音なし）。
+ *  笛のような高い声や大きく下がる音はおどけて聞こえるので、声は低いまま、濁り（半分の高さの震えと息の雑音）で作る */
+const DRAGON_DOWN_VARIANTS = {
+  A: { sec: 0.95, voice: 1,    voiceSec: 0.62, fromHz: 205, toHz: 105, thudAt: 0.42, thud: 0.9, wing: 0 },
+  B: { sec: 0.75, voice: 0,    voiceSec: 0,    fromHz: 0,   toHz: 0,   thudAt: 0.24, thud: 1.2, wing: 1 },
+  C: { sec: 1.3,  voice: 1,    voiceSec: 1.2,  fromHz: 150, toHz: 78,  thudAt: 0,    thud: 0,   wing: 0 },
+};
+function dragonDown(rate, variant = "A") {
+  const v = DRAGON_DOWN_VARIANTS[variant], rnd = makeRandom(208), out = new Float32Array(Math.floor(rate * v.sec));
+  if (v.voice) {
+    const throat = new Float32Array(out.length);
+    let phase = 0, wobble = 0;
+    for (let i = 0; i < throat.length; i++) {
+      const t = i / rate, u = t / v.voiceSec;
+      if (u >= 1) break;
+      wobble += 0.004 * ((rnd() * 2 - 1) - wobble * 0.5);   // 喉の不安定さ
+      const hz = (v.toHz + (v.fromHz - v.toHz) * Math.pow(1 - u, 1.3)) * (1 + wobble * 1.4);
+      phase += hz / rate;
+      const rough = 0.62 + 0.38 * Math.sin(TAU * phase * 0.5);   // 1つおきに強弱がつく、がなり声
+      const env = Math.min(1, t / 0.025) * Math.pow(1 - u, 0.9);
+      throat[i] = (sawH(phase, 22) * rough + (rnd() * 2 - 1) * (0.45 + 0.5 * u)) * env;
+    }
+    // 喉と口の形（大きな体なので人より低い）。口が閉じていくように少しずつ下げる
+    const close = (t) => 1 - 0.28 * Math.min(1, t / v.voiceSec);
+    const f1 = bandPass(throat, rate, (t) => 470 * close(t), 2.4), f2 = bandPass(throat, rate, (t) => 1020 * close(t), 3), f3 = bandPass(throat, rate, () => 2150, 3);
+    for (let i = 0; i < out.length; i++) out[i] += Math.tanh((f1[i] * 1.5 + f2[i] * 1.0 + f3[i] * 0.45 + throat[i] * 0.08) * 1.5) * v.voice * 0.8;
+  }
+  if (v.wing) for (const [at, amp] of [[0, 0.8], [0.11, 0.55]]) {   // 翼の膜が空を打ち損ねる「バサッ」
+    for (let k = 0; k < 7; k++) addNoiseGrain(out, rate, rnd, at + k * 0.009 + rnd() * 0.005, amp * (1 - k * 0.1), 520 + rnd() * 900, 0.9, 42, 0.008);
+  }
+  if (v.thud) {
+    addLowBurst(out, rate, rnd, v.thudAt, v.thud, 480, 0.004, 15);
+    addSweep(out, rate, v.thudAt, 0.3, v.thud * 0.45, (t) => 88 + 70 * Math.exp(-t * 40), (t) => Math.min(1, t / 0.004) * Math.exp(-t * 15));
+    for (let k = 0; k < 6; k++) addNoiseGrain(out, rate, rnd, v.thudAt + 0.03 + k * 0.022 + rnd() * 0.012, v.thud * 0.28 * (1 - k / 7), 700 + rnd() * 1100, 1, 90, 0.002);   // 鱗と土
+  }
+  return fadeEdges(onePoleLow(out, rate, 5000), rate, 0.001, 0.08);
 }
 /** レベルアップ・三択：風が「シュワッ」と巻き上がり、最後に細かい光の粒が散る */
 function powerUp(rate) {
@@ -857,18 +956,24 @@ const INSTRUMENTS = [
   // 2026-12-26: 楽器ではない効果音（鐘・ハープ・角笛・オルゴール・太鼓・シェイカーの代わり）
   ["se_egg.wav",          (r) => eggPop(r),   22050],
   ["se_hurt.wav",         (r) => hurt(r),     22050],
-  ["se_alarm.wav",        (r) => alarm(r),    22050],
+  ["se_alarm.wav",        (r) => alarmGate(r), 22050],
+  ["se_dragon_down.wav",  (r) => dragonDown(r), 22050],
   ["se_power_up.wav",     (r) => powerUp(r),  22050],
   ["se_fire_loop.wav",    (r) => fireLoop(r), 22050],
   ["se_town_fall.wav",    (r) => smash(r, "stone", "town", 107),    22050],
   ["se_capital_fall.wav", (r) => smash(r, "stone", "capital", 108), 22050],
 ];
 
-mkdirSync(OUT, { recursive: true });
+// 見本ページ（design-preview.html）で聴き比べる候補: node tools/gen_dt_samples.mjs --preview <フォルダ>
+const previewAt = process.argv.indexOf("--preview");
+const OUTPUT_DIR = previewAt > 0 ? process.argv[previewAt + 1] : OUT;
+if (previewAt > 0) INSTRUMENTS.splice(0, INSTRUMENTS.length, ...["A", "B", "C"].flatMap((v) => [
+  [`alarm_${v}.wav`, (r) => ALARM_VARIANTS[v](r), 22050], [`egg_${v}.wav`, (r) => eggPop(r, v), 22050], [`down_${v}.wav`, (r) => dragonDown(r, v), 22050]]));
+mkdirSync(OUTPUT_DIR, { recursive: true });
 let total = 0;
 for (const [name, make, rate] of INSTRUMENTS) {
   const bytes = writeWav(name, rate, make(rate));
   total += bytes;
   console.log(`${name.padEnd(14)} ${(bytes / 1024).toFixed(1).padStart(6)} KB`);
 }
-console.log(`合計 ${(total / 1024).toFixed(1)} KB → ${OUT}`);
+console.log(`合計 ${(total / 1024).toFixed(1)} KB → ${OUTPUT_DIR}`);

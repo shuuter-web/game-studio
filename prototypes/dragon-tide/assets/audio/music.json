@@ -35198,6 +35198,10 @@
   "se_capital_fall": {
    "file": "se_capital_fall.wav",
    "base": 60
+  },
+  "se_dragon_down": {
+   "file": "se_dragon_down.wav",
+   "base": 60
   }
  },
  "_sfx": "効果音。どれも曲の調・拍とは無関係で、起きた瞬間に鳴らす。楽器の音は使わない（2026-12-26 Shooter）。breath は火の音を鳴らし続け、息の量で大きさだけを変える。建物の崩壊（collapse）は曲に組み込まず、壊れる音をすぐ鳴らす。DT-624 手直し11（11/28）：材質（materialByStage＝時代ごと・城壁は wallMaterial）と大きさ（size＝建物の大きさごとの [s か l, 高さのずらし]、gain）で smash_<材質>_<s|l> を選ぶ。jitter を順に回して同じ音の繰り返しを崩す（ゲームの乱数は使わない）。minGapSec は小（s）と大（l）で別に数える（小屋が続いても大きい建物の音が消えないように）。DT-624 手直し12（12/17）：smash_* は楽器のような響きをやめ、短い雑音の粒で作るふつうの破壊音にした。DT-624 手直し13（12/17）：破裂音のようにタイトだったので、割れの立ち上がりを数msにして高い所を削り、胴の立ち上がりも丸めた。極小（tiny）は小の音を高くして鳴らすぶん詰まって聞こえたので、高さのずらしを +5 から +3 に下げた。DT-766 手直し（12/17）：プレイヤーの操作で鳴る音（線を引く間のハープの駆け上がり draw・指を離したときの薙ぎの和音 release）はやめた",
@@ -35264,7 +35268,7 @@
   },
   "egg": {
    "inst": "se_egg",
-   "gain": 0.17,
+   "gain": 0.2,
    "minGapSec": 0.06,
    "resetSec": 1.2,
    "pitchStep": 0.5,
@@ -35280,7 +35284,7 @@
   },
   "alert": {
    "inst": "se_alarm",
-   "gain": 0.2,
+   "gain": 0.27,
    "duckBars": 1
   },
   "chime": {
@@ -35292,6 +35296,19 @@
    "gain": 0.12,
    "minGapSec": 0.14
   },
+  "dragonDown": {
+   "inst": "se_dragon_down",
+   "gain": 0.22,
+   "minGapSec": 0.18,
+   "jitter": [
+    0,
+    -1.5,
+    1,
+    -0.5,
+    1.5,
+    -1
+   ]
+  },
   "breath": {
    "inst": "se_fire_loop",
    "gain": 0.09,
@@ -35302,6 +35319,7 @@
  "voiceLimit": {
   "alert": 40,
   "fall": 36,
+  "down": 28,
   "egg": 30,
   "collapse": 24,
   "hit": 16,

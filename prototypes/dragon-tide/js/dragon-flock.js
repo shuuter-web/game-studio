@@ -1121,6 +1121,7 @@ function applyDamageToBoid(boidIndex, damage, hit) {
     // 変更2(追加): やられた瞬間に死亡FX（灰/暗赤）を出す。
     // 出現FX（金色・弾ける）と色味を明確に変えて「やられた」と認識させる。
     spawnDragonDownEffect(px[boidIndex], py[boidIndex]);
+    sfxDragonDown(px[boidIndex]);
   }
 }
 

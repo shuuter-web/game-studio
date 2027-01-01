@@ -602,15 +602,16 @@ COLLAPSE = {
 # 2026-12-26（Shooter「SEを曲に合わせて鳴らしたり楽器にしたりするのは止める」）: 曲の調・拍とは無関係に、起きた瞬間に鳴らす。
 # egg.pitchStep＝続けて拾うたびに上げる高さ（半音の数。音階ではなく、弾みが付いた感じを出すだけ）
 SFX = {
-    "egg": {"inst": "se_egg", "gain": 0.17, "minGapSec": 0.06, "resetSec": 1.2, "pitchStep": 0.5, "maxSteps": 12},
+    "egg": {"inst": "se_egg", "gain": 0.2, "minGapSec": 0.06, "resetSec": 1.2, "pitchStep": 0.5, "maxSteps": 12},
     "townFall": {"inst": "se_town_fall", "gain": 0.34},
     "capitalFall": {"inst": "se_capital_fall", "gain": 0.46},
-    "alert": {"inst": "se_alarm", "gain": 0.2, "duckBars": 1},
+    "alert": {"inst": "se_alarm", "gain": 0.27, "duckBars": 1},
     "chime": {"inst": "se_power_up", "gain": 0.2},
     "hit": {"inst": "se_hurt", "gain": 0.12, "minGapSec": 0.14},
+    "dragonDown": {"inst": "se_dragon_down", "gain": 0.22, "minGapSec": 0.18, "jitter": [0, -1.5, 1, -0.5, 1.5, -1]},
     "breath": {"inst": "se_fire_loop", "gain": 0.09, "fullRate": 240},
 }
-SE_FILES = ["se_egg", "se_hurt", "se_alarm", "se_power_up", "se_fire_loop", "se_town_fall", "se_capital_fall"]
+SE_FILES = ["se_egg", "se_hurt", "se_dragon_down", "se_alarm", "se_power_up", "se_fire_loop", "se_town_fall", "se_capital_fall"]
 SMASH = [f"smash_{m}_{z}" for m in ("wood", "stone", "metal") for z in ("s", "l")]
 
 

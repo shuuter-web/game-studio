@@ -88,6 +88,7 @@ const soundVoices = [];         // 鳴っている効果音 { end, prio }（同�
 const soundLastAt = {};         // 効果音ごとの最後に鳴らした時刻（間引き）
 const soundRun = {              // 続けて鳴らす効果音の今の位置（卵の音階）と、曲の状態
   collapseIdx: 0,
+  dragonDownIdx: 0,
   eggIdx: 0, eggAt: -9,
   cageEggIdx: 0, cageEggAt: -9,   // 案帳 DT-725: 竜檻の卵の上り音階
   breathRate: 0, breathHits: 0,
@@ -746,7 +747,7 @@ function sfxTownFall(capital) {
   if (soundSongId !== SOUND_HUSH_SONG) sfxDuck(at);   // DT-865: 同じ瞬間に始まる勝利の曲の頭を下げない
   if (capital) soundMelodyEvent("capitalFall");   // DT-624 手直し
 }
-/** 卵：殻が割れて弾む音。続けて拾うほど少しずつ高くなり、途切れると戻る（曲の音階は使わない） */
+/** 卵：殻が割れて、中身の重みが乗る音。続けて拾うほど少しずつ高くなり、途切れると戻る（曲の音階は使わない） */
 function sfxEgg(wx) {
   if (!soundCtx || !soundLive()) return;
   const e = soundMusic.sfx.egg;
@@ -777,7 +778,14 @@ function sfxHit() {
   if (!sfxGap("hit", h.minGapSec) || !soundVoiceAllowed("hit")) return;
   sfxShot("hit", h);
 }
-/** 警戒度アップ：低くうなるサイレン。譜面の曲は、そのあと1小節だけ伴奏を引く */
+/** 竜がやられた（ダウン・銛で奪われた）：短い断末魔と、体が落ちる音。まとめて落ちたときは間引き、高さを少しずつずらして同じ音の連打にしない */
+function sfxDragonDown(wx) {
+  if (!soundCtx || !soundLive()) return;
+  const d = soundMusic.sfx.dragonDown;
+  if (!sfxGap("dragonDown", d.minGapSec) || !soundVoiceAllowed("down")) return;
+  sfxShot("down", d, d.jitter[soundRun.dragonDownIdx++ % d.jitter.length], { pan: soundPanAt(wx) });
+}
+/** 警戒度アップ：鉄の門が閉まるような重い一撃と、低い地鳴り。譜面の曲は、そのあと1小節だけ伴奏を引く */
 function sfxAlert() {
   if (!soundCtx || !soundLive() || !soundVoiceAllowed("alert")) return;
   const a = soundMusic.sfx.alert;
