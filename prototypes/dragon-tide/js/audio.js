@@ -348,12 +348,14 @@ async function soundLoad() {
   const res = await fetch(SOUND_DIR + SOUND_MUSIC_FILE, { cache: "no-cache" });
   if (!res.ok) throw new Error("Music HTTP " + res.status);
   const music = await res.json();
+  // 案帳 DT-897: タイトルの曲は、楽器のかけらと並べて先に読み始める（全部読み終えてからだと、回線が遅いときに鳴り始めが遅い）
+  const fileTable = soundLoadFileTable().then(() => { if (gameState === "title" || titleBgRun) soundPreloadFile(SOUND_TITLE_SONG); });
   await Promise.all(Object.entries(music.instruments).map(async ([name, def]) => {
     const r = await fetch(SOUND_DIR + def.file);
     if (!r.ok) throw new Error(def.file + " HTTP " + r.status);
     soundBuffers[name] = await soundDecode(await r.arrayBuffer());
   }));
-  await soundLoadFileTable();
+  await fileTable;
   soundMusicBase = music;
   const impulse = soundMakeImpulse(soundCtx);
   soundNodes.seReverb.buffer = impulse;
@@ -364,7 +366,9 @@ async function soundLoad() {
   soundReady = true;
   soundTimer = setInterval(soundSchedule, SOUND_SCHEDULE_MS);
 }
-for (const type of ["pointerdown", "keydown"]) {
+// 案帳 DT-897: 指で触れた pointerdown は、ブラウザが「人の操作」と認めない（指を離した pointerup・touchend・click で初めて認める）。
+// pointerdown だけだと1回目のタップでは止まったままで、2回目のタップ（オプションを開いた後など）まで曲が鳴らなかった
+for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
   window.addEventListener(type, (e) => { if (e.isTrusted) soundInit(); }, { capture: true, passive: true });
 }
 document.addEventListener("visibilitychange", () => {   // タブを離れたら止める
