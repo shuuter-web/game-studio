@@ -185,7 +185,6 @@ const ENEMY_IMAGE_SOURCES = {
   healer:        "assets/mover_healer.png",
   summoner:      "assets/mover_summoner.png",
   treasure:      "assets/mover_treasure.png",
-  shieldman:     "assets/mover_shieldman.png",
   splitter:      "assets/mover_splitter.png",
   lurker:        "assets/mover_lurker.png",
   flamewagon:    "assets/mover_flamewagon.png",
@@ -204,7 +203,6 @@ const ENEMY_IMAGE_SOURCES = {
   railcar:       "assets/mover_railcar.png",
   railram:       "assets/mover_railram.png",
   // v3.20.0: 大樹海の敵（案帳 DT-042。画像生成）
-  forest_ambusher: "assets/mover_forest_ambusher.png",   // 大きな葉っぱの笠をかぶった森の住人の弓兵
   forest_giant:    "assets/mover_forest_giant.png",      // 苔むした木の巨人
   // v3.22.0: 大都会の敵（真上から見た車。前が上）と首都の高層ビルの屋上
   metro_car:       "assets/mover_metro_car.png",
@@ -234,6 +232,10 @@ const ENEMY_IMAGE_SOURCES = {
   human_para:          "assets/mover_human_para.png",        // 落下兵（鉄兜・背の落下傘の包み）
   human_kite:          "assets/mover_human_kite.png",        // 雷凧の兵（笠・肩に銅の糸の束）
   human_guard:         "assets/mover_human_guard.png",       // 行商の隊の護衛（ターバン・赤い襷）
+  // 案帳 DT-902: 一枚絵をやめて人の体にした敵（鏡の盾兵・大盾隊は human_shield を使う）
+  human_clubman:       "assets/mover_human_clubman.png",     // 石打ちの衆（毛皮の肩・ぼさぼさの髪）
+  human_grenadier:     "assets/mover_human_grenadier.png",   // 擲弾兵隊（紺の軍服・高い帽子）
+  human_ambusher:      "assets/mover_human_ambusher.png",    // 森の伏兵（大きな葉の笠）
   // v3.335.0（案帳 DT-681・12/8 Shooter が3通りから選んだ「浮き砦 C・風乗りの兵 C・浮き機雷 A・凧 A」。ChatGPT の依頼票 DT-681）:
   // 浮き城の空の敵の絵（前が上）。render-region-skyland.js が組み立てる。ENEMY_SPRITE_META には載せず、敵の名前と同じ鍵にもしない（1枚絵の描き方に入らないように）
   sky_carrier_hull:    "assets/sky_carrier_hull.png",        // 浮き砦の船体（浮き島を削った石の箱舟・甲板つき。プロペラの羽根は描画で回す）
@@ -288,7 +290,6 @@ const ENEMY_IMAGE_SOURCES = {
   behemoth_link: "assets/mover_behemoth_link.png",
   // v0.69: 図鑑で別項目になっている敵は**全部が自分の絵を持つ**ようにした（Shooter指示）。
   // ここまでは sprite: で他の敵の絵を流用していた18種。
-  clubmen:        "assets/mover_clubmen.png",
   mammoth_lord:   "assets/mover_mammoth_lord.png",
   // 案帳 DT-693: マンモス・長牙のマンモスの胴と頭（頭を回す・振るために分けた絵。ChatGPT の依頼票 DT-693）。
   // 1枚絵（上の2つ）は図鑑・倒れたときの絵に残す
@@ -312,7 +313,6 @@ const ENEMY_IMAGE_SOURCES = {
   gilded_colossus:"assets/mover_gilded_colossus.png",
   siegetower:     "assets/mover_siegetower.png",
   batteringram:   "assets/mover_batteringram.png",
-  grenadiers:     "assets/mover_grenadiers.png",
   grapeshot:      "assets/mover_grapeshot.png",
   armortrain:     "assets/mover_armortrain.png",
   steamhammer:    "assets/mover_steamhammer.png",
@@ -669,7 +669,6 @@ const ENEMY_SPRITE_META = {
   mammoth:        { px: 0.498, py: 0.579, forward: "up", drawScale: 2.08 },
   miasma:         { px: 0.498, py: 0.548, forward: "none", drawScale: 3.15 },
   raider:         { px: 0.606, py: 0.487, forward: "up", drawScale: 1.53 },
-  forest_ambusher: { px: 0.496, py: 0.442, forward: "up", drawScale: 3.29 },   // v3.20.0
   forest_giant:    { px: 0.498, py: 0.532, forward: "up", drawScale: 3.58 },
   sword_beast:     { px: 0.504, py: 0.494, forward: "up", drawScale: 3.1 },   // v3.126.0（DT-535 手直し）
   // v3.22.0: 縦長の絵なので drawScale＝（車の長さ÷半径）×幅÷高さ
@@ -680,7 +679,6 @@ const ENEMY_SPRITE_META = {
   metro_heli:      { px: 0.5, py: 0.5, forward: "up", drawScale: 1.91 },   // v3.21.1: 最初の版の絵（前が下だったので180度回して上＝前にそろえた）
   // v0.47.1: コード側が描く「弾く扇」（drawMovers）と絵が重なって盾が読めなかったので、
   // エフェクトはそのままに**絵を一回り小さく**した（3.45 → 2.4）。
-  shieldman:      { px: 0.488, py: 0.501, forward: "up", drawScale: 2.4 },
   shockman:       { px: 0.498, py: 0.454, forward: "up", drawScale: 2.28 },
   splitter:       { px: 0.494, py: 0.520, forward: "none", drawScale: 3.49, hover: true },
   summoner:       { px: 0.497, py: 0.518, forward: "none", drawScale: 3.34, hover: true },
@@ -696,13 +694,11 @@ const ENEMY_SPRITE_META = {
   // px/py は tools/sprite_clean.py が出したアルファ質量重心。
   // drawScale は既存と同じ規則（縦長: 3.6×w/h ／ 横長: 2.8）を tools/gen_sprite_batch.sh が算出。
   // hover は「浮いている・回らない」もの（本編で影＋上下動になる）。
-  clubmen:        { px: 0.501, py: 0.555, forward: "up", drawScale: 2.80 },
   mammoth_lord:   { px: 0.501, py: 0.549, forward: "up", drawScale: 1.76 },
   bullchariot:    { px: 0.498, py: 0.576, forward: "up", drawScale: 2.07 },
   gilded_colossus:{ px: 0.499, py: 0.515, forward: "up", drawScale: 2.80, hover: true },
   siegetower:     { px: 0.499, py: 0.559, forward: "none", drawScale: 2.04 },
   batteringram:   { px: 0.497, py: 0.545, forward: "up", drawScale: 1.91 },
-  grenadiers:     { px: 0.429, py: 0.508, forward: "up", drawScale: 3.16 },
   grapeshot:      { px: 0.499, py: 0.557, forward: "up", drawScale: 2.09 },
   armortrain:     { px: 0.606, py: 0.506, forward: "up", drawScale: 1.54 },
   steamhammer:    { px: 0.484, py: 0.547, forward: "up", drawScale: 2.64 },
@@ -2934,7 +2930,7 @@ function dragonPartLoads(look, load) {
  */
 const FIRST_BOOT_LOOKS = new Set(["fire", "fire_rough", "rainbow", "wedge"]);
 // 最初の時代に出る敵と、その部品・突進の光（タイトルと初めてのランの約5分で実際に使われた絵。漏れても届くまで仮の絵になるだけ）
-const FIRST_BOOT_ENEMIES = /^(titan_leg|behemoth_link|walker_turret|railgun_turret|clubmen|human_guard|human_harpoon|shieldman|raider|lurker|(mammoth|mammoth_lord|shockman)(_.*)?|fx_charge_pierce_.)$/;
+const FIRST_BOOT_ENEMIES = /^(titan_leg|behemoth_link|walker_turret|railgun_turret|human_clubman|human_guard|human_harpoon|human_shield|raider|lurker|(mammoth|mammoth_lord|shockman)(_.*)?|fx_charge_pierce_.)$/;
 const LATER_ERA_BUILDING = /^e[2-9]_/;
 let lateDragonLooks = [];   // 起動で待たなかった、覚醒前の竜の絵
 let lateSceneImages = [];   // 起動で待たなかった、敵と建物の絵 [置き場, 名前, 元の絵]

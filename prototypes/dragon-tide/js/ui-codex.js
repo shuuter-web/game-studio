@@ -1017,7 +1017,14 @@ function codexDrawScytheChariots(def, count) {
 }
 
 // span: 絵の届く半分の大きさ（世界の px・多めに）。draw: ctx の原点に描く。false を返すと（絵が読めていない）1枚絵のまま
+// 案帳 DT-902: 人の体＋持ち物の敵は、ゲームの drawOtherHuman で足元の輪だけ除いて描く
+const CODEX_HUMAN_SPAN = 24;   // 絵の届く半分の大きさ（世界の px。剣・棍棒の先と大盾の端が入る）
+const codexHumanEntry = {
+  span: () => CODEX_HUMAN_SPAN,
+  draw: (def) => { codexFaceUp(); drawOtherHuman({ def, swayPhase: 0 }, -Math.PI / 2, false); return !!enemyImages[OTHER_HUMAN_LOOK[def.name].sprite]; },
+};
 const CODEX_GAME_DRAW = {
+  clubmen: codexHumanEntry, shieldman: codexHumanEntry, great_shield: codexHumanEntry, grenadiers: codexHumanEntry, forest_ambusher: codexHumanEntry,
   // 案帳 DT-893: 大都会の車は夜の灯りつき。戦車は砲塔、ヘリは回転翼を重ねる（どれもゲームと同じ関数）
   metro_car:    { span: (def) => def.radius * 2.6, draw: codexDrawMetroVehicle },
   metro_truck:  { span: (def) => def.radius * 2.6, draw: codexDrawMetroVehicle },
@@ -2917,7 +2924,7 @@ function codexTownKindsHtml() {
       .map(g => def.perMap ? CODEX_GRADE_LABELS[g] : `${CODEX_GRADE_LABELS[g]}の${Math.round(def.grades[g] * 100)}%`).join("・");
     const where = def.perMap ? `${grades}に1マップ${def.perMap}つまで（${Math.round(def.mapChance * 100)}%のマップ）` : `${grades}ほど`;
     const thumb = key === "dragonCage" ? `<img src="${gameImageUrl(BUILDING_IMAGE_SOURCES.role_dragonCage)}" alt="">`
-      : key === "shield" ? `<img src="${gameImageUrl(ENEMY_IMAGE_SOURCES.shieldman)}" alt="">`
+      : key === "shield" ? `<img src="${codexGameDrawCanvas("great_shield")?.toDataURL() ?? ""}" alt="">`   // 案帳 DT-902: ゲームと同じ大盾隊の絵
       : key === "smoke" ? codexTownWeaponThumb("smokeTower")
       : key === "cannon" ? codexTownWeaponThumb("burstCannon")
       : key === "wind" ? codexTownWeaponThumb("windmill")

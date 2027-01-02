@@ -394,11 +394,11 @@ const MOVER_DEFS = {
     attack: { type: "fan", interval: 1.9, count: 1, damage: 1.6, speed: 78, range: 360 },
   },
 
-  // 案帳 DT-739: 大盾隊。盾の街（町の種類）の正面に横一列の盾の列で並ぶ、鏡の盾兵の大きい版（絵は鏡の盾兵を大きく描く）。
+  // 案帳 DT-739: 大盾隊。盾の街（町の種類）の正面に横一列の盾の列で並ぶ、鏡の盾兵の大きい版（1体＝1人。案帳 DT-902 で、横長の大盾を構えた人の絵にした。drawOtherHuman）。
   // 盾の正面はブレスを防ぎ衝撃を受け流す（hitMover の盾の決まりのまま）。爪牙は盾ごと切り裂き、爆発はふつう。
   // 町の持ち場（m._shieldHome）から離れすぎない（shieldLineSlot）。地図に置くのは placeShieldTownGuards（map-town-kinds.js）
   great_shield: {
-    name: "great_shield", sprite: "shieldman", showHpBar: true,
+    name: "great_shield", showHpBar: true,
     hp: 260, speed: 30, xp: 110, radius: 21,
     shieldLine: true,
     color: "#b8c6dc", glowColor: "#9fd8ff", moveType: "pingpong",

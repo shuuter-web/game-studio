@@ -115,27 +115,87 @@ const OTHER_HUMAN_LOOK = {
   kite_soldier:   { sprite: "human_kite",    cloth: "#5a7090", clothRim: "#2e3a4c", head: "#e0c070", headRim: "#8a7030",
                     ring: { color: "rgba(255,255,255,0.25)", width: 0.8 } },
   caravan_guard:  { sprite: "human_guard",   cloth: "#d8c8a0", clothRim: "#7a6a48", head: "#d8b878", headRim: "#8a6a38", ring: null },
+  // 案帳 DT-902（1/2 Shooter「サイズに違和感がある」「大盾隊は1ユニットは1人が良い」）: 一枚絵で人が大きすぎた5種類も、同じ人の体＋持ち物に。
+  // shadowR: 足元の丸い影に使う半径（大盾隊は当たりの半径が人の体よりずっと大きいので、体に合わせて小さくする）
+  clubmen:        { sprite: "human_clubman", cloth: "#d99a6c", clothRim: "#5a3820", head: "#4a3020", headRim: "#20140c",
+                    ring: { color: "rgba(255,255,255,0.22)", width: 0.8 } },
+  shieldman:      { sprite: "human_shield",  cloth: "#7a9cc0", clothRim: "#2e4460", head: "#a8c0d8", headRim: "#3a5068", pad: "#98b4d0",
+                    ring: { color: "rgba(255,255,255,0.25)", width: 0.8 } },
+  great_shield:   { sprite: "human_shield",  cloth: "#7a9cc0", clothRim: "#2e4460", head: "#a8c0d8", headRim: "#3a5068", pad: "#98b4d0", shadowR: 14,
+                    ring: { color: "rgba(255,255,255,0.25)", width: 0.8 } },
+  grenadiers:     { sprite: "human_grenadier", cloth: "#2c3d74", clothRim: "#141c38", head: "#22242e", headRim: "#e8b93c",
+                    ring: { color: "rgba(255,255,255,0.22)", width: 0.8 } },
+  forest_ambusher: { sprite: "human_ambusher", cloth: "#8fb040", clothRim: "#2c3a14", head: "#a8c850", headRim: "#5a7428",   // 大きな葉の笠が体を覆う
+                    ring: { color: "rgba(255,255,255,0.22)", width: 0.8 } },
 };
-/** ほかの地域の人型（回転済みで前＝+x）。持ち物：銛・長弓・糸巻き・槍。落下兵は降りている間の落下傘もここで描く */
-function drawOtherHuman(m, angle) {
+/** 長弓（回転済みで前＝+x）。drawn は弓を引いている間（弦を引き絞る）。遠矢の弓隊・戦象の弓兵・森の伏兵・輪乗りの騎兵 */
+function drawHumanLongbow(s, drawn) {
+  const bx = HUMAN_BODY.handFwd * s + 1, br = 8 * s;
+  ctx.strokeStyle = "#c8a070"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(bx - br * 0.55, 0, br, -1.1, 1.1); ctx.stroke();
+  const ex = bx - br * 0.55 + Math.cos(1.1) * br, ey = Math.sin(1.1) * br;
+  const pull = drawn ? bx - br * 0.9 : ex;
+  ctx.strokeStyle = "rgba(240,240,250,0.65)"; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(ex, -ey); ctx.lineTo(pull, 0); ctx.lineTo(ex, ey); ctx.stroke();
+}
+// 盾の寸法（ゲームの px。x は体の中心から盾までの前後、half は左右の半分、depth は上から見た厚み）
+const MIRROR_SHIELD = { x: 8, side: -1.6, half: 6.2, depth: 2.9 };   // 鏡の盾兵の丸い鏡の盾（少し寝かせて構えるので楕円に見える）
+const TOWER_SHIELD  = { x: 10, half: 17, depth: 2.4, bow: 3.2 };     // 大盾隊の横長の大盾（1人で持つ。bow は両端が手前へ反るぶん）
+const SHIELD_COLORS = { rim: "#16283a", steel: "#a9bfd4", mirror: "#4fd2ec", glint: "#e8fdff" };
+/** 鏡の盾兵の丸い鏡の盾（回転済みで前＝+x） */
+function drawMirrorShield() {
+  const S = MIRROR_SHIELD, C = SHIELD_COLORS;
+  ctx.fillStyle = C.steel; ctx.strokeStyle = C.rim; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.ellipse(S.x, S.side, S.depth, S.half, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.mirror; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.ellipse(S.x, S.side, S.depth * 0.66, S.half * 0.78, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = C.glint; ctx.lineWidth = 0.9;   // 鏡の照り返し
+  ctx.beginPath(); ctx.moveTo(S.x + 1, S.side - 2.6); ctx.lineTo(S.x - 1, S.side - 0.8); ctx.moveTo(S.x + 1.1, S.side + 0.4); ctx.lineTo(S.x - 0.7, S.side + 2); ctx.stroke();
+}
+/** 大盾隊の横長の大盾（回転済みで前＝+x）。鋼の枠に鏡の板を3枚はめ、真ん中に鋲 */
+function drawTowerShield() {
+  const S = TOWER_SHIELD, C = SHIELD_COLORS;
+  const slab = (half, depth) => {
+    const back = S.x - S.bow * (half / S.half) ** 2;
+    ctx.beginPath();
+    ctx.moveTo(back + depth, -half); ctx.quadraticCurveTo(2 * S.x - back + depth, 0, back + depth, half);
+    ctx.lineTo(back - depth, half); ctx.quadraticCurveTo(2 * S.x - back - depth, 0, back - depth, -half);
+    ctx.closePath();
+  };
+  ctx.lineJoin = "round";
+  slab(S.half, S.depth); ctx.fillStyle = C.steel; ctx.strokeStyle = C.rim; ctx.lineWidth = 1; ctx.fill(); ctx.stroke();
+  slab(S.half - 1.6, S.depth * 0.52); ctx.fillStyle = C.mirror; ctx.fill();
+  ctx.strokeStyle = C.glint; ctx.lineWidth = 0.9;   // 鏡の照り返し
+  for (const y of [-11, -3.4, 7]) { const x = S.x - S.bow * (y / S.half) ** 2; ctx.beginPath(); ctx.moveTo(x + 0.9, y - 1.1); ctx.lineTo(x - 0.9, y + 1.1); ctx.stroke(); }
+  ctx.strokeStyle = C.steel; ctx.lineWidth = 1.4;   // 鏡の板の継ぎ目の桟
+  for (const y of [-6.2, 6.2 - 1.4]) { const x = S.x - S.bow * (y / S.half) ** 2; ctx.beginPath(); ctx.moveTo(x - S.depth, y); ctx.lineTo(x + S.depth, y); ctx.stroke(); }
+}
+/** ほかの地域の人型（回転済みで前＝+x）。持ち物：銛・長弓・糸巻き・槍・棍棒・盾・爆弾。落下兵は降りている間の落下傘もここで描く */
+function drawOtherHuman(m, angle, withRing = true) {
   const def = m.def, look = OTHER_HUMAN_LOOK[def.name], s = humanBodyScale(def.name), B = HUMAN_BODY;
   const hx = B.handFwd * s, hy = B.handSide * s;
-  if (look.ring) {
+  if (look.ring && withRing) {
     ctx.strokeStyle = look.ring.color; ctx.lineWidth = look.ring.width;
     ctx.beginPath(); ctx.arc(0, 0, def.radius, 0, Math.PI * 2); ctx.stroke();
   }
   if (def.name === "longbowmen" || def.name === "war_elephant_rider") {
-    // 長弓は体の前に構える（弓を引いている間は弦を引き絞る。DT-236 手直しの見せ方を引き継ぐ）
-    const bx = hx + 1, br = 8 * s;
-    ctx.strokeStyle = "#c8a070"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(bx - br * 0.55, 0, br, -1.1, 1.1); ctx.stroke();
-    const ex = bx - br * 0.55 + Math.cos(1.1) * br, ey = Math.sin(1.1) * br;
-    const pull = m.bowDrawn ? bx - br * 0.9 : ex;
-    ctx.strokeStyle = "rgba(240,240,250,0.65)"; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.moveTo(ex, -ey); ctx.lineTo(pull, 0); ctx.lineTo(ex, ey); ctx.stroke();
+    drawHumanLongbow(s, m.bowDrawn);   // 長弓は体の前に構える（弓を引いている間は弦を引き絞る。DT-236 手直しの見せ方を引き継ぐ）
+  } else if (def.name === "forest_ambusher") {   // 葉の笠が弓の手元まで覆うので、弓を前へずらす
+    ctx.save(); ctx.translate(3, 0); drawHumanLongbow(1, false); ctx.restore();
+  } else if (def.name === "shieldman") {   // 右手の剣（体より先に描き、柄を手の下に入れる）
+    ctx.strokeStyle = "#26303c"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 11, hy); ctx.stroke();
+    ctx.strokeStyle = "#eef4fa"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 10.5, hy); ctx.stroke();
+    ctx.strokeStyle = "#b08a40"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(hx + 1.6, hy - 2); ctx.lineTo(hx + 1.6, hy + 2); ctx.stroke();
+  } else if (def.name === "great_shield") {   // 大盾を両腕で支える
+    ctx.strokeStyle = "#2e4460"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, -hy); ctx.lineTo(TOWER_SHIELD.x - 1.5, -hy + 1); ctx.moveTo(0, hy); ctx.lineTo(TOWER_SHIELD.x - 1.5, hy - 1); ctx.stroke();
+    ctx.strokeStyle = "#7a9cc0"; ctx.lineWidth = 1.8; ctx.stroke();
   }
   drawHumanBody(s, look);
-  drawHumanHand(s);
+  if (def.name !== "forest_ambusher" && def.name !== "great_shield") drawHumanHand(s);   // 笠の下・盾の裏の手は見えない
   if (def.name === "harpoon_knight") {   // 前へ構えた長い銛（右手から）
     ctx.strokeStyle = "#8a6a40"; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(hx - 8, hy); ctx.lineTo(hx + 18, hy); ctx.stroke();
@@ -150,6 +210,26 @@ function drawOtherHuman(m, angle) {
     ctx.beginPath(); ctx.moveTo(hx - 6, hy); ctx.lineTo(hx + 12, hy); ctx.stroke();
     ctx.fillStyle = "#e0e4ea";
     ctx.beginPath(); ctx.moveTo(hx + 16, hy); ctx.lineTo(hx + 11, hy - 1.8); ctx.lineTo(hx + 11, hy + 1.8); ctx.closePath(); ctx.fill();
+  } else if (def.name === "clubmen") {   // 前へ振り上げた棍棒（先が太い。節のこぶ）
+    ctx.fillStyle = "#8a5a30"; ctx.strokeStyle = "#2a180c"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(hx - 1.5, hy - 0.9); ctx.lineTo(hx + 7, hy - 2.3); ctx.quadraticCurveTo(hx + 12.5, hy - 2.6, hx + 12.5, hy);
+    ctx.quadraticCurveTo(hx + 12.5, hy + 2.6, hx + 7, hy + 2.3); ctx.lineTo(hx - 1.5, hy + 0.9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c89058";
+    for (const [dx, dy] of [[6.4, -0.8], [9, 0.9], [10.6, -0.9]]) { ctx.beginPath(); ctx.arc(hx + dx, hy + dy, 0.65, 0, Math.PI * 2); ctx.fill(); }
+    drawHumanHand(s);
+  } else if (def.name === "shieldman") {
+    drawMirrorShield();
+  } else if (def.name === "great_shield") {
+    drawTowerShield();
+  } else if (def.name === "grenadiers") {   // 右手に掲げた丸い爆弾と、ちらつく導火線の火
+    const bx = hx + 4, flick = 0.8 + 0.4 * Math.abs(Math.sin(breathTime * 13 + (m.swayPhase ?? 0)));
+    ctx.fillStyle = "#1c1e26"; ctx.strokeStyle = "#6a7080"; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.arc(bx, hy, 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#dfe6f0"; ctx.beginPath(); ctx.arc(bx + 0.9, hy - 1, 0.7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#c8a070"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(bx + 2.6, hy + 0.8); ctx.quadraticCurveTo(bx + 4.4, hy + 0.8, bx + 5, hy + 2); ctx.stroke();
+    ctx.fillStyle = "#ff9a30"; ctx.beginPath(); ctx.arc(bx + 5.2, hy + 2.2, 1.7 * flick, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff2b0"; ctx.beginPath(); ctx.arc(bx + 5.2, hy + 2.2, 0.8 * flick, 0, Math.PI * 2); ctx.fill();
   } else if (def.name === "paratrooper" && m.para) {   // 降りている間は上に落下傘（だんだん小さく）
     const k = Math.max(0, m.para.t / PARA_FALL_TIME);
     ctx.save(); ctx.rotate(-angle);

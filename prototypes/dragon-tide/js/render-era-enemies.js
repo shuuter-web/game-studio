@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の描画：時代で絵の変わる敵（戦象・落下兵の飛行船・プリズム運び。案帳 DT-682）
+// Dragon Tide の描画：時代で絵の変わる敵（戦象・落下兵の飛行船・プリズム運び。案帳 DT-682／輪乗りの騎兵。DT-902）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -45,6 +45,24 @@ const ERA_LOOK_ART = {
       C: { src: "assets/mover_prism_bearer_C.png", prismSrc: "assets/mover_prism_C.png", prism: { cx: 160, cy: 82, w: 124, h: 80 } },
     },
   },
+  // 案帳 DT-902: 輪乗りの騎兵の馬（依頼票 DT-682-2 の絵）。seatY は鞍の真ん中（絵の上の px）。乗り手は遠矢の弓隊の体を重ねる
+  ring_rider: {
+    byEra: ["A", "A", "A", "B", "B", "C", "C", "C"],
+    codexEra: 0, codexNote: "石器〜中世＝赤い鞍敷きの草原の馬／近世・産業＝紺と金の鞍敷きの胸甲騎兵の馬／電気から先＝背嚢を積んだ軍馬",
+    bakeSpan: 5,   // 残骸を焼く枠の広さ（半径の何倍か）。馬の長さ50px が入る広さ
+    looks: {
+      A: { src: "assets/mover_ring_rider_A.png", seatY: 122 },
+      B: { src: "assets/mover_ring_rider_B.png", seatY: 130 },
+      C: { src: "assets/mover_ring_rider_C.png", seatY: 116 },
+    },
+  },
+};
+const RING_RIDER_ART = {
+  len: 50,              // 馬の絵の長さ（伸ばした脚の先から尾の先まで。今までの図形の鼻先から尾の先 44px と同じくらいの馬の大きさ）
+  stretch: 0.05,        // 駆け足で体が伸び縮みする割合
+  strideSpeed: 14,      // 駆け足の速さ（rad/s）
+  sway: 0.035,          // 駆け足の左右の揺れ（rad）
+  riderScale: 1,        // 乗り手の体の倍率（遠矢の弓隊と同じ大きさ）
 };
 const WAR_ELEPHANT_ART_SCALE = 0.27;   // 戦象の絵の1px をゲームの何pxで描くか（鼻の先まで約86px・当たりの半径30）
 const WAR_ELEPHANT_ART_SWAY  = 0.025;  // 歩くときの体の揺れ（rad）。重い象なので人や馬（0.05）より小さく、ゆっくり
@@ -113,6 +131,7 @@ function drawEraLookMover(m, angle, withShadow = true) {
   if (def.name === "war_elephant") return drawWarElephantArt(m, angle, look, withShadow);
   if (def.name === "troop_airship") return drawTroopAirshipArt(m, angle, look, withShadow);
   if (def.name === "prism_bearer") return drawPrismBearerArt(m, angle, look, withShadow);
+  if (def.name === "ring_rider") return drawRingRiderArt(m, angle, look, withShadow);
   return false;
 }
 
@@ -151,6 +170,33 @@ function drawTroopAirshipArt(m, angle, look, withShadow) {
   ctx.save();
   ctx.rotate(angle);
   drawUpImage(img, 0, 0, w, h);
+  ctx.restore();
+  return true;
+}
+
+/** 輪乗りの騎兵（案帳 DT-902）：時代の馬の上に、鞍の上で狙う向きへ体をひねった弓兵を重ねる */
+function drawRingRiderArt(m, angle, look, withShadow) {
+  const horse = enemyImages[eraLookImageKey("ring_rider", look)], A = RING_RIDER_ART;
+  if (!horse) return false;
+  const k = A.len / horse.naturalHeight, w = horse.naturalWidth * k;
+  const stride = Math.sin(breathTime * A.strideSpeed + (m.swayPhase ?? 0));
+  const len = A.len * (1 + A.stretch * stride);
+  // 鞍（乗り手）が敵の中心に来るように置く
+  const forward = (ERA_LOOK_ART.ring_rider.looks[look].seatY / horse.naturalHeight - 0.5) * len;
+  const turn = angle + Math.cos(breathTime * A.strideSpeed * 0.5 + (m.swayPhase ?? 0)) * A.sway;
+  const shadow = withShadow && groundShadowOf(horse);
+  if (shadow) drawEraArtGroundShadow(m.def.radius, turn, () => drawUpImage(shadow, forward, 0, w, len));
+  ctx.save();
+  ctx.rotate(turn);
+  drawUpImage(horse, forward, 0, w, len);
+  ctx.restore();
+  // 弓は最後に射た向き（まだ射ていなければ輪の内側＝左）
+  const ring = m._ring;
+  ctx.save();
+  ctx.rotate(ring && ring.aim ? ring.aim : angle - Math.PI / 2);
+  drawHumanLongbow(A.riderScale, !!ring && ring.drawT > 0);
+  drawHumanBody(A.riderScale, OTHER_HUMAN_LOOK.longbowmen);
+  drawHumanHand(A.riderScale);
   ctx.restore();
   return true;
 }

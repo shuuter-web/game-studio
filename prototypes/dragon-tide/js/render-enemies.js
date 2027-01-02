@@ -955,6 +955,7 @@ const WRECK_ASH_COLOR   = "#8f8a82";
 const WRECK_ASH_ALPHA   = 0.22;
 const WRECK_ASH_SIZE    = 0.06;       // 灰の点の大きさ（半径に対する割合）
 const WRECK_TINT_MAX_PX = 384;        // 暗い絵・白い絵・橙の絵を焼く大きさの上限（大きな絵を何枚も持たないため）
+const WRECK_HUMAN_SPAN  = 64;         // 人の体で描く敵の残骸を焼く枠の広さ（世界の長さ。いちばん長い銛が前へ約28）
 const WRECK_BAKE_PX     = 2.5;        // 部品・ベクターで描く敵の絵を1枚に焼くときの細かさ（世界の長さ1あたりの画素）
 const WRECK_BURN_PX     = 2.5;        // 焼け穴を抜く作業用の絵の細かさ
 const WRECK_BURN_POOL   = 8;          // 同時に焼け穴を抜ける数。超えた分は薄れて消える（大都会で戦車がまとめて倒れても重くしない）
@@ -987,13 +988,14 @@ function wreckArtFor(m) {
   let art = null;
   const mamArt = MAMMOTH_PART_ART[def.name];
   const quadArt = QUAD_LEG_ART[def.name];
+  const humanLook = OTHER_HUMAN_LOOK[def.name];
   const key = def.wreckSprite ?? def.sprite ?? def.name;   // 案帳 DT-487 手直し: 部品を組み立てる敵は残骸の絵を別に指す
   const img = enemyImages[key], meta = ENEMY_SPRITE_META[key];
   if (eraLook) {
     // 時代の絵を影なしで1枚に焼く（drawEraLookMover は前＝+x の向きで描くので、-90°回して前を上にする）。絵が読めていなければ焼かない
     const stub = { def, swayPhase: 0 };
     let drawn = false;
-    const baked = bakeWreckArt(def.radius * 3.2, () => { drawn = drawEraLookMover(stub, -Math.PI / 2, false); });
+    const baked = bakeWreckArt(def.radius * (ERA_LOOK_ART[def.name].bakeSpan ?? 3.2), () => { drawn = drawEraLookMover(stub, -Math.PI / 2, false); });
     if (drawn) art = baked;
   } else if (mamArt) {
     const body = enemyImages[mamArt.body], head = enemyImages[mamArt.head];
@@ -1006,6 +1008,9 @@ function wreckArtFor(m) {
       art = bakeWreckArt(Math.max(drawW, drawH) * 1.3, () =>
         drawQuadLegParts({ def: { radius: def.radius } }, quadArt, legs, drawW, drawH, meta));
     }
+  } else if (humanLook && enemyImages[humanLook.sprite]) {
+    // 案帳 DT-902: 人の体＋持ち物で描く敵は、足元の輪を除いた生きている姿を焼く（前＝+x で描くので -90°回して前を上にする）
+    art = bakeWreckArt(WRECK_HUMAN_SPAN, () => { ctx.rotate(-Math.PI / 2); drawOtherHuman({ def, swayPhase: 0 }, -Math.PI / 2, false); });
   } else if (img && meta) {
     const w = def.radius * meta.drawScale, sp = w / img.naturalWidth;
     art = { src: img, x: -img.naturalWidth * sp * meta.px, y: -img.naturalHeight * sp * meta.py, w, h: img.naturalHeight * sp };
@@ -2275,7 +2280,7 @@ function drawMovers() {
     } else {
     // 案帳 DT-682: 戦象・落下兵の飛行船・プリズム運びは時代で変わる絵（render-era-enemies.js。影も絵の形で敷く）。絵が読めていなければ下の図形
     const eraArtDrawn = drawEraLookMover(m, angle);
-    if (!eraArtDrawn && moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く
+    if (!eraArtDrawn && moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, OTHER_HUMAN_LOOK[def.name]?.shadowR ?? def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く
     ctx.rotate(angle);
     if (eraArtDrawn) {
       // 描き終えている
@@ -2456,7 +2461,7 @@ function drawMovers() {
     } else if (def.skyMine) {
       drawSkyMine(m, angle);   // v3.95.0（案帳 DT-179）／v3.335.0（DT-681）: とげの鉄の球の絵＋赤い灯
     } else if (def.name === "ring_rider") {
-      drawRingRiderBody(m, angle);   // v3.97.0（案帳 DT-207）: 画像なしのベクター専用
+      drawRingRiderBody(m, angle);   // v3.97.0（案帳 DT-207）。DT-902: ふだんは drawEraLookMover の絵。絵が読めていない間だけここ
     } else if (def.blastRock) {
       drawBlastRockBody(m, angle);   // v3.112.0（案帳 DT-168）: 画像なしのベクター専用
     } else if (def.windRider) {
