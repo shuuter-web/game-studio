@@ -963,7 +963,7 @@ const SHIELD_LINE_TURN   = "slow";
 const shieldLines = new Map();    // packId → { x, y, fx, fy, at, members }
 /**
  * 隊の列の中で、この鏡の盾兵が立つ場所と向き。群れが遠ければ null（ふつうの動きに任せる）。
- * 案帳 DT-739: 盾の街の大盾隊（m._shieldHome を持つ）は町の正面に持ち場がある。群れが遠い間も持ち場で
+ * 案帳 DT-739: 盾の街・首都の正面の列（m._shieldHome を持つ）は町の正面に持ち場がある。群れが遠い間も持ち場で
  * 町の外を向いて横一列に並び（null を返さない）、近づくと遅い向き直りで群れへ向き、持ち場から leash まで出て止める。
  */
 function shieldLineSlot(m, centroid, dt) {
@@ -1013,9 +1013,7 @@ function shieldLineSlot(m, centroid, dt) {
   if (!L.engaged && !home) return null;
   const k = L.members.indexOf(m), n = L.members.length;
   if (k < 0) return null;
-  // 大盾隊は1人が大きいので、隣との間を半径に合わせて広げる
-  const gap = Math.max(SHIELD_LINE_GAP, m.def.radius * 2 + 2);
-  const off = (k - (n - 1) / 2) * gap;
+  const off = (k - (n - 1) / 2) * SHIELD_LINE_GAP;
   return { x: L.x - L.fy * off, y: L.y + L.fx * off, fx: L.fx, fy: L.fy };
 }
 

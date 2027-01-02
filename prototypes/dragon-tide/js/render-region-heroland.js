@@ -116,12 +116,9 @@ const OTHER_HUMAN_LOOK = {
                     ring: { color: "rgba(255,255,255,0.25)", width: 0.8 } },
   caravan_guard:  { sprite: "human_guard",   cloth: "#d8c8a0", clothRim: "#7a6a48", head: "#d8b878", headRim: "#8a6a38", ring: null },
   // 案帳 DT-902（1/2 Shooter「サイズに違和感がある」「大盾隊は1ユニットは1人が良い」）: 一枚絵で人が大きすぎた5種類も、同じ人の体＋持ち物に。
-  // shadowR: 足元の丸い影に使う半径（大盾隊は当たりの半径が人の体よりずっと大きいので、体に合わせて小さくする）
   clubmen:        { sprite: "human_clubman", cloth: "#d99a6c", clothRim: "#5a3820", head: "#4a3020", headRim: "#20140c",
                     ring: { color: "rgba(255,255,255,0.22)", width: 0.8 } },
   shieldman:      { sprite: "human_shield",  cloth: "#7a9cc0", clothRim: "#2e4460", head: "#a8c0d8", headRim: "#3a5068", pad: "#98b4d0",
-                    ring: { color: "rgba(255,255,255,0.25)", width: 0.8 } },
-  great_shield:   { sprite: "human_shield",  cloth: "#7a9cc0", clothRim: "#2e4460", head: "#a8c0d8", headRim: "#3a5068", pad: "#98b4d0", shadowR: 14,
                     ring: { color: "rgba(255,255,255,0.25)", width: 0.8 } },
   grenadiers:     { sprite: "human_grenadier", cloth: "#2c3d74", clothRim: "#141c38", head: "#22242e", headRim: "#e8b93c",
                     ring: { color: "rgba(255,255,255,0.22)", width: 0.8 } },
@@ -140,7 +137,6 @@ function drawHumanLongbow(s, drawn) {
 }
 // 盾の寸法（ゲームの px。x は体の中心から盾までの前後、half は左右の半分、depth は上から見た厚み）
 const MIRROR_SHIELD = { x: 8, side: -1.6, half: 6.2, depth: 2.9 };   // 鏡の盾兵の丸い鏡の盾（少し寝かせて構えるので楕円に見える）
-const TOWER_SHIELD  = { x: 10, half: 17, depth: 2.4, bow: 3.2 };     // 大盾隊の横長の大盾（1人で持つ。bow は両端が手前へ反るぶん）
 const SHIELD_COLORS = { rim: "#16283a", steel: "#a9bfd4", mirror: "#4fd2ec", glint: "#e8fdff" };
 /** 鏡の盾兵の丸い鏡の盾（回転済みで前＝+x） */
 function drawMirrorShield() {
@@ -151,24 +147,6 @@ function drawMirrorShield() {
   ctx.beginPath(); ctx.ellipse(S.x, S.side, S.depth * 0.66, S.half * 0.78, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = C.glint; ctx.lineWidth = 0.9;   // 鏡の照り返し
   ctx.beginPath(); ctx.moveTo(S.x + 1, S.side - 2.6); ctx.lineTo(S.x - 1, S.side - 0.8); ctx.moveTo(S.x + 1.1, S.side + 0.4); ctx.lineTo(S.x - 0.7, S.side + 2); ctx.stroke();
-}
-/** 大盾隊の横長の大盾（回転済みで前＝+x）。鋼の枠に鏡の板を3枚はめ、真ん中に鋲 */
-function drawTowerShield() {
-  const S = TOWER_SHIELD, C = SHIELD_COLORS;
-  const slab = (half, depth) => {
-    const back = S.x - S.bow * (half / S.half) ** 2;
-    ctx.beginPath();
-    ctx.moveTo(back + depth, -half); ctx.quadraticCurveTo(2 * S.x - back + depth, 0, back + depth, half);
-    ctx.lineTo(back - depth, half); ctx.quadraticCurveTo(2 * S.x - back - depth, 0, back - depth, -half);
-    ctx.closePath();
-  };
-  ctx.lineJoin = "round";
-  slab(S.half, S.depth); ctx.fillStyle = C.steel; ctx.strokeStyle = C.rim; ctx.lineWidth = 1; ctx.fill(); ctx.stroke();
-  slab(S.half - 1.6, S.depth * 0.52); ctx.fillStyle = C.mirror; ctx.fill();
-  ctx.strokeStyle = C.glint; ctx.lineWidth = 0.9;   // 鏡の照り返し
-  for (const y of [-11, -3.4, 7]) { const x = S.x - S.bow * (y / S.half) ** 2; ctx.beginPath(); ctx.moveTo(x + 0.9, y - 1.1); ctx.lineTo(x - 0.9, y + 1.1); ctx.stroke(); }
-  ctx.strokeStyle = C.steel; ctx.lineWidth = 1.4;   // 鏡の板の継ぎ目の桟
-  for (const y of [-6.2, 6.2 - 1.4]) { const x = S.x - S.bow * (y / S.half) ** 2; ctx.beginPath(); ctx.moveTo(x - S.depth, y); ctx.lineTo(x + S.depth, y); ctx.stroke(); }
 }
 /** ほかの地域の人型（回転済みで前＝+x）。持ち物：銛・長弓・糸巻き・槍・棍棒・盾・爆弾。落下兵は降りている間の落下傘もここで描く */
 function drawOtherHuman(m, angle, withRing = true) {
@@ -189,13 +167,9 @@ function drawOtherHuman(m, angle, withRing = true) {
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 10.5, hy); ctx.stroke();
     ctx.strokeStyle = "#b08a40"; ctx.lineWidth = 1.3;
     ctx.beginPath(); ctx.moveTo(hx + 1.6, hy - 2); ctx.lineTo(hx + 1.6, hy + 2); ctx.stroke();
-  } else if (def.name === "great_shield") {   // 大盾を両腕で支える
-    ctx.strokeStyle = "#2e4460"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, -hy); ctx.lineTo(TOWER_SHIELD.x - 1.5, -hy + 1); ctx.moveTo(0, hy); ctx.lineTo(TOWER_SHIELD.x - 1.5, hy - 1); ctx.stroke();
-    ctx.strokeStyle = "#7a9cc0"; ctx.lineWidth = 1.8; ctx.stroke();
   }
   drawHumanBody(s, look);
-  if (def.name !== "forest_ambusher" && def.name !== "great_shield") drawHumanHand(s);   // 笠の下・盾の裏の手は見えない
+  if (def.name !== "forest_ambusher") drawHumanHand(s);   // 笠の下の手は見えない
   if (def.name === "harpoon_knight") {   // 前へ構えた長い銛（右手から）
     ctx.strokeStyle = "#8a6a40"; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(hx - 8, hy); ctx.lineTo(hx + 18, hy); ctx.stroke();
@@ -219,8 +193,6 @@ function drawOtherHuman(m, angle, withRing = true) {
     drawHumanHand(s);
   } else if (def.name === "shieldman") {
     drawMirrorShield();
-  } else if (def.name === "great_shield") {
-    drawTowerShield();
   } else if (def.name === "grenadiers") {   // 右手に掲げた丸い爆弾と、ちらつく導火線の火
     const bx = hx + 4, flick = 0.8 + 0.4 * Math.abs(Math.sin(breathTime * 13 + (m.swayPhase ?? 0)));
     ctx.fillStyle = "#1c1e26"; ctx.strokeStyle = "#6a7080"; ctx.lineWidth = 0.6;

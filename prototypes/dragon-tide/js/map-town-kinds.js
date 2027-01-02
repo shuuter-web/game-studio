@@ -1,7 +1,7 @@
 "use strict";
 
 // -----------------------------------------------------------------
-// Dragon Tide の地図作り：町の種類（竜檻・石の街・盾の街・煙の街・砲台の街・風の街）を1つの表で配る・大盾隊・投網塔を置く（案帳 DT-739〜741）
+// Dragon Tide の地図作り：町の種類（竜檻・石の街・盾の街・煙の街・砲台の街・風の街）を1つの表で配る・鏡の盾兵・投網塔を置く（案帳 DT-739〜741）
 // index.html が <script src> で、決まった順に読む（並びを変えない）。ES モジュールにはしない（file:// で開けなくなるため）。
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
@@ -34,7 +34,7 @@ const TOWN_KIND_DEFS = {
   },
   shield: {
     label: "盾の街", grades: { advanced: 0.0625, fortress: 0.125 },
-    // 剣の道の国は撃つ敵を置かない地域なので、撃つ大盾隊も置かない
+    // 剣の道の国は撃つ敵を置かない地域なので、撃つ鏡の盾兵も置かない
     skipShapes: () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM, SHAPE_WASTELAND, SHAPE_SWORD],
     apply: (ctx, town) => applyShieldTown(ctx, town),
   },
@@ -77,15 +77,18 @@ const STONE_TOWN_SMALL_FRAC      = 0.5;   // 素の街の「小さい版」で�
 const STONE_DAMAGE_RESIST        = { direct: 0.2, shot: 0.2 };
 const STONE_TOWN_HP_MULT         = 1.5;   // 石造りの建物の HP の倍率（settlementPowerBoost）
 
-// ---- 盾の街（大盾隊）----
+// ---- 盾の街（鏡の盾兵）----
 // 案帳 DT-855（12/27 Shooter「Bで行きましょう」）: 列を町の正面の1つから、町のまわりを等分に囲む形へ増やした（前は町のまわりの約1割にしか列が無く、
-// 別の側から入れば会わなかった）。盾が止めるのは大盾隊への攻撃だけで、後ろの建物を守る特別な処理は入れない（同「特別処理で守ると言う意味なら避けて」）
+// 別の側から入れば会わなかった）。盾が止めるのは鏡の盾兵への攻撃だけで、後ろの建物を守る特別な処理は入れない（同「特別処理で守ると言う意味なら避けて」）
 const SHIELD_TOWN_LINES          = { advanced: 4, fortress: 6 };   // 盾の列の数（町の格で。1列目が町の正面）
-const SHIELD_TOWN_SQUAD          = 5;     // 1列の大盾隊の頭数
+// 案帳 DT-902（1/2 Shooter「盾Aで」）: 列の兵を大盾隊（1人 HP260・間隔44）から鏡の盾兵へ替えた。町の強さを変えないよう、
+// 列の横幅（約210px）・HP・経験値・撃つ数は、大盾隊5人の列の合計のまま頭数で割る（placeShieldSquad）
+const SHIELD_SQUAD_COUNT         = 7;     // 1列の鏡の盾兵の頭数（首都の正面の列も同じ）
+const SHIELD_SQUAD_TOTAL         = { hp: 1300, xp: 550, shotsPerSecond: 5 / 2.4 };
 const SHIELD_TOWN_FRONT_GAP      = 70;    // 町の外形から持ち場までの距離
 const SHIELD_TOWN_LEASH          = 170;   // 群れへ出ていける、持ち場からの距離
 
-/** ラン開始・ステージの組み直しで、置いていない大盾隊を町の一覧ができてから置く（placeRockGiants と同じ段取り） */
+/** ラン開始・ステージの組み直しで、置いていない鏡の盾兵を町の一覧ができてから置く（placeRockGiants と同じ段取り） */
 let shieldGuardPlacePending = false;
 
 // ---- 煙の街（煙幕櫓）・砲台の街（破裂砲）（案帳 DT-740）----
@@ -100,9 +103,8 @@ const CAPITAL_TOWN_WEAPONS = { smokeTower: 1, burstCannon: 4 };
 // ランの1ステージ目は、首都区画に破裂砲を置かず、首都のすぐ近くの町も砲台の街にしない（ほかの種類に替わる）
 const FIRST_STAGE_CANNON_TOWN_BOSS_GAP = 1500;   // 1ステージ目に砲台の街を建てない、首都から町の真ん中までの距離
 function isFirstRunStage() { return runStageNumber <= 1; }
-const CAPITAL_SHIELD_SQUAD = 5;
 // 案帳 DT-740 手直し3（12/28 Shooter「2ステージ目以降も、煙幕と破裂砲と盾と全部毎回いるのはやめて下さい」）:
-// 首都区画の守りは、ステージごとに下の組み合わせから1つを引く。3つ全部がそろう組は入れない。1ステージ目は大盾隊だけ。
+// 首都区画の守りは、ステージごとに下の組み合わせから1つを引く。3つ全部がそろう組は入れない。1ステージ目は鏡の盾兵だけ。
 // 偶数番目と奇数番目のステージで引く表を分ける＝前のステージと同じ組が続かない（前の組を保存しなくても「つづきから」で同じ組になる）
 const CAPITAL_GUARD_SETS_EVEN = [["smokeTower"], ["smokeTower", "burstCannon"], ["burstCannon", "shield"]];
 const CAPITAL_GUARD_SETS_ODD  = [["burstCannon"], ["shield"], ["smokeTower", "shield"]];
@@ -113,11 +115,11 @@ function pickCapitalGuards() {
   const sets = runStageNumber % 2 === 0 ? CAPITAL_GUARD_SETS_EVEN : CAPITAL_GUARD_SETS_ODD;
   return sets[Math.floor(random() * sets.length)];
 }
-const CAPITAL_SHIELD_GAP   = 70;    // 首都の城壁の輪から外へ、大盾隊の持ち場までの距離
+const CAPITAL_SHIELD_GAP   = 70;    // 首都の城壁の輪から外へ、鏡の盾兵の持ち場までの距離
 // 首都区画に足さない地域（町の種類を置かない地域に加え、首都が動く軌道・花びらが守る花園）
 const CAPITAL_TOWN_WEAPON_SKIP = () => [SHAPE_ASTEROIDS, SHAPE_METRO, SHAPE_SKYLAND, SHAPE_BEACH, SHAPE_BOMB, SHAPE_MUSHROOM,
   SHAPE_WASTELAND, SHAPE_SWORD, SHAPE_RAILWAY, SHAPE_FLOWER];
-/** 首都の前の大盾隊の持ち場（地図を作るときに決め、placeShieldTownGuards が置く）。置かないマップは null */
+/** 首都の前の鏡の盾兵の持ち場（地図を作るときに決め、placeShieldTownGuards が置く）。置かないマップは null */
 let capitalShieldPost = null;
 
 /** 町の格（素の街・格上の街・要塞都市）。首都区画・小集落は null */
@@ -133,7 +135,7 @@ function townGradeOf(buildings) {
  */
 function assignTownKinds(result, boss, stageIndex, config, keepLoose) {
   const ctx = { result, boss, stageIndex, config, keepLoose };
-  // 案帳 DT-740: 首都区画の煙幕櫓・破裂砲・大盾隊（2ステージ目からは組み合わせを random() で1回引く）
+  // 案帳 DT-740: 首都区画の煙幕櫓・破裂砲・鏡の盾兵（2ステージ目からは組み合わせを random() で1回引く）
   placeCapitalTownWeapons(result, boss, stageIndex);
   const metaMap = buildTownMetaMap(result);
   const byTown = new Map();
@@ -344,7 +346,7 @@ function makeTownWeapon(b, key, cx, cy) {
 }
 
 /**
- * 案帳 DT-740: 首都区画の守り（煙幕櫓・破裂砲・首都の正面の城壁の外の大盾隊）を、pickCapitalGuards が引いた組だけ置く。
+ * 案帳 DT-740: 首都区画の守り（煙幕櫓・破裂砲・首都の正面の城壁の外の鏡の盾兵）を、pickCapitalGuards が引いた組だけ置く。
  * 煙幕櫓は首都の正面（開始地点の側）の中ほど、破裂砲は正面の外寄り（首都区画の建物から近いものを選ぶ）。乱数は組を引く1回だけ
  */
 function placeCapitalTownWeapons(result, boss, stageIndex) {
@@ -437,7 +439,7 @@ function applyShieldTown(ctx, town) {
 }
 
 /**
- * 案帳 DT-739・DT-855: 盾の街のまわりに大盾隊の列を等分に置く（ゲームの歩みの中で、町の一覧ができてから1回だけ）。
+ * 案帳 DT-739・DT-855: 盾の街のまわりに鏡の盾兵の列を等分に置く（ゲームの歩みの中で、町の一覧ができてから1回だけ）。
  * 「つづきから」で陥落済みの町には置かない。警戒度が上がっても置き直さない（DT-736：生き残りはそのまま）。
  */
 function placeShieldTownGuards() {
@@ -460,27 +462,34 @@ function placeShieldTownGuards() {
         x: Math.max(margin, Math.min(WORLD_W - margin, meta.cx + Math.cos(angle) * R)),
         y: Math.max(margin, Math.min(WORLD_H - margin, meta.cy + Math.sin(angle) * R)),
         angle, leash: SHIELD_TOWN_LEASH,
-      }, SHIELD_TOWN_SQUAD, index);
+      }, index);
     }
   }
-  // 案帳 DT-740: 首都の正面の大盾隊（首都が落ちていれば置かない）
-  if (capitalShieldPost && settlements.some(s => s && s.isBoss && !s.fallen)) placeShieldSquad(capitalShieldPost, CAPITAL_SHIELD_SQUAD, -1);
+  // 案帳 DT-740: 首都の正面の鏡の盾兵（首都が落ちていれば置かない）
+  if (capitalShieldPost && settlements.some(s => s && s.isBoss && !s.fallen)) placeShieldSquad(capitalShieldPost, -1);
 }
 
-/** 大盾隊を1隊、持ち場 home に横一列で置く（townIndex は守る町の番号。首都は -1） */
-function placeShieldSquad(home, count, townIndex) {
-  const def = MOVER_DEFS.great_shield;
+/** 1人分の HP・経験値・撃つ間隔の倍率（列の合計を頭数で割る。図鑑の数字もここから出す） */
+function shieldSquadMember() {
+  const T = SHIELD_SQUAD_TOTAL, n = SHIELD_SQUAD_COUNT;
+  return {
+    hp: Math.round(T.hp / n), xp: Math.round(T.xp / n),
+    intervalMult: n / T.shotsPerSecond / MOVER_DEFS.shieldman.attack.interval,
+  };
+}
+/** 鏡の盾兵を1列、持ち場 home に横一列で置く（townIndex は守る町の番号。首都は -1） */
+function placeShieldSquad(home, townIndex) {
+  const def = MOVER_DEFS.shieldman, member = shieldSquadMember(), count = SHIELD_SQUAD_COUNT;
   const packId = nextPackId++;
-  const gap = def.radius * 2 + 2;
   for (let k = 0; k < count; k++) {
     const m = makeMover(def, () => ({ x: home.x, y: home.y }));
-    const off = (k - (count - 1) / 2) * gap;
+    const off = (k - (count - 1) / 2) * SHIELD_LINE_GAP;
     m.wx = home.x - Math.sin(home.angle) * off;
     m.wy = home.y + Math.cos(home.angle) * off;
     m.waypoints = [{ x: home.x, y: home.y }, { x: home.x, y: home.y }];   // 往復の2点（1点だと折り返しで番号が外へ出る）
     m.wpIdx = 0; m.wpDir = 1;
     m.headingX = Math.cos(home.angle); m.headingY = Math.sin(home.angle);
-    m.maxHp = m.hp = def.hp; m.xpValue = def.xp;
+    m.maxHp = m.hp = member.hp; m.xpValue = member.xp; m.attackIntervalMult = member.intervalMult;
     m.packId = packId;
     m.speedMult = 1;
     m._shieldHome = home;

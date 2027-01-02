@@ -125,7 +125,7 @@ const CARD_TEXT_EN = {
 /** 動く敵（CODEX_ENEMY_NAMES の key） */
 const ENEMY_NAMES_EN = {
   mammoth: "Mammoth", mammoth_lord: "Long-Tusked Mammoth", lurker: "Lurker", clubmen: "Stone Throwers",
-  colossus: "Colossus", gilded_colossus: "Golden Colossus", bullchariot: "Bull Chariot", shieldman: "Mirror Shieldman", great_shield: "Great Shield Squad",
+  colossus: "Colossus", gilded_colossus: "Golden Colossus", bullchariot: "Bull Chariot", shieldman: "Mirror Shieldman",
   knights: "Knights", siegetower: "Siege Tower", batteringram: "Battering Ram", splitter: "Splitter",
   splitter_mid: "Splitter (Medium)", splitter_small: "Splitter (Small)",
   ironclad: "Land Ironclad", grenadiers: "Grenadiers", grapeshot: "Grapeshot Wagon", balloon: "Bomber Balloon",

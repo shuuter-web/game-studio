@@ -62,7 +62,7 @@ const HERO_STREAK_TIME      = 0.7;    // 撃退されて王城へ飛ぶ光の筋
 const HUMAN_BODY_SCALE_MIN = 1, HUMAN_BODY_SCALE_MAX = 1.3;
 const HUMAN_BODY_SCALE = { hero: 1.25, hero_shield: 1.3, hero_mage: 1, hero_archer: 1.05, bone_soldier: 1,
                            harpoon_knight: 1.3, longbowmen: 1, paratrooper: 1, kite_soldier: 1.05, caravan_guard: 1.05,   // v3.215.0（DT-579 ほかの地域）
-                           clubmen: 1.15, shieldman: 1.15, great_shield: 1.3, grenadiers: 1.05, forest_ambusher: 1.15,   // 案帳 DT-902: 体の幅 12〜15px
+                           clubmen: 1.15, shieldman: 1.15, grenadiers: 1.05, forest_ambusher: 1.15,   // 案帳 DT-902: 体の幅 12〜15px
                            sword_militia: 1, sword_runner: 1.1, sword_charger: 1.25 };   // v3.207.0（DT-579 剣の道の国）: 足軽＝布の服、剣士＝着物と肩衣、突進の剣士＝当世具足   // v3.173.0: 骨の兵（DT-290）は鎧が無いので 1.0   // 板金の鎧＝大きい、布の服＝小さい
 
 function humanBodyScale(name) {

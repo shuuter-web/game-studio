@@ -10,14 +10,14 @@
 // そこで dt-bench（攻撃の強さ）と同じく条件をそろえる：
 //   - 地図を作るとき（assignTownKinds の直後）に、地図の真ん中に近い「種類の付いていない格上の街」を1つ選び、
 //     測る種類に組み替える（plain＝組み替えない素の格上の街・net＝素の格上の街に投網塔を1基）。どの種類でも同じ町・同じ地図
-//   - ほかの建物は陥落扱い（卵・経験値は出ない）。ほかの敵は毎歩消す（盾の街の大盾隊だけ残す）
+//   - ほかの建物は陥落扱い（卵・経験値は出ない）。ほかの敵は毎歩消す（盾の街の盾の列の兵だけ残す）
 //   - 町の建物はふつうに撃ってくる（押し返し・煙・風・網も働く）。竜は無敵（傷で群れが減って差が揺れないように）、
 //     経験値・レベルアップ・卵は止め、群れの数は固定（増えた分は消す）
 //   - 群れを町の手前（dir＝0:西 1:北 2:東 3:南）に置き、線を引き続ける（sweep＝dt-bench と同じ薙ぎ・ring＝町の上を回る輪・loop＝dt-bench と同じ町の外の輪・dart＝真ん中で離す・
 //     hold＝薙ぎと同じ線を引いて、指を 2.5 秒置いてから離す。鯨竜のように、指を置いている間にためる竜種はこれで測る）
 //   - 町が陥落する（建物の7割が倒れる＝TOWN_SURRENDER_RATIO）までの秒数を測る。--limit 秒で打ち切り（その秒数で数える）
 // --detail（案帳 DT-855）は、攻略時間に加えて「仕掛けが実際にどれだけ働いたか」を数えて表にする：
-//   盾の街 … 群れの当たりのうち大盾隊に当たった割合・そのうち盾の正面で止まった割合・盾が竜を押し返した回数・盾の列の近くに竜がいた割合・町の表から入ったときの時間
+//   盾の街 … 群れの当たりのうち盾の列の兵に当たった割合・そのうち盾の正面で止まった割合・盾が竜を押し返した回数・盾の列の近くに竜がいた割合・町の表から入ったときの時間
 //   風の街 … 町の近くにいた竜のうち風に流されていた割合・どれか1基の扇が群れを向いていた割合（休みの間も数える）・風車塔が全部倒れるまでの秒数
 //   煙の街 … 町の近くにいた竜のうち煙の中にいた割合
 // ゲームの関数を包んで数えるだけで、動き・乱数は変えない（--detail の有無で秒数は同じ）
@@ -193,7 +193,7 @@ async function measureOnce({ species, kind, pattern, dir, seed }) {
         window.__dtStrokeHoldCheck();
         B.t += STEP_MS / 1000;
         if (window.__tbDetailStep) window.__tbDetailStep(STEP_MS / 1000);
-        // 測る町の大盾隊だけ残す（ほかの敵は消す）
+        // 測る町の盾の列の兵だけ残す（ほかの敵は消す）
         for (let k = movers.length - 1; k >= 0; k--) if (movers[k]._townGuard !== B.index) { movers[k].alive = false; movers.splice(k, 1); }
         // 群れの数を固定（卵で増えた分を消す）
         let alive = countAliveBoids();
@@ -222,12 +222,12 @@ function installDetail({ DETAIL_NEAR_TOWN_PX, DETAIL_NEAR_SHIELD_PX }) {
   const B = window.__tb;
   const D = window.__tbDetail = {
     townDamage: 0,                              // 町の建物に入った傷
-    guardDamage: 0, guardBlocked: 0,            // 大盾隊に入った傷・盾の正面で消えた傷（ブレス）
-    guardHits: 0, guardFrontHits: 0,            // 大盾隊への当たりの回数・そのうち盾の正面（ブレス・衝撃を含むもの）
+    guardDamage: 0, guardBlocked: 0,            // 盾の列の兵に入った傷・盾の正面で消えた傷（ブレス）
+    guardHits: 0, guardFrontHits: 0,            // 盾の列の兵への当たりの回数・そのうち盾の正面（ブレス・衝撃を含むもの）
     pushes: 0,                                  // 盾が竜を押し返した回数
     boidS: 0, windS: 0, windChargeS: 0, smokeS: 0, nearShieldS: 0,   // 町の近くにいた竜×秒・そのうち風に流された・扇の中だが突進中で流されなかった・煙の中・盾の近く
     windFacingS: 0, windLiveS: 0, windDownT: -1, // 風の扇が群れの重心を向いていた秒・塔が立っていた秒・塔が倒れた時刻
-    guardsLeft: 0, guardsAll: 0,               // 大盾隊の残り・はじめの人数（隊は最初の1歩で置かれる）
+    guardsLeft: 0, guardsAll: 0,               // 盾の列の兵の残り・はじめの人数（隊は最初の1歩で置かれる）
   };
   const guard = (m) => m._townGuard === B.index;
   const origDamageBuilding = damageBuilding;
@@ -350,8 +350,8 @@ if (DETAIL) {
         return Number.isNaN(v) ? "—" : `×${v.toFixed(2)}`;
       };
       const all = d("townDamage") + d("guardDamage") + d("guardBlocked");
-      console.log(`${head}\t盾の近くにいた ${pct(d("nearShieldS"), d("boidS"))}\t大盾隊へ向いた傷 ${pct(d("guardDamage") + d("guardBlocked"), all)}（盾で止まった ${pct(d("guardBlocked"), all)}）` +
-        `\t当たり ${(d("guardHits") / rs.length).toFixed(1)}回/町・正面 ${(d("guardFrontHits") / rs.length).toFixed(1)}\t押し返し ${(d("pushes") / rs.length).toFixed(1)}回/町\t残った大盾隊 ${(d("guardsLeft") / rs.length).toFixed(1)}/${(d("guardsAll") / rs.length).toFixed(0)}人` +
+      console.log(`${head}\t盾の近くにいた ${pct(d("nearShieldS"), d("boidS"))}\t盾の列の兵へ向いた傷 ${pct(d("guardDamage") + d("guardBlocked"), all)}（盾で止まった ${pct(d("guardBlocked"), all)}）` +
+        `\t当たり ${(d("guardHits") / rs.length).toFixed(1)}回/町・正面 ${(d("guardFrontHits") / rs.length).toFixed(1)}\t押し返し ${(d("pushes") / rs.length).toFixed(1)}回/町\t残った盾の列の兵 ${(d("guardsLeft") / rs.length).toFixed(1)}/${(d("guardsAll") / rs.length).toFixed(0)}人` +
         `\t表から ${ratio(isFront)}・それ以外 ${ratio(r => !isFront(r))}`);
     } else if (kind === "wind") {
       const down = rs.filter(r => r.detail.windDownT >= 0 && r.detail.windDownT < r.seconds - 0.05);

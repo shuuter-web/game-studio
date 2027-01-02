@@ -266,7 +266,7 @@ const ENEMY_IMAGE_SOURCES = {
   human_para:          "assets/mover_human_para.png",        // 落下兵（鉄兜・背の落下傘の包み）
   human_kite:          "assets/mover_human_kite.png",        // 雷凧の兵（笠・肩に銅の糸の束）
   human_guard:         "assets/mover_human_guard.png",       // 行商の隊の護衛（ターバン・赤い襷）
-  // 案帳 DT-902: 一枚絵をやめて人の体にした敵（鏡の盾兵・大盾隊は human_shield を使う）
+  // 案帳 DT-902: 一枚絵をやめて人の体にした敵（鏡の盾兵は human_shield を使う）
   human_clubman:       "assets/mover_human_clubman.png",     // 石打ちの衆（毛皮の肩・ぼさぼさの髪）
   human_grenadier:     "assets/mover_human_grenadier.png",   // 擲弾兵隊（紺の軍服・高い帽子）
   human_ambusher:      "assets/mover_human_ambusher.png",    // 森の伏兵（大きな葉の笠）

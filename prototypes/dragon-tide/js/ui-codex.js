@@ -36,7 +36,6 @@ const CODEX_SPECIAL_ERA = {
   caravan:        "全文明 — 町と町を結ぶ道を往復する（道の無い地域には出ない）",
   caravan_guard:  "全文明 — 行商の隊の前後",
   scythe_convoy:  "III 中世 / IV 近世 — 鎌付き戦車3台が前後に連なって追ってくる（強化版）",   // 案帳 DT-239 手直し
-  great_shield:   "全文明 — 盾の街（格上の街・要塞都市の一部）のまわりを囲んで、横一列の列で並ぶ。町から離れすぎない",   // 案帳 DT-739
   moving_fortress: "警戒度ラッシュ「動く砦」",                                              // 案帳 DT-487 手直し
   fortress_turret: "警戒度ラッシュ「動く砦」の四隅",
   stone_titan:     "警戒度ラッシュ「巨人の行軍」",   // v3.74.0（案帳 DT-484）
@@ -96,7 +95,15 @@ const CODEX_SPECIAL_ERA = {
 };
 
 /** その敵が出る文明を数字（I〜VIII）で並べた文字列にする。 */
+// 出現テーブルに載るうえに、別の決まりでも置かれる敵の出どころ（文明の番号の後ろに足す）
+const CODEX_ERA_NOTE = {
+  shieldman: "どの文明でも、盾の街のまわりと一部の首都の正面で列を組み、持ち場を守る",   // 案帳 DT-902（大盾隊をまとめた）
+};
 function codexEraLabel(key) {
+  const label = codexEraNumerals(key);
+  return CODEX_ERA_NOTE[key] ? `${label} ／ ${CODEX_ERA_NOTE[key]}` : label;
+}
+function codexEraNumerals(key) {
   if (CODEX_SPECIAL_ERA[key]) return CODEX_SPECIAL_ERA[key];
   const eras = [];
   for (let era = 0; era < STAGE_CONFIGS.length; era++) {
@@ -1018,13 +1025,13 @@ function codexDrawScytheChariots(def, count) {
 
 // span: 絵の届く半分の大きさ（世界の px・多めに）。draw: ctx の原点に描く。false を返すと（絵が読めていない）1枚絵のまま
 // 案帳 DT-902: 人の体＋持ち物の敵は、ゲームの drawOtherHuman で足元の輪だけ除いて描く
-const CODEX_HUMAN_SPAN = 24;   // 絵の届く半分の大きさ（世界の px。剣・棍棒の先と大盾の端が入る）
+const CODEX_HUMAN_SPAN = 24;   // 絵の届く半分の大きさ（世界の px。剣・棍棒の先が入る）
 const codexHumanEntry = {
   span: () => CODEX_HUMAN_SPAN,
   draw: (def) => { codexFaceUp(); drawOtherHuman({ def, swayPhase: 0 }, -Math.PI / 2, false); return !!enemyImages[OTHER_HUMAN_LOOK[def.name].sprite]; },
 };
 const CODEX_GAME_DRAW = {
-  clubmen: codexHumanEntry, shieldman: codexHumanEntry, great_shield: codexHumanEntry, grenadiers: codexHumanEntry, forest_ambusher: codexHumanEntry,
+  clubmen: codexHumanEntry, shieldman: codexHumanEntry, grenadiers: codexHumanEntry, forest_ambusher: codexHumanEntry,
   // 案帳 DT-893: 大都会の車は夜の灯りつき。戦車は砲塔、ヘリは回転翼を重ねる（どれもゲームと同じ関数）
   metro_car:    { span: (def) => def.radius * 2.6, draw: codexDrawMetroVehicle },
   metro_truck:  { span: (def) => def.radius * 2.6, draw: codexDrawMetroVehicle },
@@ -2897,7 +2904,7 @@ const CODEX_TOWN_KIND_DESC = {
     return `町を囲む風車塔${WIND_TOWN_MILLS}基が、そろって<b>強い突風を${WINDMILL_GUST_S}秒吹いて${WINDMILL_REST_S}秒休む</b>。扇（幅 ${Math.round(WINDMILL_FAN_HALF * 2 * 180 / Math.PI)}°・長さ ${WINDMILL_FAN_LEN}）の中の竜を塔から遠くへ押し流す（傷は無い）。` +
            `羽根が速く回り始めたら吹く合図。休みの間に飛び込む・突進で抜ける・先に風車塔を壊す。重い鯨竜は半分しか流されない`;
   },
-  shield: "大盾隊の盾の列が、町のまわりを囲んで並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
+  shield: "鏡の盾兵の列が、町のまわりを囲んで並ぶ。盾の正面はブレスを防ぎ、衝撃を受け流す。爪牙は盾ごと切り裂き、爆発はふつう。" +
           "盾の正面に当たった竜は押し返される（突進中は押されない）。列と列の切れ目から入るか、横・後ろへ回り込めば焼ける",
 };
 /** 案帳 DT-740: 煙幕櫓・破裂砲の図鑑の絵。ゲームと同じ描く関数（drawTownWeaponBodyOnCtx・drawBurstCannonBarrel）で描く（DT-693） */
@@ -2922,7 +2929,7 @@ function codexTownKindsHtml() {
       .map(g => def.perMap ? CODEX_GRADE_LABELS[g] : `${CODEX_GRADE_LABELS[g]}の${Math.round(def.grades[g] * 100)}%`).join("・");
     const where = def.perMap ? `${grades}に1マップ${def.perMap}つまで（${Math.round(def.mapChance * 100)}%のマップ）` : `${grades}ほど`;
     const thumb = key === "dragonCage" ? `<img src="${gameImageUrl(BUILDING_IMAGE_SOURCES.role_dragonCage)}" alt="">`
-      : key === "shield" ? `<img src="${codexGameDrawCanvas("great_shield")?.toDataURL() ?? ""}" alt="">`   // 案帳 DT-902: ゲームと同じ大盾隊の絵
+      : key === "shield" ? `<img src="${codexGameDrawCanvas("shieldman")?.toDataURL() ?? ""}" alt="">`   // 案帳 DT-902: ゲームと同じ鏡の盾兵の絵
       : key === "smoke" ? codexTownWeaponThumb("smokeTower")
       : key === "cannon" ? codexTownWeaponThumb("burstCannon")
       : key === "wind" ? codexTownWeaponThumb("windmill")
@@ -2935,8 +2942,8 @@ function codexTownKindsHtml() {
           `<div class="cx-name">${def.label}</div>` +
           `<div class="cx-tags">${where}</div>` +
           `<div class="cx-atk">${CODEX_TOWN_KIND_DESC[key] ?? ""}</div>` +
-          (key === "shield" ? `<div class="cx-stat">大盾隊 ${SHIELD_TOWN_SQUAD}人の列が格上の街に${SHIELD_TOWN_LINES.advanced}つ／要塞都市に${SHIELD_TOWN_LINES.fortress}つ・持ち場から${SHIELD_TOWN_LEASH}まで出る` +
-                              `（首都の正面にも${CAPITAL_SHIELD_SQUAD}人の国もある）</div>` : "") +
+          (key === "shield" ? `<div class="cx-stat">鏡の盾兵 ${SHIELD_SQUAD_COUNT}人（1人 HP ${shieldSquadMember().hp}）の列が格上の街に${SHIELD_TOWN_LINES.advanced}つ／要塞都市に${SHIELD_TOWN_LINES.fortress}つ・持ち場から${SHIELD_TOWN_LEASH}まで出る` +
+                              `（首都の正面にも${SHIELD_SQUAD_COUNT}人の国もある）</div>` : "") +
           (key === "smoke" ? `<div class="cx-stat">煙幕櫓 格上の街${TOWN_WEAPON_COUNT.smokeTower.advanced}基／要塞都市${TOWN_WEAPON_COUNT.smokeTower.fortress}基・煙 半径${SMOKE_TOWER_RADIUS}（群れの側へ${SMOKE_TOWER_REACH}先にもう1つ）・${SMOKE_TOWER_LIFE}秒（${EMPLACEMENT_DEFS.smokeTower.interval}秒ごと）</div>` : "") +
           (key === "cannon" ? `<div class="cx-stat">破裂砲 格上の街${TOWN_WEAPON_COUNT.burstCannon.advanced}基／要塞都市${TOWN_WEAPON_COUNT.burstCannon.fortress}基・${BURST_CANNON_VOLLEY}連のあと${EMPLACEMENT_DEFS.burstCannon.interval}秒休む</div>` : "") +
         `</div>` +

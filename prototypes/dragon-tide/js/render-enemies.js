@@ -2280,7 +2280,7 @@ function drawMovers() {
     } else {
     // 案帳 DT-682: 戦象・落下兵の飛行船・プリズム運びは時代で変わる絵（render-era-enemies.js。影も絵の形で敷く）。絵が読めていなければ下の図形
     const eraArtDrawn = drawEraLookMover(m, angle);
-    if (!eraArtDrawn && moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, OTHER_HUMAN_LOOK[def.name]?.shadowR ?? def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く
+    if (!eraArtDrawn && moverWantsBlobShadow(def)) drawMoverBlobShadow(0, 0, def.radius);   // v3.313.0（DT-695）: 回す前（地面の向き）に敷く
     ctx.rotate(angle);
     if (eraArtDrawn) {
       // 描き終えている

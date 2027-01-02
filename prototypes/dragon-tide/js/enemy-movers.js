@@ -6,9 +6,10 @@
 // 読み込み時に、後のファイルの関数・定数を呼ばないこと（まだ読まれていないので落ちる）。
 // -----------------------------------------------------------------
 
-// 案帳 DT-753: 鏡の盾兵・大盾隊の盾の正面に当たった竜を押し返す距離（px）。案の目安 60〜80 の真ん中。
-// 竜1匹の分離半径（28）の2倍より長く、盾の列から1回で離れる距離にする（shieldPushBoid）
-const SHIELD_PUSH_DIST = 70;
+// 案帳 DT-753: 鏡の盾兵の盾の正面に当たった竜を押し返す距離（px）。
+// 案帳 DT-902（1/2 Shooter「盾の押し返しは今より強くして下さい」）: 70 → 140。70 は竜が自分の速さ（150〜200px/秒）で
+// 押されている間に進むぶんとほぼ打ち消し合い、その場で止まるだけに見えていた
+const SHIELD_PUSH_DIST = 140;
 
 // 多パーツ敵の胴が「あるべき位置」へ戻るバネ。
 // 揺れは**位置そのものではなく「ずれ」**で持つ（下の updateMovers を参照）。
@@ -382,6 +383,7 @@ const MOVER_DEFS = {
   // 鏡の盾兵: 正面からの攻撃を弾き、**背後からしか通らない**。
   // 追跡型なので盾は常に群れの方を向く＝「回り込む」ための操作が要る。
   // 単体では脅威が薄いので隊で湧かせ、盾の壁として立ちはだからせる。
+  // 案帳 DT-902（1/2 Shooter「盾Aで」）: 盾の街と首都の正面で持ち場を守る列（前は別の敵「大盾隊」）もこの敵（placeShieldSquad）。
   shieldman: {
     name: "shieldman", showHpBar: true,
     hp: 90, speed: 40, xp: 60, radius: 14,
@@ -390,21 +392,8 @@ const MOVER_DEFS = {
     color: "#cfd8e8", glowColor: "#9fd8ff", moveType: "pingpong",
     // 正面 ±SHIELD_ARC の被弾を shieldBlock 倍にする（0 = 完全反射）
     shieldArc: 1.15, shieldBlock: 0.0,
-    shieldPushDist: SHIELD_PUSH_DIST,   // 案帳 DT-753: 盾の正面に当たった竜を押し返す（大盾隊と同じ扱い）
+    shieldPushDist: SHIELD_PUSH_DIST,   // 案帳 DT-753: 盾の正面に当たった竜を押し返す
     attack: { type: "fan", interval: 1.9, count: 1, damage: 1.6, speed: 78, range: 360 },
-  },
-
-  // 案帳 DT-739: 大盾隊。盾の街（町の種類）の正面に横一列の盾の列で並ぶ、鏡の盾兵の大きい版（1体＝1人。案帳 DT-902 で、横長の大盾を構えた人の絵にした。drawOtherHuman）。
-  // 盾の正面はブレスを防ぎ衝撃を受け流す（hitMover の盾の決まりのまま）。爪牙は盾ごと切り裂き、爆発はふつう。
-  // 町の持ち場（m._shieldHome）から離れすぎない（shieldLineSlot）。地図に置くのは placeShieldTownGuards（map-town-kinds.js）
-  great_shield: {
-    name: "great_shield", showHpBar: true,
-    hp: 260, speed: 30, xp: 110, radius: 21,
-    shieldLine: true,
-    color: "#b8c6dc", glowColor: "#9fd8ff", moveType: "pingpong",
-    shieldArc: 1.15, shieldBlock: 0.0,
-    shieldPushDist: SHIELD_PUSH_DIST,   // 案帳 DT-753: 鏡の盾兵と同じ押し返し
-    attack: { type: "fan", interval: 2.4, count: 1, damage: 1.6, speed: 78, range: 340 },
   },
 
   // 分裂体: 壊すと2体に分かれる。3世代で 1→2→4 と増えるので、
@@ -2019,7 +2008,7 @@ function updateMovers(dt) {
     if (nearestD2 > MOVER_ENGAGE_RANGE * MOVER_ENGAGE_RANGE) continue;
     m.attackTimer -= dt;
     if (m.attackTimer > 0) continue;
-    m.attackTimer = atk.interval / ferocity;
+    m.attackTimer = atk.interval * (m.attackIntervalMult ?? 1) / ferocity;   // attackIntervalMult: 持ち場を守る盾の列（placeShieldSquad）
 
     if (atk.type === "shockwave") {
       // 踏鳴らし/叩きつけ: 半径内の全個体にダメージ＋押し飛ばし＋リングFX（emitShockwave に集約）
@@ -2562,7 +2551,7 @@ function moversNear(x, y, r) {
 }
 
 /**
- * 案帳 DT-753: 盾持ちの隊（鏡の盾兵・大盾隊。def.shieldPushDist を持つ敵）の盾の正面に体が当たった竜を、
+ * 案帳 DT-753: 盾持ちの隊（鏡の盾兵。def.shieldPushDist を持つ敵）の盾の正面に体が当たった竜を、
  * 盾の外へ数歩ぶん押し返す。傷は入れない（盾は撃ってくる弾で傷を出すので、押しは「近寄れない」だけにする）。
  * 突進中の竜は押されない（突進は轢いて進むのが見せ場なので、盾の列で止めない）。
  * 押しは衝撃（hitBoid の impact）で入れるので、重い竜は押されにくく、押されている間は攻撃が止まる（ノックバック硬直）。
