@@ -286,7 +286,8 @@ function finishBoot() {
   if (!bootWorldPending) return;
   bootWorldPending = false;
   // v3.274.0（DT-642 6回目）: URL で共有された戦場（?vh=）があれば、タイトルの代わりにそれを眺める
-  if (!startSharedValhallaFromUrl()) startTitleBgRun();   // v3.271.0: タイトルの裏でランを回す（最後にヴァルハラで選んだ群れ。無ければ見本の群れ）
+  if (inkPreview) beginRun("fire");
+  else if (!startSharedValhallaFromUrl()) startTitleBgRun();   // v3.271.0: タイトルの裏でランを回す（最後にヴァルハラで選んだ群れ。無ければ見本の群れ）
   setInterval(tick, BASE_CFG.fixedStepMs);
   // 最初の1枚を描き終わるまでは地の色のまま（先に外すと、その間が真っ黒に見える）
   setTimeout(() => document.body.classList.remove("title-world-pending"), BASE_CFG.fixedStepMs * 2);

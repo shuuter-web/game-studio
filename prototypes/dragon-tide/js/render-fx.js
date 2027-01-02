@@ -158,6 +158,10 @@ function drawExplosionFx() {
       if (!kind || explAge[k] < 0) continue;
       const t = explAge[k] / explLife[k], g1 = explGrowth(k);
       const rad = (explR0[k] + (explR1[k] - explR0[k]) * (1 - (1 - g1) * (1 - g1))) / EXPL_SOLID;
+      if (kind === 1 && inkPlains()) {
+        if (pass === 0) inkBurst(explX[k],explY[k],rad*EXPL_SOLID,t,explA[k],k);
+        continue;
+      }
       if (kind === 1 || kind === 4) {
         if (pass === 0) {
           // 燃え残り（通常合成）：後半に赤黒く残ってから消える
@@ -447,7 +451,7 @@ function drawXpGems(pulled) {
     const pulse = 0.75 + 0.25 * Math.sin(breathTime * 6 + g * 1.7);
     const wx = gemX[g], wy = gemY[g];
     ctx.globalAlpha = pulse;
-    ctx.fillStyle   = gemVal[g] >= 25 ? "#a0ecff" : "#60c8ff";
+    ctx.fillStyle   = inkPlains() ? "#156477" : gemVal[g] >= 25 ? "#a0ecff" : "#60c8ff";
     ctx.beginPath();
     ctx.moveTo(wx, wy - r);
     ctx.lineTo(wx + r * 0.7, wy);
@@ -914,6 +918,16 @@ function drawParticles() {
   for (let i = 0; i < MAX_PARTICLES; i++) {
     if (!partActive[i]) continue;
     if (i % sparkStride !== 0) continue;
+    if (inkPlains() && partType[i] === 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, partLife[i] / .3);
+      ctx.fillStyle = i%3 ? "#ad2514" : "#392f27";
+      ctx.translate(partX[i],partY[i]);
+      ctx.rotate(i*2.4);
+      ctx.fillRect(-1,-1,2,2+i%4);
+      ctx.restore();
+      continue;
+    }
     if (partType[i] === 1) {
       // 出現エフェクト火花: 金〜白〜薄橙。寿命が長いので基準を0.55秒にする
       const lifeRatio = Math.max(0, partLife[i] / 0.55);

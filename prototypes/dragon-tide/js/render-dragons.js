@@ -114,6 +114,10 @@ function drawBreathAttacks(now) {
     const toY   = breath.targetWy;
     if (puffs) { noteBreathPuffStream(bIdx, slot, fromX, fromY, toX, toY, boidBodyScale(bIdx)); continue; }
 
+    if (inkPlains() && boidSpecial[bIdx] === SPECIAL_NONE) {
+      inkFlame(fromX, fromY, toX-fromX, toY-fromY, bIdx, stage);
+      continue;
+    }
     const dx = toX - fromX;
     const dy = toY - fromY;
     const dist = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -339,12 +343,13 @@ function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody,
   const tail = spread * OVERFLOW_TAIL_MULT * Math.min(1, count / OVERFLOW_TAIL_FULL) * overflowFlow;
   const sideW = spread * OVERFLOW_SIDE_MULT;
   const hx = overflowHeadX, hy = overflowHeadY;
-  const shaded = overflowShadedSprites(sprites);
+  const ink = inkPlains();
+  const shaded = ink ? null : overflowShadedSprites(sprites);
   // DT-718 ①a: 大きさ3段階ごとに、いまの画面の画素で描く大きさに縮めて焼いた絵を引く
   const view = ctx.getTransform();
   const viewPxScale = Math.hypot(view.a, view.b);
-  const scaledBySize = OVERFLOW_SIZES.map(size => overflowScaledSprites(shaded, DRAGON_SPRITE_LOGICAL * evoScale * size * viewPxScale));
-  const tailPaths = tailBody ? OVERFLOW_SIZES.map(() => new Path2D()) : null;   // 尻尾の無い竜種（円盤）は null
+  const scaledBySize = ink ? null : OVERFLOW_SIZES.map(size => overflowScaledSprites(shaded, DRAGON_SPRITE_LOGICAL * evoScale * size * viewPxScale));
+  const tailPaths = tailBody && !ink ? OVERFLOW_SIZES.map(() => new Path2D()) : null;   // 尻尾の無い竜種（円盤）は null
   ctx.save();
   ctx.globalAlpha = OVERFLOW_ALPHA;
   for (let k = 0; k < count; k++) {
@@ -380,6 +385,11 @@ function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody,
     ctx.translate(wx, wy);
     ctx.rotate(angle);
     ctx.scale(sc, sc);
+    if (ink) {
+      drawInkDragon(a,phase);
+      ctx.restore();
+      continue;
+    }
     const art = scaledBySize[sizeIdx][frameIdx];
     ctx.drawImage(art, 0, 0, art.width, art.height, -halfLogical, -halfLogical, DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL);
     // v3.188.0（DT-609）: 宝石のきらめき。付いていく竜と向きは同じだが、組の番号 k と位置で光る面がずれるので一斉には光らない。
@@ -724,7 +734,8 @@ function drawBoids() {
     const frames    = isSoul ? soulSprites(ownSet.sprites)
                     : boidFrameList(i, spSprites, ownSet.spritesAir, ownSet.variantSprites, ownSet.sprites);
     const sprite    = frames[frameIdx];
-    const bentArt   = isSoul ? null : neckArtOf(i, frames, frameIdx);   // 案帳 DT-843: 首を曲げているときの [胴, 翼]
+    const inkDragon = inkPlains() && !isSoul && !spSprites;
+    const bentArt   = isSoul || inkDragon ? null : neckArtOf(i, frames, frameIdx);   // 案帳 DT-843: 首を曲げているときの [胴, 翼]
     // 尾は毎フレーム描くので、胴体を差し替えたら尾の色も合わせる
     const palette   = isSoul ? SOUL_PALETTE
       : spSprites
@@ -766,7 +777,7 @@ function drawBoids() {
     const gemTailAt = sparkleFlock && sparkleFlock.tailTip ? sparkleFlock.tailAt : null;   // v3.234.0: 尾の飾りを付ける節（v3.260.0〜 場所の配列）
     let gemTailCount = 0;   // gemTailScratch に書いた場所の数（竜ごと・毎フレームなので配列を作らない）
     // DT-673: 尻尾が絵の中にある特殊個体（弔い火）は、ゲームの尻尾を描かない
-    const drawTailSegs = (speciesNoTail && !spSprites) || (spSprites && SPECIAL_DEFS[spKind].noTail) ? 0 : TAIL_SEGS;
+    const drawTailSegs = inkDragon || (speciesNoTail && !spSprites) || (spSprites && SPECIAL_DEFS[spKind].noTail) ? 0 : TAIL_SEGS;
     for (let s = 0; s < drawTailSegs; s++) {
       // s番目のセグメントは「s個前の角度履歴」の逆方向（後方）を使う
       // 旋回差：現在角度と履歴角度の差をセグメント方向に加える
@@ -859,7 +870,8 @@ function drawBoids() {
       ctx.globalAlpha = alpha;
     }
     // スプライト中心が竜の重心に来るよう -halfLogical オフセット
-    if (bentArt) for (const part of bentArt) {
+    if (inkDragon) drawInkDragon(i,phase);
+    else if (bentArt) for (const part of bentArt) {
       ctx.drawImage(part, part.neckX, part.neckY, part.neckW, part.neckH);
     } else ctx.drawImage(
       sprite,
@@ -867,7 +879,7 @@ function drawBoids() {
       -halfLogical, -halfLogical,             // デスト位置（論理px）
       DRAGON_SPRITE_LOGICAL, DRAGON_SPRITE_LOGICAL, // デストサイズ（論理px）
     );
-    if (hatchGlow > 0) {
+    if (!inkDragon && hatchGlow > 0) {
       ctx.globalAlpha = Math.min(1, hatchGlow) * alpha / 0.85;   // 0.85 はふつうの竜の濃さ（いちばん強いとき絵の形がまるごと白になる）
       if (bentArt) for (const part of bentArt) ctx.drawImage(hatchGlowSprite(part), part.neckX, part.neckY, part.neckW, part.neckH);
       else ctx.drawImage(hatchGlowSprite(sprite), 0, 0, sprite.width, sprite.height,
@@ -967,7 +979,7 @@ function drawEggs(now) {
     if (eggHero[e]) { drawHeroEggShape(eggWx[e], eggWy[e], 1, now); continue; }   // 案帳 DT-758
     // 案帳 DT-710: 親竜の呼び声で転がる卵の揺れ・点線はやめた（演出なしで寄ってくるだけ）
     ctx.fillStyle = "rgba(255, 200, 40, 0.90)";
-    ctx.strokeStyle = "rgba(255, 240, 120, 0.60)";
+    ctx.strokeStyle = inkPlains() ? "#613713" : "rgba(255, 240, 120, 0.60)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(eggWx[e], eggWy[e], EGG_DRAW_RADIUS * (sp().eggSizeMult || 1), 0, Math.PI * 2);   // 案帳 DT-838: 鯨竜の卵は2倍
@@ -993,7 +1005,7 @@ function drawTrail(now) {
     const prev = trailPoints[i - 1];
     const ageRatio = (now - p.bornAt) / (TRAIL_LIFETIME * 1000);
     const alpha    = Math.max(0, 1 - ageRatio) * 0.35;
-    ctx.strokeStyle = `rgba(140, 200, 255, ${alpha.toFixed(3)})`;
+    ctx.strokeStyle = inkPlains() ? `rgba(150,24,12,${alpha*2})` : `rgba(140, 200, 255, ${alpha.toFixed(3)})`;
     ctx.lineWidth   = 2.5;
     ctx.lineCap     = "round";
     ctx.beginPath();
@@ -1154,7 +1166,7 @@ function drawSlingBand() {
 
 function drawTouchRing() {
   if (!touchRing.active) return;
-  ctx.strokeStyle = "rgba(200, 230, 255, 0.30)";
+  ctx.strokeStyle = inkPlains() ? "#a52418ab" : "rgba(200, 230, 255, 0.30)";
   ctx.lineWidth   = 1.5;
   ctx.beginPath();
   ctx.arc(touchRing.x, touchRing.y, 20, 0, Math.PI * 2);

@@ -2071,6 +2071,26 @@
     #fo-cards .fo-card::before { content: counter(fo-key); position: absolute; left: 6px; bottom: 3px; font-size: 9px; font-weight: 700;
       color: rgba(255,232,192,0.55); font-family: -apple-system, BlinkMacSystemFont, monospace; }
   }
+  body.ink-plains :is(#hud-left,#h-stage,#h-alert,#tier-gauge,#hud-buildings,#hud,#pause-btn,#assist-btn,#report-btn) {
+    border-radius: 2px;
+    background: #302921ed;
+    color: #fff2da;
+    border-color: #9e835e;
+    font-family: Georgia, "Yu Mincho", serif;
+    text-shadow: none;
+  }
+  body.ink-plains #hud-left { border-left: 4px solid #c32816; }
+  body.ink-plains #hud-left :is(.label,#h-level,#h-hero-eggs) { color: #ecd8b7 !important; }
+  body.ink-plains #minimap { filter: sepia(.55) saturate(.88); }
+  body.ink-plains #xp-bar { background: #46392f; }
+  body.ink-plains #xp-fill { background: #b52b15; }
+  body.ink-plains #hud-version { color: #634734; }
+  body.ink-plains #stage-overlay.stage-start :is(#stage-text,#stage-epitaph,#stage-sub) {
+    font-family: Georgia, "Yu Mincho", serif;
+    color: #382620;
+    text-shadow: 0 0 5px #fff4dc, 0 0 10px #fff4dc, 0 0 16px #fff4dc;
+  }
+  body.ink-plains #stage-overlay.stage-start #stage-text { color: #ae2113; letter-spacing: .12em; }
 </style>
 </head>
 <body>
@@ -2268,6 +2288,7 @@ document.body.classList.toggle("no-debug", !DEBUG_FEATURES_ENABLED);
 </script>
 <!-- DT-639: ゲームの本体は js/ のファイルに分けてある（竜潮 / Dragon Tide — Stage Edition v3）。読む順が動く順なので並びを変えない -->
 <script src="js/crash-log.js?v=v3.504.2"></script>   <!-- 案帳 DT-672: 落ちたときの記録。後のファイルの読み込み中のエラーも拾うため最初に読む -->
+<script src="js/ink-plains.js?v=v3.504.2"></script>
 <script src="js/random.js?v=v3.504.2"></script>
 <script src="js/world-seed.js?v=v3.504.2"></script>
 <script src="js/util.js?v=v3.504.2"></script>

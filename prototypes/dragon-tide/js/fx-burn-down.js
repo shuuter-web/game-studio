@@ -52,6 +52,14 @@ function drawBurnDowns() {
     const flip = s._noFlip ? 1 : ((Math.floor(s.wx * 7 + s.wy * 13) % 2 === 0) ? 1 : -1);   // 建物の層と同じ向き
     ctx.save();
     ctx.translate(s.wx + Math.sin(b.t * 95 + s.wx) * shake, s.wy + Math.cos(b.t * 83 + s.wy) * shake);
+    if (isInkHut(s)) {
+      ctx.scale(size,size);
+      ctx.globalAlpha = 1-k*k;
+      inkHut(ctx,s,true);
+      inkBurst(0,0,s.radius*1.6,k,.9,Math.floor(s.wx));
+      ctx.restore();
+      continue;
+    }
     ctx.rotate(s._faceAngle ?? 0);
     ctx.scale(flip, 1);
     const fade = k < BURN_DOWN.charPart ? 1 : 1 - (k - BURN_DOWN.charPart) / (1 - BURN_DOWN.charPart);

@@ -98,6 +98,7 @@ function migrateLegacyBest(p) {
 }
 
 function loadProfile() {
+  if (inkPreview) return defaultProfile();
   let p = null;
   try {
     const raw = localStorage.getItem(PROFILE_KEY);
@@ -145,6 +146,7 @@ function onTitleBgRun() { try { return titleBgRun; } catch (_) { return false; }
 /** 画面に出す命脈の残り（v3.236.0・DT-642 3回目: ヴァルハラは減らないので ∞） */
 function livesShown() { return inValhalla() ? "∞" : runLives; }
 function saveProfile() {
+  if (inkPreview) return;
   if (autoplayActive || inValhalla()) return;   // v3.120.0（DT-538）: オートプレイは眺めるだけ。竜晶・解放・記録を残さない（やめたら読み直して元に戻す）
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (_) {}
 }
@@ -157,6 +159,7 @@ function isFirstEverRun() {
 
 // ---- ラン再開チェックポイント（枠のみ。書き込み/再開の結線は Phase 1）----
 function loadRunSave() {
+  if (inkPreview) return null;
   try {
     const raw = localStorage.getItem(RUN_SAVE_KEY);
     const r = raw ? JSON.parse(raw) : null;
@@ -223,6 +226,7 @@ function applyFallenBits(packed) {
 
 /** 書けたら true（保存しない場面・容量切れなどは false） */
 function saveRunSave(data) {
+  if (inkPreview) return false;
   if (autoplayActive || inValhalla()) return false;   // v3.120.0: オートプレイで「つづきから」のセーブを上書きしない（v3.236.0: 自分で操作するヴァルハラも）
   try {
     localStorage.setItem(RUN_SAVE_KEY, JSON.stringify(Object.assign({ version: RUN_SAVE_VERSION }, data)));
@@ -231,6 +235,7 @@ function saveRunSave(data) {
 }
 
 function clearRunSave() {
+  if (inkPreview) return;
   if (autoplayActive || inValhalla()) return;   // v3.120.0: オートプレイのラン開始・終了で「つづきから」を消さない（v3.236.0: ヴァルハラも）
   try { localStorage.removeItem(RUN_SAVE_KEY); } catch (_) {}
 }

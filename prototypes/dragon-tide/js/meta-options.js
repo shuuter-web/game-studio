@@ -31,6 +31,7 @@ function loadPlayerOptions() {
 let playerOptions = loadPlayerOptions();
 
 function savePlayerOptions() {
+  if (inkPreview) return;
   try { localStorage.setItem(OPTIONS_KEY, JSON.stringify(playerOptions)); } catch (_) { /* 保存できない端末でも、開いている間は効く */ }
 }
 function setPlayerOption(key, value) {

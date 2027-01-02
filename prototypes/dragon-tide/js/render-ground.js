@@ -368,6 +368,10 @@ function rebuildGroundLayer() {
  * （タイルごとに全ワールドを走査すると枚数ぶんの無駄になるため）。
  */
 function paintGroundTile(bctx, bounds) {
+  if (inkPlains()) {
+    bctx.clearRect(bounds.x0,bounds.y0,bounds.x1-bounds.x0,bounds.y1-bounds.y0);
+    return paintInkGround(bctx,bounds);
+  }
   bctx.clearRect(bounds.x0, bounds.y0, bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);
 
   // v0.8: 地面のディテール（土のパッチ＋スペックル）を最背面に焼く
@@ -1371,7 +1375,9 @@ function drawInterTownRoadsOnLayer(bctx) {
     const cy = midY + (dx / len) * bulge;
 
     // 広い土の道（0.50）と中央の轍（0.30）
-    const layers = [[0.50, roadBase, 26], [0.30, roadWorn, 9]];
+    const layers = inkPlains()
+      ? [[.32, "#835a38", 23], [.52, "#ffedcb", 17], [.35, "#835a38", 2]]
+      : [[0.50, roadBase, 26], [0.30, roadWorn, 9]];
     if (worldShape === SHAPE_SWORD) {
       // DT-750: 剣の道の国は、太い道（参道）に重なる区間を描かない（曲線を刻んで、参道の外の区間だけ引く）
       const steps = Math.max(8, Math.ceil(len / 20));
@@ -1593,7 +1599,7 @@ function drawTownRimOnLayer(bctx, meta, rimPath) {
   const dashed = !meta._fortified;
   bctx.save();
   bctx.setLineDash(dashed ? ADVANCED_TOWN_RIM_DASH : []);
-  bctx.strokeStyle = TOWN_RIM_COLOR;
+  bctx.strokeStyle = inkPlains() ? '#442f20b3' : TOWN_RIM_COLOR;
   bctx.lineWidth = TOWN_RIM_WIDTH;
   rimPath(TOWN_RIM_EXPAND, METRO_TOWN_RIM_INSET);
   bctx.stroke();
@@ -1653,7 +1659,7 @@ function drawTownRoadsOnLayer(bctx, meta) {
 
   // v0.10: 通りの中心線を明るく見せる（v0.16: 放射／環状／碁盤目をレイアウト通りに）
   bctx.save();
-  bctx.strokeStyle = "rgba(210, 195, 160, 0.18)";
+  bctx.strokeStyle = inkPlains() ? "#70533918" : "rgba(210, 195, 160, 0.18)";
   bctx.lineCap = "round";
   bctx.lineWidth = 9;
   for (const st of streets) {

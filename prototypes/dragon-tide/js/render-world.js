@@ -48,7 +48,10 @@ function render(now) {
   ctx.scale(cam.scale, cam.scale);
   ctx.translate(-cam.x, -cam.y);
 
-  drawWorldGrid();
+  const ink = inkPlains();
+  document.body.classList.toggle("ink-plains", ink);
+  if (ink) printPaper();
+  else drawWorldGrid();
 
   // v0.49: 可視範囲のタイルだけを用意して転送する。
   // update を draw の直前に呼ぶので、画面に入るタイルは必ず焼かれた後に描かれる
@@ -60,7 +63,7 @@ function render(now) {
   drawTiledLayer(ctx, groundTiledLayer);
   drawForestGround();   // v3.19.0: 巨大樹の根（地面の上・建物の下）
   drawTiledLayer(ctx, buildingTiledLayer);
-  drawBurnDowns();     // 壊れた建物が焦げて沈む（fx-burn-down.js）
+  if (!ink) drawBurnDowns();     // 壊れた建物が焦げて沈む（fx-burn-down.js）
   drawMetroFireGlow();  // 案帳 DT-893: 大都会の夜景。燃えている所の地面の明るさ
 
   drawAsteroids();     // v1.5.0: 小惑星帯の岩塊とその上の町（動くので毎フレーム描く）
@@ -68,7 +71,16 @@ function render(now) {
   drawBossCitadel();   // v0.7: ボス城塞スプライト（静的レイヤーのボス円の上に重ねる）
   drawRampartFansAndGuns();   // 案帳 DT-499: 台座の上で回る前哨堡の砲（地面の射界の扇は DT-499 手直しで撤去）
   if (!forestActive && !captureHidden("fire")) drawStrongTownLights();   // 案帳 DT-853: 強い街の縁のかがり火（大樹海では樹冠の上で描く）
-  drawPostFxTiltShift();      // v3.284.0（案帳 DT-674 案C）: ジオラマのぼかし（上下の帯）。地面と建物をぼかす。動く敵は下の敵の層で同じ帯をぼかす（v3.286.0）。HPバー・竜・弾はぼかさない
+  if (ink) {
+    // 特殊施設・柵・首都の形を残し、紙と同じ暖色の墨へ寄せる。
+    ctx.save();
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = "color";
+    ctx.fillStyle = "#847360";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.restore();
+    drawBurnDowns();
+  } else drawPostFxTiltShift();      // v3.284.0（案帳 DT-674 案C）: ジオラマのぼかし（上下の帯）。地面と建物をぼかす。動く敵は下の敵の層で同じ帯をぼかす（v3.286.0）。HPバー・竜・弾はぼかさない
   if (!forestActive) drawFlockCrisisGround();   // 案帳 DT-781: 壊滅寸前は背景の彩度を落とす・再集結の光の輪（敵・弾・卵・竜はこの上にいつもの色で描く）
 
   // v0.14: 建物の攻撃射程リング（薄い円の大量表示）は視覚ノイズだったため廃止
@@ -104,7 +116,9 @@ function render(now) {
   drawBehemothLimbs();       // v1.7.0: 巨獣の関節（コア・拳の下に敷く）
   drawWalkerLegs();          // v1.8.0: 多脚戦車の脚（胴と足の下に敷く）
   drawSerpents();            // v3.102.0（案帳 DT-180）: 大蛇の胴と頭（ほかの動く敵の下）
-  drawMovers();              // v0.6-p4: 移動敵（竜より下のレイヤー）
+  if (ink) { ctx.save(); ctx.filter = "grayscale(85%) sepia(30%) contrast(135%)"; }
+  drawMovers();
+  if (ink) ctx.restore();              // v0.6-p4: 移動敵（竜より下のレイヤー）
   drawBoneSoldiers();        // v3.172.0（DT-290）: 骨の兵（地上を歩く。竜より下）
   drawWalkerTurrets();       // v1.8.0: 砲塔（胴の絵の上。胴とは別に旋回する）
   drawRailWrecks();          // v2.2.0: 潰れた車両（連結されたまま引きずられる）
@@ -210,7 +224,7 @@ function render(now) {
   if (!captureHidden("enemyShots")) drawProjectiles();
   if (!captureHidden("particles")) drawParticles();
   if (!captureHidden("breath")) drawRayHitPoints();   // 案帳 DT-822: 光線弾が当たった所の光点（同じ所に出る火の粉・爆発の炎に隠れないように、その上）
-  drawPostFx();            // v3.277.0（案帳 DT-674）: 画面の仕上げ（光るもののにじみ・色の味付け・周辺減光）。文字・引いた線・数字はこの上に描いて沈めない
+  if (!ink) drawPostFx();            // v3.277.0（案帳 DT-674）: 画面の仕上げ（光るもののにじみ・色の味付け・周辺減光）。文字・引いた線・数字はこの上に描いて沈めない
   drawTownFrontMarkers();  // v0.80: 街の向きの仮表示（デバッグメニューで消せる）
   drawAppearEffects();  // 変更2: 竜出現リングエフェクト（ワールド座標系）。案帳 DT-825 で文字の下・予告の下へ
   drawDownEffects();    // 変更2(追加): 竜やられリングエフェクト（ワールド座標系）
@@ -506,7 +520,7 @@ function drawSettlementHPBars() {
       const barY = settlement.wy - settlement.radius - 8;
       ctx.fillStyle = "rgba(0,0,0,0.5)";
       ctx.fillRect(barX, barY, barW, 4);
-      ctx.fillStyle = hpRatio > 0.5 ? "#50e070" : (hpRatio > 0.25 ? "#e0c040" : "#e04040");
+      ctx.fillStyle = inkPlains() ? '#b12c1b' : hpRatio > 0.5 ? "#50e070" : (hpRatio > 0.25 ? "#e0c040" : "#e04040");
       ctx.fillRect(barX, barY, barW * hpRatio, 4);
     }
   }

@@ -55,7 +55,7 @@ function drawDrawHint(now) {
   ctx.save();
   ctx.lineCap = ctx.lineJoin = "round";
   ctx.lineWidth = 4;
-  ctx.strokeStyle = `rgba(${DRAW_HINT_LINE_COLOR}, ${(0.8 * fade).toFixed(3)})`;
+  ctx.strokeStyle = `rgba(${inkPlains() ? '160,32,15' : DRAW_HINT_LINE_COLOR}, ${(0.8 * fade).toFixed(3)})`;
   ctx.beginPath();
   for (let k = 0; k <= DRAW_HINT_STEPS; k++) {
     const p = pointAt(head * k / DRAW_HINT_STEPS);
@@ -77,7 +77,8 @@ function drawDrawHint(now) {
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
   ctx.shadowBlur = 6;
-  ctx.fillStyle = "#e8f4ff";
+  ctx.fillStyle = inkPlains() ? "#38261e" : "#e8f4ff";
+  if (inkPlains()) ctx.shadowColor = "#fff9ec";
   // 右寄りに出すので、長い英語の文が画面の右の端で切れないように内側へ寄せる
   const textX = Math.min(viewW * (area.left + area.right) / 2, viewW - DRAW_HINT_TEXT_EDGE - ctx.measureText(STRINGS.drawHint).width / 2);
   ctx.fillText(STRINGS.drawHint, textX, viewH - area.textUp);
