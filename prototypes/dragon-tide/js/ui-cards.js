@@ -43,7 +43,7 @@ function openNextPerkOffer() {
     picks = [];
     const tiers = exclude ? [opts.filter(d => !exclude.has(d.id)), opts.filter(d => exclude.has(d.id))] : [opts];
     for (const tier of tiers) while (picks.length < 3 && tier.length > 0) picks.push(tier.splice(Math.floor(random() * tier.length), 1)[0]);
-    // 選べる特殊個体が無くなっていたら竜晶（DT-593: 強化カードの回は無くした）
+    // 選べる特殊個体が無くなっていたら少しの経験値（DT-593: 強化カードの回は無くした）
     if (picks.length === 0) {
       if (!perkOfferHeroEgg) { levelUpFallback(); openNextPerkOffer(); return; }
       heroEggFallback();

@@ -11,7 +11,7 @@
 // 「名前はジェムだが、極力名称は使わずアイコンで」で赤い宝石に変えた。画面の文（HTML）では名前を書かずにこの印だけを出し、
 // 印を入れられない所（canvas の文字・<option>・textContent）だけ名前「ジェム」を使う。
 // 地面の経験値の粒（青い縦長の菱形）と見分けるため、菱形ではなく八角形のステップカット（ルビーの角を落とした四角）にし、色も赤にする。
-// 端末の絵文字に頼らず同じ見た目にするため自前で描く。canvas（サイコロの目）には同じ形を drawGem（render-fx.js）で描く。
+// 端末の絵文字に頼らず同じ見た目にするため自前で描く。（案帳 DT-859 でダイスのジェムの面を無くし、canvas には描かなくなった）
 // 形は 32×32 の座標。SVG と canvas（Path2D）で同じデータをそのまま使う
 const GEM_PARTS = [
   { d: "M10 5 H22 L28 11 V21 L22 27 H10 L4 21 V11 Z", fill: "#7a0f1f" },                    // 外の縁（暗い赤）
@@ -82,17 +82,17 @@ const STRINGS = {
   rageRoarText: "逆鱗！",
   // 案帳 DT-737: 面に効果の印を載せたので、目の名前から数字を外した。面の id（DICE_FACES）で引く
   // 案帳 DT-737 手直し（Shooter「説明の『おまけ』と、次は出ない〜の説明は一瞬で見せる情報としては過多なのでカット」）:
-  // おまけの面は目の名前を出さず、説明の一行（ジェム +n）だけにする
+  // おまけの面は目の名前を出さず、説明の一行（経験値 +n）だけにする
   diceFaceText: { bonus: "", eggs: "卵！", breather: "ひと息！", collapse: "一斉崩し！", momentum: "勢い！", jackpot: "宝の山！",
     wisdom: "叡智！", haste: "疾風！", guard: "守り！", magnet: "引き寄せ！", thunder: "落雷！", sparks: "飛び火！" },   // 案帳 DT-763 手直し: 解放で増える面   // v3.113.0（DT-172）
   // v3.117.0（DT-172 手直し・Shooter「何が起きてるか全然わからないので効果の説明の一行も追加」）: 目の名前の下に出す説明
   diceFaceDesc: {
-    bonus:    (n) => `ジェム +${n}`,   // canvas の文字なので印は入れられず名前で（DT-734 12/20）
+    bonus:    (n) => `経験値 +${n}`,   // 案帳 DT-859: ジェムから変えた
     eggs:     (n) => `卵が${n}個飛び出す`,
     breather: () => "群れの傷が全部治り、倒れた竜も起きる",
     collapse: () => "町の焼け残りが一斉に崩れる",
     momentum: (n) => `${n}秒間 群れの攻撃 ×1.5`,
-    jackpot:  (n) => `卵${n}個とジェム +10`,
+    jackpot:  (n) => `卵${n}個が飛び出す`,
     wisdom:   (n) => `経験値 +${n}`,
     haste:    (n) => `${n}秒間 群れの速さ ×${DICE_HASTE_MULT}`,
     guard:    (n) => `${n}秒間 群れの受ける傷 ×${DICE_GUARD_MULT}`,
@@ -174,8 +174,21 @@ const STRINGS = {
   statAwakeningsValue: (n) => `${n}回`,
   statFinalSpecies: "最終的な竜種",
   statFlockValue: (n) => `${n}匹`,
-  statClearGems: "クリアのジェム",
-  statRunGemsShort: "得たジェム",   // 結果の枠は1項目の幅が狭い
+  // 案帳 DT-859: ランの終わりに渡すジェムの内訳（run-gems.js）。行の見出し・その下の小さい説明・数えたものの名前
+  gemTabGems: `${GEM_ICON}の内訳`,
+  gemTabRecord: "ランの記録",
+  gemTotal: "合計",
+  gemRow: { nations: "滅ぼした国", stars: "クリアの★", capital: "首都に与えた傷", towns: "落とした強い街", foes: "倒した強敵", records: "初めての記録", allClear: "全クリア", tried: "ランに挑んだ" },
+  gemNoteNations: (perNation) => `${perNation.length}か国（${perNation.join("・")}）`,
+  gemNoteFewTowns: (gems) => `＋強い街の少ない国 ${gems}`,
+  gemNoteStars: (stars, each) => `合計 ★${stars}（1つ +${each}）`,
+  gemNoteCapital: (percent, step, each) => `${percent}%（${step}%ごとに +${each}）`,
+  gemNoteTried: "かならず入る",
+  gemPart: { advancedTown: "格上の街", fortressTown: "要塞都市", firework: "花火要塞", treasure: "財宝馬車", behemoth: "巨獣", walker: "多脚戦車", railTrain: "列車砲列",
+    elite: "精鋭の追跡者", twinElite: "双頭の精鋭", ringRide: "輪乗りの騎兵", hero: "英雄", evoSeen: "進化図鑑", evoSeenCross: "竜傑の突然変異", challenge: "チャレンジ" },
+  gemPartCount: (name, count) => `${name} ${count}`,
+  gemBonus: "獲得量の強化",
+  gemAbandonedRun: (gems) => `途中でやめたランの分  +${gems}${GEM_ICON}`,
   // 案帳 DT-798: 竜種ごとの記録（meta-records.js）
   statNations: "滅ぼした国",
   statNationsValue: (n) => `${n}か国`,
@@ -430,13 +443,14 @@ const STRINGS = {
   diceMenuUsed: (n) => `${n}面目で使用中`,
   diceMenuLocked: "🔒 下で解放すると選べる",
   diceSlotLabel: (n) => `${n}面目`,
-  diceFaceName: { bonus: "ジェム", eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "宝の山",
+  diceFaceName: { bonus: "おまけ", eggs: "卵", breather: "ひと息", collapse: "一斉崩し", momentum: "勢い", jackpot: "宝の山",
     wisdom: "叡智", haste: "疾風", guard: "守り", magnet: "引き寄せ", thunder: "落雷", sparks: "飛び火" },
   // 案帳 DT-763 手直し: 竜傑ごとの段の解放・博打の賽の新しい面の解放・重ね目
   heroPrefUnlockBtn: (tier, cost) => `🔓 段${tier} ${GEM_ICON}${cost}`,
   heroPrefLockedNote: "段を解放すると選べる",
   diceUnlockHead: "新しい面の解放（入れ替え・重ね目に選べるようになる）",
   diceUnlockDesc: {
+    bonus:   `経験値が少し（いまの段の必要量の${DICE_BONUS_XP_FRAC * 100}%）`,
     wisdom:  "経験値（いまの段の必要量の30%）",
     haste:   `${DICE_HASTE_TIME}秒間 群れの速さ ×${DICE_HASTE_MULT}`,
     guard:   `${DICE_GUARD_TIME}秒間 群れの受ける傷 ×${DICE_GUARD_MULT}`,
@@ -458,7 +472,7 @@ const STRINGS = {
                  : "竜の覚醒",
   // 案帳 DT-795: 竜の覚醒の選択肢の「遊び方の目安」の札（種類の割り当ては evolution.js の AWAKEN_PLAY_STYLE_OF）
   awakenPlayStyles: { sweep: "掃討型", siege: "攻城型", power: "火力型", rapid: "連撃型", range: "遠撃型", charge: "突撃型", swift: "機動型", tough: "耐久型" },
-  evoRecorded: (name, reward) => `📖 進化図鑑に記録: ${name}  +${reward}${GEM_ICON}`,
+  evoRecorded: (name) => `📖 進化図鑑に記録: ${name}`,
   // 竜種の解放の条件（特殊個体の組み合わせ）。竜種選択の鍵と図鑑の解放の一覧に出す
   lockedSpeciesPair: (needText) => `${needText} を連れて地域を滅ぼす`,
   // v3.237.0（案帳 DT-644）: 竜種の解放の条件と、ジェムで解放する鍵のカード（「買う」は使わない）
@@ -611,7 +625,7 @@ const STRINGS = {
   openChallenges: (done, total) => `チャレンジ　${done}/${total}`,
   treeTitle: GEM_ICON + "を使う",
   challengeTitle: "チャレンジ",
-  challengeHint: "達成で" + GEM_ICON + "を獲得。累計系はランをまたいで進む。",
+  challengeHint: "達成したランの終わりに" + GEM_ICON + "を獲得。累計系はランをまたいで進む。",
   // 案帳 DT-631（Shooter「「はじめる」と竜昌強化に吹き出しをつけて…吹き出しは出しっぱなしで、項目を一度選ぶと消える」）
   titleBubbleStart: "竜の種類を選んで次のゲームに進みます",
   titleBubbleTree: "ここで新しい要素を解放することができます",
@@ -730,7 +744,7 @@ const STRINGS = {
   gfxModeName: { auto: "自動", high: "高", low: "低" },
   // 前は切り替わる条件を全部書いていて、オプションの画面でいちばん長い欄になっていた。くわしい段の条件は render-quality.js
   gfxOptionDesc: "たたくたびに替わる。自動＝重いときだけ火の粉・煙・光を減らす／高＝いつも全部描く／低＝いつも軽くする。ゲームの進み方は変わらない。",
-  challengeDone: (name, reward) => `チャレンジ達成: ${name}  +${reward}${GEM_ICON}`,
+  challengeDone: (name) => `チャレンジ達成: ${name}`,
   // 案帳 DT-803: 全部で何戦になるかは世界図の併合で変わるので、分母は出さない。番号が読めないときは番号も出さない
   continueRun: (stageNum) => stageNum ? `つづきから　STAGE ${stageNum}` : "つづきから",
   continueRunWorldMap: "つづきから　世界図",
@@ -800,7 +814,7 @@ const STRINGS = {
   continueHeroes: (n) => `竜傑${n}体`,
   continueMinutes: (n) => `${n}分`,
   continueNote: "中断したステージから再開します",
-  launchDropsSave: (stageNum) => `出撃すると、途中のラン（STAGE ${stageNum}）は消えます`,
+  launchDropsSave: (stageNum, gems) => `出撃すると、途中のラン（STAGE ${stageNum}）は消えます${gems ? `（そこまでの ${GEM_ICON}${gems} は受け取れます）` : ""}`,
   continueNoteWorldMap: (stageNum) => stageNum ? `STAGE ${stageNum} で攻める国を選ぶところから再開します` : "次に攻める国を選ぶところから再開します",
   // v3.43.0: 強化カードの三択（案帳 DT-128。もとは町の陥落で選んだので、DT-400 で名前を fallCard → perkCard に直した）
   // v3.44.0: カードは「竜の宝」を取り戻した町でだけ出る（案帳 DT-128）
@@ -836,7 +850,7 @@ const STRINGS = {
   heroEggPicked: "竜傑の卵！",   // 案帳 DT-758: 拾った所に出す
   hudHeroEggs: (got, total) => `竜傑の卵 ${got}/${total}`,
   statHeroEggs: "竜傑の卵",
-  levelUpFallback: (n) => `ジェム +${n}`,   // canvas の文字なので名前で（DT-734）。DT-593: 選べる竜傑が無いとき
+  levelUpFallback: (n) => `経験値 +${n}`,   // DT-593: 選べる竜傑が無いとき
   perkCards: {
     // DT-593（v3.162.0）: 通常の強化カードはアーティファクトになり、1回で前の何枚分も効く（NORMAL_TO_ARTIFACT）。説明の数字は1回分
     fsp_direct: { name: "竜傑の牙",   desc: "竜傑の爪牙の攻撃の威力 +120%" },
@@ -863,7 +877,7 @@ const STRINGS = {
     f_triumph:   { name: "凱旋",          desc: "町が陥落するたびに、群れの竜のHPが35%回復する" },
     f_egg_wave:  { name: "孵化の衝撃",    desc: "卵を拾うたびに、その場で衝撃波が起きてまわりを吹き飛ばす" },
     f_salute:    { name: "祝砲",          desc: "レベルが上がるたびに群れから金色の輪が広がり、まわりを吹き飛ばす" },   // 案帳 DT-400
-    f_dice:      { name: "陥落のダイス",        desc: "町が陥落するたびに町の上でサイコロを振る。1＝ジェム少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵とジェム）" },   // 案帳 DT-172
+    f_dice:      { name: "陥落のダイス",        desc: "町が陥落するたびに町の上でサイコロを振る。1＝経験値少し・2＝卵・3＝群れが全快・4＝焼け残りが一斉に崩れる・5＝20秒攻撃1.5倍・6＝宝の山（卵がたくさん）" },   // 案帳 DT-172
     f_sp_double: { name: "双つ魂",        desc: "連れている竜傑が2倍になる（あとから加わった竜傑も2倍）" },
     f_giant:     { name: "巨竜化",        get desc() { return `群れの竜${sp().giantCount || GIANT_COUNT}${sp().bodyCap ? "体" : "匹"}が巨大になる（HP 4倍・まわりを踏みつぶす）`; } },
     f_lance:     { name: "一番槍",        desc: "線の先頭を飛ぶ1体（竜傑も）が大きくなり、受ける傷が4割に。0.5秒ごとに前を槍で突く（攻撃60）。先頭が穿つ楔・口封じなら、突いた所にひび・口封じを入れて威力1.5倍（2枚で威力1.7倍・突きが届く）" },
@@ -1048,7 +1062,7 @@ const STRINGS_EN = {
   openChallenges: (done, total) => `Challenges　${done}/${total}`,
   treeTitle: "Spend " + GEM_ICON,
   challengeTitle: "Challenges",
-  challengeHint: "Earn " + GEM_ICON + " for each one. Cumulative goals carry over between runs.",
+  challengeHint: "Earn " + GEM_ICON + " for each one when that run ends. Cumulative goals carry over between runs.",
   titleBubbleStart: "Choose a kind of dragon and start your next game",
   titleBubbleTree: "Unlock new things here",
   shopUnlockHead: "Unlocks",
@@ -1067,7 +1081,7 @@ const STRINGS_EN = {
   continueHeroes: (n) => `${n} hero${n === 1 ? "" : "es"}`,
   continueMinutes: (n) => `${n} min`,
   continueNote: "Resume from the stage you left",
-  launchDropsSave: (stageNum) => `Launching discards your run in progress (STAGE ${stageNum})`,
+  launchDropsSave: (stageNum, gems) => `Launching discards your run in progress (STAGE ${stageNum})${gems ? `. You keep the ${GEM_ICON}${gems} earned so far` : ""}`,
   continueNoteWorldMap: (stageNum) => stageNum ? `Resume by choosing the nation for STAGE ${stageNum}` : "Resume by choosing the next nation to attack",
   crashNoticeKilled: (clock) => `⚠ Last time the game stopped suddenly during play${clock ? ` (stage ${clock})` : ""} (the browser may have closed the tab, e.g. low memory). 📝 reports include the details`,
   crashNoticeError: (clock) => `⚠ Last time an error occurred${clock ? ` during play (stage ${clock})` : ""}. 📝 reports include the error log`,
@@ -1132,12 +1146,12 @@ const STRINGS_EN = {
   diceFaceText: { bonus: "", eggs: "Eggs!", breather: "Breather!", collapse: "Collapse!", momentum: "Momentum!", jackpot: "Treasure Trove!",
     wisdom: "Wisdom!", haste: "Gale!", guard: "Guard!", magnet: "Lure!", thunder: "Thunder!", sparks: "Wildfire!" },
   diceFaceDesc: {
-    bonus:    (n) => `Gems +${n}`,
+    bonus:    (n) => `XP +${n}`,
     eggs:     (n) => `${n} eggs pop out`,
     breather: () => "The flock fully heals, and downed dragons get back up",
     collapse: () => "Every burning ruin in the towns collapses at once",
     momentum: (n) => `Flock attack ×1.5 for ${n}s`,
-    jackpot:  (n) => `${n} eggs and Gems +10`,
+    jackpot:  (n) => `${n} eggs pop out`,
     wisdom:   (n) => `XP +${n}`,
     haste:    (n) => `Flock speed ×${DICE_HASTE_MULT} for ${n}s`,
     guard:    (n) => `Flock damage taken ×${DICE_GUARD_MULT} for ${n}s`,
@@ -1204,8 +1218,20 @@ const STRINGS_EN = {
   statAwakeningsValue: (n) => `${n}`,
   statFinalSpecies: "Final dragon",
   statFlockValue: (n) => `${n}`,
-  statClearGems: "Clear gems",
-  statRunGemsShort: "Gems",
+  gemTabGems: `${GEM_ICON} earned`,
+  gemTabRecord: "Run record",
+  gemTotal: "Total",
+  gemRow: { nations: "Nations destroyed", stars: "Clear ★", capital: "Damage to the capital", towns: "Strong towns felled", foes: "Mighty foes slain", records: "First-time feats", allClear: "Full clear", tried: "Took on a run" },
+  gemNoteNations: (perNation) => `${perNation.length} (${perNation.join(", ")})`,
+  gemNoteFewTowns: (gems) => `+${gems} for few strong towns`,
+  gemNoteStars: (stars, each) => `★${stars} in all (+${each} each)`,
+  gemNoteCapital: (percent, step, each) => `${percent}% (+${each} per ${step}%)`,
+  gemNoteTried: "Always earned",
+  gemPart: { advancedTown: "Superior town", fortressTown: "Fortress city", firework: "Firework Fort", treasure: "Treasure Wagon", behemoth: "Behemoth", walker: "Walker Tank", railTrain: "Rail Battery",
+    elite: "Elite Hunter", twinElite: "Twin Elites", ringRide: "Ring Riders", hero: "Hero", evoSeen: "Evolution codex", evoSeenCross: "Hero mutation", challenge: "Challenge" },
+  gemPartCount: (name, count) => `${name} ×${count}`,
+  gemBonus: "Gain upgrades",
+  gemAbandonedRun: (gems) => `From the run you left  +${gems}${GEM_ICON}`,
   statNations: "Nations",
   statNationsValue: (n) => `${n}`,
   statStarsAverage: "Average ★",
@@ -1425,12 +1451,13 @@ const STRINGS_EN = {
   diceMenuUsed: (n) => `In use on face ${n}`,
   diceMenuLocked: "🔒 Unlock below to choose",
   diceSlotLabel: (n) => `Face ${n}`,
-  diceFaceName: { bonus: "Gems", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Treasure Trove",
+  diceFaceName: { bonus: "Bonus", eggs: "Eggs", breather: "Breather", collapse: "Collapse", momentum: "Momentum", jackpot: "Treasure Trove",
     wisdom: "Wisdom", haste: "Gale", guard: "Guard", magnet: "Lure", thunder: "Thunder", sparks: "Wildfire" },
   heroPrefUnlockBtn: (tier, cost) => `🔓 Tier ${tier} ${GEM_ICON}${cost}`,
   heroPrefLockedNote: "Unlock a tier to choose",
   diceUnlockHead: "Unlock new faces (for swaps and stacked faces)",
   diceUnlockDesc: {
+    bonus:   `A little XP (${DICE_BONUS_XP_FRAC * 100}% of the current step)`,
     wisdom:  "XP (30% of the current step)",
     haste:   `Flock speed ×${DICE_HASTE_MULT} for ${DICE_HASTE_TIME}s`,
     guard:   `Flock damage taken ×${DICE_GUARD_MULT} for ${DICE_GUARD_TIME}s`,
@@ -1449,7 +1476,7 @@ const STRINGS_EN = {
                  : def.tag === "special" ? "Hero evolution"
                  : "Dragon awakening",
   awakenPlayStyles: { sweep: "Sweep", siege: "Siege", power: "Power", rapid: "Rapid", range: "Range", charge: "Charge", swift: "Swift", tough: "Tough" },
-  evoRecorded: (name, reward) => `📖 Recorded in the evolution codex: ${name}  +${reward}${GEM_ICON}`,
+  evoRecorded: (name) => `📖 Recorded in the evolution codex: ${name}`,
   lockedSpeciesPair: (needText) => `Destroy a region with ${needText} in your flock`,
   unlockCondAnyRegion: (stars) => stars > 0 ? `destroy a region of difficulty ★${stars} or higher` : "destroy a region",
   unlockCondRegion: (name, stars) => `Destroy "${name}" at difficulty ★${stars} or higher`,
@@ -1472,7 +1499,7 @@ const STRINGS_EN = {
   shapeShortNames: ["Continent", "River", "Citadel", "Wall", "Shrines", "Asteroids", "Railway", "Forest", "Metro", "Plateau", "Kingdom", "Wasteland", "Sky", "Serpent", "Sword Road", "Mushrooms", "Bombs", "Garden", "Beach", "Beacons", "Mine"],
   wardHud: (n) => `Ward ${n}`,
   worldMapLives: (lives) => `Lifeline ${lives}`,
-  challengeDone: (name, reward) => `Challenge complete: ${name}  +${reward}${GEM_ICON}`,
+  challengeDone: (name) => `Challenge complete: ${name}`,
   heroRepelled: "Hero repelled",
   drawHint: "Draw a line and the flock follows it",
   drawHintKeys: "Arrow keys or WASD work too",
@@ -1546,7 +1573,7 @@ const STRINGS_EN = {
   heroEggPicked: "Hero egg!",
   hudHeroEggs: (got, total) => `Hero eggs ${got}/${total}`,
   statHeroEggs: "Hero eggs",
-  levelUpFallback: (n) => `Gems +${n}`,
+  levelUpFallback: (n) => `XP +${n}`,
   assistModeLabel: { manual: "✋ Manual", semi: "🤝 Semi-auto", full: "🤖 Auto" },
   assistModeNote: {
     manual: "Manual: you draw the lines and make the choices",

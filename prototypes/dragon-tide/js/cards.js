@@ -113,9 +113,8 @@ const perkOfferQueue = [];          // カードを出す順番を待ってい�
 const STAGE_CARD_EXPECTED  = 8;      // 1ステージで経験値から取れる枚数の見込み（警戒度の必要数に使う）。v3.68.0: レベルアップが半分になったので 15→8
 
 const DICE_SIZE         = 34;     // サイコロの一辺（px）。v3.117.0 からは画面上の大きさ（カメラが引いても同じ大きさ）
-// DICE_CRYSTALS_1・DICE_EGGS_2 は面の印の数（DICE_FACES の pips）にも使うので defs-cards.js に移した（案帳 DT-737 手直し）
+// DICE_EGGS_2 は面の印の数（DICE_FACES の pips）にも使うので defs-cards.js に移した（案帳 DT-737 手直し）
 const DICE_EGGS_6       = 6;
-const DICE_CRYSTALS_6   = 10;
 
 const DICE_ATTACK_TIME  = 20;
 
@@ -221,7 +220,7 @@ function applyDiceFace(d) {
 function applyDiceEffect(id, d) {
   let v = 0;
   switch (id) {
-    case "bonus": v = DICE_CRYSTALS_1; awardCrystals(v); break;   // おまけ（次はおまけが出ない）
+    case "bonus": v = Math.max(1, Math.round(stageCardNeed() * DICE_BONUS_XP_FRAC)); addXp(v); break;   // おまけ（次はおまけが出ない）
     case "eggs": v = DICE_EGGS_2; diceDropEggs(d, v); break;
     case "breather": diceRestoreFlock(); break;
     case "collapse": diceCollapseTown(d.townIndex); break;
@@ -229,7 +228,6 @@ function applyDiceEffect(id, d) {
     case "jackpot":
       v = DICE_EGGS_6;
       diceDropEggs(d, v);
-      awardCrystals(DICE_CRYSTALS_6);
       triggerFlash("rgba(255,210,80,0.35)", 0.3);
       hapticPulse(180);
       break;

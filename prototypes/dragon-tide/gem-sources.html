@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dragon Tide ジェムの入手方法</title>
+<!-- 案帳 DT-859。数字はゲームの値と同じでなければならない：data-gem＝js/ の定数（または敵の定義の項目）の名前、data-gem-challenge＝チャレンジの id。
+     ずれると node tools/check.mjs prototypes/dragon-tide/index.html が止める -->
+<style>
+  :root { --bg: #14100c; --panel: #1e1812; --ink: #f2ead8; --muted: #b9a98a; --line: #3d3226; --gold: #d9b45c; --gem: #ff9a9a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 18px 14px 48px; }
+  h1 { font-size: 21px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 30px 0 8px; color: var(--gold); }
+  p { font-size: 14px; line-height: 1.7; margin: 0 0 10px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); font-size: 14px; line-height: 1.55; }
+  th, td { padding: 9px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+  thead th { font-size: 12px; font-weight: normal; color: var(--muted); background: #18130e; }
+  tbody th { font-weight: bold; width: 30%; }
+  td.n { width: 24%; color: var(--gem); font-weight: bold; font-variant-numeric: tabular-nums; }
+  td small { color: var(--muted); font-size: 12px; }
+  @media (max-width: 480px) { th, td { padding: 7px; } table { font-size: 13px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>ジェムの入手方法（すべて）</h1>
+  <p>ジェムは<b>ランの終わりに、まとめて</b>入る。ランの途中では増えず、画面にも出ない。力尽きたとき・全クリアしたときの結果画面に「内訳」が出る。</p>
+
+  <h2>1. 遊んだ結果に応じて入るもの</h2>
+  <table>
+    <thead><tr><th>項目</th><th>量</th><th>入る条件</th></tr></thead>
+    <tbody>
+      <tr><th>ランに挑んだ</th><td class="n">+<span data-gem="GEM_RUN_TRIED">10</span></td><td>最後まで遊べば、国を1つも滅ぼせなくてもかならず入る</td></tr>
+      <tr><th>滅ぼした国</th><td class="n">1か国目 +<span data-gem="GEM_NATION_FIRST">50</span></td><td>2か国目からは1か国ごとに <span data-gem="GEM_NATION_STEP">5</span> ずつ増える（50・55・60・65・70…）</td></tr>
+      <tr><th>強い街の少ない国</th><td class="n">1か国 +<span data-gem="GEM_FEW_TOWNS_BONUS">15</span></td><td>四方の祠の結界・剣の道の国・長城の防衛線・宿借りの浜を滅ぼしたとき。格上の街と要塞都市がほかの地域の半分ほどしか無いぶんの補い（内訳では「滅ぼした国」に含む）</td></tr>
+      <tr><th>クリアの★</th><td class="n">★1つ +<span data-gem="GEM_PER_STAR">3</span></td><td>国を滅ぼしたときの★（1〜5）の合計</td></tr>
+      <tr><th>首都に与えた傷</th><td class="n">10%ごとに +<span data-gem="GEM_CAPITAL_WOUND">2</span></td><td>滅ぼせなかった最後の国だけ（最大 +18）</td></tr>
+      <tr><th>格上の街を落とした</th><td class="n">+<span data-gem="GEM_TOWN_ADVANCED">3</span></td><td>赤い破線で囲まれた街。建物の7割を壊すと落ちる</td></tr>
+      <tr><th>要塞都市を落とした</th><td class="n">+<span data-gem="GEM_TOWN_FORTRESS">5</span></td><td>赤い実線で囲まれた街。首都の近くに多い</td></tr>
+      <tr><th>花火要塞を壊した</th><td class="n">+<span data-gem="FIREWORK_CRYSTAL_BONUS">15</span></td><td>ピンクの火花が回っている建物。1つの国に1〜3棟（後の時代ほど多い）</td></tr>
+      <tr><th>全クリア</th><td class="n">+<span data-gem="GEM_ALL_CLEAR">40</span></td><td>世界の国をすべて滅ぼした</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. 倒した強敵</h2>
+  <table>
+    <thead><tr><th>敵</th><th>量</th><th>出る所</th></tr></thead>
+    <tbody>
+      <tr><th>財宝馬車</th><td class="n">+<span data-gem="treasureReward">40</span></td><td>どの国にも1台。逃げる</td></tr>
+      <tr><th>精鋭の追跡者</th><td class="n">+<span data-gem="TR_ELITE_CRYSTALS">30</span></td><td>警戒度が上がったときに起きる出来事の1つ</td></tr>
+      <tr><th>双頭の精鋭</th><td class="n">1体 +<span data-gem="TR_ELITE_CRYSTALS*TR_TWIN_STRENGTH">18</span></td><td>同上（2体で来る）</td></tr>
+      <tr><th>輪乗りの騎兵</th><td class="n">+<span data-gem="TR_RINGRIDE_CRYSTALS">15</span></td><td>同上（騎兵を減らして輪を崩したとき）</td></tr>
+      <tr><th>巨獣</th><td class="n">+<span data-gem="behemothReward">60</span></td><td>時代6・8の国（コアを壊したとき）</td></tr>
+      <tr><th>多脚戦車</th><td class="n">+<span data-gem="walkerReward">70</span></td><td>時代7・8の国（胴を壊したとき）</td></tr>
+      <tr><th>列車砲列</th><td class="n">+<span data-gem="RAIL_TRAIN_REWARD">60</span></td><td>無人列車の走る軌道（全部の車両を壊したとき）</td></tr>
+      <tr><th>英雄</th><td class="n">+<span data-gem="HERO_FINAL_CRYSTALS">30</span></td><td>英雄が守る王国（王城の前の最後の戦いで倒したとき）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. 初めての記録（それぞれ1回だけ）</h2>
+  <table>
+    <thead><tr><th>項目</th><th>量</th><th>入る条件</th></tr></thead>
+    <tbody>
+      <tr><th>進化図鑑</th><td class="n">+<span data-gem="EVO_SEEN_REWARD">10</span></td><td>初めての姿を記録した（竜の覚醒・竜傑の進化・合成）</td></tr>
+      <tr><th>進化図鑑<br><small>竜傑の突然変異</small></th><td class="n">+<span data-gem="EVO_SEEN_REWARD_CROSS">30</span></td><td>竜傑が別の竜傑に変わる、特別な組み合わせを初めて記録した</td></tr>
+      <tr><th>三時代の覇者<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="reach3">30</span></td><td>STAGE 3 に到達する</td></tr>
+      <tr><th>大群の主<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="flock60">50</span></td><td>1ランで群れ 60 体に到達</td></tr>
+      <tr><th>全文明制覇<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="allclear">100</span></td><td>全ステージをクリアする</td></tr>
+      <tr><th>エリート狩り<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="elite3">80</span></td><td>エリートを累計 3 体撃破</td></tr>
+      <tr><th>花火師<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="fw10">60</span></td><td>花火要塞を累計 10 棟破壊</td></tr>
+      <tr><th>進化の探求者<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="evo10">80</span></td><td>進化図鑑に進化を10種記録</td></tr>
+      <tr><th>踏破者<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="map20">100</span></td><td>踏破表を20マス埋める</td></tr>
+      <tr><th>歴戦の母竜<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="clears5">150</span></td><td>全クリアを累計 5 回</td></tr>
+      <tr><th>寝込みを襲う<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="nightraid">80</span></td><td>STAGE 2 以降で、警戒度3以下のまま首都を落とす（手動のみ）</td></tr>
+      <tr><th>背水の首都落とし<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="brink">120</span></td><td>首都を攻めている間に壊滅寸前（群れが1割を切って画面が灰色）になり、全滅せずにその首都を落とす（手動のみ）</td></tr>
+      <tr><th>三色の竜<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="species3">150</span></td><td>違う竜種 3 つで全クリアする</td></tr>
+      <tr><th>途切れぬ血脈<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="nowipe">200</span></td><td>一度も全滅せずに全クリアする</td></tr>
+      <tr><th>電光の制覇<br><small>チャレンジ</small></th><td class="n">+<span data-gem-challenge="swift">300</span></td><td>警戒度3以下で滅ぼした国が2つ以上あるランで、全クリアする（手動のみ）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. 1ランの合計の目安</h2>
+  <table>
+    <thead><tr><th>ラン</th><th>いま</th><th>変える前</th></tr></thead>
+    <tbody>
+      <tr><th>ステージ1で力尽きた</th><td class="n">約20〜70</td><td>約10〜110</td></tr>
+      <tr><th>3か国を滅ぼして力尽きた</th><td class="n">約320</td><td>約560</td></tr>
+      <tr><th>5か国を滅ぼした</th><td class="n">約580〜630</td><td>約540〜590</td></tr>
+      <tr><th>6か国を滅ぼした</th><td class="n">約730</td><td>約820</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:8px">強敵・初めての記録・全クリアの分は入れていない（前も後も同じ量なので）。変える前の版のオートプレイ4ランで、落とした街や★の数を数えて計算した。人が遊ぶと★や落とす街の数が違うので、目安として見てほしい。ステージ1で力尽きたときは、早く全滅するほど少なく、首都に傷を付けるところまで行けばおおむね45〜65。</p>
+
+  <h2>5. 途中でやめたとき・入らないとき</h2>
+  <table>
+    <tbody>
+      <tr><th>アプリを閉じた</th><td>「つづきから」で遊べるランなら、数えた分は残る。終わったときに入る</td></tr>
+      <tr><th>続きを遊ばずに新しく出撃した</th><td>やめたランの分が、そのとき入る。量は竜を選ぶ画面と、出撃した後の知らせに出る。出撃してすぐやめただけのラン（数えるものが何も無い）では入らない</td></tr>
+      <tr><th>オートプレイ・ヴァルハラ</th><td>入らない（前と同じ）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6. 無くしたもの</h2>
+  <table>
+    <thead><tr><th>前の入手方法</th><th>前の量</th><th>いま</th></tr></thead>
+    <tbody>
+      <tr><th>陥落のダイス「宝の山」</th><td>+10</td><td>卵だけ（6個のまま）</td></tr>
+      <tr><th>陥落のダイス「おまけ」</th><td>+2</td><td>少しの経験値（経験値のいまの段に必要な量の <span data-gem="DICE_BONUS_XP_FRAC%">5</span>%）</td></tr>
+      <tr><th>警戒度の上昇</th><td>+9・+12・+15</td><td>無し</td></tr>
+      <tr><th>選べる竜傑が無いときの代わり</th><td>+3</td><td>少しの経験値（同じく <span data-gem="LEVELUP_FALLBACK_XP_FRAC%">5</span>%）</td></tr>
+      <tr><th>ステージクリア</th><td>+6〜27</td><td>「滅ぼした国」にまとめた（1か国 50〜）</td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

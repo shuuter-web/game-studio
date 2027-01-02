@@ -162,7 +162,7 @@ async function runScreens() {
       await evaluate(() => pauseAutoplay()); await step(5); await look("pause", "#autoplay-pause");
       await evaluate(() => { resumeAutoplay(); triggerRunDefeat(); }); await step(300); await look("defeat");
       await toTitle(language); await startRun("fire");
-      await evaluate(() => { awardCrystals(1240); gameState = "all-clear"; showRunCompleteResult([], 3, true, 3900000); }); await step(300); await look("complete");
+      await evaluate(() => { settleRunGems(true); gameState = "all-clear"; showRunCompleteResult([], 3, true, 3900000); }); await step(300); await look("complete");
       // ランの始めのモノローグ（案帳 DT-863）
       await toTitle(language);
       await evaluate(() => { leaveTitleBgRun(); startOpeningMonologue("fire"); completeFallMonologue(); }); await step(5); await look("opening", "#fall-monologue");
@@ -258,7 +258,7 @@ async function runSoak() {
       await evaluate(() => { autoplayActive = true; });
       await step(2500);
       if (k === 0) {
-        const read = () => ({ species: flockSpecies, stage: runStageNumber, gems: runCrystals, fallen: settlements.filter((s) => s.fallen).length });
+        const read = () => ({ species: flockSpecies, stage: runStageNumber, gems: runGemBreakdown().total, fallen: settlements.filter((s) => s.fallen).length });
         const saved = await evaluate(() => { autoplayActive = false; snapshotRunSave(); return localStorage.getItem(RUN_SAVE_KEY); });
         if (!saved) report(`soak ${species}`, "ランが保存されない");
         else {

@@ -2234,7 +2234,7 @@ function damageMover(m, damage, srcX, srcY) {
     // 案帳 DT-760: 動く敵は卵を落とさない（卵は建物からだけ）
     // v0.25.1: 財宝馬車は金色の大量スパーク＋竜晶ボーナス（当たり枠）
     if (m.def.treasureReward) {
-      awardCrystals(m.def.treasureReward);
+      countRunGems("treasure", m.def.treasureReward);
       for (let k = 0; k < 24; k++) {
         const a = fxRandom() * Math.PI * 2;
         const r = 10 + fxRandom() * 60;
@@ -2292,7 +2292,7 @@ function damageMover(m, damage, srcX, srcY) {
     }
     if (m.def.walker) {
       for (const leg of (m.legs ?? [])) if (leg.alive) leg.alive = false;
-      if (m.def.walkerReward) awardCrystals(m.def.walkerReward);
+      if (m.def.walkerReward) countRunGems("walker", m.def.walkerReward);
       for (let k = 0; k < 34; k++) {
         const a = fxRandom() * Math.PI * 2;
         const r = 20 + fxRandom() * 110;
@@ -2310,7 +2310,7 @@ function damageMover(m, damage, srcX, srcY) {
     if (m.def.part === "core") {
       if (m.armL && m.armL.alive) m.armL.alive = false;
       if (m.armR && m.armR.alive) m.armR.alive = false;
-      if (m.def.behemothReward) awardCrystals(m.def.behemothReward);
+      if (m.def.behemothReward) countRunGems("behemoth", m.def.behemothReward);
       for (let k = 0; k < 30; k++) {
         const a = fxRandom() * Math.PI * 2;
         const r = 20 + fxRandom() * 90;

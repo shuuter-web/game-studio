@@ -568,7 +568,7 @@ function onTierRushKill(m) {
     triggerFlash("rgba(255,210,80,0.30)", 0.25);
     hapticPulse(180);
   } else if (m._trReward === "twin") {      // v3.54.0: 双頭の精鋭
-    awardCrystals(Math.round(TR_ELITE_CRYSTALS * TR_TWIN_STRENGTH));
+    countRunGems("twinElite", Math.round(TR_ELITE_CRYSTALS * TR_TWIN_STRENGTH));
     pushWorldText(m.wx, m.wy, STRINGS.trEliteDown, "#ffe08a");
     const o = m._twin;
     if (o && !o.alive && o._twinDiedAt !== undefined && tierRush.t - o._twinDiedAt <= TR_TWIN_SYNC) {
@@ -583,7 +583,7 @@ function onTierRushKill(m) {
     hapticPulse(160);
   } else if (m._trReward === "elite") {
     healFlock(TR_ELITE_HEAL);
-    awardCrystals(TR_ELITE_CRYSTALS);
+    countRunGems("elite", TR_ELITE_CRYSTALS);
     pushWorldText(m.wx, m.wy, STRINGS.trEliteDown, "#ffe08a");
     triggerFlash("rgba(255,210,80,0.30)", 0.25);
     hapticPulse(160);
@@ -765,7 +765,7 @@ function updateRingRide(d, dt) {
   for (const m of movers) if (m.alive && m._ring && !m._ring.flee) alive++;
   if (alive > 0 && alive <= d.total * (1 - TR_RINGRIDE_BREAK)) {
     pushWorldText(ring.cx, ring.cy - 30, STRINGS.trRingBroken, "#ffe08a");
-    awardCrystals(TR_RINGRIDE_CRYSTALS);
+    countRunGems("ringRide", TR_RINGRIDE_CRYSTALS);
     triggerFlash("rgba(255,210,80,0.25)", 0.2);
     hapticPulse(120);
     ringRideScatter(d);

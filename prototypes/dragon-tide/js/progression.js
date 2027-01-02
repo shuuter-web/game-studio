@@ -214,11 +214,16 @@ function levelUpGauge() {
 // 竜の覚醒は分岐だけ（細かいレベルは刻まない）。進化した直後に続けて進化が出ないよう、間を空ける
 // v3.140.0（案帳 DT-578・Shooter「加入頻度をもう少し増やし」）: special 3→4（強化カード5に対して。特殊個体の回は 37.5%→44%）
 // DT-593（v3.162.0・Shooter「通常の強化カードは無くして、全部アーティファクトに統合」）: レベルアップは特殊個体と竜の覚醒だけ。
-// 強化カードの回は無くした。特殊個体で選べるもの（加入・分岐・合成）が無いときは、竜晶を LEVELUP_FALLBACK_CRYSTALS だけ
-const LEVELUP_FALLBACK_CRYSTALS = 3;
-function levelUpFallback() {
-  const gain = awardCrystals(LEVELUP_FALLBACK_CRYSTALS);
+// 強化カードの回は無くした。特殊個体で選べるもの（加入・分岐・合成）が無いときは、少しの経験値（案帳 DT-859 までは竜晶）
+const LEVELUP_FALLBACK_XP_FRAC = 0.05;   // いまの経験値の段の必要量に対する割合
+/** 選べるものが無かった代わりの経験値。レベルアップの途中で経験値を直に足すと次の段がその場で始まるので、粒にして群れのそばに出す */
+function grantFallbackXp() {
+  const gain = Math.max(1, Math.round(stageCardNeed() * LEVELUP_FALLBACK_XP_FRAC));
+  spawnXpGems(leader.x, leader.y, gain);
   pushWorldText(leader.x, leader.y - 40, STRINGS.levelUpFallback(gain), "#9fd8ff");
+}
+function levelUpFallback() {
+  grantFallbackXp();
   countStageLevelUp();
   maybeAdvanceTier(true);
 }
@@ -583,7 +588,7 @@ function maybeShowLevelUp() {
   const opts = cat === "evo" ? dragonEvoOptions() : specialLevelOptions();
   if (opts.length === 0) {
     levelUpCats.shift(); pendingCards--; upgradeCardsVisible = false;
-    levelUpFallback();   // DT-593: 強化カードの回は無い。案帳 DT-758: 竜傑の三択には回さない（竜傑は竜傑の卵からだけ）。ジェムにする
+    levelUpFallback();   // DT-593: 強化カードの回は無い。案帳 DT-758: 竜傑の三択には回さない（竜傑は竜傑の卵からだけ）。少しの経験値にする
     if (pendingCards > 0) maybeShowLevelUp();
     return;
   }

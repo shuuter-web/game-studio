@@ -1234,8 +1234,10 @@ function recordEvoSeen(entry, node) {
   if (profile.evoSeen[entry]) return;
   profile.evoSeen[entry] = true;
   const cross = node.tag === "cross";
-  awardCrystals(cross ? EVO_SEEN_REWARD_CROSS : EVO_SEEN_REWARD);   // saveProfile 済み
-  showUnlockToast(STRINGS.evoRecorded(STRINGS.cards[node.id].name, cross ? EVO_SEEN_REWARD_CROSS : EVO_SEEN_REWARD));
+  saveProfile();
+  if (cross) countOnceOnlyGems("evoSeenCross", EVO_SEEN_REWARD_CROSS);
+  else countOnceOnlyGems("evoSeen", EVO_SEEN_REWARD);
+  showUnlockToast(STRINGS.evoRecorded(STRINGS.cards[node.id].name));
   evaluateChallenges();
 }
 function evoSeenCount() { return evoCodexEntries().filter(e => profile.evoSeen && profile.evoSeen[e]).length; }

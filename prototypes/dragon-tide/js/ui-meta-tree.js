@@ -259,17 +259,15 @@ function heroPrefSettingsHtml() {
 // 案帳 DT-763 3回目の手直し（12/21 Shooter「プルダウンから選ぶのではなく、効果とアイコンが見えるメニューから選ぶ」）:
 // 面ごとの行は、いまの効き目（印・名前・説明）のボタン。押すとその下に、選べる効き目を印と説明つきで並べたメニューが開く
 let treeDiceMenu = null;   // 開いているメニュー { kind: "face" | "stack", slot }（null なら閉じている）
-/** 面の印（ジェムの面は絵文字ではなく ジェムの印） */
-function diceFaceIconHtml(f) { return f.icon === "gem" ? GEM_ICON : f.icon; }
 /** メニューに出す、効き目の説明（陥落のときに出る説明と同じ文。量は強化の前の量） */
 function diceFaceMenuDesc(id) {
   if (STRINGS.diceUnlockDesc[id]) return STRINGS.diceUnlockDesc[id];
-  const amount = { bonus: DICE_CRYSTALS_1, eggs: DICE_EGGS_2, momentum: DICE_ATTACK_TIME, jackpot: DICE_EGGS_6 }[id];
+  const amount = { eggs: DICE_EGGS_2, momentum: DICE_ATTACK_TIME, jackpot: DICE_EGGS_6 }[id];
   return STRINGS.diceFaceDesc[id](amount);
 }
 /** 効き目1つ分の見た目（印・名前・説明） */
 function diceFaceBodyHtml(f, note) {
-  return `<span class="td-icon" style="color:${f.color}">${diceFaceIconHtml(f)}</span>` +
+  return `<span class="td-icon" style="color:${f.color}">${f.icon}</span>` +
     `<span class="td-body"><span class="td-name" style="color:${f.color}">${STRINGS.diceFaceName[f.id]}` +
     `${note ? `<span class="td-note">${note}</span>` : ""}</span>` +
     `<span class="td-desc">${diceFaceMenuDesc(f.id)}</span></span>`;
@@ -326,7 +324,7 @@ function diceStackSettingsHtml() {
     const locked = !f.extra && used >= max;
     const open = !locked && treeDiceMenu && treeDiceMenu.kind === "stack" && treeDiceMenu.slot === slot;
     html += `<div class="ts-set-row ts-dice-row"><span class="ts-set-name">${STRINGS.diceSlotLabel(slot + 1)} ` +
-      `<span style="color:${f.color}">${diceFaceIconHtml(f)} ${STRINGS.diceFaceName[f.id]}</span></span>`;
+      `<span style="color:${f.color}">${f.icon} ${STRINGS.diceFaceName[f.id]}</span></span>`;
     if (locked) { html += `</div>`; return; }
     const body = f.extra ? diceFaceBodyHtml(diceFaceDef(f.extra))
                          : `<span class="td-icon">\u2795</span><span class="td-body"><span class="td-name">${STRINGS.diceStackNone}</span></span>`;

@@ -1272,8 +1272,8 @@ function codexBuildingHtml() {
         `<div class="cx-name">花火要塞</div>` +
         `<div class="cx-tags">全文明 ／ 1つの地域に1〜${1 + Math.floor((STAGE_CONFIGS.length - 1) / 3)}棟（後の時代ほど多い）</div>` +
         `<div class="cx-atk">普通の建物のうち、頭の上でピンクの火花が回っているもの。撃ち方は普通の建物のまま。` +
-          `落とすと花火のように弾けて燃え、${GEM_ICON}と経験値のおまけが出る</div>` +
-        `<div class="cx-stat">落としたときのおまけ：${GEM_ICON} +${FIREWORK_CRYSTAL_BONUS} ／ 経験値 +${FIREWORK_XP_BONUS}</div>` +
+          `落とすと花火のように弾けて燃え、経験値のおまけが出る</div>` +
+        `<div class="cx-stat">落としたときのおまけ：経験値 +${FIREWORK_XP_BONUS} ／ ランの終わりに ${GEM_ICON} +${FIREWORK_CRYSTAL_BONUS}</div>` +
       `</div>` +
     `</div>`;
 
@@ -1527,13 +1527,12 @@ function codexMiscHtml() {
         `<li>残っている建物が新しい段階の強さになる（最大HP・弾の威力・撃つ間隔・弾数・射程。色が一段暗くなる）。削った傷は同じ割合のまま残る（全快しない）</li>` +
         `<li>城壁はそのまま（壊した城壁は壊れたまま。張り直さない）</li>` +
         `<li>動く敵は生き残りがそのまま残り、新しい段階で増えた部隊だけが画面の外から来る（倒した敵は戻らない）</li>` +
-        `<li>${GEM_ICON}がもらえる</li>` +
       `</ul>` +
     `</div>` +
     `<div class="cx-box">` +
       `<div class="cx-name">段階が全体と違う建物</div>` +
       `<ul class="cx-bullets">` +
-        `<li><b>格上の街</b>（町の約${Math.round(TOWN_ADVANCED_RATIO * 100)}%）：いつも全体より${TOWN_TIER_ADVANCED}段階上</li>` +
+        `<li><b>格上の街</b>（町の約${Math.round(TOWN_ADVANCED_RATIO * 100)}%）：いつも全体より${TOWN_TIER_ADVANCED}段階上。落とすと、ランの終わりに ${GEM_ICON} +${GEM_TOWN_ADVANCED}（要塞都市は +${GEM_TOWN_FORTRESS}）</li>` +
         `<li><b>要塞都市・首都の区画・結界の祠</b>：最初から別格の強さ（硬さ ×${FIXED_TIER_BOOST.hp}・威力 ×${FIXED_TIER_BOOST.dmg}）で固定。` +
           `段階が上がっても建て直さない（削った傷が残る）</li>` +
         `<li><b>強い町のふつうの民家</b>：格上の街・要塞都市でも、普通の町の民家と同じ強さ。` +
@@ -2426,7 +2425,7 @@ function codexCardHtml() {
     // 案帳 DT-757・DT-759: レベルアップは竜の覚醒だけ（1ステージ最大2回。DT-759 手直しで5段目・10段目）。進化はステージごとに戻る
     `<div class="tree-hint">経験値がたまるとレベルアップ。レベルアップは1ステージに最大${LEVELUP_AT_STEPS.length}回で、<b>竜の覚醒</b>だけを選ぶ（1回目が<b>覚醒1</b>、2回目が<b>覚醒2</b>。2回目まで経験値が届かなければ、そのステージは覚醒1のまま）。` +
       `竜の覚醒はそのステージの中だけの強化で、次のステージの始めに鎮まって基本の竜種へ戻り、覚醒1から選び直す。` +
-      `<b>竜傑</b>はレベルアップでは加わらず、街の建物に置かれた<b>竜傑の卵</b>から加わる（DT-758）。竜傑の卵はどのステージも${HERO_EGGS_PER_STAGE}個で、開始地点に近い街に${HERO_EGGS_EARLY_TOWNS}個・ほかはランダムな街にある。建物を壊すと卵が出て、拾うと竜傑の三択（加える・進化・合成。選べる竜傑が無いときは${GEM_ICON} +${LEVELUP_FALLBACK_CRYSTALS}）。取り逃した卵は、ステージクリアの結果の後に残った数だけ三択が出る。竜傑の進化・合成はランのあいだ残る。` +
+      `<b>竜傑</b>はレベルアップでは加わらず、街の建物に置かれた<b>竜傑の卵</b>から加わる（DT-758）。竜傑の卵はどのステージも${HERO_EGGS_PER_STAGE}個で、開始地点に近い街に${HERO_EGGS_EARLY_TOWNS}個・ほかはランダムな街にある。建物を壊すと卵が出て、拾うと竜傑の三択（加える・進化・合成。選べる竜傑が無いときは少しの経験値）。取り逃した卵は、ステージクリアの結果の後に残った数だけ三択が出る。竜傑の進化・合成はランのあいだ残る。` +
       `ステージをクリアするたびに<b>王なる卵</b>の三択が1回出る（DT-762）。効果はランのあいだずっと残り、どれも1回まで（重ねない）。</div>`;
   const groups = [
     { name: "通常", hint: "レベルアップで出る。", pick: (d) => !d.artifact && !d.stageOnly },

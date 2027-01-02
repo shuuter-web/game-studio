@@ -102,7 +102,6 @@ function runRecordRows(complete, runTimeMs) {
     [STRINGS.statKills, value.kills.toLocaleString(), "kills"],
     [STRINGS.statTowns, value.towns.toLocaleString(), "towns"]);
   if (complete) rows.push([STRINGS.statWipes, STRINGS.statWipesStage(value.wipes), "wipes"]);   // 力尽きたランはいつも同じ数なので出さない
-  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statRunGemsShort, `+${runCrystals.toLocaleString()} ${GEM_ICON}`, ""]);   // 残らない場面では出さない
   return rows;
 }
 function runRecordTableHtml(complete, runTimeMs) {

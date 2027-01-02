@@ -265,25 +265,7 @@ function formatRunTime(ms) {
 // 効果は permaBuff に集計され、eff*／stageStartFlockCount へ合流する。
 // =================================================================
 
-// ---- 竜晶の獲得 ----
-// ステージをクリアするたびに付与（進むほど増える）。全クリアで追加ボーナス。
-const CRYSTAL_STAGE_BASE     = 6;    // ステージクリア1回の基本量
-const CRYSTAL_STAGE_STEP     = 3;    // ステージ番号が進むほどの増分（stageIdx × step）
-
-// stageIdx（0始まり）を1つクリアしたときの基本獲得量。
-function crystalsForStageClear(stageIdx) {
-  return CRYSTAL_STAGE_BASE + CRYSTAL_STAGE_STEP * stageIdx;
-}
-
-// 竜晶を付与（恒常ツリーの獲得倍率 permaBuff.crystalGain を掛ける）。付与量を返す。
-function awardCrystals(n) {
-  const gain = Math.max(0, Math.round(n * permaBuff.crystalGain));
-  if (gain <= 0) return 0;
-  profile.crystals += gain;
-  runCrystals += gain;
-  saveProfile();
-  return gain;
-}
+// 竜晶の獲得は run-gems.js（ランの終わりに内訳つきで渡す・案帳 DT-859）
 
 // -----------------------------------------------------------------
 // v3.0.1: ステージクリアの★評価は**クリア時間**（docs/gdd/dragon-tide-run-cycle.md §2）

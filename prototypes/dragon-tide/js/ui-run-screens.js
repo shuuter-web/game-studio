@@ -169,7 +169,7 @@ function stageResultNextSteps() {
  * 案帳 DT-802: ステージクリアの結果（1画面）。物語の一文の下の金の枠に、★・このステージで起きたこと・この後に選ぶものをまとめる。
  * 前は「STAGE CLEAR」と「リザルト」の2画面に同じ★を出し、警戒度のための経験値の段の数を「レベルアップ」と書いていた
  */
-function showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGems }) {
+function showStageResult({ clearedNumber, stageTimeMs, stars, starsBest }) {
   stageClearPhase = "result";
   overlayTitle.classList.remove("show");
   retryBtn.classList.remove("visible");
@@ -184,8 +184,6 @@ function showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGe
     [STRINGS.statFlockNow, STRINGS.statFlockValue(countFlockNow())],   // DT-622: HUD と同じ数
     [STRINGS.statHeroEggs, `${heroEggsTaken} / ${HERO_EGGS_PER_STAGE}`],
   ];
-  // オートプレイとヴァルハラではジェムが残らない（saveProfile）ので出さない
-  if (!autoplayActive && !inValhalla()) rows.push([STRINGS.statClearGems, `+${clearGems} ${GEM_ICON}`]);
   // 全滅はこのステージの回数を主に、命脈はランを通して減るので通算も添える
   rows.push([STRINGS.statWipes, `${STRINGS.statWipesStage(stageWipes)}<small>${STRINGS.statWipesRun(runWipes)}</small>`]);
   // v3.68.0（DT-497）: ★4以上で強化倍率が上がったときだけ
@@ -290,7 +288,7 @@ function ensureSpeciesDemoPanel() {
   panel.querySelector(".sd-pick-go").textContent = speciesSelectForAutoplay ? STRINGS.speciesWatch : STRINGS.speciesLaunch;
   // 新しく始めると途中のラン（つづきから）は消える（beginRun）。確かめる窓は挟まず、押すボタンのすぐ下で知らせる
   const save = speciesSelectForAutoplay ? null : loadRunSave();
-  panel.querySelector(".sd-pick-save").textContent = save ? STRINGS.launchDropsSave(Math.max(1, save.runStageNumber | 0)) : "";
+  panel.querySelector(".sd-pick-save").innerHTML = save ? STRINGS.launchDropsSave(Math.max(1, save.runStageNumber | 0), abandonedRunGems()) : "";   // ジェムの印（SVG）が入るので HTML
 }
 let speciesSelectForAutoplay = false;   // v3.123.0（DT-538 手直し）: 竜の一覧をオートプレイの竜選びとして開いているか
 function showSpeciesSelect(forAutoplay = false) {
@@ -490,6 +488,35 @@ function fitRunFinale() {
 }
 window.addEventListener("resize", () => fitRunFinale());
 
+/** 案帳 DT-859: 内訳の行の、見出しの下に出す小さい説明 */
+function gemRowNote(row) {
+  if (row.key === "nations") return STRINGS.gemNoteNations(row.perNation) + (row.fewTowns ? STRINGS.gemNoteFewTowns(row.fewTowns) : "");
+  if (row.key === "stars") return STRINGS.gemNoteStars(row.stars, GEM_PER_STAR);
+  if (row.key === "capital") return STRINGS.gemNoteCapital(row.percent, GEM_CAPITAL_WOUND_STEP * 100, GEM_CAPITAL_WOUND);
+  if (row.key === "tried") return STRINGS.gemNoteTried;
+  return row.parts ? row.parts.map(({ kind, count }) => `<span>${STRINGS.gemPartCount(STRINGS.gemPart[kind], count)}</span>`).join(STRINGS.sepDot + "<wbr>") : "";
+}
+function gemBreakdownHtml({ rows, bonus, total }) {
+  const line = (label, note, gems) => `<div class="gem-row"><span class="gem-what">${label}${note ? `<small>${note}</small>` : ""}</span><span class="gem-gain">+${gems.toLocaleString()}</span></div>`;
+  return `<div class="gem-list">${rows.map(row => line(STRINGS.gemRow[row.key], gemRowNote(row), row.gems)).join("")}` +
+    `${bonus ? line(STRINGS.gemBonus, `×${permaBuff.crystalGain.toFixed(2)}`, bonus) : ""}</div>` +
+    `<div class="gem-total"><span>${STRINGS.gemTotal}</span><span class="gem-gain">${GEM_ICON}+${total.toLocaleString()}</span></div>`;
+}
+/**
+ * 案帳 DT-859: ランの結果の表。「ジェムの内訳」と「ランの記録」を札で切り替える（両方を並べると、小さい画面に入らないため）。
+ * 2つは同じ場所に重ねて置き、切り替えても枠の大きさが変わらない。ジェムが残らないオートプレイとヴァルハラでは、記録だけを出す
+ */
+function runResultTabsHtml(recordHtml) {
+  if (autoplayActive || inValhalla() || !runGemResult) return recordHtml;
+  const tab = (name, label) => `<button type="button" data-tab="${name}">${label}</button>`;
+  return `<div class="run-tabs" data-shown="gems"><div class="run-tab-row">${tab("gems", STRINGS.gemTabGems)}${tab("record", STRINGS.gemTabRecord)}</div>` +
+    `<div class="run-tab-body"><div class="tab-gems">${gemBreakdownHtml(runGemResult)}</div><div class="tab-record">${recordHtml}</div></div></div>`;
+}
+resultStatsEl.addEventListener("click", (e) => {
+  const button = e.target.closest(".run-tab-row button");
+  if (button) button.closest(".run-tabs").dataset.shown = button.dataset.tab;
+});
+
 /** 枠のいちばん下の「次の目標」。横画面では枠の幅いっぱいに出す */
 function finaleGoalsHtml() {
   const goals = runGoalsHtml();
@@ -508,8 +535,7 @@ function showRunCompleteResult(storyLines, stars, starsBest, runTimeMs) {
     `<div class="rs-frame rf-frame">` +
       `<div class="rf-record"><div class="result-stars">${starsText(stars)}</div>` +
         `<div class="result-rank">${clearRankName(stars)}${starsBest ? ` <span class="result-best">${STRINGS.newBest}</span>` : ""}</div>` +
-        `${recordCaptionHtml()}${runRecordTableHtml(true, runTimeMs)}</div>` +
-      finaleSectionHtml("route", STRINGS.endingRouteTitle, finaleRouteHtml(points)) +
+        `${runResultTabsHtml(recordCaptionHtml() + runRecordTableHtml(true, runTimeMs) + finaleSectionHtml("route", STRINGS.endingRouteTitle, finaleRouteHtml(points)))}</div>` +
       // 竜傑がいなくても、竜種の名前は見出しで出す
       `<section class="rf-flock"><h3>${STRINGS.finaleFlock(currentFormName(), runSpecials.length)}</h3>${finaleSpecialsHtml(specials)}</section>` +
       finaleSectionHtml("royal", STRINGS.finaleRoyalPowers, finaleRoyalPowersHtml()) +

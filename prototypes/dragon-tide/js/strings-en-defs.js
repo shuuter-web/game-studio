@@ -87,7 +87,7 @@ const CARD_TEXT_EN = {
   f_triumph:  ["Triumph", "Each time a town falls, the flock recovers 35% HP"],
   f_egg_wave: ["Hatching Shock", "Each egg you pick up sends out a shockwave that blows away everything nearby"],
   f_salute:   ["Salute", "At each level up, a golden ring spreads from the flock and blows away everything nearby"],
-  f_dice:     ["Conquest Dice", "Each time a town falls, a die rolls above it. 1: a few gems / 2: eggs / 3: the flock fully heals / 4: burning ruins collapse at once / 5: attack ×1.5 for 20s / 6: a treasure pile (eggs and gems)"],
+  f_dice:     ["Conquest Dice", "Each time a town falls, a die rolls above it. 1: a little XP / 2: eggs / 3: the flock fully heals / 4: burning ruins collapse at once / 5: attack ×1.5 for 20s / 6: a treasure pile (lots of eggs)"],
   f_giant:    ["Gigantism", "Five dragons in the flock become giants (HP ×4, trampling everything around them)"],
   f_rage:     ["Reverse Scale", "When fewer than 10% of the flock can fight, it roars: nearby foes are pushed back, and for 10 seconds attack speed is ×1.5 and damage taken is halved. Ready again once every dragon is back up"],
   f_lance:    ["First Spear", "The dragon at the head of your line (heroes too) grows, takes only 40% damage, and thrusts a spear ahead every 0.5s (60 attack). If the leader is Piercing Wedge or Silencer, the thrust also cracks or silences and hits ×1.5"],

@@ -8,7 +8,7 @@
 
 // =================================================================
 // v0.25: チャレンジ／コンプ（メタ進行の"やり込み"）
-// 達成で竜晶を付与し profile.challenges[id]={done:true} に記録。
+// 達成の竜晶はランの終わりに渡し（run-gems.js）、達成は profile.challenges[id]={done:true} に記録。
 // 判定はステージクリア/全クリアのフックで evaluateChallenges() が回す。
 // 対処関係で縛らず「達成したくなる目標」を並べる（プラン方針）。
 // =================================================================
@@ -85,7 +85,7 @@ function challengeCompletion() {
   return { done: CHALLENGE_DEFS.filter(c => challengeDone(c.id)).length, total: CHALLENGE_DEFS.length };
 }
 
-// 未達成のチャレンジを判定し、達成に報酬（竜晶）を付与＋トースト表示。
+// 未達成のチャレンジを判定し、達成の報酬（竜晶）を数える＋トースト表示。
 // runEnd＝ランの終わり。結果の画面の「このランで開いたもの」に載るので、数字に重なる知らせは出さない（ui-goals.js）
 // runComplete＝いま完走した。gameState の "all-clear" は力尽きたランでも使うので、それでは見分けられない
 function evaluateChallenges({ runEnd = false, runComplete = false } = {}) {
@@ -95,8 +95,7 @@ function evaluateChallenges({ runEnd = false, runComplete = false } = {}) {
     if (challengeDone(ch.id)) continue;
     if (ch.done(runComplete)) {
       profile.challenges[ch.id] = { done: true };
-      profile.crystals += ch.reward;
-      runCrystals += ch.reward;
+      countOnceOnlyGems("challenge", ch.reward);
       runNewChallenges.push(ch.id);
       changed = true;
       if (!runEnd) showChallengeToast(ch);

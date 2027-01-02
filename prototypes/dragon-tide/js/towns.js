@@ -307,12 +307,12 @@ function settlementLayerPadding(settlement) {
 }
 
 // v0.23: 花火要塞の撃破ボーナス
-const FIREWORK_CRYSTAL_BONUS = 15;   // 追加の竜晶
+const FIREWORK_CRYSTAL_BONUS = 15;   // ランの終わりに渡すジェム
 const FIREWORK_XP_BONUS      = 60;   // 追加XP
 
 // 花火要塞が陥落した瞬間の演出＋ご褒美。放射状に散る派手なスパーク＋炎＋フラッシュ。
 function detonateFirework(settlement) {
-  awardCrystals(FIREWORK_CRYSTAL_BONUS);
+  countRunGems("firework", FIREWORK_CRYSTAL_BONUS);
   profile.fireworksDestroyed = (profile.fireworksDestroyed || 0) + 1;   // v0.25: チャレンジ用
   spawnXpGems(settlement.wx, settlement.wy, FIREWORK_XP_BONUS);
   const cx = settlement.wx, cy = settlement.wy;
@@ -406,6 +406,7 @@ function settlementFall(settlementIndex) {
         st.surrendered = true;
         townJustSurrendered = true;
         runTownsFallen++;   // 案帳 DT-798
+        countFallenTownGems(settlement);   // 案帳 DT-859
         sfxTownFall(false);   // v3.176.0（DT-075）
         pushWorldText(st.cx, st.cy, STRINGS.fxFallen, "#ffe08a", true);   // v3.28.0: 画面の外なら画面の端に寄せて出す
         onTownFallFx(settlement._townIndex, st);   // v3.36.0: 守りが崩れる輪・警戒度へ飛ぶ光の粒

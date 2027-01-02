@@ -42,7 +42,6 @@ let currentRunIsFirst = true;
 // ---- リザルト用ラン統計（ラン開始ごとにリセット）----
 let runStartTime  = 0;
 let runKills      = 0;
-let runCrystals   = 0;   // このランで得たジェム（結果に出す）
 let runMaxFlock   = BOIDS_INITIAL;
 let runTotalXp    = 0;
 
@@ -67,8 +66,6 @@ const retryBtn     = document.getElementById("retry-btn");
 const resultStatsEl = document.getElementById("result-stats");
 
 const stageOverlayEl = document.getElementById("stage-overlay");
-
-const CRYSTAL_ALLCLEAR_BONUS = 40;   // 全クリアの追加ボーナス
 
 const CODEX_ENEMY_NAMES = {
   mammoth: "マンモス", mammoth_lord: "長牙のマンモス", lurker: "潜行者", clubmen: "石打ちの衆",
@@ -193,7 +190,6 @@ function triggerStageCleared() {
   const starsBest = recordPanelStars(runEra, runShape, stars);
   lastStageTimeMs = stageTimeMs;
   noteStageTimeForRecord(stageTimeMs);
-  const clearGems = awardCrystals(crystalsForStageClear(runStageIndex));
   updateXpHud();
   evaluateChallenges();
   const railwayBefore = isRegionUnlocked(SHAPE_RAILWAY);
@@ -219,7 +215,7 @@ function triggerStageCleared() {
   clearEpitaphAfterFade();
 
   // 案帳 DT-802（12/25 Shooter「基本はAで」）: 勝利とリザルトの2画面をやめ、1画面にまとめて見せる
-  showStageResult({ clearedNumber, stageTimeMs, stars, starsBest, clearGems });
+  showStageResult({ clearedNumber, stageTimeMs, stars, starsBest });
   hapticPulse(200);
 }
 
@@ -388,6 +384,7 @@ function triggerRunDefeat() {
   settleRunRecords(false, runTimeMs);   // 案帳 DT-798
   saveBestRecord(0, runKills);
   evaluateChallenges({ runEnd: true });
+  settleRunGems(false);   // 案帳 DT-859: チャレンジの分も数え終えてから
   evaluateUnlocks({ runEnd: true });   // v3.3.0: 累計系（要塞の破壊数など）
   saveProfile();
   clearRunSave();
@@ -401,7 +398,7 @@ function triggerRunDefeat() {
   resultStatsEl.innerHTML = `<div class="defeat-body">` +
     `<div class="result-rank">${STRINGS.defeatReached(runStageNumber, null, CONTINENT_DEFS[runStageIndex].name)}${defeatCapitalHtml()}</div>` +
     resultStoryHtml(runDefeatStoryLines()) +   // v3.41.0
-    `<div class="defeat-cols"><div class="defeat-record">${recordCaptionHtml()}${runRecordTableHtml(false, runTimeMs)}</div>` +
+    `<div class="defeat-cols"><div class="defeat-record">${runResultTabsHtml(recordCaptionHtml() + runRecordTableHtml(false, runTimeMs))}</div>` +
     `${defeatWoundsHtml()}${runGoalsHtml()}</div></div>`;   // 案帳 DT-831・DT-801
   resultStatsEl.classList.add("visible");
   retryBtn.textContent = STRINGS.toTitle;
@@ -426,6 +423,7 @@ function beginRun(speciesId) {
   reseedForNewRun();
   runSeedBase = currentSeed;              // v3.0.0: 各ステージの地形と地域3択はここから作る
   currentRunIsFirst = isFirstEverRun();   // runsStarted を増やす前に固定
+  payAbandonedRunGems();   // 案帳 DT-859: 続きを遊ばなかったランの分（途中セーブを消す前に）
   recordSpeciesSortie(speciesId || "fire");   // 案帳 DT-835（古いセーブかどうかを runsStarted で見るので、増やす前に）
   profile.runsStarted++;
   saveProfile();
@@ -447,7 +445,7 @@ function beginRun(speciesId) {
   stageWipes = 0; runWipes = 0;   // 案帳 DT-802
   runStartTime  = performance.now();
   runKills      = 0;
-  runCrystals   = 0;
+  resetRunGems();
   resetRunGoalLog();
   runTownsFallen = 0; runBestStageMs = 0;   // 案帳 DT-798
   runMaxFlock   = 0;
@@ -528,7 +526,7 @@ function snapshotRunSave() {
     flockWeapon,                  // 旧版で読めるように攻撃の kind も残す
     upgradeCounts: Object.assign({}, upgradeCounts),
     runKills,
-    runCrystals,
+    runGems:       runGemCountsForSave(),   // 案帳 DT-859: ランの終わりに渡すジェム
     goalLog:       runGoalLogForSave(),
     runTownsFallen, runBestStageMs, stageByHand, siegeCrisisSurvived,
     runMaxFlock,
@@ -620,7 +618,8 @@ function resumeRun() {
 
   // ラン統計の復元（経過時間を継続させる）
   runKills     = save.runKills || 0;
-  runCrystals  = save.runCrystals || 0;
+  resetRunGems();
+  runGemCounts = readRunGemCounts(save.runGems);   // 案帳 DT-859
   restoreRunGoalLog(save.goalLog);
   runTownsFallen = save.runTownsFallen | 0; runBestStageMs = save.runBestStageMs | 0;
   runMaxFlock  = save.runMaxFlock || 0;
@@ -743,9 +742,8 @@ function triggerRunComplete() {
   runHistory.push({ shape: runShape, stars, byHand: capitalFallFeats.byHand });   // v3.221.0（DT-642）: 締めの道のりに最後のステージの★も出す（記録の★の平均にも入れる）
   settleRunRecords(true, runTimeMs);   // 案帳 DT-798
   // v3.0.0: パネルの上下左右を開く仕組みは廃止（地域は条件で解放する）。
-  // 最終ステージぶん＋完走ボーナスの竜晶（awardCrystals が saveProfile 済み）
-  awardCrystals(crystalsForStageClear(runStageIndex) + CRYSTAL_ALLCLEAR_BONUS);
   evaluateChallenges({ runEnd: true, runComplete: true });   // v0.25: 全クリア・累計系チャレンジを判定
+  settleRunGems(true);   // 案帳 DT-859
   evaluateUnlocks({ clearedIdx: RUN_STAGES - 1, runComplete: true, runEnd: true, stars: runStageIndex + 1, shape: runShape });   // v3.3.0
   saveProfile();
   clearRunSave();            // 全クリア＝再開データは不要
@@ -764,6 +762,7 @@ let stageArtifactsGiven = 0;   // このステージで、決まった時のア�
 function loadStageWorld(stageIdx) {
   flungMovers.length = 0;    // v3.44.1
   resetStageFeats();         // 案帳 DT-832
+  runGemTowns.clear();       // 案帳 DT-859
   resetSpeciesMechanics();   // v3.29.0: 塊竜の玉・土竜の地中を前のステージから持ち越さない
   for (let i = 0; i < MAX_PROJECTILES; i++) projActive[i] = 0;
   for (let i = 0; i < MAX_PARTICLES; i++)   partActive[i] = 0;

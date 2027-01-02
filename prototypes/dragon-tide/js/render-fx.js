@@ -496,28 +496,12 @@ const DICE_PIP_LAYOUTS = [
   [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
   [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
 ];
-/** 面の印を1つ描く（(x, y) が中心、size が大きさ）。ジェムは自前の印、ほかは絵文字 */
+/** 面の印を1つ描く（(x, y) が中心、size が大きさ） */
 function drawDiceFaceIcon(icon, x, y, size) {
-  if (icon === "gem") { drawGem(x, y, size * 1.15); return; }   // DT-734: ジェムの印は絵文字ではなく自前で描く
   ctx.font = `${Math.round(size)}px sans-serif`;
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#3a2a18";
   ctx.fillText(icon, x, y + size * 0.07);
-}
-/** 案帳 DT-734: ジェムの印（GEM_PARTS・strings.js）を canvas に描く。(x, y) が中心、size が一辺。
- *  形のデータは SVG の印と同じものを Path2D で使う（画面の文の印とサイコロの目を同じ見た目にするため）。Path2D は初めて描くときに作る */
-let gemPaths = null;
-function drawGem(x, y, size) {
-  if (!gemPaths) gemPaths = GEM_PARTS.map(p => ({ ...p, path: new Path2D(p.d) }));
-  ctx.save();
-  ctx.translate(x - size / 2, y - size / 2);
-  ctx.scale(size / 32, size / 32);
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (const p of gemPaths) {
-    if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(p.path); }
-    else { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.width; ctx.stroke(p.path); }
-  }
-  ctx.restore();
 }
 /** サイコロ（転がっている間は目が入れ替わる）・6の金の柱・5の勢いの間の群れの金の炎 */
 function drawDiceRolls() {

@@ -137,18 +137,18 @@ const PERK_CARD_DEFS = [
 // 案帳 DT-737（Shooter「サイコロの枠に効果のアイコンが載っている見た目に」「恒常強化要素としてこの中身を強化、追加、入れ替え」）:
 // 博打の賽の6面の中身。面は並び順（1面目〜6面目）で、効き目は id で決まる（cards.js の applyDiceFace）。
 // 恒常強化で面を入れ替える・足す・強くするときは、この表（の写し）を書き換えれば済むように、目の数字ではなく id で引く。
-// weight＝出やすさ。icon＝面の枠に載せる印（"gem" は絵文字ではなく ジェムの印を描く・DT-734）。color＝枠の色と目の名前の色
+// weight＝出やすさ。icon＝面の枠に載せる印。color＝枠の色と目の名前の色
 // pips＝面に並べる印の数（案帳 DT-737 手直し・Shooter「卵2個なら卵2個など効果とサイコロっぽさを両立できるやつはアイコンの数を調整」）。
 // 効き目に個数のある面は、その個数をサイコロの目の並び（1〜6）で載せる。省くと1つ
-const DICE_CRYSTALS_1   = 2;      // v3.117.0（DT-172 手直し・Shooter「ハズレはイラっとするので、実質ハズレにちかい弱い効果を」）: おまけの面は ジェムが少し
+const DICE_BONUS_XP_FRAC = 0.05;  // v3.117.0（DT-172 手直し・Shooter「ハズレはイラっとするので、実質ハズレにちかい弱い効果を」）: おまけの面は少しの経験値（いまの段の必要量の割合）。案帳 DT-859 でジェムから変えた
 const DICE_EGGS_2       = 2;      // 卵の面の卵の数
 const DICE_FACES = [
-  { id: "bonus",    icon: "gem",            color: "#9aa0aa", weight: 1, pips: DICE_CRYSTALS_1 },   // おまけ：ジェムが少し（次は出ない）
+  { id: "bonus",    icon: "\u2728",           color: "#9aa0aa", weight: 1 },   // おまけ：経験値が少し（次は出ない）
   { id: "eggs",     icon: "\u{1F95A}",        color: "#ffe08a", weight: 1, pips: DICE_EGGS_2 },       // 卵
   { id: "breather", icon: "\u{1F49A}",        color: "#7ad89a", weight: 1 },   // ひと息：群れが全快
   { id: "collapse", icon: "\u{1F3DA}\uFE0F", color: "#ffe08a", weight: 1 },   // 一斉崩し：焼け残りが崩れる
   { id: "momentum", icon: "\u{1F525}",        color: "#ff9a40", weight: 1 },   // 勢い：しばらく攻撃×1.5
-  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 宝の山：卵とジェム・金の柱（12/21 DT-763「大当たり」から改名。id は jackpot のまま）
+  { id: "jackpot",  icon: "\u{1F451}",        color: "#ffd040", weight: 1 },   // 宝の山：卵・金の柱（12/21 DT-763「大当たり」から改名。id は jackpot のまま）
 ];
 
 // 案帳 DT-763 手直し（12/21 Shooter「博打の賽の入れ替え強化について、もっと様々な効果を入れ替え追加強化出来るように」）:
@@ -163,7 +163,7 @@ const DICE_EXTRA_FACES = [
 ];
 /** 面の id から面の中身（最初の6面と、解放で増える面のどちらでも） */
 function diceFaceDef(id) { return DICE_FACES.find(f => f.id === id) || DICE_EXTRA_FACES.find(f => f.id === id) || null; }
-// 解放の値段（Dコイン）。最初の面（ジェム・卵・ひと息・一斉崩し・勢い）は解放しなくても選べる
+// 解放の値段（Dコイン）。最初の面（おまけ・卵・ひと息・一斉崩し・勢い）は解放しなくても選べる
 const DICE_FACE_UNLOCK_COST = { wisdom: 80, haste: 80, guard: 100, magnet: 60, thunder: 120, sparks: 120 };
 // 新しい面の効き目の量
 const DICE_WISDOM_FRAC     = 0.3;    // 叡智：いまの経験値の段の必要量の 30%

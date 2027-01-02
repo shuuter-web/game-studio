@@ -311,7 +311,31 @@ function checkWebpCopies({ units }, fail) {
   if (stale.length > 0) fail(`絵の軽い写しが元の PNG と合わない（python tools/gen_dt_webp.py で作り直す）: ${stale.slice(0, 5).join(", ")}${stale.length > 5 ? ` ほか${stale.length - 5}枚` : ""}`);
 }
 
-const PAGE_CHECKS = [checkDuplicateTopLevel, checkScriptVersionQuery, checkFieldBgm, checkWebpCopies];
+/**
+ * 案帳 DT-859: Dragon Tide のジェムの入手方法の表（gem-sources.html）の数字が、ゲームの値と同じか。
+ * 表は手で書いた資料なので、ゲームの量だけ変えると黙って古くなるため。
+ * data-gem＝js/ の定数か敵の定義の項目の名前（「A*B」は掛けて四捨五入、末尾の % は割合を百分率に）。data-gem-challenge＝チャレンジの id
+ */
+function checkGemSources({ units }, fail) {
+  const file = path.join(units[0].dir, "gem-sources.html");
+  if (!fs.existsSync(file)) return;
+  const code = units.slice(1).map((u) => u.text).join("\n");
+  // 地域ごとの表（{ [SHAPE_…]: 15, … }）は、最初の値を見る
+  const valueOf = (name) => Number(code.match(new RegExp(`\\b${name}\\s*[=:]\\s*(?:\\{ \\[\\w+\\]: )?([\\d.]+)`))?.[1]);
+  const wrong = [];
+  const compare = (name, shown, actual) => { if (Number(shown) !== actual) wrong.push(`${name}: 表は ${shown}・ゲームは ${actual}`); };
+  const table = fs.readFileSync(file, "utf8");
+  for (const [, name, shown] of table.matchAll(/data-gem="([^"]+)">([^<]*)</g)) {
+    const product = name.replace(/%$/, "").split("*").map(valueOf).reduce((a, b) => a * b, 1);
+    compare(name, shown, Math.round(name.endsWith("%") ? product * 100 : product));
+  }
+  for (const [, id, shown] of table.matchAll(/data-gem-challenge="([^"]+)">([^<]*)</g)) {
+    compare(id, shown, Number(code.match(new RegExp(`id: "${id}"[\\s\\S]*?reward: (\\d+)`))?.[1]));
+  }
+  if (wrong.length > 0) fail(`gem-sources.html（ジェムの入手方法の表）の数字がゲームと違う\n${wrong.join("\n")}`);
+}
+
+const PAGE_CHECKS = [checkDuplicateTopLevel, checkScriptVersionQuery, checkFieldBgm, checkWebpCopies, checkGemSources];
 
 // -----------------------------------------------------------------
 // 実行

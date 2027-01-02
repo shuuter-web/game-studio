@@ -674,7 +674,7 @@ function updateRailTrainGroup(train, dt) {
 /** 全車両やられた瞬間（登録簿が1回だけ呼ぶ）。 */
 function onRailTrainDestroyed(train) {
   train.respawn = RAIL_HUNTER_RESPAWN;
-  awardCrystals(RAIL_TRAIN_REWARD);
+  countRunGems("railTrain", RAIL_TRAIN_REWARD);
   const head = train.units[0];
   for (let k = 0; k < 24; k++) {
     const a = fxRandom() * Math.PI * 2, r = 20 + fxRandom() * 120;

@@ -224,8 +224,7 @@ function advanceTier() {
   // (8) 群れの天井が開く
   updateHUDWeapon();
 
-  // (9) 報酬とチャレンジ
-  awardCrystals(crystalsForStageClear(nextTier));
+  // (9) チャレンジ
   evaluateChallenges();
   snapshotRunSave();
 
