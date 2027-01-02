@@ -413,7 +413,7 @@ function drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, tailBody,
   }
   ctx.restore();
 }
-// 尾の色：胴体の絵に重ねたのと同じ暗さ・空の色を、竜種の胴の色（palette.body）に重ねる
+// 尾の色：胴体の絵に重ねたのと同じ暗さ・空の色を、群れの竜の尻尾の色（dragonTailColor）に重ねる
 const overflowTailColorCache = new Map();
 function overflowTailColor(body) {
   let out = overflowTailColorCache.get(body);
@@ -429,8 +429,6 @@ function overflowTailColor(body) {
   return out;
 }
 
-// DT-673: 迷わぬ魂の魂の尻尾の色（体の絵と同じ青白）
-const SOUL_PALETTE = { body: SOUL_TINT };
 const SOUL_TINT_STRENGTH = 0.78;   // 竜種の色をどれだけ青白で覆うか（進化の色替えの 0.42 では赤い竜が灰色に見えた）
 const soulSpriteCache = new Map();   // 元の絵の列 → 青白く染めた列（竜種・進化で元の列が変わると作り直す）
 /** 魂の絵：その竜種の絵の形のまま青白く染める（見た目だけ） */
@@ -578,7 +576,7 @@ function drawBoids() {
   // v0.47.1: 跳躍ポーズの列（持っている竜種＝蛙竜だけ）。滞空中の個体はこちらを使う。
   const partsKeyNow   = dragonPartsKey(element);
   const hasAirPose    = !!(partsKeyNow && DRAGON_PART_SPRITES[partsKeyNow].bodyAir);
-  const paletteFlock  = DRAGON_ELEMENT_COLORS[element] ?? DRAGON_ELEMENT_COLORS.fire;
+  const tailColorFlock = dragonTailColor(element, evoVis?.branch) ?? DRAGON_ELEMENT_COLORS.fire.body;   // 案帳 DT-901: 覚醒前と後で体に合わせた色
   // v3.188.0（DT-609）: 宝石のきらめき（GEM_SPARKLE_SPECIES にある竜種だけ。進化の段階で量が変わる）
   const sparkleFlock  = gemSparkleForSpecies(flockSpecies);
   // v3.261.0（DT-656「2進化では竜ごとに色を変えて、塊がカラフルに」）: variants のある段階は、竜の番号の順に色の並びの違う絵ときらめきを割り当てる。
@@ -655,7 +653,7 @@ function drawBoids() {
     }
   }
 
-  if (flockOverflow > 0 && !onBall && evoLookPassDrawsOverflow()) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : paletteFlock.body, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
+  if (flockOverflow > 0 && !onBall && evoLookPassDrawsOverflow()) drawOverflowDragons(sprites, evoScale, spritePx, halfLogical, speciesNoTail ? null : tailColorFlock, sparkleFlock, turretArt);   // v3.67.0: 本物の下に描く
 
   // 案帳 DT-842: UFO は竜傑も群れと同じ円盤で描く（描く順・体格は竜傑のまま）。竜傑だけの絵を使うのは specialsAsFlock でない竜種
   const heroesAsFlock = !!sp().specialsAsFlock;
@@ -726,10 +724,9 @@ function drawBoids() {
     const sprite    = frames[frameIdx];
     const bentArt   = isSoul ? null : neckArtOf(i, frames, frameIdx);   // 案帳 DT-843: 首を曲げているときの [胴, 翼]
     // 尾は毎フレーム描くので、胴体を差し替えたら尾の色も合わせる
-    const palette   = isSoul ? SOUL_PALETTE
-      : spSprites
-      ? (DRAGON_ELEMENT_COLORS[SPECIAL_DEFS[spKind].key] ?? paletteFlock)
-      : paletteFlock;
+    const tailColor = isSoul ? SOUL_TINT   // DT-673: 迷わぬ魂の魂は、尻尾も体の絵と同じ青白
+      : spSprites ? dragonTailColor(SPECIAL_DEFS[spKind].key, spVis?.branch) ?? tailColorFlock
+      : tailColorFlock;
 
     // ---- 尻尾（動的描画）----
     // 進行方向後方に TAIL_SEGS セグメントをカーブさせる。
@@ -790,7 +787,7 @@ function drawBoids() {
 
       ctx.globalAlpha  = tailAlpha;
       ctx.lineWidth    = lineW;
-      ctx.strokeStyle  = palette.body;
+      ctx.strokeStyle  = tailColor;
       ctx.beginPath();
       ctx.moveTo(segX, segY);
       ctx.lineTo(nextX, nextY);

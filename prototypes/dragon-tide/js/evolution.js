@@ -1111,19 +1111,19 @@ function evoCandidates() {
   return { dragon: all.filter(d => d.tag === "species" || (d.evo && d.sid)), special: all.filter(d => d.special !== undefined || d.fuse) };
 }
 
-/** 群れの見た目（今の竜種で選んだ分岐の色と大きさ）。分岐前なら null。 */
+/** 群れの見た目（今の竜種で選んだ分岐の色と大きさ。branch＝1回目の覚醒の分岐で、尻尾の色に使う）。分岐前なら null。 */
 function flockEvoVisual() {
   const br = runSpeciesBranch[flockSpecies];
   if (!br || !br.t10) return null;
   const b = SPECIES_EVO_SPEC[flockSpecies][br.t10];
-  if (br.t20) { const o = tier2Options(flockSpecies, br.t10).find(o => o.id === br.t20); if (o) return { tint: o.tint, scale: o.scale }; }
-  return { tint: b.tint, scale: b.scale || 1 };
+  if (br.t20) { const o = tier2Options(flockSpecies, br.t10).find(o => o.id === br.t20); if (o) return { tint: o.tint, scale: o.scale, branch: br.t10 }; }
+  return { tint: b.tint, scale: b.scale || 1, branch: br.t10 };
 }
 /** 特殊個体の見た目（分岐の色）。 */
 function specialEvoVisual(kind) {
   const key = SPECIAL_DEFS[kind]?.key;
   const br = key && runSpBranch[key];
-  return br ? { tint: SPECIAL_EVO_SPEC[key][br].tint, scale: 1 } : null;
+  return br ? { tint: SPECIAL_EVO_SPEC[key][br].tint, scale: 1, branch: br } : null;
 }
 /** 今の竜の名前（分岐していれば分岐の名前）。 */
 function currentFormName() {

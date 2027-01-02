@@ -57,7 +57,7 @@ const SCENES = {
   frost: { pattern: "loop", frame: 12, show: ["enemyShots"] },     // 霧の中で遅くなる弾
   drum: { pattern: "loop", others: 3, frame: 14 },
   aim: { pattern: "dart", frame: 0 },
-  recall: { pattern: "dart", frame: 8 },
+  recall: { pattern: "dart", frame: 5, warmup: 7.7, every: 0.1 },   // 突進の光の尾が伸びた瞬間（案帳 DT-901 で撮り直し。0.5秒ごとだと当たりの爪痕で竜が隠れるコマしか無かった）
   hush: { pattern: "loop", frame: 12 },
   skybow: { pattern: "loop", frame: 2 },
   broadside: { pattern: "loop", frame: 12 },

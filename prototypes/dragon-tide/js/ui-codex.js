@@ -2091,10 +2091,9 @@ function codexDragonCanvas(species, form) {
   c.rotate(-Math.PI / 2);
   if (!def.noTail) {   // 尻尾（ゲームの群れの尻尾と同じ長さ・太さ・色。胴の後ろから少ししならせる）
     const unit = box / DRAGON_SPRITE_LOGICAL;
-    const palette = DRAGON_ELEMENT_COLORS[def.element] ?? DRAGON_ELEMENT_COLORS.fire;
     let x = -10 * unit, y = 0, a = Math.PI;
     const tips = [];   // v3.234.0: 尾の飾りを付ける場所（gem.tailAt。v3.260.0〜 何か所でも）
-    c.strokeStyle = tint && evo ? tint : palette.body;
+    c.strokeStyle = dragonTailColor(def.element, form ? form.opt[0] : null) ?? DRAGON_ELEMENT_COLORS.fire.body;   // 案帳 DT-901: 覚醒の姿も、分岐の色そのままではなくゲームの尻尾の色
     c.lineCap = "round";
     for (let s = 0; s < TAIL_SEGS; s++) {
       a += CODEX_TAIL_CURL;
