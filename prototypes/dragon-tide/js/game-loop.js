@@ -63,7 +63,7 @@ function tick() {
     updateBeach(wdt);             // v3.169.0（案帳 DT-293）: ヤドカリの横歩き・潜る・城ヤドカリのはさみ（当たり判定より先に位置を確定）
     simStep(wdt);
     maybeAutoSaveRun(now);        // v1.0.0: 壊した建物の自動セーブ（間隔を空けて書く）
-    applyObstaclePushout();       // v0.6-p3: 城壁・地形の侵入不可
+    applyObstaclePushout(wdt);       // v0.6-p3: 城壁・地形の侵入不可
     serpentPushBoids();           // v3.102.0（案帳 DT-180）: 大蛇の胴は越えられない
     updatePoison(wdt);            // v3.103.0: 毒の弾と、毒の竜の遅さ
     updateMushroom(wdt);          // v3.130.0（案帳 DT-551）: キノコの家が生える・胞子玉
@@ -148,7 +148,7 @@ function tick() {
     // 爆発・火・粒は実時間で進める（世界がほぼ止まっている間も爆発は勢いよく見せる）
     const wdt = dt * capitalFallWorldScale();
     simStep(wdt);
-    applyObstaclePushout();
+    applyObstaclePushout(wdt);
     updateCamera(wdt, dt);
     updateExplosionFx(dt);
     updateAccelDust(dt);   // DT-823: 黒毛和牛の土埃
@@ -167,7 +167,7 @@ function tick() {
     simStep(dt);
     updateHazards(dt);            // v0.42: クリア演出中も燃え尽きさせる（画面に焼き付いたまま残さない）
     updateSmokeClouds(dt);        // 案帳 DT-740: 煙も同じく消えきらせる
-    applyObstaclePushout();
+    applyObstaclePushout(dt);
     updateCamera(dt);
     updateParticles(dt);
     updateAppearEffects(dt);

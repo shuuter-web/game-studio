@@ -251,6 +251,7 @@ function initBoids() {
  * これにより「ステージ開始は寄り、育つと引き」という弧が毎ステージ生まれる。
  */
 function resetBoidsForStageStart(initialCount = BOIDS_INITIAL) {
+  resetWallDetours();          // 案帳 DT-903
   rushTimer = RUSH_INTERVAL;   // v0.29: ステージ開始ごとにラッシュ間隔をリセット
   cancelTierRush(true);        // v3.16.0: 警戒度ラッシュも持ち越さない
   tierRush.used.clear();
@@ -1438,6 +1439,8 @@ function simStep(dt) {
       // Uターンの途中で向きが反転したとたんに左右の目標が入れ替わり、両方の列が交差した）
       if (twinMode) { const side = (i & 1) ? 1 : -1, w = twinHalfWidth(); tgtX -= p.ty * side * w; tgtY += p.tx * side * w; }
     } else if (twinMode) { const side = (i & 1) ? 1 : -1; tgtX += twinOffX * side; tgtY += twinOffY * side; }
+    const detour = wallDetourTarget(i, dt);   // 案帳 DT-903: 城壁に引っかかって置いていかれた竜は、切れ目までの道を追う
+    if (detour) { tgtX = detour.x; tgtY = detour.y; }
     // 目標への引力（方向のみ。距離減衰はなし）。単位ベクトルと距離は下でも使う。
     const ldx = tgtX - xi, ldy = tgtY - yi;
     const aDist = Math.sqrt(ldx * ldx + ldy * ldy) || 1;
@@ -1449,7 +1452,7 @@ function simStep(dt) {
     // 半径のズレは半径方向成分で補正する（外なら内向き・内なら外向き）。
     // ※トレース中は回り込まない（隊列スロットの周りを回ったら線をなぞらなくなる）。
     let steerNx = leadNx, steerNy = leadNy;
-    const orbiting = orbitR > 0 && !traceActive && aDist < orbitR * 2;
+    const orbiting = !detour && orbitR > 0 && !traceActive && aDist < orbitR * 2;
     if (orbiting) {
       const rxn = -leadNx, ryn = -leadNy;                  // 操縦点→竜（半径方向の外向き）
       const radialErr = Math.max(-1, Math.min(1, (aDist - orbitR) / orbitR));
@@ -1469,7 +1472,7 @@ function simStep(dt) {
     ay += steerNy * wLead * 120;
     // v3.32.0: 双子竜は列から横へはみ出した竜を列の線へ引き戻す（数が増えても2列に分かれたままにする。
     // 前後への伸びは止めないので、列は縦長になる。少しはみ出してごちゃつくくらいの強さ）
-    if (twinMode && !traceActive) {   // 線をなぞっている間はスロットが左右を決めるので引き戻さない
+    if (twinMode && !traceActive && !detour) {   // 線をなぞっている間はスロットが左右を決めるので引き戻さない
       const w = twinHalfWidth(), nx = twinOffX / w, ny = twinOffY / w;
       const err = ((i & 1) ? w : -w) - ((xi - leader.x) * nx + (yi - leader.y) * ny);
       const pull = Math.max(-TWIN_ROW_PULL_MAX, Math.min(TWIN_ROW_PULL_MAX, err * TWIN_ROW_SPRING));
@@ -1578,7 +1581,7 @@ function simStep(dt) {
     // v1.1.0: 煽る風は操縦点に近づいても減速しない＝**行き過ぎて弧を描いて戻る**。
     // これが「速い斥候」の見た目を作る。減速させると操縦点に貼り付いて
     // 群れと同じ位置で止まり、前に出ているように見えない（実測: 群れの重心より平均3px）。
-    let desiredSpeed = isVan ? maxSpI : maxSpI * Math.min(1, aDist / BOID_ARRIVE_DIST);
+    let desiredSpeed = isVan || detour ? maxSpI : maxSpI * Math.min(1, aDist / BOID_ARRIVE_DIST);
     if (desiredSpeed < minSp) desiredSpeed = minSp;
     // v0.33.1: 近すぎる仲間がいるときは、操縦点の上でも最低限の速さを残して押し分ける。
     // これがないと minSpeed=0 の竜種（UFO型）が操縦点で完全停止し、全個体が1点に重なる。
@@ -1739,7 +1742,7 @@ function pushBoidOutOfFortress(i, b) {
   if (vDotN < 0) { vx[i] -= vDotN * nx; vy[i] -= vDotN * ny; }   // 面に沿って滑る（回り込める）
 }
 
-function applyObstaclePushout() {
+function applyObstaclePushout(dt) {
   collectFortressBlockers();
   for (let i = 0; i < N; i++) {
     if (!boidFlies(i)) continue;   // DT-673: 魂も城壁・岩山は抜けない（群れと同じ道を通る）
@@ -1753,13 +1756,15 @@ function applyObstaclePushout() {
     }
 
     // 城壁セグメント: 建物空間ハッシュから近傍のみ
+    let touched = null;
     buildingGridQuery(px[i], py[i], _obstacleQueryBuf);
     for (const sIdx of _obstacleQueryBuf) {
       const s = settlements[sIdx];
       if (!s || s.fallen || !s._isWall) continue;
       if (s._bombWall) { bumpBoidOffBumper(i, s); continue; }   // 爆弾玉の国の壁（城壁・町・野原とも同じ）: 竜もはじく
-      pushBoidOutOfCircle(i, s.wx, s.wy, s.radius + OBSTACLE_PUSH_GAP);
+      if (pushBoidOutOfCircle(i, s.wx, s.wy, s.radius + OBSTACLE_PUSH_GAP)) touched = s;
     }
+    if (touched) noteBoidOnWall(i, touched, dt);   // 案帳 DT-903
   }
 }
 
@@ -1826,12 +1831,12 @@ function bumpBoidOffBumper(i, w) {
   if (out < BOMB_BUMPER_MIN_KICK) { vx[i] += (BOMB_BUMPER_MIN_KICK - out) * nx; vy[i] += (BOMB_BUMPER_MIN_KICK - out) * ny; }
   slideBoidAlongWall(i, w);
 }
-/** 個体 i を円 (cx,cy,minDist) の外側へ押し出し、内向き速度成分を殺してスライドさせる。 */
+/** 個体 i を円 (cx,cy,minDist) の外側へ押し出し、内向き速度成分を殺してスライドさせる。触れていれば true */
 function pushBoidOutOfCircle(i, cx, cy, minDist) {
   const dx = px[i] - cx;
   const dy = py[i] - cy;
   const d2 = dx * dx + dy * dy;
-  if (d2 >= minDist * minDist || d2 === 0) return;
+  if (d2 >= minDist * minDist || d2 === 0) return false;
   const d  = Math.sqrt(d2);
   const nx = dx / d;
   const ny = dy / d;
@@ -1843,6 +1848,7 @@ function pushBoidOutOfCircle(i, cx, cy, minDist) {
     vx[i] -= vDotN * nx;
     vy[i] -= vDotN * ny;
   }
+  return true;
 }
 
 // v0.32: 到達減速の半径。目標までの距離がこの値を下回ると距離に比例して減速し、
