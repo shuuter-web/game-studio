@@ -546,6 +546,7 @@ function updateSpecials(dt) {
   }
   if (gameState !== "playing") return;
   updateHealFx(dt);
+  pruneChainBalls();
   let drumAlive = 0;   // v3.31.0: 生きている軍鼓竜の数（拍の強さに使う）
   specialHitActive = true;   // v3.43.0: ここから先の当たりは特殊個体のもの（強化カードの倍率を重ねる）
   spiritGrowthNow = spiritGrowthFromDowned();   // 案帳 DT-673: 弔い火の残像の育ち（ダウン中の竜の数で決まる。この歩で1回だけ数える）

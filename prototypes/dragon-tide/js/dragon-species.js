@@ -917,6 +917,14 @@ function updateFlungMovers(dt) {
   }
 }
 
+/**
+ * 鎖を引く竜がいなくなった（ダウンした・抜けた・別の竜になった）鉄球を片づける。updateSpecials が毎歩、竜ごとの処理の前に呼ぶ。
+ * 案帳 DT-905: 前は drawChainBalls（描画）が消していたので、描かずに回すと古い鉄球が残り、同じ番号で戻った竜がそれを振り回して別のランになった
+ */
+function pruneChainBalls() {
+  for (const i of chainBalls.keys()) if (boidSpecial[i] !== SPECIAL_CHAIN || boidDead[i] || boidDowned[i]) chainBalls.delete(i);
+}
+
 function updateChainDragon(i, dt) {
   let b = chainBalls.get(i);
   if (!b) { b = { x: px[i] - vx[i] * 0.3, y: py[i] - vy[i] * 0.3, vx: 0, vy: 0, tick: 0, stop: 0, trail: makeFlailTrail() }; chainBalls.set(i, b); }

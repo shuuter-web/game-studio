@@ -256,7 +256,7 @@ function drawChainBalls() {
       sheet: flailImage(FLAIL_BALL_IMAGES[tier]), tier, linkScale: 1, fadeFrac: FLAIL_CHAIN_FADE_FRAC, sparkle: tier > 0 ? gemSparkleForSpecies(flockSpecies, tier) : null });
   }
   for (const [i, b] of chainBalls) {
-    if (boidSpecial[i] !== SPECIAL_CHAIN || boidDead[i] || boidDowned[i]) { chainBalls.delete(i); continue; }
+    if (boidSpecial[i] !== SPECIAL_CHAIN || boidDead[i] || boidDowned[i]) continue;   // 消すのはロジック（pruneChainBalls）
     drawFlailSet(px[i], py[i], b, chainBallRadius(), b.trail, {
       sheet: flailImage(CHAIN_BALL_IMAGE), tier: 0, linkScale: CHAIN_LINK_SCALE, fadeFrac: 0, sparkle: null });
   }
