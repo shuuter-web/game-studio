@@ -449,10 +449,10 @@ const SKY_DECOR_REACH_MAX   = 440;
 
 const SKY_CLOUD_SHADOWS     = 10;          // 雲の影の数
 
-const SKY_WIND_STREAKS      = 26;
+const SKY_WIND_NOISE        = 156;         // 風のばらつき（吹く場所・大きさ・時期）の表の長さ。前の風の筋（26本×6）が引いていた見た目の乱数と同じ数＝同じシードで、後に決まる雲海の雲の絵の置き場所が変わらない（DT-886）
 
 let skyCloudShadows   = [];
-let skyWindStreaks    = [];
+let skyWindNoise      = [];
 
 // ---------------------------------------------------------------------
 // 島を置く（町の中心 → 町を建てる → 島の形にする）
@@ -605,7 +605,7 @@ function skyTrimTownFarmland(buildings) {
   }
 }
 
-/** 雲の影と風の筋の配置（見た目だけ）。地域に入るたびに作り直す。 */
+/** 雲の影の配置と、風のばらつきの表（見た目だけ）。地域に入るたびに作り直す。 */
 function buildSkyAtmosphere() {
   skyCloudShadows = [];
   for (let k = 0; k < SKY_CLOUD_SHADOWS; k++) {
@@ -615,11 +615,8 @@ function buildSkyAtmosphere() {
     skyCloudShadows.push({ x: fxRandom() * WORLD_W, y: fxRandom() * WORLD_H, blobs,
                            reach: 700 + 320 });
   }
-  skyWindStreaks = [];
-  for (let k = 0; k < SKY_WIND_STREAKS; k++) {
-    skyWindStreaks.push({ u: fxRandom(), v: fxRandom(), len: 50 + fxRandom() * 110, speed: 260 + fxRandom() * 220,
-                          alpha: 0.22 + fxRandom() * 0.28, width: 1.2 + fxRandom() * 1.6 });
-  }
+  skyWindNoise = Array.from({ length: SKY_WIND_NOISE }, () => fxRandom());   // 描くときは乱数を引かず、この表を読む
+  skyGusts.clear();
 }
 
 // ---- 描画（続き。この節の説明は render-region-skyland.js）----

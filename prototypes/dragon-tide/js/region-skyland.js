@@ -236,7 +236,7 @@ function skyAddHamletIslands(tinyBuildings) {
 function resetSkyland() {
   skyCarriers = []; skyCarrierFalls = [];   // v3.87.0: 前のワールドの浮き砦
   skyIslands = []; skyLookup = null; skyCapitalIsland = -1;
-  skyCloudShadows = []; skyWindStreaks = [];
+  skyCloudShadows = []; skyWindNoise = []; skyGusts.clear();
   windRiderTimer = WIND_RIDER_FIRST;
   windFormationTimer = WIND_FORMATION_FIRST;   // v3.84.0（案帳 DT-124 手直し）
 }

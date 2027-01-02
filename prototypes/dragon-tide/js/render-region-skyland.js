@@ -53,11 +53,33 @@ const SKY_CLOUD_SHADOW_ALPHA = 0.20;
 const SKY_CLOUD_SHADOW_SPEED = 34;         // px/秒（ゆっくり。竜の数分の一）
 const SKY_CLOUD_SHADOW_WRAP  = 1400;       // ワールドの外までこれだけ余分に流して折り返す
 
-const SKY_WIND_X            = 0.96;        // 風の向き（雲の影も風の筋も同じ向きに流れる）
+const SKY_WIND_X            = 0.96;        // 風の向き（雲の影も風も同じ向きに流れる）
 const SKY_WIND_Y            = 0.28;
 
-const SKY_WIND_PAD          = 200;
-const SKY_WIND_PARALLAX     = 0.6;         // カメラが動くと風の筋は少しだけ遅れてついてくる（空中に浮いて見える）
+const SKY_WIND_ANGLE        = Math.atan2(SKY_WIND_Y, SKY_WIND_X);
+// 風（案帳 DT-886）。長さはワールドの px、時間は秒
+const SKY_GUST = {
+  cellW: 620, cellH: 560, perCell: 4,            // この大きさのます目ごとに perCell 本ずつ吹く
+  period: 6, blow: 0.94, drift: 55,              // 1本の周期・そのうち吹いている割合・流れる速さ
+  alpha: 0.8, landAlpha: 0.62,                   // 島の上は薄くする（緑の上では白が強く見え、竜や敵の邪魔になるため）
+  wispW: [190, 90],                              // ちぎれ雲の幅（最小・ばらつき）
+  strokes: 3, strokeW: 5, strokeAlpha: 0.8,      // 1回吹く間に筋が走る回数・太さ・濃さ
+  reach: 300, back: 50, drop: 130,               // 1本の絵が届く範囲（風下・風上と上・下）。画面に掛かるかの判定
+  landStep: 60, keep: 600,                       // 島に掛かるかを見る間隔・覚えておく本数
+};
+const SKY_GUST_TRAVEL = SKY_GUST.period * SKY_GUST.blow * SKY_GUST.drift;   // 1回吹く間に流れる長さ
+const SKY_WISP_MASK_SHRINK = 5;
+// 筆の筋：雲の絵（sky_cloud_bank.png）の影の面・中の色・明るい面。share＝太さの割合、shift＝ずらす量（太さに対する割合）
+const SKY_BRUSH_LAYERS = [
+  { color: "#9db2cc", share: 0.8, shift: 0.3 }, { color: "#dce6f0", share: 0.9, shift: 0 }, { color: "#ffffff", share: 0.4, shift: -0.2 },
+];
+const SKY_BRUSH_STEPS = 12;
+// 筋の太さの変わり方（先のほうが太い筆の入り）。毎コマ計算しないよう、ここで1回だけ作る
+const SKY_BRUSH_HALF = Float32Array.from({ length: SKY_BRUSH_STEPS + 1 }, (_, i) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(i / SKY_BRUSH_STEPS, 1.4))), 1.25));
+const SKY_BRUSH_LIFT = Float32Array.from({ length: SKY_BRUSH_STEPS + 1 }, (_, i) => Math.sin(Math.PI * i / SKY_BRUSH_STEPS));
+const skyBrushPoints = new Float32Array((SKY_BRUSH_STEPS + 1) * 4);
+const skyGusts = new Map();   // 吹いている風（ます目と番号 → 置き場所・大きさ・島に掛かるか）
+let skyWindWisp = null;
 
 let skyShadowSprite   = null;
 
@@ -307,8 +329,9 @@ function drawWindRider(m, angle) {
   const w = m.wr, t = breathTime * 5 + (m.swayPhase ?? 0);
   ctx.save(); ctx.rotate(-angle); ctx.globalAlpha = 0.20; ctx.fillStyle = "#1c2a44";
   ctx.beginPath(); ctx.ellipse(10, 24, 16, 22, angle, 0, Math.PI * 2); ctx.fill(); ctx.restore();   // 雲海に落ちる影
-  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.2;   // 風を切る筋
-  ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(-44, -12); ctx.moveTo(-18, 12); ctx.lineTo(-44, 12); ctx.stroke();
+  for (const side of [-1, 1]) {   // 風を切る筋。地域の風と同じ筆の筋（DT-886）
+    ctx.save(); ctx.globalAlpha *= 0.7; ctx.translate(-52, side * 13); drawSkyBrushStroke(40, side * 2, 0, 1, 4.5); ctx.restore();
+  }
   ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 2;   // 尾の帯
   ctx.beginPath(); ctx.moveTo(-10, 0);
   ctx.quadraticCurveTo(-24, Math.sin(t) * 5, -36, Math.sin(t + 1.4) * 7); ctx.stroke();
@@ -647,24 +670,94 @@ function drawSkylandCloudShadows() {
   ctx.restore();
 }
 
-/** 風の筋：画面に重ねる白い細い線（画面座標）。風の向きに流れ、カメラが動くと少しだけ遅れてついてくる。 */
-function drawSkylandWind() {
-  if (worldShape !== SHAPE_SKYLAND || skyWindStreaks.length === 0) return;
-  const w = viewW + SKY_WIND_PAD * 2, h = viewH + SKY_WIND_PAD * 2;
-  const camX = cam.x * cam.scale * SKY_WIND_PARALLAX, camY = cam.y * cam.scale * SKY_WIND_PARALLAX;
-  ctx.save();
-  ctx.lineCap = "round";
-  for (const s of skyWindStreaks) {
-    const along = breathTime * s.speed;
-    const x = (((s.u * w + SKY_WIND_X * along - camX) % w) + w) % w - SKY_WIND_PAD;
-    const y = (((s.v * h + SKY_WIND_Y * along - camY) % h) + h) % h - SKY_WIND_PAD;
-    const tx = x - SKY_WIND_X * s.len, ty = y - SKY_WIND_Y * s.len;
-    ctx.globalAlpha = s.alpha; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = s.width;
-    ctx.beginPath(); ctx.moveTo(x, y);
-    ctx.quadraticCurveTo((x + tx) / 2 - SKY_WIND_Y * 8, (y + ty) / 2 + SKY_WIND_X * 8, tx, ty);
-    ctx.stroke();
+// ---- 風（案帳 DT-886・1/2 Shooter が3通りから選んだ「C ちぎれ雲と細い風」）----
+/** ちぎれ雲の絵：雲の絵を横に引き伸ばし、先が太く尾が細いしずく形に切り抜く。1回だけ焼く。 */
+function skyWindWispCanvas() {
+  if (skyWindWisp) return skyWindWisp;
+  const bank = terrainImages.skyCloudBank;
+  if (!bank) return null;
+  const cv = document.createElement("canvas"); cv.width = 420; cv.height = 110;
+  // 切り抜く形は小さく描いて引き伸ばし、縁をぼかす（ctx.filter のぼかしは iPhone の Safari で効かず、縁が硬く切れるため）
+  const mask = document.createElement("canvas"); mask.width = cv.width / SKY_WISP_MASK_SHRINK; mask.height = cv.height / SKY_WISP_MASK_SHRINK;
+  const m = mask.getContext("2d");
+  m.scale(1 / SKY_WISP_MASK_SHRINK, 1 / SKY_WISP_MASK_SHRINK);
+  m.beginPath(); m.moveTo(12, 66);
+  m.bezierCurveTo(130, 44, 190, 10, 320, 16); m.bezierCurveTo(400, 20, 412, 50, 388, 74);
+  m.bezierCurveTo(350, 102, 250, 84, 190, 80); m.bezierCurveTo(120, 74, 60, 74, 12, 66); m.fill();
+  const c = cv.getContext("2d");
+  c.drawImage(bank, bank.width * 0.19, bank.height * 0.12, bank.width * 0.62, bank.height * 0.56, 0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = "destination-in"; c.imageSmoothingQuality = "high";
+  c.drawImage(mask, 0, 0, cv.width, cv.height);
+  skyWindWisp = cv;
+  return cv;
+}
+
+/**
+ * 筆で払った風の筋（+x へ吹く）。長さ len の通り道のうち from〜to（0〜1）だけを、両端の細い筆の線で塗る。
+ * 雲の絵と同じ3色（影の面・中・明るい面）を少しずらして重ね、輪郭線は引かない。
+ */
+function drawSkyBrushStroke(len, bend, from, to, width) {
+  const span = to - from, n = SKY_BRUSH_STEPS, pts = skyBrushPoints;
+  if (span < 0.02) return;
+  width *= Math.min(1, span / 0.45);   // 吹き始めと吹き終わりは細く（短い塊に見えないように）
+  const wave = Math.PI * 1.5;
+  for (let i = 0, o = 0; i <= n; i++, o += 4) {
+    const t = from + span * i / n, slope = Math.cos(t * wave) * wave * bend / len, norm = 1 / Math.sqrt(1 + slope * slope);
+    pts[o] = len * t; pts[o + 1] = Math.sin(t * wave) * bend; pts[o + 2] = -slope * norm; pts[o + 3] = norm;
   }
-  ctx.restore();
+  for (const layer of SKY_BRUSH_LAYERS) {
+    const half = width * layer.share * 0.5, shift = width * layer.shift;
+    ctx.fillStyle = layer.color; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+    for (let i = 1; i <= n; i++) { const o = i * 4, h = SKY_BRUSH_HALF[i] * half; ctx.lineTo(pts[o] + pts[o + 2] * h, pts[o + 1] + pts[o + 3] * h + shift * SKY_BRUSH_LIFT[i]); }
+    for (let i = n - 1; i > 0; i--) { const o = i * 4, h = -SKY_BRUSH_HALF[i] * half; ctx.lineTo(pts[o] + pts[o + 2] * h, pts[o + 1] + pts[o + 3] * h + shift * SKY_BRUSH_LIFT[i]); }
+    ctx.fill();
+  }
+}
+
+/** ます目（cx, cy）の j 番目の風の、turn 回目の吹き方。吹いている間は変わらないので、吹き始めに1回だけ決めて覚える。 */
+function skyGustFor(cx, cy, j, turn) {
+  const key = ((cy + 64) * 4096 + cx + 64) * SKY_GUST.perCell + j;
+  let g = skyGusts.get(key);
+  if (g && g.turn === turn) return g;
+  const seed = Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663) ^ Math.imul(j + 1, 83492791) ^ Math.imul(turn, 2654435761);
+  const pick = (salt) => skyWindNoise[(Math.imul(seed ^ salt, 0x9E3779B1) >>> 16) % skyWindNoise.length];
+  const r1 = pick(1), r2 = pick(2), w = SKY_GUST.wispW[0] + r1 * SKY_GUST.wispW[1];
+  const x = (cx + pick(3)) * SKY_GUST.cellW, y = (cy + (j + pick(4)) / SKY_GUST.perCell) * SKY_GUST.cellH;
+  // 通る道のどこかが島に掛かるなら、初めから島の上の吹き方にする（途中で濃さが切り替わらないように）
+  let overLand = false;
+  for (let d = 0; d <= SKY_GUST.reach + SKY_GUST_TRAVEL && !overLand; d += SKY_GUST.landStep) overLand = skyIslandAt(x + SKY_WIND_X * d, y + SKY_WIND_Y * d) >= 0;
+  g = { turn, x, y, w, h: w * (0.2 + r2 * 0.05), bend: (r1 < 0.5 ? -1 : 1) * (9 + r2 * 9) * 0.6, overLand };
+  if (skyGusts.size > SKY_GUST.keep) skyGusts.clear();
+  skyGusts.set(key, g);
+  return g;
+}
+
+/**
+ * 風：雲海の上はちぎれ雲と細い筋、島の上は細い筋だけを薄く（ワールド座標・竜の下）。見た目だけで、竜や弾は流さない。
+ * ワールドのます目ごとに同じ数だけ吹くので、カメラが動いても寄り引きしても風は世界に留まる。画面に掛かるものだけ描く。
+ */
+function drawSkylandWind() {
+  if (worldShape !== SHAPE_SKYLAND || skyWindNoise.length === 0) return;
+  const G = SKY_GUST, vb = getViewBoundsWorld(0), wisp = skyWindWispCanvas(), ease = (v) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+  const minX = vb.minX - G.reach, maxX = vb.maxX + G.back, minY = vb.minY - G.drop, maxY = vb.maxY + G.back;
+  // 流れてきて画面に入るものを落とさないよう、ます目は風上へ流れる長さだけ余分に見る
+  const col0 = Math.floor((minX - SKY_GUST_TRAVEL * SKY_WIND_X) / G.cellW), col1 = Math.floor(maxX / G.cellW);
+  const row0 = Math.floor((minY - SKY_GUST_TRAVEL * SKY_WIND_Y) / G.cellH), row1 = Math.floor(maxY / G.cellH);
+  const baseAlpha = ctx.globalAlpha;
+  for (let cy = row0; cy <= row1; cy++) for (let cx = col0; cx <= col1; cx++) for (let j = 0; j < G.perCell; j++) {
+    const offset = skyWindNoise[(Math.imul(cx * 71 + cy * 193 + j * 17, 0x9E3779B1) >>> 16) % skyWindNoise.length];   // ますごとに吹き始めをずらす
+    const time = breathTime / G.period + offset, turn = Math.floor(time), k = (time - turn) / G.blow;
+    if (k >= 1) continue;
+    const g = skyGustFor(cx, cy, j, turn), x = g.x + SKY_WIND_X * k * SKY_GUST_TRAVEL, y = g.y + SKY_WIND_Y * k * SKY_GUST_TRAVEL;
+    if (x < minX || x > maxX || y < minY || y > maxY) continue;
+    const alpha = baseAlpha * G.alpha * (g.overLand ? G.landAlpha : 1) * Math.min(1, k * 6, (1 - k) * 6);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(SKY_WIND_ANGLE);
+    if (wisp && !g.overLand) { ctx.globalAlpha = alpha; ctx.drawImage(wisp, 0, -g.h / 2, g.w, g.h); }
+    const blow = (k * G.strokes) % 1;   // 1回吹く間に筋は何度か走る。先が伸びてから根元が追いつく
+    ctx.globalAlpha = alpha * G.strokeAlpha; ctx.translate(-30, g.h * 0.62);
+    drawSkyBrushStroke(g.w * 0.9, g.bend, ease((blow - 0.4) / 0.6), ease(blow / 0.65), G.strokeW);
+    ctx.restore();
+  }
 }
 
 /** ミニマップの下地に島を緑で描く。 */
